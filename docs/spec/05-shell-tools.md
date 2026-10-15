@@ -1,0 +1,53 @@
+# 05 Shell and developer tools
+
+Specification chapter 5. Revision 1, 2026-10-15. Depends on: 01-overview, 02-base.
+
+## 1. Shell
+
+zsh with the Zethro configuration (D-04), the default shell of the administrator and of
+every user created afterwards (`/etc/adduser.conf`). bash stays for scripts and is the
+`/bin/sh` of Debian (dash) untouched.
+
+| Part | Setting |
+|---|---|
+| Prompt | Starship with `conf/shell/starship.toml`: one line, directory, git branch and state, language versions when inside a project, exit status in the accent colour, a second line for the input |
+| Highlighting | `zsh-syntax-highlighting`: commands green when they exist, red when they do not; paths underlined |
+| Suggestions | `zsh-autosuggestions` from history, accepted with the right arrow |
+| History | 100,000 lines, shared between terminals, timestamps, duplicates dropped, `Ctrl+R` through fzf |
+| Completion | zsh's own, menu style, case insensitive, with descriptions |
+| Keys | Emacs bindings; `Ctrl+Left` and `Ctrl+Right` by word; `Home` and `End` |
+| Aliases | `ll`, `la`, `..`, `...`, `g` for git, `cat` kept as cat (bat is `b`), `fd` for fd-find |
+| Colours | The Zethro terminal scheme; `LS_COLORS` from the theme; `less` with colours |
+
+| # | Rule |
+|---|---|
+| SH-01 | The configuration lives in `/etc/zsh/zshrc.d/zethro-*.zsh` and is loaded by `/etc/zsh/zshrc`; a user's `~/.zshrc` from `/etc/skel` holds one line that sources it and a comment that says where to put personal settings. |
+| SH-02 | Every alias and function is a single line with a comment; nothing shadows a standard command with different semantics. |
+| SH-03 | Non-interactive shells load nothing of this (scripts stay fast and predictable). |
+| SH-04 | A new shell opens in under 100 ms on the reference box, measured by the matrix. |
+
+## 2. Editors
+
+| Editor | Where | Setting |
+|---|---|---|
+| nano | Both editions | Zethro `nanorc`: line numbers, syntax colours, soft wrap off, mouse on |
+| micro | Both editions | Zethro colour scheme; `EDITOR` default on the server edition |
+| Lite XL | Desktop edition | Installed from upstream (02-base sec. 3) under `/opt/lite-xl`, desktop entry, Zethro colour scheme and the JetBrains Mono font; `EDITOR` default on the desktop edition for terminals, `xdg-open` default for text files |
+| Mousepad | Desktop edition | Quick edits from the file manager |
+
+## 3. Developer set
+
+| Tool | Version source | Check in `zethro-doctor` |
+|---|---|---|
+| GCC, g++, make, gdb, pkg-config, cmake, ninja | Debian (GCC 14.2) | `gcc --version` and the C example builds |
+| Python 3.13, pip, venv | Debian | `python3 -c 'import sys'` and the Python example runs; `pip` installs only into virtual environments (`PIP_REQUIRE_VIRTUALENV`) |
+| Zig 0.17.0 | Upstream archive, pinned | `zig version` equals the pin and the Zig example builds |
+| git | Debian | `git --version`; a Zethro `gitconfig` template with sensible defaults (`init.defaultBranch main`, `pull.rebase true`, colours) |
+| Midnight Commander | Debian | Starts; the Zethro skin |
+| htop, tmux, tree, jq, ripgrep, fd, bat, strace, lsof | Debian | Present |
+
+| # | Rule |
+|---|---|
+| DV-01 | `/usr/share/zethro/examples` holds `hello.c`, `hello.py`, `hello.zig` and a `Makefile`, each with a comment that explains how it is built; `zethro-doctor` builds and runs all three (R-TOOL-04). |
+| DV-02 | No language runtime beyond Python and the C library is preinstalled; Node, Java, Go and Rust are one apt line each, listed in the user guide. |
+| DV-03 | Manual pages are installed for everything listed; `man` and `--help` are verified by the doctor (R-TOOL-05). |

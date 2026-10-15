@@ -1,0 +1,85 @@
+# 03 Installation
+
+Specification chapter 3. Revision 1, 2026-10-15. Depends on: 01-overview, 02-base.
+
+Two stages. Stage 1 is Debian's installer, driven by a Zethro preseed, which produces a
+minimal system. Stage 2 is `zethro-setup`, started on first boot, which makes it Zethro OS.
+
+## 1. The image
+
+The installer image is Debian's `netinst` image for amd64 with these additions, assembled by
+`zig build image` (08-pipeline sec. 2): the preseed file, the Zethro apt repository key, the
+`zethro-setup` package and its dependencies in a local pool so stage 2 can start offline, the
+boot menu with Zethro entries and theme, and the edition choice.
+
+| Boot entry | Effect |
+|---|---|
+| Install Zethro OS desktop | Graphical installer, desktop preseed |
+| Install Zethro OS server | Graphical installer, server preseed |
+| Install (expert, all questions) | Debian installer without the preseed |
+| Rescue | Debian rescue mode |
+
+## 2. Stage 1: preseed
+
+Questions the user sees, in order; everything else is preset (R-INST-01):
+
+| Question | Default |
+|---|---|
+| Language | English |
+| Keyboard | From the language |
+| Disk | The largest disk, whole disk, guided LVM; a list to choose another |
+| Encrypt the disk | Yes, LUKS2 with a passphrase |
+| User name, full name, password | - |
+| SSH public key (optional) | Pasted or from a URL; skipping leaves password login on until the first key is added |
+
+Preset values:
+
+| Setting | Value | Rule |
+|---|---|---|
+| Mirror | `deb.debian.org`, the suite of 02-base | - |
+| Partitioning | GPT; EFI system partition 512 MiB; `/boot` 1 GiB ext4; LVM with `/` ext4 and swap of 2 GiB (encrypted together with `/` when chosen) | IN-01 |
+| Packages | The server list, through the `pkgsel` include, plus `zethro-setup` from the local pool | IN-02 |
+| Root | Locked; the user is in `sudo` | - |
+| Time | UTC hardware clock; zone from the language, changeable | - |
+| Boot loader | GRUB on the EFI system partition, or the MBR of the install disk on BIOS machines | - |
+| Services | SSH enabled; nothing else | - |
+| First boot | `zethro-setup.service` enabled, runs once | IN-03 |
+
+| # | Rule |
+|---|---|
+| IN-01 | The partition recipe lives in `conf/preseed/partman.recipe` and is unit-tested against the sizes it must accept (16 GiB to 8 TiB disks). |
+| IN-02 | The preseed installs only the locked list; `tasksel` installs no task. |
+| IN-03 | Stage 1 writes `/etc/zethro/edition` (`desktop` or `server`) and `/etc/zethro/stage` (`1`); stage 2 reads them. |
+| IN-04 | The preseed file is ASCII, commented line by line with the chapter rule it implements, and validated by `debconf-set-selections --checkonly` in `zig build check`. |
+
+## 3. Stage 2: `zethro-setup`
+
+Runs as a systemd service on the first boot after stage 1, before the login screen appears,
+with progress on the console and in `/var/log/zethro-setup.log`. It can be run again at any
+time, and on any Debian 13 system (R-INST-04).
+
+| Step | Does | Idempotence key |
+|---|---|---|
+| 1 `check` | Confirms Debian 13 amd64, network, disk space, the edition file | - |
+| 2 `apt` | Adds the `zethro` repository and key; installs the edition list; purges packages not on the list that the previous Zethro release installed | Package state |
+| 3 `upstream` | Installs the extras of 02-base sec. 3 by checksum | Version links |
+| 4 `shell` | zsh as the default shell for the administrator and new users; the Zethro zsh configuration; Starship | Files under `/etc/zsh/`, `/etc/skel/` |
+| 5 `network` | Netplan file, renderer by edition, SSH configuration, resolved, timesyncd (06) | Files under `/etc/netplan/`, `/etc/ssh/sshd_config.d/` |
+| 6 `security` | nftables rules, AppArmor enforce, unattended-upgrades, sysctl, mount options, sudo (07) | Files under `/etc/nftables.conf`, `/etc/sysctl.d/`, `/etc/sudoers.d/` |
+| 7 `desktop` | Desktop edition only: theme, fonts, wallpaper, Xfce defaults, LightDM, Plymouth, GRUB theme (04) | Files under `/etc/xdg/`, `/usr/share/zethro/` |
+| 8 `examples` | `/usr/share/zethro/examples` and the documentation pages | Package |
+| 9 `verify` | Runs `zethro-doctor`; writes `/etc/zethro/stage` as `2` and the release version | Doctor result |
+
+| # | Rule |
+|---|---|
+| ST-01 | Every step is a function in `tools/setup/steps/<name>.zig` with `check()` (is it already done) and `apply()`; `apply` runs only when `check` is false, so a repeated run changes nothing (R-INST-03). |
+| ST-02 | A step is applied whole: configuration is written to a temporary file, validated by the tool that reads it (`netplan generate`, `nft -c`, `sshd -t`, `sysctl -p` dry run, `apparmor_parser -Q`), then moved into place. A validation failure leaves the previous file. |
+| ST-03 | Files `zethro-setup` writes carry a header `# Managed by zethro-setup; rule <ID>; edit /etc/zethro/local/<name> instead`. A local override file, when present, is included after the managed one and never touched. |
+| ST-04 | The tool takes no option that disables a security step. Relaxing a setting is done by the documented override of 07-security, after installation, by a person. |
+| ST-05 | Network access is needed for steps 2 and 3. Without it the tool installs what the local pool holds, marks the rest pending, and finishes on the next run. |
+| ST-06 | Logs contain no secrets: passphrases and keys are never echoed. |
+
+## 4. Live image, release 2.0
+
+A live desktop image with Calamares, the Zethro theme and the same preseed values as
+defaults. Specified when its increment starts.

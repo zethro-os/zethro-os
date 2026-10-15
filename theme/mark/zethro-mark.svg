@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Zethro OS mark: five golden quarter arcs, radius divided by phi at each turn.
+     Colours in order: accent, cornflower, teal, amber, rose. See docs/spec/04-desktop.md sec. 2.1. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+<g transform="translate(5 13)">
+  <path d="M6.0 32.0 A26.0 26.0 0 0 1 32.0 6.0" fill="none" stroke="#7B5CD6" stroke-width="5.2"/>
+  <path d="M32.0 6.0 A16.1 16.1 0 0 1 48.1 22.1" fill="none" stroke="#6D8FE8" stroke-width="5.2"/>
+  <path d="M48.1 22.1 A9.9 9.9 0 0 1 38.1 32.0" fill="none" stroke="#6FC3D6" stroke-width="5.2"/>
+  <path d="M38.1 32.0 A6.1 6.1 0 0 1 32.0 25.9" fill="none" stroke="#E8B86D" stroke-width="5.2"/>
+  <path d="M32.0 25.9 A3.8 3.8 0 0 1 35.8 22.1" fill="none" stroke="#E27C86" stroke-width="5.2"/>
+</g>
+</svg>

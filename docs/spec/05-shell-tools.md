@@ -10,7 +10,7 @@ every user created afterwards (`/etc/adduser.conf`). bash stays for scripts and 
 
 | Part | Setting |
 |---|---|
-| Prompt | Starship with `conf/shell/starship.toml`: one line, directory, git branch and state, language versions when inside a project, exit status in the accent colour, a second line for the input |
+| Prompt | Starship with `conf/shell/starship.toml`: one line with user@host in accent, directory in cornflower, git branch and state in teal, language versions in amber when inside a project, time in rose (the five mark colours, in the mark's order); a second line for the input whose prompt character is the spiral glyph U+058E in accent, in the error colour after a failed command |
 | Highlighting | `zsh-syntax-highlighting`: commands green when they exist, red when they do not; paths underlined |
 | Suggestions | `zsh-autosuggestions` from history, accepted with the right arrow |
 | History | 100,000 lines, shared between terminals, timestamps, duplicates dropped, `Ctrl+R` through fzf |

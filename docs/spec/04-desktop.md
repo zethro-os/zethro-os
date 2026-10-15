@@ -9,7 +9,7 @@ and the screen looks like it was designed this decade.
 
 | Element | Setting |
 |---|---|
-| Panel | One, bottom, 40 px, dark, slightly translucent: application menu (Whisker) at the left with the Zethro mark; window buttons, icons only, grouped; at the right: tray, network, sound, power, clock (24 h, `Mon 15 Oct 21:40`) |
+| Panel | Two: a top bar, 28 px, with the workspace name at the left, a motto in the centre (`Make the day count!` by default, one line in `design.zon`) and wireless, wired, sound, battery and clock at the right; a bottom panel, 40 px, dark, slightly translucent: application menu (Whisker) at the left with the Zethro mark; window buttons, icons only, grouped; at the right: tray, network, sound, power, clock (24 h, `Mon 15 Oct 21:40`) |
 | Desktop | Wallpaper only; no icons by default; right click gives the application menu |
 | Windows | Title bar with three round buttons at the right: minimise and maximise in the border colour, close in the error colour `#E27C86`; 10 px rounded corners; thin 1 px border in the accent colour on the focused window; 12 px shadow |
 | Workspaces | Two; switch with Ctrl+Alt+arrows; shown in the panel only when more than one is in use |
@@ -49,15 +49,20 @@ that reads as a hacker terminal.
 
 ### 2.1 Identity and continuity
 
-The Zethro mark is one geometric glyph (a Z cut by a thin orbit line) in the accent colour on
-the dark background, with the wordmark `Zethro` in Inter Medium. It appears at the same place
-and size at every step, so the system is recognised from the first screen to the desktop.
+The Zethro mark is a golden spiral: five quarter arcs, each radius the previous one divided
+by phi (1.618), first radius 26 on a 64 unit grid, stroke 5.2 with flat ends, no frame. The
+five arcs take the palette in order from the outside: accent, cornflower (`#6D8FE8`, light
+`#4F6FD0`), teal, amber, rose (the error colour). Files and rules are in `theme/mark/README.md`;
+a mono version in `currentColor` serves below 22 px and the tray. The wordmark is `Zethro` in
+Inter Medium with `OS` in muted. The mark appears at the same place and size at every step,
+so the system is recognised from the first screen to the desktop. On the wallpaper the same
+spiral is drawn once, large and at 16 percent opacity, in the upper right.
 
 | Step | Skin |
 |---|---|
 | Boot menu of the installer image | GRUB theme: dark background with the gradient, the mark at the top left, entries in Inter-like bitmap font (GRUB's `unicode.pf2` from DejaVu), highlight in accent soft, footer `Zethro OS <version>` |
 | Debian installer (graphical) | The installer's banner and sidebar replaced by Zethro's: the mark, a violet progress bar in amber during long steps, the palette applied through the installer's GTK theme file; the steps list in the sidebar renamed to plain words (Language, Keyboard, Disk, Encryption, User, Install) |
-| First boot (`zethro-setup`) | Plymouth: the mark with a thin orbit animation; progress text in muted; no scrolling log unless Escape is pressed |
+| First boot (`zethro-setup`) | Plymouth: the mark drawn arc by arc, outside in, once; progress text in muted; no scrolling log unless Escape is pressed |
 | Login | LightDM greeter: the wallpaper, a centred translucent card with the user name, the mark above it |
 | Desktop | Wallpaper, panel, menus, windows per section 1 |
 | Website | The same tokens; the mark as favicon and header |

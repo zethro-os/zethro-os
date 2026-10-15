@@ -14,3 +14,17 @@ order from the outside: accent, cornflower, teal, amber, rose (design sheet, cha
 Rules: never rotate, never add a frame, never change the colour order, never fewer than
 five arcs. Minimum size 16 px; below 22 px use the mono file. The wordmark is Inter Medium,
 "Zethro" in text colour and "OS" in muted, set 0.9 em to the right of the mark's box.
+
+## Rendered sizes
+
+`theme/render.py` writes to `theme/out/`:
+
+| Path | Content |
+|---|---|
+| `mark/{dark,light}/zethro-mark-N.png` | N in 16, 22, 24, 32, 48, 64, 128, 256, 512, 1024 |
+| `mark/{dark,light}/zethro-mark-mono-N.png` | Text-colour mono for 16, 22, 24, 32 |
+| `web/favicon.ico` | 16, 32 and 48 in one file |
+| `web/apple-touch-icon.png` | 180 px on the dark background |
+| `web/icon-192.png`, `web/icon-512.png` | Web app manifest icons on the dark background |
+| `web/og-image.png` | 1200 x 630 lockup, dark, for link previews |
+| `web/lockup-light.png` | 1200 x 630 lockup, light, for print and the installer |

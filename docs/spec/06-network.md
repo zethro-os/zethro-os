@@ -1,0 +1,63 @@
+# 06 Network
+
+Specification chapter 6. Revision 1, 2026-10-15. Depends on: 01-overview, 02-base.
+
+Netplan is the one place the network is configured (D-06). The classic commands are present
+so nothing a person expects is missing.
+
+## 1. Renderers
+
+| Edition | Renderer | Why |
+|---|---|---|
+| Desktop | NetworkManager, with the applet in the panel | Wi-Fi, VPN and roaming need a desktop agent |
+| Server | systemd-networkd | Fewer moving parts; fixed addresses |
+
+Netplan on Debian 13 is `netplan.io` 1.1 (K, confirmed in D02.1).
+
+## 2. Configuration
+
+One file, `/etc/netplan/zethro.yaml`, written by `zethro-setup`, mode 0600, with a header
+that names this chapter. Default content: every Ethernet interface by DHCP (IPv4 and IPv6),
+Wi-Fi managed by NetworkManager on the desktop, nothing else.
+
+| # | Rule |
+|---|---|
+| NP-01 | Debian's own `/etc/network/interfaces` is left empty except `lo`; a system that had interfaces there is migrated by `zethro-setup` into the netplan file, with the original kept as `interfaces.zethro-backup`. |
+| NP-02 | `netplan try` is the documented way to change a configuration; the guides never tell a user to edit NetworkManager or networkd files. |
+| NP-03 | A file with a syntax error is rejected by `netplan generate` with the line number and the running configuration stays (R-NET-03); the doctor runs `netplan generate` as a check. |
+| NP-04 | Hostname from the installer; `/etc/hosts` with the hostname on `127.0.1.1` as Debian does; mDNS off by default. |
+
+## 3. Name resolution and time
+
+| Item | Setting |
+|---|---|
+| Resolver | systemd-resolved; `/etc/resolv.conf` is the stub link; DNS over TLS opportunistic; DNSSEC allow-downgrade |
+| Time | systemd-timesyncd against Debian's NTP pool; the hardware clock in UTC |
+
+## 4. Tools present on both editions
+
+`ifconfig`, `route`, `netstat`, `arp` (`net-tools`); `ip`, `ss`, `bridge` (`iproute2`);
+`ping`, `tracepath`; `traceroute`; `mtr`; `dig`, `nslookup`, `host`; `tcpdump`; `nmap`;
+`nc`; `iperf3`; `ethtool`; `whois`; `curl`; `wget`; `rsync`; `ssh`, `scp`, `sftp`,
+`ssh-keygen`. The doctor checks each by name (R-NET-02).
+
+## 5. SSH
+
+| Setting | Value | Rule |
+|---|---|---|
+| Server | Enabled on both editions; listens on port 22 on all addresses | SS-01 |
+| Authentication | Public key only; `PasswordAuthentication no` once a key exists for the administrator; `PermitRootLogin no` | SS-02 |
+| Algorithms | Debian 13 defaults minus the legacy set: only `curve25519-sha256`, `sntrup761x25519-sha512`, AES-GCM and ChaCha20 ciphers, `ed25519` and `ecdsa` host keys; RSA host key removed | SS-03 |
+| Limits | `MaxAuthTries 3`, `LoginGraceTime 30`, `ClientAliveInterval 300`, `X11Forwarding no`, `AllowAgentForwarding no` by default | SS-04 |
+| Banner | None (no information for a scanner) | - |
+| Logging | `LogLevel VERBOSE`, so key fingerprints are logged | SS-05 |
+| fail2ban | Server edition: the sshd jail, 5 failures, 1 hour | SS-06 |
+
+| # | Rule |
+|---|---|
+| SS-01 | The configuration is `/etc/ssh/sshd_config.d/10-zethro.conf`; Debian's file is not edited; `sshd -t` validates before the service reloads (ST-02). |
+| SS-02 | The installer imports a key when given; without one, password login stays on and `zethro-doctor` reports it as a warning until a key is added, after which `zethro-setup` turns passwords off on the next run. |
+| SS-03 | Post-quantum key exchange (`sntrup761x25519-sha512`) is preferred first in the list; the client configuration does the same. |
+| SS-04 | Any of these may be relaxed by a file in `/etc/ssh/sshd_config.d/` sorted after `10-zethro.conf`; the guide shows the X11 case. |
+| SS-05 | Logs go to the journal; the doctor shows the last ten failed logins. |
+| SS-06 | fail2ban is not on the desktop edition, which is not expected to face the internet. |

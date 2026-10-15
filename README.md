@@ -1,0 +1,42 @@
+# Zethro OS
+
+Zethro OS is a Debian-based desktop and server system: minimal, secure by default, familiar
+to a person who uses a mouse, beautiful out of the box, and complete for a developer the
+moment it boots. One tool per job. Everything built, tested and published by an automated
+pipeline. It is the home of the Zethro Runtime, which follows as its own project.
+
+License of own files: BSD-2-Clause, see `LICENSE`. Debian and the packages it ships keep
+their own licenses.
+
+## State
+
+Documentation baseline. Development starts with increment D01.1 of `docs/execution_plan.md`.
+
+## In one paragraph
+
+Debian 13 stable underneath, untouched: its kernel, its security updates, its package tools.
+On top: the Xfce desktop with a Zethro dark theme, fonts, icons, wallpaper and boot screen;
+a modern shell (zsh with a Starship prompt, suggestions and highlighting); the developer set
+(GCC, Python, Zig, git, editors, Midnight Commander); the whole network tool set with netplan
+and the classic commands present; a security baseline on from the first boot (firewall
+closed, SSH by key, AppArmor, automatic security updates, hardened kernel settings). A
+two-stage installation: the Debian installer with a Zethro preseed, then the Zethro setup
+that finishes the system. Images are built reproducibly, boot-tested in QEMU, and published
+with signatures by the pipeline.
+
+## Documents
+
+| Document | Content |
+|---|---|
+| `docs/REQUIREMENTS.md` | What the system must be: sources, decisions, releases, requirements |
+| `docs/spec/` | The specification, chapters 01 to 09 |
+| `docs/execution_plan.md` | Increments with tasks, evidence and the requirements each closes |
+| `docs/HACKING.md` | Standard for scripts, configuration and Zig tools |
+| `CONTRIBUTING.md` | Change workflow |
+| `AGENTS.md` | Working instructions for implementing an increment |
+
+## Heritage
+
+The Zethro kernel documents (capability-based microkernel, Zig) are the design heritage of
+the project and live in the `zethro` repository. Their security checklist, release discipline
+and working rules continue here unchanged.

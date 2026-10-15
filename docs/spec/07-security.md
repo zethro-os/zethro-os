@@ -1,0 +1,86 @@
+# 07 Security
+
+Specification chapter 7. Revision 1, 2026-10-15. Depends on: 01-overview, 02-base, 06-network.
+
+Principles, from FreeBSD's practice and the hardening guides of the security-oriented
+distributions: ship closed and open deliberately; one place for each setting; every setting
+has a test and a documented way to relax it; measure with an audit tool and publish the
+score; never silently weaker.
+
+## 1. Threat model of release 1.0
+
+| Protected against | By |
+|---|---|
+| Network attack on a fresh install | Nothing listens but SSH; keys only; firewall closed; modern algorithms |
+| Known vulnerabilities in packages | Debian security updates applied daily, unattended |
+| Privilege escalation by a compromised program | AppArmor, hardened kernel settings, no setuid beyond Debian's minimum, ptrace restricted |
+| Data on a lost machine | Full-disk encryption offered by the installer and verified |
+| Boot tampering | Secure Boot with Debian's signed shim; GRUB password optional |
+| Supply chain of the Zethro parts | Signed repository and images; pinned upstream archives by checksum |
+
+Not protected against: a local user with physical access to an unencrypted machine; a
+compromised Debian mirror beyond what apt's signatures catch; hardware side channels beyond
+the kernel's mitigations.
+
+## 2. Firewall
+
+nftables, `/etc/nftables.conf` written by `zethro-setup`, validated with `nft -c`.
+
+| Chain | Policy | Rules |
+|---|---|---|
+| input | drop | accept established and related; accept loopback; accept ICMP and ICMPv6 essentials (echo, destination unreachable, time exceeded, neighbour discovery) rate-limited; accept TCP 22; log dropped at 5 per minute with the prefix `zethro-drop`; everything else dropped |
+| forward | drop | - |
+| output | accept | - |
+
+| # | Rule |
+|---|---|
+| FW-01 | Opening a port is one line in `/etc/zethro/local/nftables.conf`, included by the managed file; the administrator guide shows the pattern for a web server. |
+| FW-02 | The desktop edition keeps the same rules; applications that need inbound ports (file sharing, games) are documented with their one line. |
+| FW-03 | The doctor checks that the ruleset loaded equals the managed file plus the local file, and that no other firewall tool (ufw, firewalld, iptables rules) is active. |
+
+## 3. Updates
+
+`unattended-upgrades` with Debian's security origin and the `zethro` repository; daily;
+automatic removal of unused dependencies; `needrestart` in list mode; a reboot notice in the
+desktop panel and in the shell login message when a kernel update waits, never a forced reboot
+(R-SEC-03).
+
+## 4. Hardening settings
+
+Applied by `zethro-setup` step `security`, each in its own file so that one can be relaxed
+without touching the others; verified by the doctor and by Lynis.
+
+| Area | Setting | File |
+|---|---|---|
+| Kernel | `kernel.kptr_restrict=2`, `kernel.dmesg_restrict=1`, `kernel.yama.ptrace_scope=1`, `kernel.unprivileged_bpf_disabled=1`, `net.core.bpf_jit_harden=2`, `kernel.kexec_load_disabled=1`, `kernel.sysrq=4`, `fs.protected_hardlinks=1`, `fs.protected_symlinks=1`, `fs.protected_fifos=2`, `fs.protected_regular=2`, `fs.suid_dumpable=0`, `kernel.randomize_va_space=2` | `/etc/sysctl.d/50-zethro-kernel.conf` |
+| Network | `net.ipv4.conf.all.rp_filter=1`, `accept_redirects=0`, `send_redirects=0`, `accept_source_route=0`, `log_martians=1`; `net.ipv4.tcp_syncookies=1`; IPv6 `accept_ra=1` on the desktop, `0` on the server with a fixed address; `accept_redirects=0` | `/etc/sysctl.d/50-zethro-net.conf` |
+| Modules | Blacklist of unused network protocols (dccp, sctp, rds, tipc) and rare file systems (cramfs, freevxfs, jffs2, hfs, hfsplus, udf); `install <module> /bin/false` | `/etc/modprobe.d/zethro-blacklist.conf` |
+| Core dumps | `Storage=none` in `coredump.conf`; `* hard core 0` in `limits.d` | `/etc/systemd/coredump.conf.d/zethro.conf` |
+| Mounts | `/tmp` as tmpfs with `nosuid,nodev,noexec`; `/dev/shm` `nosuid,nodev,noexec`; `/proc` with `hidepid=2` and a `proc` group for the administrator | `/etc/fstab.d` handled by systemd mount units under `/etc/systemd/system/` |
+| sudo | `Defaults timestamp_timeout=5, use_pty, logfile=/var/log/sudo.log, passwd_tries=3`; `%sudo ALL=(ALL:ALL) ALL` | `/etc/sudoers.d/10-zethro` |
+| Login | `pam_pwquality` minimum 12 characters; `pam_faillock` 5 attempts, 10 minutes; umask 027; `libpam-tmpdir` | `/etc/security/`, `/etc/pam.d/` through Debian's `pam-auth-update` profiles |
+| AppArmor | Enforced; all Debian profiles loaded; Firefox profile enforced on the desktop | `/etc/apparmor.d/` as Debian ships, plus `zethro-doctor` verification |
+| Services | Masked on both editions: `avahi-daemon` (server), `cups` (server), `bluetooth` (server), `rpcbind`, `nfs-common`; the desktop keeps avahi, cups and bluetooth enabled, bound to the local network | Managed by `zethro-setup` |
+| Secure Boot | Debian's shim and signed kernel; the doctor reports `SecureBoot enabled` from `mokutil` | - |
+| Entropy | `rng-tools` not needed on 6.12; the doctor checks `/proc/sys/kernel/random/entropy_avail` | - |
+
+| # | Rule |
+|---|---|
+| HD-01 | Every setting above has a test in the matrix (09-testing) that reads it back on a fresh install. |
+| HD-02 | Every setting has a relax instruction in the administrator guide: which file to add under `/etc/zethro/local/` or `/etc/sysctl.d/` with a later sort order. |
+| HD-03 | A Lynis run is part of the matrix; the hardening index must be at least 80; every warning Lynis reports is either fixed or listed in `tests/lynis-accepted.list` with a one-line reason (R-SEC-06). |
+| HD-04 | The server edition offers the strict profile of R-SEC-10 (`zethro-setup --profile strict`) at 1.0: no SSH password ever, outbound limited to the update mirrors and DNS, USBGuard with the devices present at setup, auditd with the baseline rules. |
+| HD-05 | The desktop edition never asks the user a security question it can answer itself; the only visible effects are the key-only SSH note in the installer and the reboot notice. |
+
+## 5. Secure coding checklist for own code
+
+The checklist SC-01 to SC-13 of `docs/execution_plan.md` section 3 binds every script,
+configuration generator and Zig tool. The classes that occur here:
+
+| Where | Rule |
+|---|---|
+| `zethro-setup`, `zethro-update` | Every value from the environment, the edition file, a URL or an archive is validated by allow-list before use; commands are run with argument vectors, never through a shell string; files are written atomically and validated by their consumer before they take effect (ST-02); downloads are verified by checksum before unpacking (UP-01); no secret is logged (ST-06) |
+| `zethro-doctor` | Reads system state, writes nothing; output escapes control characters from file contents it shows |
+| Preseed and shell glue | Fixed strings only; the one user-supplied value (the SSH key) is validated as an OpenSSH public key before it is written |
+| Website generator | Static output; every text from the repository passes one HTML encoder; a Content-Security-Policy that forbids script on every page |
+| Packaging | Maintainer scripts do only what `zethro-setup` steps do, through the same functions |

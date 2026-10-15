@@ -1,0 +1,69 @@
+# 02 Base system and packages
+
+Specification chapter 2. Revision 1, 2026-10-15. Depends on: 01-overview.
+
+Debian 13 "trixie", released 2025-08-09, kernel 6.12 LTS, GCC 14.2, Python 3.13, Xfce 4.20,
+supported for five years (V, Debian release announcement).
+
+## 1. Base
+
+| Item | Value |
+|---|---|
+| Suite | `trixie` (Debian 13), components `main contrib non-free non-free-firmware` |
+| Mirror for builds | `deb.debian.org` through a snapshot date pinned in `conf/base.zon`, so a build is repeatable; the installed system uses `deb.debian.org` live |
+| Kernel | Debian's `linux-image-amd64` (6.12 LTS); tuned editions are release 2.0 |
+| Firmware | `firmware-linux`, `firmware-iwlwifi`, `firmware-realtek`, `firmware-amd-graphics`, `intel-microcode`, `amd64-microcode` |
+| Init | systemd as Debian ships it; no service enabled that the chapters do not name |
+| File system | ext4 on LVM; LUKS2 when encryption is chosen; GPT; UEFI with Debian's signed shim and GRUB; BIOS boot kept for old machines and VirtualBox defaults |
+| Locale | UTF-8 everywhere; language from the installer; `C.UTF-8` for services |
+| Time | UTC on the hardware clock; the user's zone for the desktop |
+| Users | One administrator created by the installer, in `sudo`; root locked |
+
+## 2. Package lists
+
+One file per edition under `conf/packages/`: `server.list` and `desktop.list`, the latter
+including the former. Each line is a package name, optionally with a pinned version and the
+rule ID that put it there.
+
+| # | Rule |
+|---|---|
+| PK-01 | A package enters a list only with a requirement or a chapter rule that names it. A reviewer can delete any line without a citation. |
+| PK-02 | The lists are the contract: the installer and `zethro-setup` install exactly these plus their dependencies, and `zethro-doctor` fails on a package that is installed and neither listed nor a dependency. |
+| PK-03 | Recommends are off (`APT::Install-Recommends "false"`); what is needed is listed. |
+| PK-04 | A package removed from a list is purged by `zethro-update` on the next release, with a line in the changelog. |
+
+Server list, by group (versions are Debian 13's unless pinned):
+
+| Group | Packages |
+|---|---|
+| System | `systemd`, `systemd-timesyncd`, `systemd-resolved`, `sudo`, `locales`, `tzdata`, `ca-certificates`, `apt-transport-https`, `gnupg`, `unattended-upgrades`, `needrestart`, `lvm2`, `cryptsetup`, `grub-efi-amd64-signed`, `shim-signed`, `grub-pc-bin`, `efibootmgr`, `plymouth` |
+| Network | `netplan.io`, `systemd-networkd` (part of systemd), `openssh-server`, `openssh-client`, `net-tools`, `iproute2`, `dnsutils`, `traceroute`, `mtr-tiny`, `tcpdump`, `nmap`, `netcat-openbsd`, `iperf3`, `ethtool`, `whois`, `curl`, `wget`, `rsync`, `iputils-ping`, `iputils-tracepath`, `nftables` |
+| Security | `apparmor`, `apparmor-utils`, `apparmor-profiles`, `libpam-tmpdir`, `lynis`, `debsums`, `fail2ban` (server edition only) |
+| Shell and tools | `zsh`, `zsh-autosuggestions`, `zsh-syntax-highlighting`, `fzf`, `bash-completion`, `nano`, `micro`, `mc`, `htop`, `tmux`, `tree`, `jq`, `ripgrep`, `fd-find`, `bat`, `unzip`, `zip`, `less`, `man-db`, `manpages`, `manpages-dev`, `file`, `lsof`, `strace`, `pciutils`, `usbutils`, `dmidecode`, `smartmontools` |
+| Development | `build-essential` (GCC 14, make), `gdb`, `pkg-config`, `git`, `python3`, `python3-pip`, `python3-venv`, `python3-dev`, `cmake`, `ninja-build` |
+| Zethro | `zethro-setup`, `zethro-doctor`, `zethro-update`, `zethro-examples` |
+
+Desktop list adds:
+
+| Group | Packages |
+|---|---|
+| Desktop | `xfce4` (4.20), `xfce4-goodies` subset: `xfce4-terminal`, `xfce4-whiskermenu-plugin`, `xfce4-pulseaudio-plugin`, `xfce4-power-manager`, `xfce4-screenshooter`, `thunar-archive-plugin`; `lightdm`, `lightdm-gtk-greeter`; `xorg`; `network-manager`, `network-manager-gnome`; `blueman`; `pipewire`, `pipewire-pulse`, `wireplumber`; `cups`, `system-config-printer` |
+| Applications | `firefox-esr`, `thunar`, `mousepad`, `ristretto`, `atril`, `file-roller`, `galculator`, `xfce4-settings` |
+| Look | `zethro-theme` (04), `materia-gtk-theme`, `papirus-icon-theme`, `fonts-inter`, `fonts-jetbrains-mono`, `fonts-noto-color-emoji`, `plymouth-themes` |
+| Editors | Lite XL from upstream (05) |
+
+## 3. Upstream extras
+
+`conf/upstream.zon` pins: name, version, URL, SHA-256, install path.
+
+| Name | Version | Path | Why not Debian |
+|---|---|---|---|
+| Zig | 0.17.0 | `/opt/zig-0.17.0`, link `/opt/zig`, `/usr/local/bin/zig` | Debian ships an older Zig |
+| Lite XL | current release | `/opt/lite-xl`, desktop entry | Not packaged in Debian 13 |
+| Starship | current release | `/usr/local/bin/starship` | Not packaged in Debian 13 |
+
+| # | Rule |
+|---|---|
+| UP-01 | An archive is downloaded by `zethro-setup` over HTTPS, its SHA-256 compared with the pinned value, and unpacked only on a match. A mismatch stops the step. |
+| UP-02 | Versions change only by a commit to `conf/upstream.zon` with the new checksum, through the normal review. |
+| UP-03 | `zethro-update` replaces an extra by installing the new version next to the old and switching the link; the old version is removed on the next successful boot. |

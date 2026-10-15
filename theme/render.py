@@ -97,10 +97,10 @@ def lockup(path: Path, w: int, h: int, variant: str) -> None:
     img = Image.new("RGBA", (w, h), t["bg"])
     draw = ImageDraw.Draw(img)
     font = ImageFont.truetype("/usr/share/fonts/opentype/inter/Inter-Medium.otf", int(h * 0.19))
-    mark_size = int(h * 0.36)
+    mark_size = int(h * 0.46)
     svg = mark_svg([t["accent"], t["cf"], t["teal"], t["amber"], t["err"]])
     m = Image.open(io.BytesIO(png(svg, mark_size)))
-    gap = int(mark_size * 0.35)
+    gap = -int(mark_size * 0.08)  # the spiral ends 11 units short of its box, so the gap goes negative
     tw1 = draw.textlength("Zethro ", font=font)
     tw2 = draw.textlength("OS", font=font)
     total = mark_size + gap + tw1 + tw2

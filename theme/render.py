@@ -114,6 +114,15 @@ def lockup(path: Path, w: int, h: int, variant: str) -> None:
     img.save(path)
 
 
+def render_runtime() -> None:
+    """The Runtime mark (three blades) at the same sizes, from theme/mark/runtime/."""
+    src = ROOT / "mark" / "runtime"
+    for name in ("zethro-runtime", "zethro-runtime-light", "zethro-runtime-tri"):
+        svg = (src / f"{name}.svg").read_text()
+        for s in MARK_SIZES:
+            write(OUT / "runtime" / f"{name}-{s}.png", png(svg, s))
+
+
 def render_icons() -> None:
     for src in sorted((ROOT / "icons" / "src").glob("*.svg")):
         raw = src.read_text()
@@ -126,6 +135,7 @@ def render_icons() -> None:
 
 if __name__ == "__main__":
     render_mark()
+    render_runtime()
     render_icons()
     n = sum(1 for _ in OUT.rglob("*") if _.is_file())
     print(f"{n} files in {OUT}")

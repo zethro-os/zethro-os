@@ -33,8 +33,8 @@ that reads as a hacker terminal.
 | Panel and menus | Surface at 88 percent opacity over a 24 px blur; a 1 px top line at `#3A3150` | Surface at 92 percent |
 | Text | `#ECE8F4` | `#1E1A2B` |
 | Text muted | `#A79FB8` | `#605873` |
-| Accent | `#9D7BEA` (violet) for focus, selection, links, the mark | `#6A47C7` |
-| Accent soft | `#9D7BEA` at 18 percent, for hover and selected rows | `#6A47C7` at 12 percent |
+| Accent | `#7B5CD6` (violet, toward blue; white text reads on it at 4.8 to 1) for focus, selection, links, buttons, the mark | `#5B3FBF` |
+| Accent soft | `#7B5CD6` at 20 percent, for hover and selected rows | `#5B3FBF` at 12 percent |
 | Warm second | `#E8B86D` (amber) for warnings and the installer's progress | `#A6711C` |
 | Cool second | `#6FC3D6` (teal) for information and the terminal cursor | `#1F7F93` |
 | Success, error | `#7FCB9A`, `#E27C86` | `#2E7D4F`, `#B8384A` |

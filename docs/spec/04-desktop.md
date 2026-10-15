@@ -11,7 +11,7 @@ and the screen looks like it was designed this decade.
 |---|---|
 | Panel | One, bottom, 40 px, dark, slightly translucent: application menu (Whisker) at the left with the Zethro mark; window buttons, icons only, grouped; at the right: tray, network, sound, power, clock (24 h, `Mon 15 Oct 21:40`) |
 | Desktop | Wallpaper only; no icons by default; right click gives the application menu |
-| Windows | Title bar with close, maximise, minimise at the right; 8 px rounded corners; thin 1 px border in the accent colour on the focused window; 12 px shadow |
+| Windows | Title bar with three round buttons at the right: minimise and maximise in the border colour, close in the error colour `#E27C86`; 10 px rounded corners; thin 1 px border in the accent colour on the focused window; 12 px shadow |
 | Workspaces | Two; switch with Ctrl+Alt+arrows; shown in the panel only when more than one is in use |
 | Keyboard | Super opens the menu; Super+T terminal; Super+E files; Super+L lock; Print screenshot; Alt+Tab with previews |
 | Login | LightDM with the GTK greeter in the Zethro theme: wallpaper, centred user card, session selector hidden unless several sessions exist |

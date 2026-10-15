@@ -72,6 +72,7 @@ spiral is drawn once, large and at 16 percent opacity, in the upper right.
 | ID-01 | The mark and wordmark are SVG in `theme/mark/`, with a license; raster versions are generated at build time, never drawn by hand twice. |
 | ID-02 | Every skin above is generated from `design.zon` by `tools/theme.zig`, so a colour change propagates to all of them in one commit. |
 | ID-03 | The installer skin is tested by the screenshot cells of the matrix at the language, disk and progress screens. |
+| ID-04 | No Z monogram anywhere in the identity: not as a mark, icon, watermark or wallpaper motif. The letter has been a war marking since 2022 and the project will not carry it. The spiral is the only mark. |
 
 | # | Rule |
 |---|---|

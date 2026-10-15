@@ -10,7 +10,8 @@ minimal system. Stage 2 is `zethro-setup`, started on first boot, which makes it
 The installer image is Debian's `netinst` image for amd64 with these additions, assembled by
 `zig build image` (08-pipeline sec. 2): the preseed file, the Zethro apt repository key, the
 `zethro-setup` package and its dependencies in a local pool so stage 2 can start offline, the
-boot menu with Zethro entries and theme, and the edition choice.
+boot menu with Zethro entries, the installer skin and the boot theme of 04-desktop sec. 2.1,
+and the edition choice.
 
 | Boot entry | Effect |
 |---|---|

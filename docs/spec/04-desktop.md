@@ -15,32 +15,58 @@ and the screen looks like it was designed this decade.
 | Workspaces | Two; switch with Ctrl+Alt+arrows; shown in the panel only when more than one is in use |
 | Keyboard | Super opens the menu; Super+T terminal; Super+E files; Super+L lock; Print screenshot; Alt+Tab with previews |
 | Login | LightDM with the GTK greeter in the Zethro theme: wallpaper, centred user card, session selector hidden unless several sessions exist |
-| Boot | Plymouth with the Zethro mark on the dark background; GRUB menu in the same colours, 3 s timeout |
+| Boot | Plymouth and GRUB per section 2.1, 3 s menu timeout |
 | Display | Fractional scaling available in the settings; the greeter follows the chosen scale |
 
 ## 2. Design sheet
 
 The theme is generated from `theme/design.zon`; `zethro-theme` is built from it (R-DESK-05).
+Character: serious and calm, like a workstation vendor of 2030; dark but never black; violet
+as the identity colour, used sparingly; translucent surfaces with mild gradients; nothing
+that reads as a hacker terminal.
 
 | Token | Dark (default) | Light |
 |---|---|---|
-| Background | `#0F1216` | `#F3F5F7` |
-| Surface | `#161B21` | `#FFFFFF` |
-| Surface raised | `#1D242C` | `#E9EDF1` |
-| Text | `#E6EAEE` | `#1B2126` |
-| Text muted | `#98A5AE` | `#56626C` |
-| Accent | `#E39C70` (copper) | `#96481E` |
-| Accent second | `#7BB9D6` (steel) | `#2A6282` |
-| Success, warning, error | `#80C593`, `#E2BA5C`, `#E07A6A` | `#2C6A3D`, `#7D5800`, `#B23A2E` |
-| Border | `#2F383E` | `#CDD5DA` |
-| Radius | 8 px windows and cards, 6 px buttons, 4 px inputs | same |
-| Type | Inter 10.5 pt for the interface, JetBrains Mono 10.5 pt for terminals and editors | same |
+| Background | `#15121F` (deep violet grey, not black) | `#F5F3FA` |
+| Surface | `#1C1829` | `#FFFFFF` |
+| Surface raised | `#262033` | `#ECE8F4` |
+| Panel and menus | Surface at 88 percent opacity over a 24 px blur; a 1 px top line at `#3A3150` | Surface at 92 percent |
+| Text | `#ECE8F4` | `#1E1A2B` |
+| Text muted | `#A79FB8` | `#605873` |
+| Accent | `#9D7BEA` (violet) for focus, selection, links, the mark | `#6A47C7` |
+| Accent soft | `#9D7BEA` at 18 percent, for hover and selected rows | `#6A47C7` at 12 percent |
+| Warm second | `#E8B86D` (amber) for warnings and the installer's progress | `#A6711C` |
+| Cool second | `#6FC3D6` (teal) for information and the terminal cursor | `#1F7F93` |
+| Success, error | `#7FCB9A`, `#E27C86` | `#2E7D4F`, `#B8384A` |
+| Border | `#332C45` | `#D9D3E6` |
+| Gradients | Backgrounds may carry a 4 percent diagonal gradient from `#15121F` to `#1B1630`; never a stronger one | same, lighter |
+| Radius | 10 px windows and cards, 6 px buttons, 4 px inputs | same |
+| Type | Inter 10.5 pt for the interface, JetBrains Mono 10.5 pt for terminals and editors; headings Inter Medium | same |
 | Spacing | 4 px grid; 8, 12, 16, 24 as the steps | same |
 | Icons | Papirus Dark with the folder colour set to the accent | Papirus |
-| Cursor | Debian's default (Adwaita), 24 px | same |
+| Cursor | Adwaita, 24 px | same |
+| Terminal | Background `#15121F`, foreground `#ECE8F4`, the 16 colours of `theme/terminal.zon` desaturated toward the palette; cursor teal; selection accent soft | - |
 
-The palette is the one of the Zethro architecture document, so every Zethro surface, from
-the website to the terminal, shares it.
+### 2.1 Identity and continuity
+
+The Zethro mark is one geometric glyph (a Z cut by a thin orbit line) in the accent colour on
+the dark background, with the wordmark `Zethro` in Inter Medium. It appears at the same place
+and size at every step, so the system is recognised from the first screen to the desktop.
+
+| Step | Skin |
+|---|---|
+| Boot menu of the installer image | GRUB theme: dark background with the gradient, the mark at the top left, entries in Inter-like bitmap font (GRUB's `unicode.pf2` from DejaVu), highlight in accent soft, footer `Zethro OS <version>` |
+| Debian installer (graphical) | The installer's banner and sidebar replaced by Zethro's: the mark, a violet progress bar in amber during long steps, the palette applied through the installer's GTK theme file; the steps list in the sidebar renamed to plain words (Language, Keyboard, Disk, Encryption, User, Install) |
+| First boot (`zethro-setup`) | Plymouth: the mark with a thin orbit animation; progress text in muted; no scrolling log unless Escape is pressed |
+| Login | LightDM greeter: the wallpaper, a centred translucent card with the user name, the mark above it |
+| Desktop | Wallpaper, panel, menus, windows per section 1 |
+| Website | The same tokens; the mark as favicon and header |
+
+| # | Rule |
+|---|---|
+| ID-01 | The mark and wordmark are SVG in `theme/mark/`, with a license; raster versions are generated at build time, never drawn by hand twice. |
+| ID-02 | Every skin above is generated from `design.zon` by `tools/theme.zig`, so a colour change propagates to all of them in one commit. |
+| ID-03 | The installer skin is tested by the screenshot cells of the matrix at the language, disk and progress screens. |
 
 | # | Rule |
 |---|---|

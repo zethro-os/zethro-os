@@ -33,7 +33,7 @@ order it is built is in `docs/execution_plan.md`.
 |---|---|
 | S-01 | A Debian-based distribution: minimal, stable, no bells and whistles, one tool fit for purpose. |
 | S-02 | A desktop a mouse user finds familiar; not a tiling window manager. Lightweight and comfortable. |
-| S-03 | Beautiful: dark theme, a custom Zethro wallpaper, a look that reads as 2030. Resource efficient. |
+| S-03 | Beautiful: a stylish dark theme in violet with transparency and mild nuances, serious but friendly to the eyes, not hacker-style black; a custom Zethro wallpaper; a look that reads as a workstation vendor of 2030. The installer carries the same identity so it is remembered. Resource efficient. |
 | S-04 | Two-stage installation: a decent graphical installer, then a script that finishes and beautifies the system. The Ubuntu Server minimal installer is the reference for the feel. |
 | S-05 | Out of the box: SSH, the network suite with netplan, `ifconfig` and the classic commands present, no missing tools after a fresh install. |
 | S-06 | Developer set at first boot: GCC, the latest stable Python, Zig, nano, a good editor (Lite XL), Midnight Commander, ping and the network tools. |
@@ -49,7 +49,7 @@ order it is built is in `docs/execution_plan.md`.
 |---|---|---|---|
 | D-01 | Base: Debian 13 stable, 64-bit, pinned to its point releases. No package of Debian is replaced or patched; Zethro adds packages, configuration and its own tools. | Five years of security support for free; nothing to maintain that Debian maintains (S-01, S-09). | S-01 |
 | D-02 | Desktop: Xfce 4.20 with a Zethro theme. MATE is the recorded alternative. | Familiar window-and-menu model, lightest full desktop in Debian, GTK, stable for a decade (S-02, S-03). | S-02 |
-| D-03 | Look: one Zethro theme set, dark by default with a light variant: GTK theme and icon set built from Debian-packaged themes with Zethro colours, Inter and JetBrains Mono fonts, custom wallpaper, matching GRUB, Plymouth and login screen. | S-03. Packaged themes keep maintenance low; the colours and wallpaper make it Zethro. | S-03 |
+| D-03 | Look: one Zethro theme set, dark by default with a light variant: deep violet grey backgrounds, never black; violet as the identity colour; translucent panels; GTK theme and icon set built from Debian-packaged themes with Zethro colours; Inter and JetBrains Mono; custom wallpaper; one mark and wordmark carried from the boot menu through the installer, first boot, login and desktop to the website. | S-03. Packaged themes keep maintenance low; the palette, the mark and the installer skin make it recognisable and continuous. | S-03 |
 | D-04 | Shell: zsh with Starship prompt, zsh-autosuggestions, zsh-syntax-highlighting, fzf, a Zethro configuration. bash stays installed as `/bin/sh` companion and for scripts. | S-07: colour, completion and suggestions by default without leaving POSIX habits. | S-07 |
 | D-05 | Installation in two stages: stage 1 is the Debian installer (graphical mode) driven by a Zethro preseed, producing a minimal system; stage 2 is `zethro-setup`, run on first boot, which installs the Zethro set, applies the theme and the security baseline and verifies itself. A live image with a graphical installer is release 2.0. | S-04. The Debian installer is reliable and supported; the preseed gives the "few questions" feel; stage 2 is where Zethro lives and can be re-run on any Debian 13. | S-04 |
 | D-06 | Network: NetworkManager for the desktop with netplan as the configuration front end (netplan renders to NetworkManager); `net-tools`, `iproute2`, `dnsutils`, `traceroute`, `mtr`, `tcpdump`, `nmap`, `netcat`, `iperf3`, `ethtool`, `whois`, `curl`, `wget`, `openssh-client` and `openssh-server` installed. | S-05. Netplan is the one configuration file; the classic commands exist so nothing is missing. | S-05 |
@@ -110,6 +110,7 @@ order it is built is in `docs/execution_plan.md`.
 | R-DESK-03 | One application per job, preinstalled: terminal, file manager, text editor, browser, image viewer, document viewer, archive tool, settings. | M | 0.3 | S-01 | I | O |
 | R-DESK-04 | Screen scaling, keyboard layouts, Wi-Fi, Bluetooth, sound and printing work from the settings application without the terminal. | M | 0.3 | S-02 | H | O |
 | R-DESK-05 | The look is documented as a design sheet (colours, type, spacing, states) and the theme is generated from it. | S | 0.3 | S-03 | I | O |
+| R-DESK-06 | The Zethro mark, wordmark and palette appear at every step from the installer boot menu through the installer screens, first boot and login to the desktop, generated from the same design sheet. | M | 0.6 | S-03 | I, T | O |
 
 ### 4.4 TOOL: shell and developer set
 

@@ -26,7 +26,7 @@ kernel project, kept as they are; this document restates what the distribution n
 | D03.2 | 0.3 | Theme: design sheet, GTK, icons, fonts, wallpaper, boot and login | L | `planned` |
 | D04.1 | 0.4 | Developer set, upstream extras, examples | M | `planned` |
 | D05.1 | 0.5 | Hardening settings, AppArmor, Lynis | L | `planned` |
-| D06.1 | 0.6 | Installer polish: questions, encryption, UEFI and BIOS | M | `planned` |
+| D06.1 | 0.6 | Installer polish: questions, encryption, UEFI and BIOS, installer skin | L | `planned` |
 | D07.1 | 0.7 | Packages, repository, `zethro-update`, reproducible build | L | `planned` |
 | D08.1 | 0.8 | Full matrix, screenshots, hardware checklist | M | `planned` |
 | D09.1 | 0.9 | Website and guides | M | `planned` |
@@ -181,7 +181,7 @@ answer).
 
 | # | Task |
 |---|---|
-| 1 | Design sheet and the generator that writes GTK overrides, terminal schemes, Plymouth, GRUB and LightDM themes from it. |
+| 1 | Design sheet, the mark and wordmark, and the generator that writes GTK overrides, terminal schemes and the LightDM theme from it; the GRUB, installer and Plymouth skins follow in D06.1 from the same generator. |
 | 2 | Wallpaper, dark and light, three sizes, with SVG source and license. |
 | 3 | Dark and light switch without logout. |
 
@@ -235,13 +235,14 @@ answer).
 | Field | Content |
 |---|---|
 | Read | 03 sec. 2 |
-| Files | `conf/preseed/zethro.cfg`, `conf/preseed/partman.recipe`, `tools/image.zig` (boot menu and theme), `tests/matrix/*encrypted*.expect` |
-| Closes | R-INST-01, R-INST-05 |
+| Files | `conf/preseed/zethro.cfg`, `conf/preseed/partman.recipe`, `tools/image.zig` (boot menu and theme), `theme/installer/`, `theme/grub/`, `theme/plymouth/`, `tests/matrix/*encrypted*.expect`, `tests/matrix/*screens*.expect` |
+| Closes | R-INST-01, R-INST-05, R-DESK-06 |
 | Security | SC-01, SC-02 |
 
 | # | Task |
 |---|---|
-| 1 | Only the six questions; SSH key import validated; encryption path verified; boot menu with the Zethro theme. |
+| 1 | Only the six questions; SSH key import validated; encryption path verified. |
+| 3 | Installer identity: GRUB boot menu theme, installer banner, sidebar and GTK theme file, Plymouth first-boot theme, all generated from `design.zon` (04 sec. 2.1); screenshot cells at the language, disk and progress screens. |
 | 2 | Installation time measured on the reference box. |
 
 | Evidence |
@@ -321,7 +322,7 @@ own plan exists.
 |---|---|
 | BASE | 01: D01.1; 02: D01.1; 03: D03.1; 04: D08.1; 05: D08.1; 06: D02.2 |
 | INST | 01: D06.1; 02: D02.1; 03: D02.1; 04: D02.1; 05: D06.1; 06: D20.x |
-| DESK | 01: D03.1; 02: D03.2; 03: D03.1; 04: D03.1; 05: D03.2 |
+| DESK | 01: D03.1; 02: D03.2; 03: D03.1; 04: D03.1; 05: D03.2; 06: D06.1 |
 | TOOL | 01: D02.2; 02: D04.1; 03: D04.1; 04: D04.1; 05: D04.1 |
 | NET | 01: D02.1; 02: D02.2; 03: D02.1; 04: D02.1; 05: D02.1 |
 | SEC | 01: D02.2; 02: D05.1; 03: D02.2; 04: D05.1; 05: D02.2; 06: D05.1; 07: D08.1; 08: D07.1; 09: D01.1; 10: D10.1 |

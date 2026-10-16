@@ -52,12 +52,12 @@ code { font-family: "DejaVu Sans Mono", monospace; font-size: 8.5pt; background:
   <div class="head"><span><img src="mark-light.png" alt="">Zethro OS</span><span>What it is</span></div>
   <h1>One sentence, then the shape</h1>
   <p>Zethro OS is Debian 13 "trixie", untouched, plus a package list, a configuration, a theme and a handful of Zig tools. Nothing of Debian is replaced or patched; Zethro adds. The result installs in two stages, boots to a dark, quiet Xfce desktop or to a server prompt, closes every inbound port except SSH, and carries GCC, Python, Zig, git, nano, Lite XL and Midnight Commander from the first login.</p>
-  <p>It is the ground for the <b>Zethro Runtime</b>, the agent-native layer that comes after it. The Runtime is specified separately and runs on any Linux; the OS is where it is first class.</p>
+  <p>It is the ground for the <b>Zethro Core</b>, the agent-native layer that comes after it. The Core is specified separately and runs on any Linux; the OS is where it is first class.</p>
 
   <h2>Two products, one project</h2>
   <div class="cols">
     <div class="card"><h3>Zethro OS (this document set)</h3><p>The distribution: base, installer, desktop, shell and tools, network, security, pipeline, testing. Releases 0.1 to 1.0, then 2.0.</p></div>
-    <div class="card"><h3>Zethro Runtime (next)</h3><p>Agents as first-class principals with capabilities, a replayable ledger, snapshots and delegation, local model serving. Documented after the OS plan; preinstalled at OS 2.0.</p></div>
+    <div class="card"><h3>Zethro Core (next)</h3><p>Agents as first-class principals with capabilities, a replayable ledger, snapshots and delegation, local model serving. Documented after the OS plan; preinstalled at OS 2.0.</p></div>
   </div>
 
   <h2>The thirteen decisions</h2>
@@ -73,7 +73,7 @@ code { font-family: "DejaVu Sans Mono", monospace; font-size: 8.5pt; background:
     <tr><td class="k">D-08</td><td>Own code in Zig 0.17: <code>zethro-setup</code>, <code>zethro-doctor</code>, <code>zethro-update</code>, image builder, matrix runner, lint, theme generator, site. POSIX shell only as thin glue.</td></tr>
     <tr><td class="k">D-09</td><td>Pipeline: <code>zig build</code> produces reproducible images from a locked package list, boot-tested in QEMU, signed.</td></tr>
     <tr><td class="k">D-10</td><td>Editions: <code>desktop</code> and <code>server</code>; one build, two package lists.</td></tr>
-    <tr><td class="k">D-11</td><td>Releases 0.1 to 0.9 build the system; 1.0 is public; 2.0 adds the live installer, the Runtime and kernel editions.</td></tr>
+    <tr><td class="k">D-11</td><td>Releases 0.1 to 0.9 build the system; 1.0 is public; 2.0 adds the live installer, the Core and kernel editions.</td></tr>
     <tr><td class="k">D-12</td><td>Repository of record on a cloud git server reachable from both work locations; GitHub mirror at 1.0.</td></tr>
     <tr><td class="k">D-13</td><td>Name: Zethro OS. Editions named by purpose, never by a hardware vendor.</td></tr>
   </table>
@@ -155,13 +155,13 @@ code { font-family: "DejaVu Sans Mono", monospace; font-size: 8.5pt; background:
   <h1>The mark, the colours, the road</h1>
   <div class="cols">
     <div>
-      <p>The mark is a golden spiral: five quarter arcs, each radius the previous one divided by phi. The arcs carry the palette from the outside in: accent, cornflower, teal, amber, rose. It is drawn once in <code>theme/mark/</code> and rendered by the pipeline at every size the system needs, from the 16 px favicon to the 1024 px boot screen. The Runtime has a sibling mark, three blades about a hub, shown at 0.7 of the OS mark where both appear.</p>
+      <p>The mark is a golden spiral: five quarter arcs, each radius the previous one divided by phi. The arcs carry the palette from the outside in: accent, cornflower, teal, amber, rose. It is drawn once in <code>theme/mark/</code> and rendered by the pipeline at every size the system needs, from the 16 px favicon to the 1024 px boot screen. The Core has a sibling mark, three blades about a hub, shown at 0.7 of the OS mark where both appear.</p>
       <div class="pal">
         <div style="background:#7B5CD6"><span>accent</span></div><div style="background:#6D8FE8"><span>cornflower</span></div><div style="background:#6FC3D6"><span>teal</span></div><div style="background:#E8B86D"><span>amber</span></div><div style="background:#E27C86"><span>rose</span></div>
       </div>
       <p class="small">Dark surfaces <code>#15121F</code> / <code>#1C1829</code> / <code>#262033</code>, text <code>#ECE8F4</code>, muted <code>#A79FB8</code>. Light: <code>#F5F3FA</code> and <code>#5B3FBF</code>. Inter for the interface, JetBrains Mono for terminals. Radius 10 px on windows, 6 on buttons, 4 on inputs. Gradients never above 4 percent.</p>
     </div>
-    <div style="text-align:center;padding-top:0"><img src="mark-light.png" style="width:40mm" alt=""><div style="margin-top:3mm"><img src="runtime-light.png" style="width:24mm" alt=""></div><p class="small">OS mark and Runtime mark</p></div>
+    <div style="text-align:center;padding-top:0"><img src="mark-light.png" style="width:40mm" alt=""><div style="margin-top:3mm"><img src="core-light.png" style="width:24mm" alt=""></div><p class="small">OS mark and Core mark</p></div>
   </div>
 
   <h2>Releases and increments</h2>
@@ -177,7 +177,7 @@ code { font-family: "DejaVu Sans Mono", monospace; font-size: 8.5pt; background:
     <tr><td class="k">0.8</td><td>Matrix and hardware</td><td>Nightly matrix; three physical machines</td><td>D08.1</td></tr>
     <tr><td class="k">0.9</td><td>Website and documents</td><td>Site with downloads, checksums, signatures, guides</td><td>D09.1</td></tr>
     <tr><td class="k">1.0</td><td>Public release</td><td>Signed images, repository and site live, GitHub mirror</td><td>D10.1</td></tr>
-    <tr><td class="k">2.0</td><td>Live, Runtime, kernels</td><td>Live installer, Runtime preinstalled, tuned kernel editions</td><td>D20.x</td></tr>
+    <tr><td class="k">2.0</td><td>Live, Core, kernels</td><td>Live installer, Core preinstalled, tuned kernel editions</td><td>D20.x</td></tr>
   </table>
   <p class="small" style="margin-top:1mm"><b>How work runs.</b> One increment at a time on its own branch, built and tested by the agent on Orbi, reviewed from the repository of record, merged when its evidence is in. Security notes before tasks. Weekly review on Saturday. Documents are plain ASCII and change in the same commit as the behaviour they describe.</p>
 </section>

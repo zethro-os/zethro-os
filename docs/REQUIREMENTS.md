@@ -58,7 +58,7 @@ order it is built is in `docs/execution_plan.md`.
 | D-09 | Pipeline: images are built from a locked package list by `zig build` on a build machine, reproducibly (same inputs, same bytes), boot-tested in QEMU in a matrix, signed, and published with checksums; an apt repository `zethro` holds the Zethro packages; releases follow Debian point releases within one week. | S-09. | S-09 |
 | D-10 | Editions: `desktop` (Xfce, full set) and `server` (no desktop, same tools and baseline). One build, two package lists. | Servers and the Core need the same base without a desktop. | S-10 |
 | D-11 | Releases: 0.1 to 0.9 build the system; 1.0 is the first public release with the website; 2.0 adds the live installer, the Core preinstalled and tuned kernel editions. | Reuses the Zethro release discipline. | S-11 |
-| D-12 | Repository of record on a cloud git server reachable from both work locations; mirrored to GitHub at 1.0. | Two locations, one origin. | S-09 |
+| D-12 | Repository of record on GitHub (organisation `zethro`, Team plan, private until 1.0, protected `main`); two identical agent hosts, Orbi offshore and Fury at home, continue the same work from the last push; a home mirror receives nightly bundles. | Two locations, one origin, never one copy. | S-09 |
 | D-13 | Name: Zethro OS. Editions are named by purpose, never by a hardware vendor. | Trademark hygiene. | - |
 
 ## 3. Releases

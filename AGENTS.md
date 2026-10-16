@@ -58,7 +58,16 @@ one the owner is next to, from the last push. The first act on arrival is `git p
 last act before leaving is `git push` of every branch, including unfinished ones. Nothing
 exists on one host that is not on GitHub or in a bundle by the end of the day.
 
-## 5. When blocked
+## 5. Identities
+
+| Address | Use |
+|---|---|
+| `zethro.nest@gmail.com` | The public identity: commit author, GitHub organisation, licence contact, website |
+| `zethro.project@gmail.com` | Internal: notifications, service sign-ups, alerts; never on a commit or a public page |
+
+Commits are authored `Zethro <zethro.nest@gmail.com>`; an agent adds its own trailer.
+
+## 6. When blocked
 
 | Situation | Do |
 |---|---|

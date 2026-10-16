@@ -47,8 +47,7 @@ The increment to work on is the first row of the status table that is not `accep
 |---|---|
 | Orbi | Agent host offshore (Geneva): builds, quick matrix, increment branches. NiPoGi H2, i7-14650HX, 32 GB. |
 | Fury | Agent host at home (Bucharest), same role as Orbi; also the nightly full matrix and package builds. HP ZBook Fury 16 G10, i7-13850HX, 64 GB. |
-| Cloud | Repository of record (Hetzner, Debian 13); the only path between Orbi and Fury; website and apt repository publication |
-| Repository of record | The cloud git server; increments are pushed there as `dev/<increment>`; the project owner merges |
+| Cloud | Repository of record (Hetzner, Debian 13); the only path between Orbi and Fury: increments are pushed there as `dev/<increment>`, the project owner merges; website and apt repository publication |
 | Test machines | Physical installs for the hardware checklist; never the repository's only copy of anything |
 
 ## 5. When blocked

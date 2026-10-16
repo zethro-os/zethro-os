@@ -3,7 +3,7 @@
 Zethro OS is a Debian-based desktop and server system: minimal, secure by default, familiar
 to a person who uses a mouse, beautiful out of the box, and complete for a developer the
 moment it boots. One tool per job. Everything built, tested and published by an automated
-pipeline. It is the home of the Zethro Runtime, which follows as its own project.
+pipeline. It is the home of the Zethro Core, which follows as its own project.
 
 License of own files: BSD-2-Clause, see `LICENSE`. Debian and the packages it ships keep
 their own licenses.

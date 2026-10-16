@@ -29,11 +29,11 @@ five arcs. Minimum size 16 px; below 22 px use the mono file. The wordmark is In
 | `web/og-image.png` | 1200 x 630 lockup, dark, for link previews |
 | `web/lockup-light.png` | 1200 x 630 lockup, light, for print and the installer |
 
-## Runtime mark
+## Core mark
 
-The Zethro Runtime (the core layer) has its own mark in `runtime/`: three curved blades
+The Zethro Core (the agent layer) has its own mark in `runtime/`: three curved blades
 about a hub, 120 degrees apart, the turbine that the OS mark's spiral implies. Files:
-`zethro-runtime.svg` (accent blades, teal hub), `-light.svg`, `-tri.svg` (accent,
-cornflower and teal blades, text-colour hub, for the Runtime's own pages) and `-mono.svg`.
+`zethro-core.svg` (accent blades, teal hub), `-light.svg`, `-tri.svg` (accent,
+cornflower and teal blades, text-colour hub, for the Core's own pages) and `-mono.svg`.
 Same rules as the OS mark; the two are never shown side by side at the same size: the
-Runtime mark is a component, so it sits at 0.7 of the OS mark where both appear.
+Core mark is a component, so it sits at 0.7 of the OS mark where both appear.

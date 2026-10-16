@@ -31,7 +31,7 @@ kernel project, kept as they are; this document restates what the distribution n
 | D08.1 | 0.8 | Full matrix, screenshots, hardware checklist | M | `planned` |
 | D09.1 | 0.9 | Website and guides | M | `planned` |
 | D10.1 | 1.0 | Release: signing, mirror, point-release process | S | `planned` |
-| D20.x | 2.0 | Live installer; Runtime preinstalled; kernel editions | - | `planned` |
+| D20.x | 2.0 | Live installer; Core preinstalled; kernel editions | - | `planned` |
 
 Size: S about a third of M, L about twice M. The next increment is the first row not
 `accepted`.
@@ -312,8 +312,8 @@ answer).
 
 ### D20.x Release 2.0
 
-Live image with Calamares (R-INST-06), the Zethro Runtime preinstalled (R-RT-03), tuned
-kernel editions (R-RT-02). Divided into increments when 1.0 has shipped and the Runtime's
+Live image with Calamares (R-INST-06), the Zethro Core preinstalled (R-RT-03), tuned
+kernel editions (R-RT-02). Divided into increments when 1.0 has shipped and the Core's
 own plan exists.
 
 ## 5. Coverage

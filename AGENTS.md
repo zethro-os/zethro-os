@@ -45,10 +45,18 @@ The increment to work on is the first row of the status table that is not `accep
 
 | Name | Role |
 |---|---|
-| Orbi | Agent host offshore (Geneva): builds, quick matrix, increment branches. NiPoGi H2, i7-14650HX, 32 GB. |
-| Fury | Agent host at home (Bucharest), same role as Orbi; also the nightly full matrix and package builds. HP ZBook Fury 16 G10, i7-13850HX, 64 GB. |
-| Cloud | Repository of record (Hetzner, Debian 13); the only path between Orbi and Fury: increments are pushed there as `dev/<increment>`, the project owner merges; website and apt repository publication |
-| Test machines | Physical installs for the hardware checklist; never the repository's only copy of anything |
+| Orbi | Agent host offshore (Geneva). NiPoGi H2, i7-14650HX, 32 GB. |
+| Fury | Agent host at home (Bucharest). HP ZBook Fury 16 G10, i7-13850HX, 64 GB. Also runs the nightly full matrix. |
+| GitHub | Repository of record: organisation `zethro`, private until 1.0, `main` protected so that only the project owner merges; increments arrive as `dev/<increment>`. Lint and unit tests run in Actions on every push; the matrix runs on the hosts. |
+| Mirror | A machine at home that receives a nightly `git bundle` of every repository from whichever host is active, plus the hosts' own local bundles. The repository of record is never the only copy. |
+| Grey | Local model serving tests on the Intel GPU path when it has one; otherwise CPU backend only. |
+| Test machines | Physical installs for the hardware checklist; never the repository's only copy of anything. |
+
+Orbi and Fury are twins: the same installation, the same configuration, the same keys, the
+same tool versions, kept identical by the same setup script. Work continues on whichever
+one the owner is next to, from the last push. The first act on arrival is `git pull`; the
+last act before leaving is `git push` of every branch, including unfinished ones. Nothing
+exists on one host that is not on GitHub or in a bundle by the end of the day.
 
 ## 5. When blocked
 

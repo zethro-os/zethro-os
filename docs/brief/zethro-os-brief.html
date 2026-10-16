@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Zethro OS brief</title>
+<style>
+@font-face { font-family: Inter; src: url("file:///usr/share/fonts/opentype/inter/Inter-Regular.otf"); font-weight: 400; }
+@font-face { font-family: Inter; src: url("file:///usr/share/fonts/opentype/inter/Inter-Medium.otf"); font-weight: 500; }
+@font-face { font-family: Inter; src: url("file:///usr/share/fonts/opentype/inter/Inter-SemiBold.otf"); font-weight: 600; }
+/* Design sheet tokens, chapter 04. Print is the light variant; the cover is the dark one. */
+:root { --bg: #F5F3FA; --surface: #FFFFFF; --raised: #ECE8F4; --fg: #1E1A2B; --muted: #605873; --accent: #5B3FBF;
+  --cf: #4F6FD0; --teal: #1F7F93; --amber: #A6711C; --rose: #C9586A; --border: #D9D3E6; --dbg: #15121F; --dfg: #ECE8F4; --dmuted: #A79FB8; }
+@page { size: A4; margin: 18mm 18mm 20mm; }
+@page :first { margin: 0; }
+html, body { margin: 0; font: 9.8pt/1.45 Inter, sans-serif; color: var(--fg); background: #fff; }
+h1 { font-size: 20pt; font-weight: 600; margin: 0 0 4mm; letter-spacing: -0.2px; }
+h2 { font-size: 11pt; font-weight: 600; color: var(--accent); margin: 4.5mm 0 1.5mm; text-transform: uppercase; letter-spacing: 0.5px; }
+p { margin: 0 0 2.5mm; }
+.page { page-break-after: always; }
+.cover { width: 210mm; height: 297mm; background: var(--dbg); color: var(--dfg); position: relative; display: flex; flex-direction: column; justify-content: center; padding: 0 22mm; box-sizing: border-box; }
+.cover .lock { display: flex; align-items: center; gap: 2mm; }
+.cover .lock img { width: 42mm; }
+.cover .wm { font-size: 46pt; font-weight: 500; letter-spacing: -1px; }
+.cover .wm span { color: var(--dmuted); font-weight: 400; }
+.cover .sub { font-size: 13pt; color: var(--dmuted); margin-top: 6mm; max-width: 120mm; line-height: 1.45; }
+.cover .foot { position: absolute; bottom: 18mm; left: 22mm; right: 22mm; display: flex; justify-content: space-between; font-size: 9pt; color: var(--dmuted); }
+.cover .bands { position: absolute; top: 0; right: 0; width: 6mm; height: 100%; display: grid; grid-template-rows: 1fr 1.618fr 2.618fr 4.236fr 6.854fr; }
+.cover .bands i { display: block; }
+table { width: 100%; border-collapse: collapse; font-size: 8.7pt; margin: 0 0 2.5mm; }
+th { text-align: left; font-weight: 600; color: var(--muted); border-bottom: 1px solid var(--border); padding: 1.2mm 2mm 1.2mm 0; font-size: 8.5pt; text-transform: uppercase; letter-spacing: 0.3px; }
+td { vertical-align: top; padding: 1mm 2mm 1mm 0; border-bottom: 1px solid var(--border); }
+td.k { white-space: nowrap; font-weight: 500; width: 20mm; }
+code { font-family: "DejaVu Sans Mono", monospace; font-size: 8.5pt; background: var(--raised); padding: 0 1mm; border-radius: 2px; }
+.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 6mm; }
+.card { background: var(--bg); border: 1px solid var(--border); border-radius: 3mm; padding: 3.5mm 4mm; }
+.card h3 { margin: 0 0 1.5mm; font-size: 10pt; font-weight: 600; }
+.card p { margin: 0; color: var(--muted); font-size: 9.2pt; }
+.tree { font-family: "DejaVu Sans Mono", monospace; font-size: 8.6pt; line-height: 1.45; background: var(--bg); border: 1px solid var(--border); border-radius: 3mm; padding: 3mm 4mm; white-space: pre; }
+.pal { display: flex; gap: 2mm; margin: 2mm 0 4mm; }
+.pal div { flex: 1; height: 12mm; border-radius: 2mm; position: relative; }
+.pal span { position: absolute; left: 2mm; bottom: 1.5mm; font-size: 7.5pt; color: #fff; }
+.head { display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--border); padding-bottom: 2mm; margin-bottom: 5mm; font-size: 8.5pt; color: var(--muted); }
+.head img { height: 7mm; vertical-align: middle; margin-right: 1.5mm; }
+.small { font-size: 8.8pt; color: var(--muted); }
+</style></head><body>
+
+<section class="cover page">
+  <div class="bands"><i style="background:var(--rose)"></i><i style="background:var(--amber)"></i><i style="background:var(--teal)"></i><i style="background:var(--cf)"></i><i style="background:#7B5CD6"></i></div>
+  <div class="lock"><img src="mark-dark.png" alt=""><div class="wm">Zethro <span>OS</span></div></div>
+  <div class="sub">A Debian 13 based system for people who build with agents: minimal, dark, hardened by default, with its own tools in Zig. This brief explains the documentation set and the decisions that shape the system.</div>
+  <div class="foot"><span>Documentation brief, revision 1, 16 October 2026</span><span>BSD-2-Clause, The Zethro Project</span></div>
+</section>
+
+<section class="page">
+  <div class="head"><span><img src="mark-light.png" alt="">Zethro OS</span><span>What it is</span></div>
+  <h1>One sentence, then the shape</h1>
+  <p>Zethro OS is Debian 13 "trixie", untouched, plus a package list, a configuration, a theme and a handful of Zig tools. Nothing of Debian is replaced or patched; Zethro adds. The result installs in two stages, boots to a dark, quiet Xfce desktop or to a server prompt, closes every inbound port except SSH, and carries GCC, Python, Zig, git, nano, Lite XL and Midnight Commander from the first login.</p>
+  <p>It is the ground for the <b>Zethro Runtime</b>, the agent-native layer that comes after it. The Runtime is specified separately and runs on any Linux; the OS is where it is first class.</p>
+
+  <h2>Two products, one project</h2>
+  <div class="cols">
+    <div class="card"><h3>Zethro OS (this document set)</h3><p>The distribution: base, installer, desktop, shell and tools, network, security, pipeline, testing. Releases 0.1 to 1.0, then 2.0.</p></div>
+    <div class="card"><h3>Zethro Runtime (next)</h3><p>Agents as first-class principals with capabilities, a replayable ledger, snapshots and delegation, local model serving. Documented after the OS plan; preinstalled at OS 2.0.</p></div>
+  </div>
+
+  <h2>The thirteen decisions</h2>
+  <table>
+    <tr><th>Id</th><th>Decision</th></tr>
+    <tr><td class="k">D-01</td><td>Base: Debian 13 stable, amd64, pinned to point releases. Debian is never replaced or patched.</td></tr>
+    <tr><td class="k">D-02</td><td>Desktop: Xfce 4.20 with the Zethro theme; MATE is the recorded alternative.</td></tr>
+    <tr><td class="k">D-03</td><td>Look: one theme set, dark by default with a light variant; violet grey backgrounds, never black; violet identity; translucent panels; the mark from boot menu to website.</td></tr>
+    <tr><td class="k">D-04</td><td>Shell: zsh, Starship, autosuggestions, syntax highlighting, fzf; bash stays as <code>/bin/sh</code> companion.</td></tr>
+    <tr><td class="k">D-05</td><td>Install in two stages: the Debian installer with a Zethro preseed (five questions), then <code>zethro-setup</code> on first boot.</td></tr>
+    <tr><td class="k">D-06</td><td>Network: netplan as the front end, NetworkManager renderer on the desktop, systemd-networkd on the server; the classic tools (ifconfig, route, dig, nmap) stay.</td></tr>
+    <tr><td class="k">D-07</td><td>Security baseline on by default: nftables closed inbound except SSH, keys only, AppArmor enforced, unattended security updates, sysctl hardening, Lynis at least 80.</td></tr>
+    <tr><td class="k">D-08</td><td>Own code in Zig 0.17: <code>zethro-setup</code>, <code>zethro-doctor</code>, <code>zethro-update</code>, image builder, matrix runner, lint, theme generator, site. POSIX shell only as thin glue.</td></tr>
+    <tr><td class="k">D-09</td><td>Pipeline: <code>zig build</code> produces reproducible images from a locked package list, boot-tested in QEMU, signed.</td></tr>
+    <tr><td class="k">D-10</td><td>Editions: <code>desktop</code> and <code>server</code>; one build, two package lists.</td></tr>
+    <tr><td class="k">D-11</td><td>Releases 0.1 to 0.9 build the system; 1.0 is public; 2.0 adds the live installer, the Runtime and kernel editions.</td></tr>
+    <tr><td class="k">D-12</td><td>Repository of record on a cloud git server reachable from both work locations; GitHub mirror at 1.0.</td></tr>
+    <tr><td class="k">D-13</td><td>Name: Zethro OS. Editions named by purpose, never by a hardware vendor.</td></tr>
+  </table>
+</section>
+
+<section class="page">
+  <div class="head"><span><img src="mark-light.png" alt="">Zethro OS</span><span>The document set</span></div>
+  <h1>Eighteen files, one reading order</h1>
+  <p>Everything lives in the repository under <code>docs/</code>, plain ASCII Markdown, each file with a revision and a date. Identifiers are stable: a requirement is cited as <code>R-SEC-05</code>, a decision as <code>D-07</code>, a rule as <code>FW-02</code>, an increment as <code>D05.1</code>. Agents and people read in this order.</p>
+  <div class="cols">
+  <div class="tree">zethro-os/
+  README.md          what it is, how to start
+  LICENSE            BSD-2-Clause
+  CONTRIBUTING.md    how a change arrives
+  AGENTS.md          rules for agents: order,
+                     commands, machines, blocks
+  docs/
+    REQUIREMENTS.md  sources, decisions,
+                     releases, 52 requirements,
+                     limits, risks, layout
+    spec/
+      01-overview    composition, error policy,
+                     budgets, conventions
+      02-base        Debian base, package lists
+      03-installer   image, preseed, first boot
+      04-desktop     layout, design sheet, mark
+      05-shell-tools shell, editors, dev set
+      06-network     netplan, DNS, SSH
+      07-security    threat model, firewall,
+                     hardening, AppArmor
+      08-pipeline    build, packages, update,
+                     website
+      09-testing     matrix, expectations,
+                     hardware, doctor
+    execution_plan.md increments D01.1..D10.1,
+                     coverage of every must
+    HACKING.md       Zig and shell rules,
+                     commits</div>
+  <div>
+    <h2>How the files relate</h2>
+    <p><b>REQUIREMENTS</b> says what must be true and why, and names the release that makes it true. It never says how.</p>
+    <p><b>The spec chapters</b> say how, one subject each, as numbered rules in tables (PK, IN, ST, ID, LK, SH, NP, SS, FW, HD, PB, RP). Every rule can be cited and tested.</p>
+    <p><b>The execution plan</b> cuts the work into increments. Each lists what to read, which files it touches, which requirements it closes, its security notes, its tasks and the evidence that proves it done. A checker enforces that every must requirement up to 1.0 is closed exactly once.</p>
+    <p><b>HACKING</b> is the code contract: Zig style, shell style, commit format, the lint that runs in <code>zig build check</code>.</p>
+    <p><b>AGENTS</b> is the first file an agent reads: reading order, eleven rules, the commands, the machines, and what to do when blocked.</p>
+    <h2>Requirements by area</h2>
+    <table>
+      <tr><th>Group</th><th>Count</th><th>Group</th><th>Count</th></tr>
+      <tr><td>R-BASE</td><td>6</td><td>R-NET</td><td>5</td></tr>
+      <tr><td>R-INST</td><td>6</td><td>R-SEC</td><td>10</td></tr>
+      <tr><td>R-DESK</td><td>6</td><td>R-PIPE</td><td>7</td></tr>
+      <tr><td>R-TOOL</td><td>5</td><td>R-DOC</td><td>4</td></tr>
+      <tr><td>R-RT</td><td>3</td><td></td><td>52 in all</td></tr>
+    </table>
+  </div>
+  </div>
+</section>
+
+<section class="page">
+  <div class="head"><span><img src="mark-light.png" alt="">Zethro OS</span><span>The system</span></div>
+  <h1>What the chapters decide</h1>
+  <table>
+    <tr><th>Chapter</th><th>The important details</th></tr>
+    <tr><td class="k">02 Base</td><td>Debian 13.x, kernel 6.12 LTS, GCC 14.2, Python 3.13, Xfce 4.20, five years of security support. Two package lists (server, desktop) are the contract; an addition needs a requirement. Upstream extras under <code>/opt</code> pinned by SHA-256: Zig 0.17.0, Lite XL, Starship.</td></tr>
+    <tr><td class="k">03 Installer</td><td>Stage 1: Debian netinst image with the Zethro preseed; six screens, five questions (language, keyboard, disk, encryption, user). Stage 2: <code>zethro-setup</code> runs once on first boot in nine idempotent, resumable steps, with a Plymouth screen. A live image with Calamares arrives at 2.0.</td></tr>
+    <tr><td class="k">04 Desktop</td><td>Xfce with a 28 px top bar (workspace, motto, status) and a 40 px translucent bottom panel. Design sheet: background <code>#15121F</code>, accent <code>#7B5CD6</code>, Inter 10.5 pt, JetBrains Mono in terminals, Papirus Dark icons, windows with three round buttons at the right, close in rose. The mark is the golden spiral; no Z monogram anywhere (ID-04). Idle memory under 700 MiB.</td></tr>
+    <tr><td class="k">05 Shell and tools</td><td>zsh opens in under 100 ms; Starship prompt in the five mark colours with U+058E as the prompt character. Editors: nano, Lite XL, mc. Developer set: GCC, Python, Zig, git, make, pkg-config, gdb, strace, the network suite. Sample C, Python and Zig programs build in the test.</td></tr>
+    <tr><td class="k">06 Network</td><td>netplan YAML in <code>/etc/netplan/</code>, rendered to NetworkManager or networkd by edition. systemd-resolved with DNS over TLS when the resolver supports it; chrony. SSH: keys only, no root, no passwords, modern ciphers, on port 22 by default.</td></tr>
+    <tr><td class="k">07 Security</td><td>Threat model: a laptop on hostile networks and a server on the internet. nftables with a closed inbound policy; sysctl, module blacklist, core dumps off, mount options, sudo with a log, login limits, AppArmor enforced with profiles for the exposed services, unattended security updates. Every setting has a test and a documented way to relax it. Lynis index at least 80 as a measure, not a goal.</td></tr>
+    <tr><td class="k">08 Pipeline</td><td><code>zig build image | tools | pkg | repo | test | check | matrix | site | release</code>. Same inputs, same bytes. Zethro packages come from the signed <code>zethro</code> apt repository; <code>zethro-update</code> moves a system to the next release; the website is generated by the same build.</td></tr>
+    <tr><td class="k">09 Testing</td><td>QEMU matrix over UEFI and BIOS, 2 and 8 CPUs, 2 and 8 GiB, encrypted and plain, both editions, nightly. Expectation files describe what each cell must show. Three physical machines before 1.0. <code>zethro-doctor</code> is the same check on a running system.</td></tr>
+  </table>
+  <h2>Limits and the main risks</h2>
+  <p class="small">amd64 only; no live image before 2.0; Zig, Lite XL and Starship from upstream archives until Debian packages them; the look is built from packaged themes with Zethro colours. Risks: a distribution is a years-long commitment (Debian carries the packages, the pipeline carries the releases); first boot on hardware the emulator does not show (setup is idempotent, three machines test it); netplan on Debian is less travelled (both renderers in the matrix, classic tools stay); hardening breaking expectations (every setting tested and relaxable); upstream archives moving (pinned checksums); scope creep (the package list is the contract).</p>
+</section>
+
+<section class="page">
+  <div class="head"><span><img src="mark-light.png" alt="">Zethro OS</span><span>Identity and plan</span></div>
+  <h1>The mark, the colours, the road</h1>
+  <div class="cols">
+    <div>
+      <p>The mark is a golden spiral: five quarter arcs, each radius the previous one divided by phi. The arcs carry the palette from the outside in: accent, cornflower, teal, amber, rose. It is drawn once in <code>theme/mark/</code> and rendered by the pipeline at every size the system needs, from the 16 px favicon to the 1024 px boot screen. The Runtime has a sibling mark, three blades about a hub, shown at 0.7 of the OS mark where both appear.</p>
+      <div class="pal">
+        <div style="background:#7B5CD6"><span>accent</span></div><div style="background:#6D8FE8"><span>cornflower</span></div><div style="background:#6FC3D6"><span>teal</span></div><div style="background:#E8B86D"><span>amber</span></div><div style="background:#E27C86"><span>rose</span></div>
+      </div>
+      <p class="small">Dark surfaces <code>#15121F</code> / <code>#1C1829</code> / <code>#262033</code>, text <code>#ECE8F4</code>, muted <code>#A79FB8</code>. Light: <code>#F5F3FA</code> and <code>#5B3FBF</code>. Inter for the interface, JetBrains Mono for terminals. Radius 10 px on windows, 6 on buttons, 4 on inputs. Gradients never above 4 percent.</p>
+    </div>
+    <div style="text-align:center;padding-top:0"><img src="mark-light.png" style="width:40mm" alt=""><div style="margin-top:3mm"><img src="runtime-light.png" style="width:24mm" alt=""></div><p class="small">OS mark and Runtime mark</p></div>
+  </div>
+
+  <h2>Releases and increments</h2>
+  <table>
+    <tr><th>Release</th><th>Name</th><th>Done when</th><th>Increments</th></tr>
+    <tr><td class="k">0.1</td><td>Image pipeline</td><td>Installer image boots and installs unattended in QEMU to a minimal system</td><td>D01.1, D01.2</td></tr>
+    <tr><td class="k">0.2</td><td>Stage 2 setup</td><td><code>zethro-setup</code> makes the server edition; <code>zethro-doctor</code> all green</td><td>D02.1, D02.2</td></tr>
+    <tr><td class="k">0.3</td><td>Desktop and look</td><td>Xfce, theme, boot and login screens match the design; idle under 700 MiB</td><td>D03.1, D03.2</td></tr>
+    <tr><td class="k">0.4</td><td>Developer set</td><td>Compilers, editors and network suite verified; samples build and run</td><td>D04.1</td></tr>
+    <tr><td class="k">0.5</td><td>Security baseline</td><td>Lynis at least 80; every checklist item passes in the emulator</td><td>D05.1</td></tr>
+    <tr><td class="k">0.6</td><td>Installer polish</td><td>Five questions, encryption and UEFI verified, under 15 minutes</td><td>D06.1</td></tr>
+    <tr><td class="k">0.7</td><td>Update channel</td><td>Signed repository; 0.6 updates to 0.7 in the test</td><td>D07.1</td></tr>
+    <tr><td class="k">0.8</td><td>Matrix and hardware</td><td>Nightly matrix; three physical machines</td><td>D08.1</td></tr>
+    <tr><td class="k">0.9</td><td>Website and documents</td><td>Site with downloads, checksums, signatures, guides</td><td>D09.1</td></tr>
+    <tr><td class="k">1.0</td><td>Public release</td><td>Signed images, repository and site live, GitHub mirror</td><td>D10.1</td></tr>
+    <tr><td class="k">2.0</td><td>Live, Runtime, kernels</td><td>Live installer, Runtime preinstalled, tuned kernel editions</td><td>D20.x</td></tr>
+  </table>
+  <p class="small" style="margin-top:1mm"><b>How work runs.</b> One increment at a time on its own branch, built and tested by the agent on Orbi, reviewed from the repository of record, merged when its evidence is in. Security notes before tasks. Weekly review on Saturday. Documents are plain ASCII and change in the same commit as the behaviour they describe.</p>
+</section>
+</body></html>

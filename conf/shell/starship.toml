@@ -32,7 +32,7 @@ style = "#6D8FE8"
 format = "[$path]($style)[$read_only](#E27C86) "
 truncation_length = 4
 truncate_to_repo = true
-read_only = " ro"
+read_only = ""
 
 [git_branch]
 style = "#6FC3D6"

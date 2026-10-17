@@ -3,7 +3,8 @@
 Revision 1, 2026-10-15. Location: `docs/REQUIREMENTS.md`.
 
 Zethro OS is a Debian-based system for desktops and servers. It is minimal, secure by
-default, familiar to a mouse user, complete for a developer at first boot, and beautiful.
+default, familiar to a mouse user, complete for a developer at first boot, with a
+considered visual design.
 The base is Debian stable, untouched; Zethro adds the desktop, the look, the tool set, the
 network and security defaults, the installer and the pipeline that builds, tests and
 publishes it. It is the home of the Zethro Core, a separate project that follows.
@@ -33,11 +34,11 @@ order it is built is in `docs/execution_plan.md`.
 |---|---|
 | S-01 | A Debian-based distribution: minimal, stable, no bells and whistles, one tool fit for purpose. |
 | S-02 | A desktop a mouse user finds familiar; not a tiling window manager. Lightweight and comfortable. |
-| S-03 | Beautiful: a stylish dark theme in violet with transparency and mild nuances, serious but friendly to the eyes, not hacker-style black; a custom Zethro wallpaper; a look that reads as a workstation vendor of 2030. The installer carries the same identity so it is remembered. Resource efficient. |
+| S-03 | Visual design: a dark theme in violet with translucency and low-contrast nuances, serious and restful to the eyes, not pure black; an original Zethro wallpaper; the appearance of a workstation vendor of 2030. The installer carries the same identity. Resource efficient. |
 | S-04 | Two-stage installation: a decent graphical installer, then a script that finishes and beautifies the system. The Ubuntu Server minimal installer is the reference for the feel. |
 | S-05 | Out of the box: SSH, the network suite with netplan, `ifconfig` and the classic commands present, no missing tools after a fresh install. |
 | S-06 | Developer set at first boot: GCC, the latest stable Python, Zig, nano, a good editor (Lite XL), Midnight Commander, ping and the network tools. |
-| S-07 | A very nice modern shell with colour by default. |
+| S-07 | A modern shell with colour, completion and a structured prompt by default. |
 | S-08 | Security focus, inspired by the FreeBSD policy and by security-oriented distributions. |
 | S-09 | Built and updated automatically; always current; a website publishes it. |
 | S-10 | It is the underlayer for the Zethro Core. |

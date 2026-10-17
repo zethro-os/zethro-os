@@ -26,8 +26,7 @@ pub const List = struct {
     includes_server: bool,
 
     pub fn deinit(l: List, gpa: std.mem.Allocator) void {
-        _ = l;
-        _ = gpa;
+        gpa.free(l.entries);
     }
 };
 
@@ -36,8 +35,10 @@ pub const Edition = enum { server, desktop };
 /// The list files an edition installs (PL-02): the desktop list includes `server.list`;
 /// `server-only.list` belongs to the server edition alone (06-network SS-06).
 pub fn listsOf(edition: Edition) []const []const u8 {
-    _ = edition;
-    return &.{};
+    return switch (edition) {
+        .server => &.{ "server.list", "server-only.list" },
+        .desktop => &.{"desktop.list"},
+    };
 }
 
 pub const ParseError = error{
@@ -52,35 +53,104 @@ pub const ParseError = error{
 
 /// Parses one list file. On error `line_no` holds the line at fault.
 pub fn parse(gpa: std.mem.Allocator, text: []const u8, line_no: *usize) ParseError!List {
-    _ = gpa;
-    _ = text;
+    var entries: std.ArrayList(Entry) = .empty;
+    defer entries.deinit(gpa);
+    var includes_server = false;
+    var it = std.mem.splitScalar(u8, text, '\n');
     line_no.* = 0;
-    return error.BadName;
+    while (it.next()) |raw| {
+        line_no.* += 1;
+        const line = std.mem.trimEnd(u8, raw, " ");
+        if (line.len == 0 or line[0] == '#') continue;
+        if (std.mem.startsWith(u8, line, "include ")) {
+            if (includes_server or !std.mem.eql(u8, line, "include server.list"))
+                return error.BadInclude;
+            includes_server = true;
+            continue;
+        }
+        const entry = try parseEntry(line, line_no.*);
+        for (entries.items) |e| if (std.mem.eql(u8, e.name, entry.name)) return error.Duplicate;
+        try entries.append(gpa, entry);
+    }
+    line_no.* = 0;
+    return .{ .entries = try entries.toOwnedSlice(gpa), .includes_server = includes_server };
+}
+
+fn parseEntry(line: []const u8, line_no: usize) ParseError!Entry {
+    const hash = std.mem.indexOfScalar(u8, line, '#') orelse return error.NoCitation;
+    const package = std.mem.trimEnd(u8, line[0..hash], " ");
+    const comment = std.mem.trim(u8, line[hash + 1 ..], " ");
+    if (comment.len == 0) return error.NoCitation;
+    const citation = comment[0 .. std.mem.indexOfScalar(u8, comment, ' ') orelse comment.len];
+    if (!validCitation(citation)) return error.BadCitation;
+    const eq = std.mem.indexOfScalar(u8, package, '=');
+    const name = package[0 .. eq orelse package.len];
+    if (!validName(name)) return error.BadName;
+    const version = if (eq) |i| package[i + 1 ..] else null;
+    if (version) |v| if (!validVersion(v)) return error.BadVersion;
+    return .{ .name = name, .version = version, .citation = citation, .line = line_no };
 }
 
 /// Package name of Debian policy 5.6.1: `[a-z0-9][a-z0-9+.-]+`.
 pub fn validName(s: []const u8) bool {
-    _ = s;
-    return false;
+    if (s.len < 2 or s.len > max_field) return false;
+    if (!isLowerAlnum(s[0])) return false;
+    for (s[1..]) |c| if (!isLowerAlnum(c) and !in(c, "+.-")) return false;
+    return true;
+}
+
+fn isLowerAlnum(c: u8) bool {
+    return std.ascii.isDigit(c) or std.ascii.isLower(c);
+}
+
+fn in(c: u8, set: []const u8) bool {
+    return std.mem.indexOfScalar(u8, set, c) != null;
+}
+
+fn allOf(s: []const u8, extra: []const u8) bool {
+    for (s) |c| if (!std.ascii.isAlphanumeric(c) and !in(c, extra)) return false;
+    return true;
 }
 
 /// Version of Debian policy 5.6.12: `[epoch:]upstream[-revision]`, upstream starting with a
 /// digit; a colon in upstream is refused, a hyphen allowed only when a revision follows.
 pub fn validVersion(s: []const u8) bool {
-    _ = s;
-    return false;
+    if (s.len == 0 or s.len > max_field) return false;
+    var rest = s;
+    if (std.mem.indexOfScalar(u8, rest, ':')) |i| {
+        if (i == 0) return false;
+        for (rest[0..i]) |c| if (!std.ascii.isDigit(c)) return false;
+        rest = rest[i + 1 ..];
+    }
+    const dash = std.mem.lastIndexOfScalar(u8, rest, '-');
+    const upstream = rest[0 .. dash orelse rest.len];
+    if (dash) |i| {
+        const revision = rest[i + 1 ..];
+        if (revision.len == 0 or !allOf(revision, "+.~")) return false;
+    }
+    if (upstream.len == 0 or !std.ascii.isDigit(upstream[0])) return false;
+    return allOf(upstream, if (dash == null) "+.~" else "+.~-");
 }
 
 /// `R-AREA-NN` or a chapter rule `XX-NN`.
 pub fn validCitation(s: []const u8) bool {
-    _ = s;
-    return false;
+    const id = if (std.mem.startsWith(u8, s, "R-")) s[2..] else s;
+    const dash = std.mem.indexOfScalar(u8, id, '-') orelse return false;
+    const area, const number = .{ id[0..dash], id[dash + 1 ..] };
+    const area_ok = if (id.len == s.len) area.len == 2 else area.len >= 2 and area.len <= 5;
+    if (!area_ok or number.len != 2) return false;
+    for (area) |c| if (!std.ascii.isUpper(c)) return false;
+    for (number) |c| if (!std.ascii.isDigit(c)) return false;
+    return true;
 }
 
 /// The first package listed in more than one of `lists` (PL-02: nothing is listed twice).
 pub fn duplicate(gpa: std.mem.Allocator, lists: []const List) error{OutOfMemory}!?[]const u8 {
-    _ = gpa;
-    _ = lists;
+    var seen: std.StringHashMapUnmanaged(void) = .empty;
+    defer seen.deinit(gpa);
+    for (lists) |l| for (l.entries) |e| {
+        if (try seen.fetchPut(gpa, e.name, {})) |_| return e.name;
+    };
     return null;
 }
 
@@ -144,14 +214,23 @@ test "parse refuses bad names, versions, includes and duplicates" {
 test "names follow Debian policy 5.6.1" {
     for ([_][]const u8{ "g++", "netplan.io", "mtr-tiny", "2ping", "xz-utils" }) |n|
         try testing.expect(validName(n));
-    for ([_][]const u8{ "", "a", "-a", ".a", "A", "a_b", "a b", "a/b", repeat("x", max_field + 1) }) |n|
+    const bad = [_][]const u8{
+        "", "a", "-a", ".a", "A", "a_b", "a b", "a/b", repeat("x", max_field + 1),
+    };
+    for (bad) |n|
         try testing.expect(!validName(n));
 }
 
 test "versions follow Debian policy 5.6.12" {
-    for ([_][]const u8{ "1.0", "1:9.20.26-1~deb13u1", "257.13-1~deb13u1", "2.0~rc1", "1.2-3-4" }) |v|
+    const good = [_][]const u8{
+        "1.0", "1:9.20.26-1~deb13u1", "257.13-1~deb13u1", "2.0~rc1", "1.2-3-4",
+    };
+    for (good) |v|
         try testing.expect(validVersion(v));
-    for ([_][]const u8{ "", "a1.0", "1.0-", ":1.0", "x:1.0", "1.0_1", "1.0 1", "1:a", "1.0-a_b" }) |v|
+    const bad = [_][]const u8{
+        "", "a1.0", "1.0-", ":1.0", "x:1.0", "1.0_1", "1.0 1", "1:a", "1.0-a_b",
+    };
+    for (bad) |v|
         try testing.expect(!validVersion(v));
 }
 

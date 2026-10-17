@@ -20,17 +20,54 @@ pub const Error = error{ BadSuite, BadRelease, BadComponent, BadMirror, BadSnaps
 
 /// Checks every field of `b`; the first bad field names the error.
 pub fn validate(b: Base) Error!void {
-    _ = b;
-    return error.BadSuite;
+    if (!std.mem.eql(u8, b.suite, "trixie")) return error.BadSuite;
+    if (!std.mem.startsWith(u8, b.release, "13.")) return error.BadRelease;
+    const minor = b.release[3..];
+    if (minor.len == 0 or minor.len > 2 or !allDigits(minor)) return error.BadRelease;
+    if (b.components.len == 0) return error.BadComponent;
+    for (b.components) |c| {
+        _ = std.meta.stringToEnum(Component, c) orelse return error.BadComponent;
+    }
+    if (!std.mem.startsWith(u8, b.mirror, "https://deb.debian.org/")) return error.BadMirror;
+    if (!std.mem.startsWith(u8, b.snapshot_mirror, "https://snapshot.debian.org/"))
+        return error.BadMirror;
+    if (!validSnapshot(b.snapshot)) return error.BadSnapshot;
+}
+
+const Component = enum { main, contrib, @"non-free", @"non-free-firmware" };
+
+fn allDigits(s: []const u8) bool {
+    for (s) |c| if (!std.ascii.isDigit(c)) return false;
+    return true;
+}
+
+/// `YYYYMMDDTHHMMSSZ`, the timestamp form of snapshot.debian.org.
+fn validSnapshot(s: []const u8) bool {
+    if (s.len != 16 or s[8] != 'T' or s[15] != 'Z') return false;
+    if (!allDigits(s[0..8]) or !allDigits(s[9..15])) return false;
+    const field = struct {
+        fn at(t: []const u8, i: usize) u8 {
+            return (t[i] - '0') * 10 + (t[i + 1] - '0');
+        }
+    }.at;
+    const month, const day = .{ field(s, 4), field(s, 6) };
+    const hour, const minute, const second = .{ field(s, 9), field(s, 11), field(s, 13) };
+    return month >= 1 and month <= 12 and day >= 1 and day <= 31 and
+        hour < 24 and minute < 60 and second < 60;
 }
 
 /// Parses and validates ZON text. Results are allocated in `arena`; `gpa` is scratch.
 /// Unknown fields are refused.
 pub fn parse(gpa: std.mem.Allocator, arena: std.mem.Allocator, source: [:0]const u8) !Base {
-    _ = gpa;
-    _ = arena;
-    _ = source;
-    return error.BadSuite;
+    var diagnostics: std.zon.parse.Diagnostics = undefined;
+    const b = try std.zon.parse.fromSlice(Base, .{
+        .gpa = gpa,
+        .arena = arena,
+        .source = source,
+        .diagnostics = &diagnostics,
+    });
+    try validate(b);
+    return b;
 }
 
 const testing = std.testing;
@@ -76,7 +113,10 @@ test "validate refuses each bad field" {
     b.snapshot_mirror = "https://deb.debian.org/debian";
     try testing.expectError(error.BadMirror, validate(b));
     b = good;
-    for ([_][]const u8{ "", "20260913", "20260913T000000", "2026091XT000000Z", "20261313T000000Z" }) |s| {
+    const bad_snapshots = [_][]const u8{
+        "", "20260913", "20260913T000000", "2026091XT000000Z", "20261313T000000Z",
+    };
+    for (bad_snapshots) |s| {
         b.snapshot = s;
         try testing.expectError(error.BadSnapshot, validate(b));
     }

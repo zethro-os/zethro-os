@@ -63,7 +63,7 @@ pub fn classify(path: []const u8) Kind {
         .{ ".cfg", .config },     .{ ".conf", .config }, .{ ".yaml", .config },
         .{ ".recipe", .config },  .{ ".md", .markdown }, .{ ".svg", .artwork },
         .{ ".theme", .keyvalue }, .{ ".png", .binary },  .{ ".pdf", .binary },
-        .{ ".ico", .binary },
+        .{ ".ico", .binary },     .{ ".yml", .config },
     };
     for (suffixes) |s| if (std.mem.eql(u8, ext, s[0])) return s[1];
     return .forbidden;

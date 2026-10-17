@@ -1,0 +1,182 @@
+// SPDX-License-Identifier: BSD-2-Clause
+//! Package lists of 02-base sec. 2 (PK-01, PK-02) in the format of HACKING PL-01 and PL-02.
+//!
+//! A line is blank, a `#` comment, `include server.list`, or one package:
+//! `name[=version]  # CITATION [text]`. The citation is a requirement ID (`R-NET-02`) or a
+//! chapter rule ID (`SS-06`); whether the ID exists is checked by the lint against the
+//! documents. Names follow Debian policy 5.6.1, versions Debian policy 5.6.12; anything
+//! else is refused (HACKING ZT-04, SC-02).
+//!
+//! Invariant: every name, version and citation in a parsed `List` passed its allow-list.
+
+const std = @import("std");
+
+pub const max_field = 128;
+
+pub const Entry = struct {
+    name: []const u8,
+    version: ?[]const u8,
+    citation: []const u8,
+    line: usize,
+};
+
+/// A parsed list. Entry texts are slices of the source, which must outlive the List.
+pub const List = struct {
+    entries: []const Entry,
+    includes_server: bool,
+
+    pub fn deinit(l: List, gpa: std.mem.Allocator) void {
+        _ = l;
+        _ = gpa;
+    }
+};
+
+pub const Edition = enum { server, desktop };
+
+/// The list files an edition installs (PL-02): the desktop list includes `server.list`;
+/// `server-only.list` belongs to the server edition alone (06-network SS-06).
+pub fn listsOf(edition: Edition) []const []const u8 {
+    _ = edition;
+    return &.{};
+}
+
+pub const ParseError = error{
+    OutOfMemory,
+    BadName,
+    BadVersion,
+    NoCitation,
+    BadCitation,
+    BadInclude,
+    Duplicate,
+};
+
+/// Parses one list file. On error `line_no` holds the line at fault.
+pub fn parse(gpa: std.mem.Allocator, text: []const u8, line_no: *usize) ParseError!List {
+    _ = gpa;
+    _ = text;
+    line_no.* = 0;
+    return error.BadName;
+}
+
+/// Package name of Debian policy 5.6.1: `[a-z0-9][a-z0-9+.-]+`.
+pub fn validName(s: []const u8) bool {
+    _ = s;
+    return false;
+}
+
+/// Version of Debian policy 5.6.12: `[epoch:]upstream[-revision]`, upstream starting with a
+/// digit; a colon in upstream is refused, a hyphen allowed only when a revision follows.
+pub fn validVersion(s: []const u8) bool {
+    _ = s;
+    return false;
+}
+
+/// `R-AREA-NN` or a chapter rule `XX-NN`.
+pub fn validCitation(s: []const u8) bool {
+    _ = s;
+    return false;
+}
+
+/// The first package listed in more than one of `lists` (PL-02: nothing is listed twice).
+pub fn duplicate(gpa: std.mem.Allocator, lists: []const List) error{OutOfMemory}!?[]const u8 {
+    _ = gpa;
+    _ = lists;
+    return null;
+}
+
+const testing = std.testing;
+
+/// Comptime text repetition for test inputs (the `**` operator is gone in Zig 0.17).
+fn repeat(comptime s: []const u8, comptime n: usize) *const [s.len * n]u8 {
+    const text = comptime blk: {
+        @setEvalBranchQuota(n + 1000);
+        var out: [s.len * n]u8 = undefined;
+        for (0..n) |i| @memcpy(out[i * s.len ..][0..s.len], s);
+        break :blk out;
+    };
+    return &text;
+}
+
+fn expectParseError(want: ParseError, want_line: usize, text: []const u8) !void {
+    var line_no: usize = 0;
+    try testing.expectError(want, parse(testing.allocator, text, &line_no));
+    try testing.expectEqual(want_line, line_no);
+}
+
+test "parse reads packages, versions, citations and the include" {
+    var line_no: usize = 0;
+    const l = try parse(testing.allocator,
+        \\# SPDX-License-Identifier: BSD-2-Clause
+        \\include server.list
+        \\
+        \\bind9-dnsutils  # R-NET-02 dig, nslookup
+        \\fail2ban=1.1.0-8  # SS-06
+    , &line_no);
+    defer l.deinit(testing.allocator);
+    try testing.expect(l.includes_server);
+    try testing.expectEqual(@as(usize, 2), l.entries.len);
+    try testing.expectEqualStrings("bind9-dnsutils", l.entries[0].name);
+    try testing.expect(l.entries[0].version == null);
+    try testing.expectEqualStrings("R-NET-02", l.entries[0].citation);
+    try testing.expectEqual(@as(usize, 4), l.entries[0].line);
+    try testing.expectEqualStrings("1.1.0-8", l.entries[1].version.?);
+    try testing.expectEqualStrings("SS-06", l.entries[1].citation);
+}
+
+test "parse refuses a line without a valid citation (PL-01)" {
+    try expectParseError(error.NoCitation, 1, "curl\n");
+    try expectParseError(error.NoCitation, 1, "curl  #\n");
+    try expectParseError(error.BadCitation, 2, "wget  # R-NET-02\ncurl  # see 06\n");
+    try expectParseError(error.BadCitation, 1, "curl  # r-net-02\n");
+}
+
+test "parse refuses bad names, versions, includes and duplicates" {
+    try expectParseError(error.BadName, 1, "Curl  # R-NET-02\n");
+    try expectParseError(error.BadName, 1, "curl;rm  # R-NET-02\n");
+    try expectParseError(error.BadVersion, 1, "curl=  # R-NET-02\n");
+    try expectParseError(error.BadVersion, 1, "curl=x1.0  # R-NET-02\n");
+    try expectParseError(error.BadInclude, 1, "include desktop.list\n");
+    try expectParseError(error.BadInclude, 1, "include ../server.list\n");
+    try expectParseError(error.BadInclude, 2, "include server.list\ninclude server.list\n");
+    try expectParseError(error.Duplicate, 2, "curl  # R-NET-02\ncurl  # R-NET-02\n");
+}
+
+test "names follow Debian policy 5.6.1" {
+    for ([_][]const u8{ "g++", "netplan.io", "mtr-tiny", "2ping", "xz-utils" }) |n|
+        try testing.expect(validName(n));
+    for ([_][]const u8{ "", "a", "-a", ".a", "A", "a_b", "a b", "a/b", repeat("x", max_field + 1) }) |n|
+        try testing.expect(!validName(n));
+}
+
+test "versions follow Debian policy 5.6.12" {
+    for ([_][]const u8{ "1.0", "1:9.20.26-1~deb13u1", "257.13-1~deb13u1", "2.0~rc1", "1.2-3-4" }) |v|
+        try testing.expect(validVersion(v));
+    for ([_][]const u8{ "", "a1.0", "1.0-", ":1.0", "x:1.0", "1.0_1", "1.0 1", "1:a", "1.0-a_b" }) |v|
+        try testing.expect(!validVersion(v));
+}
+
+test "citations are requirement or rule IDs" {
+    for ([_][]const u8{ "R-NET-02", "R-SEC-01", "SS-06", "PK-01" }) |c|
+        try testing.expect(validCitation(c));
+    for ([_][]const u8{ "", "R-NET-2", "R-NET-002", "S-06", "ss-06", "R--01", "SSS-06" }) |c|
+        try testing.expect(!validCitation(c));
+}
+
+test "editions: desktop includes server, server-only is server's alone" {
+    try testing.expectEqual(@as(usize, 2), listsOf(.server).len);
+    try testing.expectEqualStrings("server.list", listsOf(.server)[0]);
+    try testing.expectEqualStrings("server-only.list", listsOf(.server)[1]);
+    try testing.expectEqualStrings("desktop.list", listsOf(.desktop)[0]);
+}
+
+test "duplicate finds a package listed in two lists" {
+    var n: usize = 0;
+    const a = try parse(testing.allocator, "curl  # R-NET-02\nwget  # R-NET-02\n", &n);
+    defer a.deinit(testing.allocator);
+    const b = try parse(testing.allocator, "fail2ban  # SS-06\n", &n);
+    defer b.deinit(testing.allocator);
+    const c = try parse(testing.allocator, "wget  # R-NET-02\n", &n);
+    defer c.deinit(testing.allocator);
+    try testing.expect(try duplicate(testing.allocator, &.{ a, b }) == null);
+    try testing.expectEqualStrings("wget", (try duplicate(testing.allocator, &.{ a, b, c })).?);
+}

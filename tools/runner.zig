@@ -337,3 +337,12 @@ test "tail keeps the last 40 lines in order" {
     try testing.expect(std.mem.startsWith(u8, w.buffered(), "    l5\n    l6\n"));
     try testing.expect(std.mem.endsWith(u8, w.buffered(), "    l44\n"));
 }
+
+test "remoteCommand: fixed commands per check" {
+    try testing.expectEqualSlices([]const u8, &.{"zethro-doctor"}, remoteCommand(.doctor));
+    const stage = remoteCommand(.stage);
+    try testing.expectEqual(@as(usize, 3), stage.len);
+    try testing.expectEqualStrings("cat", stage[0]);
+    try testing.expectEqualStrings("/etc/zethro/edition", stage[1]);
+    try testing.expectEqualStrings("/etc/zethro/stage", stage[2]);
+}

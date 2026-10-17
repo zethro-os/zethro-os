@@ -145,7 +145,8 @@ const printable = blk: {
 const shell_strings = [_][]const u8{
     "\"/bin/" ++ "sh\"", "\"sh\", " ++ "\"-c\"", "\"/bin/" ++ "bash\"", "\"bash\", " ++ "\"-c\"",
 };
-pub const private_names = [_][]const u8{ "/ho" ++ "me/", "Or" ++ "bi", "Fu" ++ "ry" };
+/// CS-02: the hosts of AGENTS.md sec. 4 and their account's home; a guest path is not one.
+pub const private_names = [_][]const u8{ "/ho" ++ "me/zethro", "Or" ++ "bi", "Fu" ++ "ry" };
 
 pub fn checkPatterns(
     r: *Report,
@@ -378,7 +379,12 @@ test "checkZig: a guest home directory is not a private host path" {
     var f: Fixture = undefined;
     f.init();
     defer f.arena.deinit();
-    try checkZig(&f.report, testing.allocator, "a.zig", spdx ++ "const p = \"/home/tester/.ssh\";\n");
+    try checkZig(
+        &f.report,
+        testing.allocator,
+        "a.zig",
+        spdx ++ "const p = \"/home/tester/.ssh\";\n",
+    );
     try testing.expectEqualStrings("", f.rules());
 }
 

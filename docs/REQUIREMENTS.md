@@ -1,6 +1,6 @@
 # Zethro OS Requirements Specification
 
-Revision 2, 2026-10-18. Location: `docs/REQUIREMENTS.md`.
+Revision 3, 2026-10-18. Location: `docs/REQUIREMENTS.md`.
 
 Zethro OS is a Debian-based system for desktops and servers. It is minimal, secure by
 default, familiar to a mouse user, complete for a developer at first boot, with a
@@ -53,7 +53,7 @@ order it is built is in `docs/execution_plan.md`.
 | D-03 | Look: one Zethro theme set, dark by default with a light variant: deep violet grey backgrounds, never black; violet as the identity colour; translucent panels; GTK theme and icon set built from Debian-packaged themes with Zethro colours; Inter and JetBrains Mono; custom wallpaper; one mark and wordmark carried from the boot menu through the installer, first boot, login and desktop to the website. | S-03. Packaged themes keep maintenance low; the palette, the mark and the installer skin make it recognisable and continuous. | S-03 |
 | D-04 | Shell: zsh with Starship prompt, zsh-autosuggestions, zsh-syntax-highlighting, fzf, a Zethro configuration. bash stays installed as `/bin/sh` companion and for scripts. | S-07: colour, completion and suggestions by default without leaving POSIX habits. | S-07 |
 | D-05 | Installation in two stages: stage 1 is the Debian installer (graphical mode) driven by a Zethro preseed, producing a minimal system; stage 2 is `zethro-setup`, run on first boot, which installs the Zethro set, applies the theme and the security baseline and verifies itself. A live image with a graphical installer is release 2.0. | S-04. The Debian installer is reliable and supported; the preseed gives the "few questions" feel; stage 2 is where Zethro lives and can be re-run on any Debian 13. | S-04 |
-| D-06 | Network: NetworkManager for the desktop with netplan as the configuration front end (netplan renders to NetworkManager); `net-tools`, `iproute2`, `dnsutils`, `traceroute`, `mtr`, `tcpdump`, `nmap`, `netcat`, `iperf3`, `ethtool`, `whois`, `curl`, `wget`, `openssh-client` and `openssh-server` installed. | S-05. Netplan is the one configuration file; the classic commands exist so nothing is missing. | S-05 |
+| D-06 | Network: NetworkManager for the desktop with netplan as the configuration front end (netplan renders to NetworkManager); `net-tools`, `iproute2`, `bind9-dnsutils`, `traceroute`, `mtr`, `tcpdump`, `nmap`, `netcat`, `iperf3`, `ethtool`, `whois`, `curl`, `wget`, `openssh-client` and `openssh-server` installed. | S-05. Netplan is the one configuration file; the classic commands exist so nothing is missing. | S-05 |
 | D-07 | Security baseline on by default: nftables firewall closed inbound except SSH; SSH keys only, no root login; AppArmor enforced; unattended security updates; sudo with a timeout and logging; hardened kernel settings; no listening service besides SSH; Secure Boot works through Debian's signed shim; full-disk encryption offered by the installer. Lynis score and a CIS-style checklist are the measures. | S-08. FreeBSD's principle: ship closed, open deliberately, log what matters. | S-08 |
 | D-08 | Own code: Zig 0.17.0 for the Zethro tools (`zethro-setup`, `zethro-doctor`, `zethro-update`, the image builder, matrix, lint, theme generator), built for x86-64-v3 and linked dynamically against Debian's own C libraries where the Zig standard library is not yet mature (TLS, HTTP client, seccomp, nftables); those libraries are named per chapter, never vendored, never patched. POSIX shell only for the thin glue the Debian installer and first boot require; Python only for website generation. No other language, no C source of our own. | One toolchain, no runtime, C ABI without a foreign-function layer; Debian carries and patches the C underneath, as it carries the packages (D-01). The reason is consistency and safety, not speed: these tools have no hot path. | S-11 |
 | D-09 | Pipeline: images are built from a locked package list by `zig build` on a build machine, reproducibly (same inputs, same bytes), boot-tested in QEMU in a matrix, signed, and published with checksums; an apt repository `zethro` holds the Zethro packages; releases follow Debian point releases within one week. | S-09. | S-09 |
@@ -164,7 +164,7 @@ order it is built is in `docs/execution_plan.md`.
 
 | ID | Requirement | Pri | Rel | Src | Chk | St |
 |---|---|---|---|---|---|---|
-| R-DOC-01 | Every own file starts with the SPDX line and a header: purpose, specification section. | M | 0.1 | S-11 | I | P |
+| R-DOC-01 | Every own code and configuration file starts with the SPDX line and a header: purpose, specification section; Markdown, HTML, SVG and `.theme` files carry the licence through `LICENSE`. | M | 0.1 | S-11 | I | D |
 | R-DOC-02 | Documents before code: a configuration or a package enters the system only after its chapter says so. | M | 0.1 | S-11 | I | D |
 | R-DOC-03 | Install guide, user guide (desktop and shell basics), administrator guide (netplan, firewall, updates). | M | 0.9 | S-09 | I | O |
 | R-DOC-04 | One increment at a time, tests first, review before merge, as `docs/execution_plan.md` section 2. | M | 0.1 | S-11 | I | D |
@@ -217,3 +217,4 @@ order it is built is in `docs/execution_plan.md`.
 |---|---|---|
 | 1 | 2026-10-15 | First version: Zethro OS as a Debian-based system; the kernel project becomes heritage. |
 | 2 | 2026-10-18 | States after D01.1: R-BASE-01, R-SEC-09, R-DOC-04 done; R-BASE-02, R-DOC-01 in progress. No requirement text changed. |
+| 3 | 2026-10-18 | By the project owner: D-06 names `bind9-dnsutils` (`dnsutils` is not a package in Debian 13, 02-base V); R-DOC-01 binds code and configuration, other files carry the licence through `LICENSE`; R-DOC-01 done. |

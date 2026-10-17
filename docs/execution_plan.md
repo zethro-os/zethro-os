@@ -125,6 +125,7 @@ answer).
 | 1 | Step framework: `check()` and `apply()`, logging, atomic validated writes (ST-02), managed-file headers and local overrides (ST-03). |
 | 2 | Steps `check`, `apt` (repository, list install, purge), `network` (netplan by edition, resolved, timesyncd), `ssh`. |
 | 3 | First-boot service; `zethro-setup` as a Debian package. |
+| 4 | Rule IDs for the package tables of 02-base (PK-10 onward), so every line of `conf/packages/*.list` cites a rule, not a requirement (D01.1 delivery note). |
 
 | Evidence |
 |---|

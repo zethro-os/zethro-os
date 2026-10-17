@@ -58,3 +58,13 @@ CM, TE sections), with these changes:
 As the kernel repository: tests before code; subject `area: summary` with areas `build`,
 `conf`, `setup`, `doctor`, `update`, `theme`, `pkg`, `tests`, `site`, `docs`; body cites
 requirement IDs; one increment per branch `dev/<increment>`.
+
+## 6. Code style, binding for every own file
+
+| ID | Rule | Check |
+|---|---|---|
+| CS-01 | Comments in the kernel manner: a header block per file stating purpose, the chapter rule it implements and its invariants; a doc comment per public function stating contract, failure modes and ownership of memory; inline comments explain why, never what the code already says. | R |
+| CS-02 | Comments and identifiers are publicly agnostic: no person, machine name, path of a private host, date of a conversation, or reference to who wrote it. Only the repository, its documents and upstream references are cited. | L |
+| CS-03 | OWASP secure coding on every line: allow-list validation of all external input, bounded buffers, no format strings from data, no shell interpretation, no secret in a log, every error handled or propagated, never swallowed. | R |
+| CS-04 | Concise: a file is at most 400 lines and a function at most 60; one responsibility per file; no dead code, no speculative abstraction, no option nobody asked for. A longer file is split by responsibility, not by line count. | L |
+| CS-05 | No boilerplate: no wrapper that forwards without adding a check, no getter for a public field, no comment that repeats the signature. | R |

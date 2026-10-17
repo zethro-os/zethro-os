@@ -1,6 +1,6 @@
 # Zethro OS Requirements Specification
 
-Revision 1, 2026-10-15. Location: `docs/REQUIREMENTS.md`.
+Revision 2, 2026-10-18. Location: `docs/REQUIREMENTS.md`.
 
 Zethro OS is a Debian-based system for desktops and servers. It is minimal, secure by
 default, familiar to a mouse user, complete for a developer at first boot, with a
@@ -84,8 +84,8 @@ order it is built is in `docs/execution_plan.md`.
 
 | ID | Requirement | Pri | Rel | Src | Chk | St |
 |---|---|---|---|---|---|---|
-| R-BASE-01 | The system is Debian 13 stable, amd64; every package but Zethro's own comes unmodified from Debian's repositories. | M | 0.1 | S-01 | I | O |
-| R-BASE-02 | The installed package set is a locked list per edition kept in the repository; nothing outside the list is installed by the images. | M | 0.1 | S-01 | U, T | O |
+| R-BASE-01 | The system is Debian 13 stable, amd64; every package but Zethro's own comes unmodified from Debian's repositories. | M | 0.1 | S-01 | I | D |
+| R-BASE-02 | The installed package set is a locked list per edition kept in the repository; nothing outside the list is installed by the images. | M | 0.1 | S-01 | U, T | P |
 | R-BASE-03 | The server edition installs in under 2 GiB of disk and idles under 300 MiB of memory; the desktop edition under 6 GiB and 700 MiB. | M | 0.3 | S-01, S-03 | T | O |
 | R-BASE-04 | Boot to login in under 20 seconds on the reference box, with no service that waits for the network. | S | 0.3 | S-03 | H | O |
 | R-BASE-05 | The system runs under QEMU, VirtualBox, on UEFI and BIOS machines, with Secure Boot on. | M | 0.8 | S-01 | T, H | O |
@@ -145,7 +145,7 @@ order it is built is in `docs/execution_plan.md`.
 | R-SEC-06 | Lynis hardening index at least 80 on both editions; every finding below that is either fixed or listed with its reason in 07-security. | M | 0.5 | S-08 | A | O |
 | R-SEC-07 | Secure Boot works with Debian's signed shim and kernel; `zethro-doctor` reports its state. | M | 0.8 | S-08 | H | O |
 | R-SEC-08 | Images, packages and the repository index are signed; `zethro-update` and apt verify before install. | M | 0.7 | S-08 | T | O |
-| R-SEC-09 | Own code follows the secure coding checklist SC-01 to SC-13 of `docs/execution_plan.md`; every script validates its inputs and never builds a command from unvalidated text. | M | 0.1 | S-11 | I | O |
+| R-SEC-09 | Own code follows the secure coding checklist SC-01 to SC-13 of `docs/execution_plan.md`; every script validates its inputs and never builds a command from unvalidated text. | M | 0.1 | S-11 | I | D |
 | R-SEC-10 | Optional at install: USBGuard, auditd with a baseline rule set, and a stricter profile (no SSH, no outbound except updates) for the server edition. | S | 1.0 | S-08 | T | O |
 
 ### 4.7 PIPE: pipeline and updates
@@ -164,10 +164,10 @@ order it is built is in `docs/execution_plan.md`.
 
 | ID | Requirement | Pri | Rel | Src | Chk | St |
 |---|---|---|---|---|---|---|
-| R-DOC-01 | Every own file starts with the SPDX line and a header: purpose, specification section. | M | 0.1 | S-11 | I | O |
+| R-DOC-01 | Every own file starts with the SPDX line and a header: purpose, specification section. | M | 0.1 | S-11 | I | P |
 | R-DOC-02 | Documents before code: a configuration or a package enters the system only after its chapter says so. | M | 0.1 | S-11 | I | D |
 | R-DOC-03 | Install guide, user guide (desktop and shell basics), administrator guide (netplan, firewall, updates). | M | 0.9 | S-09 | I | O |
-| R-DOC-04 | One increment at a time, tests first, review before merge, as `docs/execution_plan.md` section 2. | M | 0.1 | S-11 | I | O |
+| R-DOC-04 | One increment at a time, tests first, review before merge, as `docs/execution_plan.md` section 2. | M | 0.1 | S-11 | I | D |
 
 ### 4.9 RT: Core readiness
 
@@ -216,3 +216,4 @@ order it is built is in `docs/execution_plan.md`.
 | Rev | Date | Change |
 |---|---|---|
 | 1 | 2026-10-15 | First version: Zethro OS as a Debian-based system; the kernel project becomes heritage. |
+| 2 | 2026-10-18 | States after D01.1: R-BASE-01, R-SEC-09, R-DOC-04 done; R-BASE-02, R-DOC-01 in progress. No requirement text changed. |

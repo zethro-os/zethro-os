@@ -11,6 +11,7 @@
 //! when present (LG-02), reported as not run when absent (AGENTS.md rule 11).
 
 const std = @import("std");
+const lint_repo = @import("lint_repo.zig");
 
 pub const max_columns = 100;
 pub const max_file_lines = 400;
@@ -49,7 +50,22 @@ pub const exceptions = [_]Exception{.{
 
 /// Kind of a path relative to the root, by exception, then directory, then suffix.
 pub fn classify(path: []const u8) Kind {
-    _ = path;
+    for (exceptions) |e| if (std.mem.eql(u8, path, e.path)) return .excepted;
+    const base = std.fs.path.basename(path);
+    if (std.mem.eql(u8, base, "LICENSE")) return .license;
+    if (std.mem.eql(u8, base, ".gitignore")) return .config;
+    const ext = std.fs.path.extension(base);
+    if (std.mem.startsWith(u8, path, "docs/brief/") and std.mem.eql(u8, ext, ".html"))
+        return .generated_html;
+    const suffixes = [_]struct { []const u8, Kind }{
+        .{ ".zig", .zig },        .{ ".zon", .zon },     .{ ".list", .list },
+        .{ ".expect", .expect },  .{ ".sh", .shell },    .{ ".toml", .config },
+        .{ ".cfg", .config },     .{ ".conf", .config }, .{ ".yaml", .config },
+        .{ ".recipe", .config },  .{ ".md", .markdown }, .{ ".svg", .artwork },
+        .{ ".theme", .keyvalue }, .{ ".png", .binary },  .{ ".pdf", .binary },
+        .{ ".ico", .binary },
+    };
+    for (suffixes) |s| if (std.mem.eql(u8, ext, s[0])) return s[1];
     return .forbidden;
 }
 
@@ -60,39 +76,140 @@ pub const Report = struct {
     arena: std.mem.Allocator,
     items: std.ArrayList(Finding) = .empty,
 
-    pub fn add(r: *Report, path: []const u8, line: usize, rule: []const u8, comptime fmt: []const u8, args: anytype) !void {
+    pub fn add(
+        r: *Report,
+        path: []const u8,
+        line: usize,
+        rule: []const u8,
+        comptime fmt: []const u8,
+        args: anytype,
+    ) !void {
         const msg = try std.fmt.allocPrint(r.arena, fmt, args);
         try r.items.append(r.arena, .{ .path = path, .line = line, .rule = rule, .msg = msg });
     }
 };
 
+fn needsSpdx(kind: Kind) bool {
+    return switch (kind) {
+        .zig, .zon, .list, .expect, .shell, .config => true,
+        else => false,
+    };
+}
+
+fn hasColumns(kind: Kind) bool {
+    return switch (kind) {
+        .zig, .zon, .list, .expect, .shell, .config, .markdown, .license => true,
+        else => false,
+    };
+}
+
 /// Text rules every kind but binary shares: ASCII, LF, trailing blanks, columns, SPDX.
 pub fn checkText(r: *Report, path: []const u8, kind: Kind, text: []const u8) !void {
-    _ = r;
-    _ = path;
-    _ = kind;
-    _ = text;
+    var it = std.mem.splitScalar(u8, text, '\n');
+    var n: usize = 0;
+    while (it.next()) |line| {
+        n += 1;
+        if (std.mem.endsWith(u8, line, "\r")) {
+            try r.add(path, n, "CF-05", "CR LF line ending", .{});
+        } else if (std.mem.indexOfNone(u8, line, &printable)) |col| {
+            try r.add(
+                path,
+                n,
+                "CF-05",
+                "byte 0x{X:0>2} outside printable ASCII at column {d}",
+                .{ line[col], col + 1 },
+            );
+        } else if (std.mem.endsWith(u8, line, " ") or std.mem.endsWith(u8, line, "\t")) {
+            try r.add(path, n, "CF-05", "trailing blank", .{});
+        } else if (hasColumns(kind) and line.len > max_columns and
+            !(kind == .markdown and std.mem.startsWith(u8, line, "|")))
+        {
+            try r.add(path, n, "CF-05", "{d} columns, limit {d}", .{ line.len, max_columns });
+        }
+    }
+    if (!needsSpdx(kind)) return;
+    var lines = std.mem.splitScalar(u8, text, '\n');
+    const first = lines.first();
+    const header = if (std.mem.startsWith(u8, first, "#!")) lines.next() orelse "" else first;
+    if (!std.mem.endsWith(u8, header, "SPDX-License-Identifier: BSD-2-Clause"))
+        try r.add(path, 1, "R-DOC-01", "first line is not the SPDX line of BSD-2-Clause", .{});
+}
+
+const printable = blk: {
+    var set: [96]u8 = undefined;
+    set[0] = '\t';
+    for (0x20..0x7f, 1..) |c, i| set[i] = c;
+    break :blk set;
+};
+
+const shell_strings = [_][]const u8{
+    "\"/bin/" ++ "sh\"", "\"sh\", " ++ "\"-c\"", "\"/bin/" ++ "bash\"", "\"bash\", " ++ "\"-c\"",
+};
+pub const private_names = [_][]const u8{ "/ho" ++ "me/", "Or" ++ "bi", "Fu" ++ "ry" };
+
+pub fn checkPatterns(
+    r: *Report,
+    path: []const u8,
+    text: []const u8,
+    patterns: []const []const u8,
+    rule: []const u8,
+) !void {
+    var it = std.mem.splitScalar(u8, text, '\n');
+    var n: usize = 0;
+    while (it.next()) |line| {
+        n += 1;
+        for (patterns) |p| if (std.mem.indexOf(u8, line, p) != null)
+            try r.add(path, n, rule, "contains {s}", .{p});
+    }
 }
 
 /// Zig rules: CS-04 lengths, ZT-03 no shell strings, CS-02 no private names.
 pub fn checkZig(r: *Report, gpa: std.mem.Allocator, path: []const u8, text: [:0]const u8) !void {
-    _ = r;
-    _ = gpa;
-    _ = path;
-    _ = text;
-}
-
-/// Adds to `ids` every rule or requirement ID that a document defines: the first cell of
-/// a table row, such as `| R-NET-02 |` or `| SS-06 |`.
-pub fn collectIds(arena: std.mem.Allocator, ids: *std.StringHashMapUnmanaged(void), doc: []const u8) !void {
-    _ = arena;
-    _ = ids;
-    _ = doc;
+    var tree = try std.zig.Ast.parse(gpa, text, .{});
+    defer tree.deinit(gpa);
+    if (tree.errors.len > 0) {
+        const loc = tree.tokenLocation(0, tree.errors[0].token);
+        return r.add(path, loc.line + 1, "LG-01", "does not parse as Zig 0.17", .{});
+    }
+    const lines = std.mem.count(u8, text, "\n");
+    if (lines > max_file_lines) {
+        const msg = "{d} lines, limit {d}";
+        try r.add(path, max_file_lines + 1, "CS-04", msg, .{ lines, max_file_lines });
+    }
+    for (0..tree.nodes.len) |i| {
+        const node: std.zig.Ast.Node.Index = @fromBackingInt(@intCast(i));
+        if (tree.nodeTag(node) != .fn_decl) continue;
+        const first = tree.tokenLocation(0, tree.firstToken(node)).line;
+        const span = tree.tokenLocation(0, tree.lastToken(node)).line - first + 1;
+        if (span > max_fn_lines) {
+            const msg = "function of {d} lines, limit {d}";
+            try r.add(path, first + 1, "CS-04", msg, .{ span, max_fn_lines });
+        }
+    }
+    try checkPatterns(r, path, text, &shell_strings, "ZT-03");
+    try checkPatterns(r, path, text, &private_names, "CS-02");
 }
 
 pub fn main(init: std.process.Init) !u8 {
-    _ = init;
-    return 2;
+    const arena = init.arena.allocator();
+    var buf: [4096]u8 = undefined;
+    var stdout: std.Io.File.Writer = .init(.stdout(), init.io, &buf);
+    const w = &stdout.interface;
+    const args = try init.minimal.args.toSlice(arena);
+    if (args.len != 2) {
+        try w.writeAll("usage: lint ROOT\n");
+        try w.flush();
+        return 2;
+    }
+    var root = try std.Io.Dir.cwd().openDir(init.io, args[1], .{ .iterate = true });
+    defer root.close(init.io);
+    const status = try lint_repo.run(init.gpa, arena, init.io, root, w);
+    try w.flush();
+    return status;
+}
+
+test {
+    _ = lint_repo;
 }
 
 const testing = std.testing;
@@ -173,7 +290,12 @@ test "checkText: columns bind prose and code, not tables, artwork or generated H
     try checkText(&f.report, "a.svg", .artwork, long ++ "\n");
     try checkText(&f.report, "a.theme", .keyvalue, long ++ "\n");
     try checkText(&f.report, "b.html", .generated_html, long ++ "\n");
-    try checkText(&f.report, "c.toml", .config, "# SPDX-License-Identifier: BSD-2-Clause\n" ++ repeat("w", max_columns) ++ "\n");
+    try checkText(
+        &f.report,
+        "c.toml",
+        .config,
+        "# SPDX-License-Identifier: BSD-2-Clause\n" ++ repeat("w", max_columns) ++ "\n",
+    );
     try testing.expectEqualStrings("CF-05:2 ", f.rules());
 }
 
@@ -183,7 +305,12 @@ test "checkText: SPDX line on code and configuration only" {
     defer f.arena.deinit();
     try checkText(&f.report, "a.zig", .zig, "// SPDX-License-Identifier: BSD-2-Clause\n");
     try checkText(&f.report, "a.list", .list, "# SPDX-License-Identifier: BSD-2-Clause\n");
-    try checkText(&f.report, "a.sh", .shell, "#!/bin/sh\n# SPDX-License-Identifier: BSD-2-Clause\n");
+    try checkText(
+        &f.report,
+        "a.sh",
+        .shell,
+        "#!/bin/sh\n# SPDX-License-Identifier: BSD-2-Clause\n",
+    );
     try checkText(&f.report, "a.md", .markdown, "# Title\n");
     try checkText(&f.report, "b.zig", .zig, "const std = @import(\"std\");\n");
     try checkText(&f.report, "b.toml", .config, "# SPDX-License-Identifier: MIT\n");
@@ -206,9 +333,24 @@ test "checkZig: function and file length (CS-04)" {
     defer f.arena.deinit();
     const body_ok = repeat("    _ = 0;\n", max_fn_lines - 2);
     const body_long = repeat("    _ = 0;\n", max_fn_lines - 1);
-    try checkZig(&f.report, testing.allocator, "a.zig", spdx ++ "fn a() void {\n" ++ body_ok ++ "}\n");
-    try checkZig(&f.report, testing.allocator, "b.zig", spdx ++ "fn b() void {\n" ++ body_long ++ "}\n");
-    try checkZig(&f.report, testing.allocator, "c.zig", spdx ++ repeat("const x = 0;\n", max_file_lines));
+    try checkZig(
+        &f.report,
+        testing.allocator,
+        "a.zig",
+        spdx ++ "fn a() void {\n" ++ body_ok ++ "}\n",
+    );
+    try checkZig(
+        &f.report,
+        testing.allocator,
+        "b.zig",
+        spdx ++ "fn b() void {\n" ++ body_long ++ "}\n",
+    );
+    try checkZig(
+        &f.report,
+        testing.allocator,
+        "c.zig",
+        spdx ++ repeat("const x = 0;\n", max_file_lines),
+    );
     try testing.expectEqualStrings("CS-04:2 CS-04:401 ", f.rules());
 }
 
@@ -220,7 +362,12 @@ test "checkZig: shell strings (ZT-03) and private names (CS-02)" {
     const dash_c = "\"sh\", " ++ "\"-c\"";
     const home = "\"/ho" ++ "me/x\"";
     try checkZig(&f.report, testing.allocator, "a.zig", spdx ++ "const a = " ++ sh ++ ";\n");
-    try checkZig(&f.report, testing.allocator, "b.zig", spdx ++ "const b = .{ " ++ dash_c ++ " };\n");
+    try checkZig(
+        &f.report,
+        testing.allocator,
+        "b.zig",
+        spdx ++ "const b = .{ " ++ dash_c ++ " };\n",
+    );
     try checkZig(&f.report, testing.allocator, "c.zig", spdx ++ "const c = " ++ home ++ ";\n");
     try checkZig(&f.report, testing.allocator, "d.zig", spdx ++ "// built on " ++ "Or" ++ "bi\n");
     try testing.expectEqualStrings("ZT-03:2 ZT-03:2 CS-02:2 CS-02:2 ", f.rules());
@@ -232,23 +379,4 @@ test "checkZig: a parse error is a finding" {
     defer f.arena.deinit();
     try checkZig(&f.report, testing.allocator, "a.zig", spdx ++ "fn (\n");
     try testing.expectEqualStrings("LG-01:2 ", f.rules());
-}
-
-test "collectIds reads the first cell of table rows" {
-    var arena: std.heap.ArenaAllocator = .init(testing.allocator);
-    defer arena.deinit();
-    var ids: std.StringHashMapUnmanaged(void) = .empty;
-    try collectIds(arena.allocator(), &ids,
-        \\| ID | Rule |
-        \\|---|---|
-        \\| SS-06 | fail2ban is not on the desktop. |
-        \\| R-NET-02 | Tools present. | M |
-        \\| 1 | `ifconfig` |
-        \\Text naming PK-09 outside a table.
-    );
-    try testing.expect(ids.contains("SS-06"));
-    try testing.expect(ids.contains("R-NET-02"));
-    try testing.expect(!ids.contains("PK-09"));
-    try testing.expect(!ids.contains("ID"));
-    try testing.expectEqual(@as(u32, 2), ids.count());
 }

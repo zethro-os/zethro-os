@@ -1,45 +1,71 @@
 # Coding Manner
 
-Revision 1, 2026-10-17. The professional discipline of Linux kernel development, stated for
-the Zig code of this repository. HACKING.md holds the checkable rules; this file holds the
-manner behind them. Where the two disagree, HACKING.md wins.
+Revision 2, 2026-10-17. The discipline behind the checkable rules of HACKING.md: the kernel
+development manner translated to Zig, and the Zig rules proper. HACKING.md wins on conflict.
 
-## Architecture and style
-
-| # | Rule |
-|---|---|
-| 1 | Lean and direct: straightforward control flow, low overhead, no abstraction that does not remove a repeated decision. One mechanism per concern. |
-| 2 | Formatting is `zig fmt`; it is not discussed. Layout follows the kernel standard's ZG section. |
-| 3 | Naming as the Zig standard library: `snake_case` for functions and variables, `TitleCase` for types, `SCREAMING_CASE` only for comptime constants that stand for hardware or protocol facts. Names say what a thing is, not how it is used. |
-| 4 | Never reinvent what the platform provides. Debian's C libraries, the kernel's own interfaces and the Zig standard library are used as they are (LG-02); a wrapper exists only to add a check or a type. |
-
-## Memory and resources
+## Part A. Discipline
 
 | # | Rule |
 |---|---|
-| 5 | Functions are small and single-purpose (CS-04); stack buffers are bounded and sized by a named constant; nothing large lives on the stack. |
-| 6 | Errors are error unions, never sentinel values; cleanup is `defer` and `errdefer` at the point of acquisition, so every exit path releases what it took. A function that can fail says so in its signature. |
-| 7 | Every byte from outside the process (profile, socket, file, network, environment) is untrusted until a typed validator has accepted it (ZC-04, TB-02). Buffers are bounded; lengths are checked before use; integers that come from input are range-checked. |
+| A1 | Lean and direct: straightforward control flow, low overhead, no abstraction that does not remove a repeated decision. |
+| A2 | Formatting is `zig fmt`; it is not discussed. |
+| A3 | Never reinvent what the platform provides: Debian's C libraries, the kernel's interfaces and the Zig standard library are used as they are (LG-02); a wrapper exists only to add a check or a type. |
+| A4 | Every byte from outside the process is untrusted until a typed validator has accepted it (ZC-04, TB-02); lengths checked before use, integers from input range-checked. |
+| A5 | Every lock, atomic, shared buffer and ordering assumption is documented at its declaration: what it protects, who may hold it, in what order. Kernel-version and hardware assumptions are in the file header with their reference. |
+| A6 | Concurrency is the minimum the design needs: processes and file descriptors before threads, threads before shared state, one lock before clever lockless code; lockless only with a measurement. |
+| A7 | Builds are ReleaseSafe; bounds, overflow and null checks stay on in production. No `unreachable` on a path input can reach; no `@ptrCast` without a comment proving soundness. |
+| A8 | Verification before review: `zig fmt --check`, `zig build check`, and for the Core the second-agent security review of R-SEC-06. |
+| A9 | Upstream manner: one change per commit, subject `area: summary`, body with the why and the requirement IDs, trailers as AGENTS.md states. Written for a stranger in five years. |
 
-## Concurrency and assumptions
+## Part B. Zig
+
+Memory and allocation
 
 | # | Rule |
 |---|---|
-| 8 | Every lock, atomic, shared buffer and ordering assumption is documented at its declaration: what it protects, who may hold it, in what order with others. Hardware and kernel-version assumptions are stated in the file header with their reference. |
-| 9 | Concurrency is the minimum that the design needs: processes and file descriptors before threads, threads before shared state, a single lock before clever lockless code. Lockless structures appear only with a measurement that justifies them. |
-| 10 | Builds are ReleaseSafe: bounds, overflow and null checks stay on in production. No `unreachable` on a path that input can reach; no `@ptrCast` without a comment stating why the cast is sound. |
+| B1 | Pass `allocator: std.mem.Allocator` explicitly into every function or constructor that allocates; no hidden global allocator (ZC-02). |
+| B2 | Long-lived structs store their allocator so that `deinit` frees with the one that allocated. |
+| B3 | Every acquisition is followed on the next line by its `defer` or `errdefer`; a resource and its release are never separated by logic. |
+| B4 | Tests use `std.testing.allocator`, so a leak fails the test. |
 
-## Quality and conciseness
+Types
 
 | # | Rule |
 |---|---|
-| 11 | The shortest correct path. No redundant validation of already validated data, no defensive code against impossible states, no feature without a requirement. |
-| 12 | Comments carry signal: why, invariants, edge cases, ownership, ordering. They never restate the code and never name a person, host or conversation (CS-01, CS-02). |
-| 13 | Zero warnings: `zig build` with warnings as errors; no temporary prints, no commented-out code, no TODO without an increment that owns it. |
-| 14 | Verification before review: `zig fmt --check`, `zig build check` (lint, unit tests, escape or matrix tests), and for the Core the second-agent security review of R-SEC-06. |
-| 15 | Upstream manner: one change per commit, subject `area: summary`, body with the why and the requirement IDs, attribution trailers as AGENTS.md states. Code is written as if the next reader is a stranger in five years. |
+| B5 | Slices (`[]T`, `[]const T`) over pointer-and-length pairs; bounds checks stay. |
+| B6 | Absence is `?T`, unwrapped with `if (x) \|v\|` or `orelse`; never a null pointer convention. |
+| B7 | Mutually exclusive states are `union(enum)`, switched exhaustively; no boolean flags that must agree with each other. |
+| B8 | Complex `comptime` generation lives in its own file or type; call sites stay readable. |
+
+Errors and flow
+
+| # | Rule |
+|---|---|
+| B9 | Errors are error sets and unions (`Error!T`), propagated with `try` or handled with `catch` that does something; never swallowed, never encoded in a return value. |
+| B10 | Flow is explicit: no implicit conversion, no clever operator use, no control flow hidden in `comptime`. |
+| B11 | `const` by default; `var` only where mutation is the point. |
+
+Structure
+
+| # | Rule |
+|---|---|
+| B12 | A vtable or `*anyopaque` interface only where a second implementation exists or a requirement plans one (the gateway's model back ends, the snapshot back ends); otherwise a concrete type. |
+| B13 | Naming as the standard library: `TitleCase` types and type functions, `camelCase` functions, `snake_case` variables and fields, `SCREAMING_CASE` only for comptime constants standing for protocol or hardware facts. |
+| B14 | `std` first: `ArrayList`, `StringHashMap`, `std.mem`, `std.io` readers and writers, before any own container. |
+| B15 | I/O and system boundaries go through readers, writers and the one wrapper module per kernel interface (ZC-07), so a test can substitute them. |
+
+Maintainability
+
+| # | Rule |
+|---|---|
+| B16 | Functions tight and single-purpose (CS-04); no redundant checks of validated data, no dead paths. |
+| B17 | Comments explain why, lifetimes, thread-safety and ordering; never what, never who (CS-01, CS-02). |
+| B18 | Unit tests as `test "..."` blocks in the file they test; integration and escape tests under `tests/`. |
+| B19 | Targets, options and the Debian library links live in `build.zig` only; no flags in source. |
+| B20 | Zero warnings, `zig fmt` clean, on every target the matrix builds. |
 
 ## Output of an agent
 
-Code only, complete and compiling; comments where the rules above ask for them; the
-evidence of rule 14 attached to the increment. No commentary about the code in the code.
+Code only, complete and compiling; `defer` and `errdefer` paired with every resource;
+comments on the technical choices and nothing else; the evidence of A8 attached to the
+increment.

@@ -1,6 +1,6 @@
 # Coding Manner
 
-Revision 2, 2026-10-17. The discipline behind the checkable rules of HACKING.md: the kernel
+Revision 3, 2026-10-17. The discipline behind the checkable rules of HACKING.md: the kernel
 development manner translated to Zig, and the Zig rules proper. HACKING.md wins on conflict.
 
 ## Part A. Discipline
@@ -63,6 +63,16 @@ Maintainability
 | B18 | Unit tests as `test "..."` blocks in the file they test; integration and escape tests under `tests/`. |
 | B19 | Targets, options and the Debian library links live in `build.zig` only; no flags in source. |
 | B20 | Zero warnings, `zig fmt` clean, on every target the matrix builds. |
+
+## Part C. Conciseness
+
+| # | Rule |
+|---|---|
+| C1 | Code for the immediate requirement only; no speculative abstraction, generic layer or configuration without a requirement ID that asks for it. |
+| C2 | `std` and language primitives before any own utility: slices, tagged unions, optionals, `std.mem`, `std.fmt`, `std.ArrayList`, `std.SegmentedList`. |
+| C3 | `comptime` removes boilerplate: table-driven validation, generated dispatch, static checks; it never hides control flow (B10). |
+| C4 | Flattened flow: input to output in one direct path; `try`, `catch`, `orelse` and `switch` used as expressions; no temporary that is read once; no step hidden by the flattening. |
+| C5 | Allocation explicit and immediate: allocator passed, resource paired with its `defer` on the next line, naming that makes the lifetime obvious. Comments state invariants and reasons (CS-01); they never narrate the code. |
 
 ## Output of an agent
 

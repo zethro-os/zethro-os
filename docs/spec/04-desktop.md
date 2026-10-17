@@ -21,9 +21,9 @@ and the screen looks like it was designed this decade.
 ## 2. Design sheet
 
 The theme is generated from `theme/design.zon`; `zethro-theme` is built from it (R-DESK-05).
-Character: serious and calm, like a workstation vendor of 2030; dark but never black; violet
-as the identity colour, used sparingly; translucent surfaces with mild gradients; nothing
-that reads as a hacker terminal.
+Character: serious and calm, in the manner of a workstation vendor of 2030; dark but never
+pure black; violet as the identity colour, used sparingly; translucent surfaces with mild
+gradients; no high-contrast green-on-black terminal aesthetic.
 
 | Token | Dark (default) | Light |
 |---|---|---|

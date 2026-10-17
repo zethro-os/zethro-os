@@ -1,6 +1,6 @@
 # 03 Installation
 
-Specification chapter 3. Revision 1, 2026-10-15. Depends on: 01-overview, 02-base.
+Specification chapter 3. Revision 2, 2026-10-18. Depends on: 01-overview, 02-base.
 
 Two stages. Stage 1 is Debian's installer, driven by a Zethro preseed, which produces a
 minimal system. Stage 2 is `zethro-setup`, started on first boot, which makes it Zethro OS.
@@ -12,6 +12,11 @@ The installer image is Debian's `netinst` image for amd64 with these additions, 
 `zethro-setup` package and its dependencies in a local pool so stage 2 can start offline, the
 boot menu with Zethro entries, the installer skin and the boot theme of 04-desktop sec. 2.1,
 and the edition choice.
+
+Until D07.1 the base is the Debian 13.0.0 DVD-1 image kept on the build machine, verified
+by its SHA-256 (`conf/base.zon`), by decision of the project owner; the netinst of the
+current point release replaces it when the build machine has a mirror path (D07.1). Nothing
+is downloaded to build the image. Derived files are cached outside the repository.
 
 | Boot entry | Effect |
 |---|---|
@@ -37,9 +42,9 @@ Preset values:
 
 | Setting | Value | Rule |
 |---|---|---|
-| Mirror | `deb.debian.org`, the suite of 02-base | - |
-| Partitioning | GPT; EFI system partition 512 MiB; `/boot` 1 GiB ext4; LVM with `/` ext4 and swap of 2 GiB (encrypted together with `/` when chosen) | IN-01 |
-| Packages | The server list, through the `pkgsel` include, plus `zethro-setup` from the local pool | IN-02 |
+| Mirror | None during the install: packages come from the image only (IN-05); the installed system's sources name `deb.debian.org` and the suite of 02-base | IN-05 |
+| Partitioning | GPT; EFI system partition 512 MiB on UEFI, BIOS boot partition 1 MiB on BIOS; `/boot` 1 GiB ext4; LVM with `/` ext4 and swap of 2 GiB (encrypted together with `/` when chosen) | IN-01 |
+| Packages | The server list, through the `pkgsel` include, plus `zethro-setup` from the local pool; until D07.1 only the list packages present on the base image, the rest recorded on the image as pending for the `apt` step of stage 2 | IN-02 |
 | Root | Locked; the user is in `sudo` | - |
 | Time | UTC hardware clock; zone from the language, changeable | - |
 | Boot loader | GRUB on the EFI system partition, or the MBR of the install disk on BIOS machines | - |
@@ -52,6 +57,8 @@ Preset values:
 | IN-02 | The preseed installs only the locked list; `tasksel` installs no task. |
 | IN-03 | Stage 1 writes `/etc/zethro/edition` (`desktop` or `server`) and `/etc/zethro/stage` (`1`); stage 2 reads them. |
 | IN-04 | The preseed file is ASCII, commented line by line with the chapter rule it implements, and validated by `debconf-set-selections --checkonly` in `zig build check`. |
+| IN-05 | The installer reads packages from the image only; no network mirror is used during stage 1, so an install is repeatable and offline. `late.sh` writes the edition and stage files and installs the sources file naming `deb.debian.org` for the installed system. |
+| IN-06 | Test images only (SC-10, built with `-Dtest`): a boot entry that installs unattended on the serial console, presetting the six questions with a test user whose password is locked, the test SSH public key generated per build, plain disk; never in a published image. |
 
 ## 3. Stage 2: `zethro-setup`
 

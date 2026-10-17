@@ -2,9 +2,11 @@
 //! Expectation files and the log matcher of the QEMU matrix (09-testing sec. 3).
 //!
 //! The format is the Zethro kernel project's (kernel 04-build-test sec. 7.2): `expect`,
-//! `end`, `forbid`, `allow`, `timeout`; plus `doctor`, which opens the second phase,
-//! matched against the output of `zethro-doctor` over SSH. Matching is a plain,
-//! case-sensitive substring test: no pattern engine to attack or to get wrong (SC-02).
+//! `end`, `forbid`, `allow`, `timeout`; plus `ssh CHECK`, which opens the second phase,
+//! matched against the output of one fixed command run over SSH: `doctor` runs
+//! `zethro-doctor`, `stage` reads the edition and stage files (09-testing sec. 2, until
+//! D02.2). Matching is a plain, case-sensitive substring test: no pattern engine to attack or
+//! to get wrong (SC-02).
 //!
 //! Invariants: a parsed `Spec` holds printable ASCII only; every log byte outside 0x20 to
 //! 0x7E is shown as `\xNN` before it is matched or reported (SC-04).
@@ -27,7 +29,10 @@ pub const builtin_forbids = [_][]const u8{
     "error:", "failed", "Traceback", "segfault", "apparmor=\"DENIED\"",
 };
 
-const Directive = enum { expect, end, forbid, allow, timeout, doctor };
+const Directive = enum { expect, end, forbid, allow, timeout, ssh };
+
+/// The fixed commands an `ssh` directive may name (SC-02).
+pub const Check = enum { doctor, stage };
 
 /// A parsed expectation file. Texts are slices of the source, which must outlive the Spec;
 /// the lists are owned and freed by `deinit`.
@@ -35,15 +40,17 @@ pub const Spec = struct {
     /// Console expectations in order; when `ends`, the last one is the `end` text.
     console: []const []const u8,
     ends: bool,
-    /// Expectations of the doctor phase; null without a `doctor` directive.
-    doctor: ?[]const []const u8,
+    /// The command of the SSH phase; null without an `ssh` directive.
+    ssh: ?Check,
+    /// Expectations of the SSH phase, in order.
+    remote: []const []const u8,
     forbids: []const []const u8,
     allows: []const []const u8,
     timeout_s: u32,
 
     pub fn deinit(s: Spec, gpa: std.mem.Allocator) void {
         gpa.free(s.console);
-        if (s.doctor) |d| gpa.free(d);
+        gpa.free(s.remote);
         gpa.free(s.forbids);
         gpa.free(s.allows);
     }
@@ -57,21 +64,22 @@ pub const ParseError = error{
     BadText,
     BadTimeout,
     Misplaced,
+    UnknownCheck,
 };
 
 /// Parses an expectation file. On error `line_no` holds the line at fault. Unknown
-/// directives, non-printable text, `end` twice, `expect` after `end` outside the doctor
-/// phase, and `doctor` without a preceding `end` are refused.
+/// directives, non-printable text, `end` twice, `expect` after `end` outside the SSH phase,
+/// `ssh` without a preceding `end` or twice, and an unknown check are refused.
 pub fn parse(gpa: std.mem.Allocator, text: []const u8, line_no: *usize) ParseError!Spec {
     line_no.* = 0;
     if (text.len > max_file_bytes) return error.TooLarge;
     var lists: [4]std.ArrayList([]const u8) = @splat(.empty);
     defer for (&lists) |*l| l.deinit(gpa);
-    const console, const doctor = .{ &lists[0], &lists[1] };
+    const console, const remote = .{ &lists[0], &lists[1] };
     const forbids, const allows = .{ &lists[2], &lists[3] };
     var timeout_s: u32 = default_timeout_s;
     var ends = false;
-    var in_doctor = false;
+    var check: ?Check = null;
     var count: usize = 0;
     var it = std.mem.splitScalar(u8, text, '\n');
     while (it.next()) |raw| {
@@ -86,8 +94,8 @@ pub fn parse(gpa: std.mem.Allocator, text: []const u8, line_no: *usize) ParseErr
             return error.UnknownDirective;
         switch (directive) {
             .expect => {
-                if (ends and !in_doctor) return error.Misplaced;
-                try (if (in_doctor) doctor else console).append(gpa, try checkText(arg));
+                if (ends and check == null) return error.Misplaced;
+                try (if (check != null) remote else console).append(gpa, try checkText(arg));
             },
             .end => {
                 if (ends) return error.Misplaced;
@@ -97,9 +105,9 @@ pub fn parse(gpa: std.mem.Allocator, text: []const u8, line_no: *usize) ParseErr
             .forbid => try forbids.append(gpa, try checkText(arg)),
             .allow => try allows.append(gpa, try checkText(arg)),
             .timeout => timeout_s = try checkTimeout(arg),
-            .doctor => {
-                if (!ends or in_doctor or arg.len != 0) return error.Misplaced;
-                in_doctor = true;
+            .ssh => {
+                if (!ends or check != null) return error.Misplaced;
+                check = std.meta.stringToEnum(Check, arg) orelse return error.UnknownCheck;
             },
         }
     }
@@ -107,7 +115,8 @@ pub fn parse(gpa: std.mem.Allocator, text: []const u8, line_no: *usize) ParseErr
     return .{
         .console = try console.toOwnedSlice(gpa),
         .ends = ends,
-        .doctor = if (in_doctor) try doctor.toOwnedSlice(gpa) else null,
+        .ssh = check,
+        .remote = try remote.toOwnedSlice(gpa),
         .forbids = try forbids.toOwnedSlice(gpa),
         .allows = try allows.toOwnedSlice(gpa),
         .timeout_s = timeout_s,
@@ -137,8 +146,8 @@ pub const Matcher = struct {
         return .{ .expects = s.console, .forbids = s.forbids, .allows = s.allows };
     }
 
-    pub fn doctor(s: *const Spec) Matcher {
-        return .{ .expects = s.doctor orelse &.{}, .forbids = s.forbids, .allows = s.allows };
+    pub fn remote(s: *const Spec) Matcher {
+        return .{ .expects = s.remote, .forbids = s.forbids, .allows = s.allows };
     }
 
     /// Matches one escaped line. Returns the forbid text the line breaks, or null. A line

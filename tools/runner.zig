@@ -346,3 +346,15 @@ test "remoteCommand: fixed commands per check" {
     try testing.expectEqualStrings("/etc/zethro/edition", stage[1]);
     try testing.expectEqualStrings("/etc/zethro/stage", stage[2]);
 }
+
+test "sha256File hashes a file" {
+    var tmp = testing.tmpDir(.{});
+    defer tmp.cleanup();
+    try tmp.dir.writeFile(testing.io, .{ .sub_path = "f", .data = "abc" });
+    var path_buf: [4096]u8 = undefined;
+    const n = try tmp.dir.realPathFile(testing.io, "f", &path_buf);
+    const got = try sha256File(testing.allocator, testing.io, path_buf[0..n]);
+    var want: [32]u8 = undefined;
+    _ = try std.fmt.hexToBytes(&want, "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
+    try testing.expectEqualSlices(u8, &want, &got);
+}

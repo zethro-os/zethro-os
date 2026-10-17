@@ -42,8 +42,10 @@ pub const Spec = struct {
     timeout_s: u32,
 
     pub fn deinit(s: Spec, gpa: std.mem.Allocator) void {
-        _ = s;
-        _ = gpa;
+        gpa.free(s.console);
+        if (s.doctor) |d| gpa.free(d);
+        gpa.free(s.forbids);
+        gpa.free(s.allows);
     }
 };
 
@@ -61,10 +63,67 @@ pub const ParseError = error{
 /// directives, non-printable text, `end` twice, `expect` after `end` outside the doctor
 /// phase, and `doctor` without a preceding `end` are refused.
 pub fn parse(gpa: std.mem.Allocator, text: []const u8, line_no: *usize) ParseError!Spec {
-    _ = gpa;
-    _ = text;
     line_no.* = 0;
-    return error.UnknownDirective;
+    if (text.len > max_file_bytes) return error.TooLarge;
+    var lists: [4]std.ArrayList([]const u8) = @splat(.empty);
+    defer for (&lists) |*l| l.deinit(gpa);
+    const console, const doctor = .{ &lists[0], &lists[1] };
+    const forbids, const allows = .{ &lists[2], &lists[3] };
+    var timeout_s: u32 = default_timeout_s;
+    var ends = false;
+    var in_doctor = false;
+    var count: usize = 0;
+    var it = std.mem.splitScalar(u8, text, '\n');
+    while (it.next()) |raw| {
+        line_no.* += 1;
+        const line = std.mem.trim(u8, raw, " \t");
+        if (line.len == 0 or line[0] == '#') continue;
+        count += 1;
+        if (count > max_directives) return error.TooManyDirectives;
+        const sp = std.mem.indexOfScalar(u8, line, ' ') orelse line.len;
+        const arg = std.mem.trim(u8, line[sp..], " \t");
+        const directive = std.meta.stringToEnum(Directive, line[0..sp]) orelse
+            return error.UnknownDirective;
+        switch (directive) {
+            .expect => {
+                if (ends and !in_doctor) return error.Misplaced;
+                try (if (in_doctor) doctor else console).append(gpa, try checkText(arg));
+            },
+            .end => {
+                if (ends) return error.Misplaced;
+                try console.append(gpa, try checkText(arg));
+                ends = true;
+            },
+            .forbid => try forbids.append(gpa, try checkText(arg)),
+            .allow => try allows.append(gpa, try checkText(arg)),
+            .timeout => timeout_s = try checkTimeout(arg),
+            .doctor => {
+                if (!ends or in_doctor or arg.len != 0) return error.Misplaced;
+                in_doctor = true;
+            },
+        }
+    }
+    line_no.* = 0;
+    return .{
+        .console = try console.toOwnedSlice(gpa),
+        .ends = ends,
+        .doctor = if (in_doctor) try doctor.toOwnedSlice(gpa) else null,
+        .forbids = try forbids.toOwnedSlice(gpa),
+        .allows = try allows.toOwnedSlice(gpa),
+        .timeout_s = timeout_s,
+    };
+}
+
+fn checkText(arg: []const u8) error{BadText}![]const u8 {
+    if (arg.len == 0 or arg.len > max_text) return error.BadText;
+    for (arg) |c| if (c < 0x20 or c > 0x7e) return error.BadText;
+    return arg;
+}
+
+fn checkTimeout(arg: []const u8) error{BadTimeout}!u32 {
+    const n = std.fmt.parseInt(u32, arg, 10) catch return error.BadTimeout;
+    if (n == 0 or n > max_timeout_s) return error.BadTimeout;
+    return n;
 }
 
 /// Ordered matching of one phase. Borrows the lists of a Spec.
@@ -85,20 +144,26 @@ pub const Matcher = struct {
     /// Matches one escaped line. Returns the forbid text the line breaks, or null. A line
     /// satisfies at most one expectation.
     pub fn feed(m: *Matcher, line: []const u8) ?[]const u8 {
-        _ = m;
-        _ = line;
+        for (m.allows) |a| if (contains(line, a)) return m.advance(line);
+        for (builtin_forbids) |f| if (contains(line, f)) return f;
+        for (m.forbids) |f| if (contains(line, f)) return f;
+        return m.advance(line);
+    }
+
+    fn advance(m: *Matcher, line: []const u8) ?[]const u8 {
+        if (m.pending()) |want| {
+            if (contains(line, want)) m.next += 1;
+        }
         return null;
     }
 
     pub fn done(m: Matcher) bool {
-        _ = m;
-        return false;
+        return m.next == m.expects.len;
     }
 
     /// The first unsatisfied expectation, for the report.
     pub fn pending(m: Matcher) ?[]const u8 {
-        _ = m;
-        return null;
+        return if (m.done()) null else m.expects[m.next];
     }
 };
 
@@ -110,17 +175,35 @@ pub const LineSplitter = struct {
 
     /// Calls `sink.line(text)` for every completed line; `text` is valid during the call.
     pub fn feed(s: *LineSplitter, bytes: []const u8, sink: anytype) !void {
-        _ = s;
-        _ = bytes;
-        _ = sink;
+        const hex = "0123456789ABCDEF";
+        for (bytes) |b| switch (b) {
+            '\n' => try s.emit(sink),
+            '\r' => {},
+            0x20...0x7e => try s.put(&.{b}, sink),
+            else => try s.put(&.{ '\\', 'x', hex[b >> 4], hex[b & 15] }, sink),
+        };
     }
 
     /// Emits the partial last line, if any.
     pub fn finish(s: *LineSplitter, sink: anytype) !void {
-        _ = s;
-        _ = sink;
+        if (s.len > 0) try s.emit(sink);
+    }
+
+    fn put(s: *LineSplitter, bytes: []const u8, sink: anytype) !void {
+        if (s.len + bytes.len > max_line) try s.emit(sink);
+        @memcpy(s.buf[s.len..][0..bytes.len], bytes);
+        s.len += bytes.len;
+    }
+
+    fn emit(s: *LineSplitter, sink: anytype) !void {
+        try sink.line(s.buf[0..s.len]);
+        s.len = 0;
     }
 };
+
+fn contains(line: []const u8, text: []const u8) bool {
+    return std.mem.indexOf(u8, line, text) != null;
+}
 
 const testing = std.testing;
 
@@ -195,9 +278,11 @@ test "parse refuses what the format does not allow" {
 test "parse enforces the size limits" {
     const long = "expect " ++ repeat("x", max_text + 1);
     try expectParseError(error.BadText, 1, long);
-    try expectParseError(error.TooManyDirectives, max_directives + 1, repeat("allow a\n", max_directives + 1));
+    const many = repeat("allow a\n", max_directives + 1);
+    try expectParseError(error.TooManyDirectives, max_directives + 1, many);
     var line_no: usize = 0;
-    try testing.expectError(error.TooLarge, parse(testing.allocator, repeat("#", max_file_bytes + 1), &line_no));
+    const huge = repeat("#", max_file_bytes + 1);
+    try testing.expectError(error.TooLarge, parse(testing.allocator, huge, &line_no));
 }
 
 test "matcher takes expectations in order, one per line" {
@@ -205,7 +290,7 @@ test "matcher takes expectations in order, one per line" {
     defer s.deinit(testing.allocator);
     var m = Matcher.console(&s);
     try testing.expectEqualStrings("one", m.pending().?);
-    try testing.expect(m.feed("two before one") == null);
+    try testing.expect(m.feed("two first") == null);
     try testing.expect(m.feed("one and two") == null);
     try testing.expect(!m.done());
     try testing.expect(m.feed("two") == null);

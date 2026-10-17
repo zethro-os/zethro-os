@@ -30,6 +30,9 @@ The increment to work on is the first row of the status table that is not `accep
 | 9 | Plain ASCII in code, configuration and documents. |
 | 10 | `main` moves only by merging an accepted increment. Nothing is pushed to a public remote without the project owner's instruction. |
 | 11 | A test that cannot run on this machine (no QEMU, no hardware) is reported as not run, never as passed. |
+| 12 | Stop and report, rather than try again, when the same test has failed three times, when a security setting would have to be weakened, or when a requirement cannot be met as written. |
+| 13 | Every increment ends with `evidence/<increment>.md`: the commands run, their output trimmed to the result lines, the matrix cells by identifier. No claim without its evidence line. |
+| 14 | Each increment has a budget from its size: S two hours, M one day, L three days of agent time. Report at half; stop at the limit with what stands and what remains. |
 
 ## 3. Commands
 

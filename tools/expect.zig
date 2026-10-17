@@ -1,0 +1,268 @@
+// SPDX-License-Identifier: BSD-2-Clause
+//! Expectation files and the log matcher of the QEMU matrix (09-testing sec. 3).
+//!
+//! The format is the Zethro kernel project's (kernel 04-build-test sec. 7.2): `expect`,
+//! `end`, `forbid`, `allow`, `timeout`; plus `doctor`, which opens the second phase,
+//! matched against the output of `zethro-doctor` over SSH. Matching is a plain,
+//! case-sensitive substring test: no pattern engine to attack or to get wrong (SC-02).
+//!
+//! Invariants: a parsed `Spec` holds printable ASCII only; every log byte outside 0x20 to
+//! 0x7E is shown as `\xNN` before it is matched or reported (SC-04).
+
+const std = @import("std");
+
+/// Limits of kernel 04-build-test sec. 7.2. The timeout ceiling is raised from 600 s to
+/// 3600 s: an unattended install in the emulator takes the 15 minutes of R-INST-01, and
+/// several times that without hardware acceleration.
+pub const max_file_bytes = 64 * 1024;
+pub const max_directives = 256;
+pub const max_text = 200;
+pub const max_timeout_s = 3600;
+pub const default_timeout_s = 60;
+/// An escaped line longer than this is cut and continues on the next line.
+pub const max_line = 1024;
+
+/// Built-in forbids of 09-testing sec. 3; a line containing an `allow` text is exempt.
+pub const builtin_forbids = [_][]const u8{
+    "error:", "failed", "Traceback", "segfault", "apparmor=\"DENIED\"",
+};
+
+const Directive = enum { expect, end, forbid, allow, timeout, doctor };
+
+/// A parsed expectation file. Texts are slices of the source, which must outlive the Spec;
+/// the lists are owned and freed by `deinit`.
+pub const Spec = struct {
+    /// Console expectations in order; when `ends`, the last one is the `end` text.
+    console: []const []const u8,
+    ends: bool,
+    /// Expectations of the doctor phase; null without a `doctor` directive.
+    doctor: ?[]const []const u8,
+    forbids: []const []const u8,
+    allows: []const []const u8,
+    timeout_s: u32,
+
+    pub fn deinit(s: Spec, gpa: std.mem.Allocator) void {
+        _ = s;
+        _ = gpa;
+    }
+};
+
+pub const ParseError = error{
+    OutOfMemory,
+    TooLarge,
+    TooManyDirectives,
+    UnknownDirective,
+    BadText,
+    BadTimeout,
+    Misplaced,
+};
+
+/// Parses an expectation file. On error `line_no` holds the line at fault. Unknown
+/// directives, non-printable text, `end` twice, `expect` after `end` outside the doctor
+/// phase, and `doctor` without a preceding `end` are refused.
+pub fn parse(gpa: std.mem.Allocator, text: []const u8, line_no: *usize) ParseError!Spec {
+    _ = gpa;
+    _ = text;
+    line_no.* = 0;
+    return error.UnknownDirective;
+}
+
+/// Ordered matching of one phase. Borrows the lists of a Spec.
+pub const Matcher = struct {
+    expects: []const []const u8,
+    forbids: []const []const u8,
+    allows: []const []const u8,
+    next: usize = 0,
+
+    pub fn console(s: *const Spec) Matcher {
+        return .{ .expects = s.console, .forbids = s.forbids, .allows = s.allows };
+    }
+
+    pub fn doctor(s: *const Spec) Matcher {
+        return .{ .expects = s.doctor orelse &.{}, .forbids = s.forbids, .allows = s.allows };
+    }
+
+    /// Matches one escaped line. Returns the forbid text the line breaks, or null. A line
+    /// satisfies at most one expectation.
+    pub fn feed(m: *Matcher, line: []const u8) ?[]const u8 {
+        _ = m;
+        _ = line;
+        return null;
+    }
+
+    pub fn done(m: Matcher) bool {
+        _ = m;
+        return false;
+    }
+
+    /// The first unsatisfied expectation, for the report.
+    pub fn pending(m: Matcher) ?[]const u8 {
+        _ = m;
+        return null;
+    }
+};
+
+/// Splits a byte stream into escaped lines: LF ends a line, CR is dropped, every other
+/// byte outside 0x20 to 0x7E becomes `\xNN`.
+pub const LineSplitter = struct {
+    buf: [max_line]u8 = undefined,
+    len: usize = 0,
+
+    /// Calls `sink.line(text)` for every completed line; `text` is valid during the call.
+    pub fn feed(s: *LineSplitter, bytes: []const u8, sink: anytype) !void {
+        _ = s;
+        _ = bytes;
+        _ = sink;
+    }
+
+    /// Emits the partial last line, if any.
+    pub fn finish(s: *LineSplitter, sink: anytype) !void {
+        _ = s;
+        _ = sink;
+    }
+};
+
+const testing = std.testing;
+
+/// Comptime text repetition for test inputs (the `**` operator is gone in Zig 0.17).
+fn repeat(comptime s: []const u8, comptime n: usize) *const [s.len * n]u8 {
+    const text = comptime blk: {
+        @setEvalBranchQuota(n + 1000);
+        var out: [s.len * n]u8 = undefined;
+        for (0..n) |i| @memcpy(out[i * s.len ..][0..s.len], s);
+        break :blk out;
+    };
+    return &text;
+}
+
+fn parseOk(text: []const u8) !Spec {
+    var line_no: usize = 0;
+    return parse(testing.allocator, text, &line_no);
+}
+
+fn expectParseError(want: ParseError, want_line: usize, text: []const u8) !void {
+    var line_no: usize = 0;
+    try testing.expectError(want, parse(testing.allocator, text, &line_no));
+    try testing.expectEqual(want_line, line_no);
+}
+
+test "parse reads every directive in order" {
+    const s = try parseOk(
+        \\# comment
+        \\timeout 300
+        \\expect BdsDxe: loading Boot
+        \\forbid Kernel panic
+        \\allow failed to load optional
+        \\
+        \\end login:
+        \\doctor
+        \\expect ok  R-NET-02
+    );
+    defer s.deinit(testing.allocator);
+    try testing.expectEqual(@as(u32, 300), s.timeout_s);
+    try testing.expect(s.ends);
+    try testing.expectEqual(@as(usize, 2), s.console.len);
+    try testing.expectEqualStrings("BdsDxe: loading Boot", s.console[0]);
+    try testing.expectEqualStrings("login:", s.console[1]);
+    try testing.expectEqualStrings("ok  R-NET-02", s.doctor.?[0]);
+    try testing.expectEqualStrings("Kernel panic", s.forbids[0]);
+    try testing.expectEqualStrings("failed to load optional", s.allows[0]);
+}
+
+test "parse defaults: 60 s, no end, no doctor phase" {
+    const s = try parseOk("expect a\n");
+    defer s.deinit(testing.allocator);
+    try testing.expectEqual(@as(u32, default_timeout_s), s.timeout_s);
+    try testing.expect(!s.ends);
+    try testing.expect(s.doctor == null);
+}
+
+test "parse refuses what the format does not allow" {
+    try expectParseError(error.UnknownDirective, 2, "expect a\nexpects b\n");
+    try expectParseError(error.BadText, 1, "expect \x1b[0m\n");
+    try expectParseError(error.BadText, 1, "expect a\r\n");
+    try expectParseError(error.BadText, 1, "forbid\n");
+    try expectParseError(error.BadTimeout, 1, "timeout 0\n");
+    try expectParseError(error.BadTimeout, 1, "timeout 3601\n");
+    try expectParseError(error.BadTimeout, 1, "timeout ten\n");
+    try expectParseError(error.Misplaced, 2, "end a\nend b\n");
+    try expectParseError(error.Misplaced, 2, "end a\nexpect b\n");
+    try expectParseError(error.Misplaced, 1, "doctor\n");
+    try expectParseError(error.Misplaced, 3, "end a\ndoctor\ndoctor\n");
+    try expectParseError(error.Misplaced, 2, "end a\ndoctor now\n");
+}
+
+test "parse enforces the size limits" {
+    const long = "expect " ++ repeat("x", max_text + 1);
+    try expectParseError(error.BadText, 1, long);
+    try expectParseError(error.TooManyDirectives, max_directives + 1, repeat("allow a\n", max_directives + 1));
+    var line_no: usize = 0;
+    try testing.expectError(error.TooLarge, parse(testing.allocator, repeat("#", max_file_bytes + 1), &line_no));
+}
+
+test "matcher takes expectations in order, one per line" {
+    const s = try parseOk("expect one\nend two\n");
+    defer s.deinit(testing.allocator);
+    var m = Matcher.console(&s);
+    try testing.expectEqualStrings("one", m.pending().?);
+    try testing.expect(m.feed("two before one") == null);
+    try testing.expect(m.feed("one and two") == null);
+    try testing.expect(!m.done());
+    try testing.expect(m.feed("two") == null);
+    try testing.expect(m.done());
+    try testing.expect(m.pending() == null);
+}
+
+test "matcher applies built-in and file forbids, and allow exempts" {
+    const s = try parseOk("forbid Kernel panic\nallow failed to start optional\nexpect x\n");
+    defer s.deinit(testing.allocator);
+    var m = Matcher.console(&s);
+    try testing.expectEqualStrings("error:", m.feed("grub error: no such device").?);
+    try testing.expectEqualStrings("Kernel panic", m.feed("Kernel panic - not syncing").?);
+    try testing.expect(m.feed("unit failed to start optional thing") == null);
+    try testing.expect(m.feed("Error: capitalised is not the built-in") == null);
+}
+
+test "matcher doctor phase uses its own expectations" {
+    const s = try parseOk("end login:\ndoctor\nexpect ok  R-SEC-05\n");
+    defer s.deinit(testing.allocator);
+    var m = Matcher.doctor(&s);
+    try testing.expect(m.feed("ok  R-SEC-05 listeners: ssh") == null);
+    try testing.expect(m.done());
+}
+
+const Collect = struct {
+    lines: std.ArrayList([]u8) = .empty,
+
+    fn line(c: *Collect, text: []const u8) !void {
+        try c.lines.append(testing.allocator, try testing.allocator.dupe(u8, text));
+    }
+
+    fn deinit(c: *Collect) void {
+        for (c.lines.items) |l| testing.allocator.free(l);
+        c.lines.deinit(testing.allocator);
+    }
+};
+
+test "splitter drops CR, escapes control bytes, joins chunks" {
+    var c: Collect = .{};
+    defer c.deinit();
+    var s: LineSplitter = .{};
+    try s.feed("Boot\x1b[2J ok\r\nsec", &c);
+    try s.feed("ond\n\xff", &c);
+    try s.finish(&c);
+    try testing.expectEqual(@as(usize, 3), c.lines.items.len);
+    try testing.expectEqualStrings("Boot\\x1B[2J ok", c.lines.items[0]);
+    try testing.expectEqualStrings("second", c.lines.items[1]);
+    try testing.expectEqualStrings("\\xFF", c.lines.items[2]);
+}
+
+test "splitter cuts an over-long line" {
+    var c: Collect = .{};
+    defer c.deinit();
+    var s: LineSplitter = .{};
+    try s.feed(repeat("y", max_line + 3) ++ "\n", &c);
+    try testing.expectEqual(@as(usize, 2), c.lines.items.len);
+    try testing.expectEqual(@as(usize, max_line), c.lines.items[0].len);
+    try testing.expectEqualStrings("yyy", c.lines.items[1]);
+}

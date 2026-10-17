@@ -9,7 +9,7 @@ is the only memory of the project.
 |---|---|---|
 | 1 | `AGENTS.md` | All |
 | 2 | `docs/execution_plan.md` | Section 1 (status), 2, 3, and the increment's entry in 4 |
-| 3 | `docs/HACKING.md` | All |
+| 3 | `docs/HACKING.md` and `docs/STYLE.md` | All |
 | 4 | `docs/spec/` | The chapters on the increment's **Read** line |
 | 5 | `docs/REQUIREMENTS.md` | The requirements on the **Closes** line and the decisions they cite |
 

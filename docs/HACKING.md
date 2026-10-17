@@ -15,10 +15,10 @@ this file states what differs for a distribution repository.
 
 | ID | Rule | Check |
 |---|---|---|
-| LG-01 | Zig 0.17.0 for every tool (`zethro-setup`, `zethro-doctor`, `zethro-update`, image, repo, matrix, site, lint). Static binaries, no dependency outside the Zig standard library. | L |
+| LG-01 | Zig 0.17.0 exactly, installed under `/opt/zig` by checksum, for every tool. Binaries target x86-64-v3 (`-Dcpu=x86_64_v3`). Dependencies outside the Zig standard library are only Debian 13 C libraries, linked dynamically, each named in the chapter that uses it with the package and the reason; no vendored C, no patched C, no C source in this repository beyond what `@cImport` translates. | L |
 | LG-02 | POSIX shell (`#!/bin/sh`, dash-compatible) only where Debian expects a script: the preseed `late` command, `DEBIAN/postinst`, systemd `ExecStart` lines. Each such script is under 50 lines, calls a Zig tool for anything beyond moving files, and passes `shellcheck` with no warnings. | L |
 | LG-03 | Python only in `site/` for generation if Zig is impractical there; never on the installed system's path as a Zethro dependency. | R |
-| LG-04 | No other language. No Makefile. `zig build` is the only entry point. | L |
+| LG-04 | No other language. No Makefile. `zig build` is the only entry point. A Zig version change or a new C library is its own increment with the matrix green before and after. | L |
 
 ## 2. Configuration files
 

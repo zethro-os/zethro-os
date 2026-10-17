@@ -1,6 +1,6 @@
 # 08 Pipeline, packages, updates, website
 
-Specification chapter 8. Revision 1, 2026-10-15. Depends on: 01-overview, 02-base, 03-installer.
+Specification chapter 8. Revision 2, 2026-10-18. Depends on: 01-overview, 02-base, 03-installer.
 
 `zig build` drives everything (D-08, D-09). The build machine is Debian 13 with Zig 0.17.0,
 the Debian image tools and QEMU.
@@ -14,6 +14,7 @@ the Debian image tools and QEMU.
 | `zig build pkg` | The Debian packages of 02-base sec. 2 (Zethro group) with `dpkg-deb`, from `pkg/` |
 | `zig build repo` | The `zethro` apt repository: pool, `Packages`, `Release`, signed `InRelease` |
 | `zig build test` | Unit tests of the tools and the configuration validators |
+| `zig build lint` | Lint of scripts, configuration and documents, and `zig fmt --check`; the part of `check` that GitHub Actions runs (added in D01.1) |
 | `zig build check` | Lint of scripts and configuration, unit tests, preseed validation, the quick QEMU matrix |
 | `zig build matrix` | The full QEMU matrix (09-testing) |
 | `zig build site` | The website into `zig-out/site` |

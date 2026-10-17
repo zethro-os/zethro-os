@@ -1,6 +1,6 @@
 # 02 Base system and packages
 
-Specification chapter 2. Revision 1, 2026-10-15. Depends on: 01-overview.
+Specification chapter 2. Revision 2, 2026-10-18. Depends on: 01-overview.
 
 Debian 13 "trixie", released 2025-08-09, kernel 6.12 LTS, GCC 14.2, Python 3.13, Xfce 4.20,
 supported for five years (V, Debian release announcement).
@@ -37,11 +37,16 @@ Server list, by group (versions are Debian 13's unless pinned):
 | Group | Packages |
 |---|---|
 | System | `systemd`, `systemd-timesyncd`, `systemd-resolved`, `sudo`, `locales`, `tzdata`, `ca-certificates`, `apt-transport-https`, `gnupg`, `unattended-upgrades`, `needrestart`, `lvm2`, `cryptsetup`, `grub-efi-amd64-signed`, `shim-signed`, `grub-pc-bin`, `efibootmgr`, `plymouth` |
-| Network | `netplan.io`, `systemd-networkd` (part of systemd), `openssh-server`, `openssh-client`, `net-tools`, `iproute2`, `dnsutils`, `traceroute`, `mtr-tiny`, `tcpdump`, `nmap`, `netcat-openbsd`, `iperf3`, `ethtool`, `whois`, `curl`, `wget`, `rsync`, `iputils-ping`, `iputils-tracepath`, `nftables` |
-| Security | `apparmor`, `apparmor-utils`, `apparmor-profiles`, `libpam-tmpdir`, `lynis`, `debsums`, `fail2ban` (server edition only) |
+| Network | `netplan.io`, `systemd-networkd` (part of systemd), `openssh-server`, `openssh-client`, `net-tools`, `iproute2`, `bind9-dnsutils` (1), `traceroute`, `mtr-tiny`, `tcpdump`, `nmap`, `netcat-openbsd`, `iperf3`, `ethtool`, `whois`, `curl`, `wget`, `rsync`, `iputils-ping`, `iputils-tracepath`, `nftables` |
+| Security | `apparmor`, `apparmor-utils`, `apparmor-profiles`, `libpam-tmpdir`, `lynis`, `debsums`, `fail2ban` (server edition only: `server-only.list`, 06-network SS-06) |
 | Shell and tools | `zsh`, `zsh-autosuggestions`, `zsh-syntax-highlighting`, `fzf`, `bash-completion`, `nano`, `micro`, `mc`, `htop`, `tmux`, `tree`, `jq`, `ripgrep`, `fd-find`, `bat`, `unzip`, `zip`, `less`, `man-db`, `manpages`, `manpages-dev`, `file`, `lsof`, `strace`, `pciutils`, `usbutils`, `dmidecode`, `smartmontools` |
 | Development | `build-essential` (GCC 14, make), `gdb`, `pkg-config`, `git`, `python3`, `python3-pip`, `python3-venv`, `python3-dev`, `cmake`, `ninja-build` |
 | Zethro | `zethro-setup`, `zethro-doctor`, `zethro-update`, `zethro-examples` |
+
+(1) V, Debian 13 archive, 2026-10-18: `dnsutils` is not a package in trixie;
+`bind9-dnsutils` provides `dig` and `nslookup` and the virtual name `dnsutils`, and pulls
+`bind9-host` for `host`. `systemd-networkd` is shipped in `systemd` (V, same source).
+Decision D-06 still names `dnsutils`; its text is the project owner's to correct.
 
 Desktop list adds:
 

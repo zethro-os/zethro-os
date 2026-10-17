@@ -1,0 +1,5 @@
+# SPDX-License-Identifier: BSD-2-Clause
+# Desktop list, 02-base sec. 2: the server list and the desktop layer (PL-02). The desktop
+# packages enter in D03.1.
+
+include server.list

@@ -1,19 +1,23 @@
+# SPDX-License-Identifier: BSD-2-Clause
 # Zethro OS prompt, Nerd Font variant (05-shell-tools). Powerline segments in the five mark
 # colours, outside in: accent, cornflower, teal, amber, rose. Needs a Nerd Font on the
 # client (JetBrainsMono Nerd Font); the plain variant is conf/shell/starship.toml.
 
+# Segment caps, Nerd Font powerline glyphs:
+# \uE0B6 is U+E0B6, left round cap, opens the first segment.
+# \uE0B4 is U+E0B4, right round cap, closes each segment and the last one.
 format = """
-[](#7B5CD6)\
+[\uE0B6](#7B5CD6)\
 $username$hostname\
-[](bg:#6D8FE8 fg:#7B5CD6)\
+[\uE0B4](bg:#6D8FE8 fg:#7B5CD6)\
 $directory\
-[](bg:#6FC3D6 fg:#6D8FE8)\
+[\uE0B4](bg:#6FC3D6 fg:#6D8FE8)\
 $git_branch$git_status\
-[](bg:#E8B86D fg:#6FC3D6)\
+[\uE0B4](bg:#E8B86D fg:#6FC3D6)\
 $zig$python$c\
-[](bg:#E27C86 fg:#E8B86D)\
+[\uE0B4](bg:#E27C86 fg:#E8B86D)\
 $time\
-[](fg:#E27C86)\
+[\uE0B4](fg:#E27C86)\
 $cmd_duration
 $character"""
 
@@ -29,13 +33,15 @@ ssh_only = false
 format = "[@$hostname ](bg:#7B5CD6 fg:#15121F)"
 
 [directory]
-format = "[  $path ](bg:#6D8FE8 fg:#15121F)"
+# \uF07B is U+F07B, Nerd Font folder.
+format = "[ \uF07B $path ](bg:#6D8FE8 fg:#15121F)"
 truncation_length = 3
 truncate_to_repo = true
 read_only = ""
 
 [git_branch]
-format = "[  $branch](bg:#6FC3D6 fg:#15121F)"
+# \uE0A0 is U+E0A0, Nerd Font branch.
+format = "[ \uE0A0 $branch](bg:#6FC3D6 fg:#15121F)"
 
 [git_status]
 format = "[ $all_status$ahead_behind ](bg:#6FC3D6 fg:#15121F)"
@@ -49,13 +55,16 @@ conflicted = "!"
 stashed = ""
 
 [zig]
-format = "[  $version ](bg:#E8B86D fg:#15121F)"
+# \uE6A9 is U+E6A9, Nerd Font Zig logo.
+format = "[ \uE6A9 $version ](bg:#E8B86D fg:#15121F)"
 
 [python]
-format = "[  $version ](bg:#E8B86D fg:#15121F)"
+# \uE73C is U+E73C, Nerd Font Python logo.
+format = "[ \uE73C $version ](bg:#E8B86D fg:#15121F)"
 
 [c]
-format = "[  $version ](bg:#E8B86D fg:#15121F)"
+# \uE61E is U+E61E, Nerd Font C logo.
+format = "[ \uE61E $version ](bg:#E8B86D fg:#15121F)"
 
 [cmd_duration]
 min_time = 2000
@@ -63,10 +72,12 @@ format = " [$duration](#A79FB8)"
 
 [time]
 disabled = false
-format = "[  $time ](bg:#E27C86 fg:#15121F)"
+# \uF017 is U+F017, Nerd Font clock.
+format = "[ \uF017 $time ](bg:#E27C86 fg:#15121F)"
 time_format = "%H:%M"
 
 [character]
-success_symbol = "[֎](bold #7B5CD6)"
-error_symbol = "[֎](bold #E27C86)"
-vimcmd_symbol = "[֎](bold #6FC3D6)"
+# \u058E is U+058E LEFT-FACING ARMENIAN ETERNITY SIGN, the prompt character.
+success_symbol = "[\u058E](bold #7B5CD6)"
+error_symbol = "[\u058E](bold #E27C86)"
+vimcmd_symbol = "[\u058E](bold #6FC3D6)"

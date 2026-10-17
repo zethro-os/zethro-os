@@ -1,0 +1,8 @@
+# SPDX-License-Identifier: BSD-2-Clause
+# Stock Debian image, UEFI with Secure Boot (09-testing sec. 2): the runner boots it and
+# matches the firmware's first console lines (E, OVMF of Debian 13, TCG). Debian's GRUB
+# draws its menu on the graphical console only, so the hand-over is the last serial line.
+# Quick matrix until D01.2 brings the Zethro cells.
+timeout 300
+expect BdsDxe: loading Boot0001 "UEFI QEMU DVD-ROM
+end BdsDxe: starting Boot0001 "UEFI QEMU DVD-ROM

@@ -393,3 +393,25 @@ test "sshArgv: batch mode, no host key store, target last" {
     try testing.expect(contains(argv, "zethro@127.0.0.1"));
     try testing.expectEqualStrings("zethro@127.0.0.1", argv[argv.len - 1]);
 }
+
+test "parseArgs takes a sums file in place of the checksum, never both" {
+    var a = base_args;
+    a[6] = "--sums";
+    a[7] = "zig-out/test/image.iso.sha256";
+    const c = try parseArgs(&a);
+    try testing.expectEqualStrings("zig-out/test/image.iso.sha256", c.sha256.sums);
+    try testing.expectError(error.BadValue, parseArgs(&(base_args ++ [_][]const u8{ "--sums", "x.sha256" })));
+    try testing.expectError(error.MissingOption, parseArgs(&(base_args[0..6].* ++ base_args[8..].*)));
+}
+
+test "sumsLookup finds the image's line of a sha256sum file" {
+    const sums =
+        \\c998fe73ca8dbce235f189a2a92873bf0a8f70b0982f361629a18a0f38b6fe92  zethro-os-0.1-server-amd64-test.iso
+        \\0000000000000000000000000000000000000000000000000000000000000000  other.iso
+        \\
+    ;
+    const hex = sumsLookup(sums, "/srv/cache/zethro-os-0.1-server-amd64-test.iso").?;
+    try testing.expectEqualStrings("c998fe73ca8dbce235f189a2a92873bf0a8f70b0982f361629a18a0f38b6fe92", hex);
+    try testing.expect(sumsLookup(sums, "missing.iso") == null);
+    try testing.expect(sumsLookup("c998  zethro.iso\n", "zethro.iso") == null);
+}

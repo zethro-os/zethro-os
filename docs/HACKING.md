@@ -1,6 +1,6 @@
 # Zethro OS Standard
 
-Revision 1, 2026-10-15. Applies to every own file: Zig tools, shell glue, configuration
+Revision 2, 2026-10-18. Applies to every own file: Zig tools, shell glue, configuration
 files, preseed, packaging, website generator. The Zethro kernel standard is the parent;
 this file states what differs for a distribution repository.
 
@@ -28,7 +28,7 @@ this file states what differs for a distribution repository.
 | CF-02 | Every file is validated by its consumer before it takes effect; a file with no validator gets a unit test that parses it. | V |
 | CF-03 | One setting, one file, under the `.d` directory of its subsystem, so one can be relaxed alone; sort order `50-zethro-*`, local overrides `90-local-*`. | R |
 | CF-04 | Nothing is edited in place in a Debian-owned file; Zethro adds files next to it. | L |
-| CF-05 | ASCII, LF line endings, no trailing spaces, 100 columns. | L |
+| CF-05 | ASCII, LF line endings, no trailing spaces. Prose, code and line-oriented configuration lines are at most 100 columns; a Markdown table row may exceed it. Artwork (SVG), generated output (`docs/brief/*.html`, `theme/out/`) and key=value files whose format has no line continuation (`.theme`) are exempt from the column limit, never from ASCII. | L |
 
 ## 3. Zig tools
 
@@ -50,7 +50,7 @@ CM, TE sections), with these changes:
 | ID | Rule | Check |
 |---|---|---|
 | PL-01 | One package per line: `name[=version]  # R-ID or rule-ID`; a line without a citation fails lint. | L |
-| PL-02 | The desktop list includes the server list by one `include server.list` line; nothing is listed twice. | L |
+| PL-02 | The desktop list includes the server list by one `include server.list` line; nothing is listed twice. Packages of the server edition alone are in `server-only.list`, which the server edition installs with `server.list` and the desktop list never includes (06-network SS-06). | L |
 | PL-03 | The preseed has one comment per line that names the question or the rule it presets; it validates with `debconf-set-selections --checkonly`. | V |
 
 ## 5. Commits and increments
@@ -68,3 +68,10 @@ requirement IDs; one increment per branch `dev/<increment>`.
 | CS-03 | OWASP secure coding on every line: allow-list validation of all external input, bounded buffers, no format strings from data, no shell interpretation, no secret in a log, every error handled or propagated, never swallowed. | R |
 | CS-04 | Concise: a file is at most 400 lines and a function at most 60; one responsibility per file; no dead code, no speculative abstraction, no option nobody asked for. A longer file is split by responsibility, not by line count. | L |
 | CS-05 | No boilerplate: no wrapper that forwards without adding a check, no getter for a public field, no comment that repeats the signature. | R |
+
+## 7. Revisions
+
+| Rev | Date | Change |
+|---|---|---|
+| 1 | 2026-10-15 | First version |
+| 2 | 2026-10-18 | CF-05: the column limit binds prose, code and line-oriented configuration; table rows, artwork, generated output and `.theme` files are exempt. PL-02: `server-only.list` for packages of the server edition alone. |

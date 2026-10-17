@@ -361,7 +361,7 @@ test "checkZig: shell strings (ZT-03) and private names (CS-02)" {
     defer f.arena.deinit();
     const sh = "\"/bin/" ++ "sh\"";
     const dash_c = "\"sh\", " ++ "\"-c\"";
-    const home = "\"/ho" ++ "me/x\"";
+    const home = "\"/ho" ++ "me/zethro/x\"";
     try checkZig(&f.report, testing.allocator, "a.zig", spdx ++ "const a = " ++ sh ++ ";\n");
     try checkZig(
         &f.report,
@@ -372,6 +372,14 @@ test "checkZig: shell strings (ZT-03) and private names (CS-02)" {
     try checkZig(&f.report, testing.allocator, "c.zig", spdx ++ "const c = " ++ home ++ ";\n");
     try checkZig(&f.report, testing.allocator, "d.zig", spdx ++ "// built on " ++ "Or" ++ "bi\n");
     try testing.expectEqualStrings("ZT-03:2 ZT-03:2 CS-02:2 CS-02:2 ", f.rules());
+}
+
+test "checkZig: a guest home directory is not a private host path" {
+    var f: Fixture = undefined;
+    f.init();
+    defer f.arena.deinit();
+    try checkZig(&f.report, testing.allocator, "a.zig", spdx ++ "const p = \"/home/tester/.ssh\";\n");
+    try testing.expectEqualStrings("", f.rules());
 }
 
 test "checkZig: a parse error is a finding" {

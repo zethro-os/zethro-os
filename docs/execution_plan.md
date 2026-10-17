@@ -20,7 +20,7 @@ kernel project, kept as they are; this document restates what the distribution n
 | Increment | Release | Title | Size | State |
 |---|---|---|---|---|
 | D01.1 | 0.1 | Repository, build and QEMU runner | M | `accepted` |
-| D01.2 | 0.1 | Installer image with the preseed | L | `planned` |
+| D01.2 | 0.1 | Installer image with the preseed | L | `in progress` |
 | D02.1 | 0.2 | `zethro-setup` core: steps, idempotence, apt, network, SSH | L | `planned` |
 | D02.2 | 0.2 | Shell, firewall, updates, `zethro-doctor` | M | `planned` |
 | D03.1 | 0.3 | Desktop edition: Xfce and layout | M | `planned` |
@@ -266,6 +266,7 @@ answer).
 | 1 | Repository builder with a signed `InRelease`; keyring package; apt verification. |
 | 2 | `zethro-update` with the undo of the Zethro part. |
 | 3 | Two builds compared byte by byte; timestamps from the commit date. |
+| 4 | The netinst of the current point release becomes the base image in place of the local DVD-1, once the build machine has a mirror path (03-installer sec. 1, decision of D01.2). |
 
 | Evidence |
 |---|

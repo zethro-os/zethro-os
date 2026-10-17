@@ -104,7 +104,7 @@ answer).
 | # | Task |
 |---|---|
 | 1 | Image builder: fetch and verify the netinst image and the local pool from the pinned snapshot; add preseed, pool, boot menu; rebuild with xorriso. |
-| 2 | Preseed: the six questions, the partition recipe, the server list, SSH, the first-boot unit; `late.sh` writes the edition and stage files only. |
+| 2 | Preseed: the six questions, the partition recipe, the server list, SSH, the first-boot unit; `late.sh` writes the edition and stage files and installs the sources file of the installed system (03-installer IN-05), nothing else. |
 | 3 | Quick matrix: UEFI and BIOS unattended install, boot to login, SSH works. |
 
 | Evidence |

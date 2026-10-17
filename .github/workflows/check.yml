@@ -1,0 +1,41 @@
+# SPDX-License-Identifier: BSD-2-Clause
+# Lint and unit tests on every push (AGENTS.md sec. 4; 08-pipeline sec. 1). The quick matrix
+# needs a fixture image and an emulator and runs on the build hosts, not here.
+name: check
+
+on:
+  push:
+  pull_request:
+
+# Read-only token: the job builds and tests, it publishes nothing.
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    # Debian 13, as the build machine (docs/BUILD.md); pinned by digest, tag 13 of 2026-10-06.
+    container: debian@sha256:913f6706df59a68922d1dd08f78c2476560a8d367897200a6005b00e5f67c2d5
+    env:
+      # HACKING LG-01: Zig 0.17.0 exactly, verified before unpacking (SC-07, docs/BUILD.md).
+      ZIG_URL: https://ziglang.org/download/0.17.0/zig-x86_64-linux-0.17.0.tar.xz
+      ZIG_SHA256: 1cbe9df9f27e6b78d14ccbca43b6703a404ef79ef1c463de901d7f088d4e2026
+    steps:
+      # actions/checkout v4.3.1, pinned by commit.
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
+      - name: Debian tools of the build machine
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends ca-certificates curl xz-utils shellcheck
+      - name: Zig 0.17.0 by checksum
+        run: |
+          curl -fsSL -o /tmp/zig.tar.xz "$ZIG_URL"
+          echo "$ZIG_SHA256  /tmp/zig.tar.xz" | sha256sum -c -
+          mkdir -p /opt/zig-0.17.0
+          tar -xJf /tmp/zig.tar.xz -C /opt/zig-0.17.0 --strip-components=1
+          ln -s /opt/zig-0.17.0 /opt/zig
+          echo /opt/zig >> "$GITHUB_PATH"
+      - name: Lint
+        run: zig build lint
+      - name: Unit tests
+        run: zig build test

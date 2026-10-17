@@ -1,0 +1,5 @@
+# SPDX-License-Identifier: BSD-2-Clause
+# Build output is never committed (CONTRIBUTING.md).
+/zig-out/
+/.zig-cache/
+__pycache__/

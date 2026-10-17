@@ -238,7 +238,7 @@ test "parse reads every directive in order" {
         \\allow failed to load optional
         \\
         \\end login:
-        \\doctor
+        \\ssh doctor
         \\expect ok  R-NET-02
     );
     defer s.deinit(testing.allocator);
@@ -247,17 +247,19 @@ test "parse reads every directive in order" {
     try testing.expectEqual(@as(usize, 2), s.console.len);
     try testing.expectEqualStrings("BdsDxe: loading Boot", s.console[0]);
     try testing.expectEqualStrings("login:", s.console[1]);
-    try testing.expectEqualStrings("ok  R-NET-02", s.doctor.?[0]);
+    try testing.expectEqual(Check.doctor, s.ssh.?);
+    try testing.expectEqualStrings("ok  R-NET-02", s.remote[0]);
     try testing.expectEqualStrings("Kernel panic", s.forbids[0]);
     try testing.expectEqualStrings("failed to load optional", s.allows[0]);
 }
 
-test "parse defaults: 60 s, no end, no doctor phase" {
+test "parse defaults: 60 s, no end, no SSH phase" {
     const s = try parseOk("expect a\n");
     defer s.deinit(testing.allocator);
     try testing.expectEqual(@as(u32, default_timeout_s), s.timeout_s);
     try testing.expect(!s.ends);
-    try testing.expect(s.doctor == null);
+    try testing.expect(s.ssh == null);
+    try testing.expectEqual(@as(usize, 0), s.remote.len);
 }
 
 test "parse refuses what the format does not allow" {
@@ -270,9 +272,10 @@ test "parse refuses what the format does not allow" {
     try expectParseError(error.BadTimeout, 1, "timeout ten\n");
     try expectParseError(error.Misplaced, 2, "end a\nend b\n");
     try expectParseError(error.Misplaced, 2, "end a\nexpect b\n");
-    try expectParseError(error.Misplaced, 1, "doctor\n");
-    try expectParseError(error.Misplaced, 3, "end a\ndoctor\ndoctor\n");
-    try expectParseError(error.Misplaced, 2, "end a\ndoctor now\n");
+    try expectParseError(error.Misplaced, 1, "ssh doctor\n");
+    try expectParseError(error.Misplaced, 3, "end a\nssh doctor\nssh stage\n");
+    try expectParseError(error.UnknownCheck, 2, "end a\nssh rm -rf /\n");
+    try expectParseError(error.UnknownCheck, 2, "end a\nssh\n");
 }
 
 test "parse enforces the size limits" {
@@ -308,10 +311,16 @@ test "matcher applies built-in and file forbids, and allow exempts" {
     try testing.expect(m.feed("Error: capitalised is not the built-in") == null);
 }
 
-test "matcher doctor phase uses its own expectations" {
-    const s = try parseOk("end login:\ndoctor\nexpect ok  R-SEC-05\n");
+test "parse reads the stage check" {
+    const s = try parseOk("end login:\nssh stage\nexpect server\n");
     defer s.deinit(testing.allocator);
-    var m = Matcher.doctor(&s);
+    try testing.expectEqual(Check.stage, s.ssh.?);
+}
+
+test "matcher SSH phase uses its own expectations" {
+    const s = try parseOk("end login:\nssh doctor\nexpect ok  R-SEC-05\n");
+    defer s.deinit(testing.allocator);
+    var m = Matcher.remote(&s);
     try testing.expect(m.feed("ok  R-SEC-05 listeners: ssh") == null);
     try testing.expect(m.done());
 }

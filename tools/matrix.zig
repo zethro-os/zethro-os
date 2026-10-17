@@ -361,10 +361,13 @@ test "qemuArgv for UEFI: Secure Boot firmware, private variables, serial to file
         contains(argv, "if=pflash,format=raw,unit=1,file=zig-out/test/stock-uefi.vars.fd"),
     );
     try testing.expect(contains(argv, "file:zig-out/test/stock-uefi.raw"));
-    try testing.expect(
-        contains(argv, "media=cdrom,readonly=on,format=raw,file=/srv/images/stock.iso"),
-    );
-    try testing.expect(contains(argv, "-no-reboot"));
+    const cdrom = "if=none,id=cd0,media=cdrom,readonly=on,format=raw,file=/srv/images/stock.iso";
+    try testing.expect(contains(argv, cdrom));
+    try testing.expect(contains(argv, "if=none,id=disk0,format=qcow2,file=zig-out/test/stock-uefi.qcow2"));
+    // The installer reboots into the installed system: the disk boots first once it can.
+    try testing.expect(contains(argv, "virtio-blk-pci,drive=disk0,bootindex=1"));
+    try testing.expect(contains(argv, "ide-cd,drive=cd0,bus=ide.0,bootindex=2"));
+    try testing.expect(!contains(argv, "-no-reboot"));
     try testing.expect(contains(argv, "none"));
     for (argv) |a| try testing.expect(std.mem.indexOf(u8, a, "hostfwd") == null);
 }
@@ -380,7 +383,7 @@ test "qemuArgv for BIOS has no flash; SSH forwards a loopback port only" {
     try testing.expect(contains(argv, "user,id=n0,hostfwd=tcp:127.0.0.1:10022-:22"));
 }
 
-test "sshArgv: batch mode, no host key store, fixed command" {
+test "sshArgv: batch mode, no host key store, target last" {
     var arena: std.heap.ArenaAllocator = .init(testing.allocator);
     defer arena.deinit();
     const argv = try sshArgv(arena.allocator(), .{ .key = "k", .port = 10022, .user = "zethro" });
@@ -388,5 +391,5 @@ test "sshArgv: batch mode, no host key store, fixed command" {
     try testing.expect(contains(argv, "BatchMode=yes"));
     try testing.expect(contains(argv, "UserKnownHostsFile=/dev/null"));
     try testing.expect(contains(argv, "zethro@127.0.0.1"));
-    try testing.expectEqualStrings("zethro-doctor", argv[argv.len - 1]);
+    try testing.expectEqualStrings("zethro@127.0.0.1", argv[argv.len - 1]);
 }

@@ -1,0 +1,12 @@
+# SPDX-License-Identifier: BSD-2-Clause
+# Quick matrix cell (09-testing sec. 2): BIOS, server, 8 CPUs, 8 GiB, plain disk, DHCP,
+# fresh. SeaBIOS prints nothing on the serial console; the first line is the installer's
+# kernel. Unattended install (IN-06), reboot, stage files read over SSH.
+timeout 3600
+expect Linux version
+expect reboot: Restarting system
+expect Linux version
+end login:
+ssh stage
+expect server
+expect 1

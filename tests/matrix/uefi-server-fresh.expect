@@ -1,0 +1,13 @@
+# SPDX-License-Identifier: BSD-2-Clause
+# Quick matrix cell (09-testing sec. 2): UEFI with Secure Boot, server, 2 CPUs, 2 GiB, plain
+# disk, DHCP, fresh. The test image installs unattended on the serial console (IN-06),
+# reboots into the installed system, and the runner reads the stage files over SSH.
+timeout 3600
+expect BdsDxe: starting Boot
+expect Linux version
+expect reboot: Restarting system
+expect Linux version
+end login:
+ssh stage
+expect server
+expect 1

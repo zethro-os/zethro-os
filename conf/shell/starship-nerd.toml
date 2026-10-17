@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: BSD-2-Clause
 # Zethro OS prompt, Nerd Font variant (05-shell-tools). Powerline segments in the five mark
 # colours, outside in: accent, cornflower, teal, amber, rose. Needs a Nerd Font on the
 # client (JetBrainsMono Nerd Font); the plain variant is conf/shell/starship.toml.
@@ -67,6 +68,7 @@ format = "[  $time ](bg:#E27C86 fg:#15121F)"
 time_format = "%H:%M"
 
 [character]
-success_symbol = "[֎](bold #7B5CD6)"
-error_symbol = "[֎](bold #E27C86)"
-vimcmd_symbol = "[֎](bold #6FC3D6)"
+# \u058E is U+058E LEFT-FACING ARMENIAN ETERNITY SIGN, the prompt character.
+success_symbol = "[\u058E](bold #7B5CD6)"
+error_symbol = "[\u058E](bold #E27C86)"
+vimcmd_symbol = "[\u058E](bold #6FC3D6)"

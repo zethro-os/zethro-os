@@ -19,7 +19,7 @@ kernel project, kept as they are; this document restates what the distribution n
 
 | Increment | Release | Title | Size | State |
 |---|---|---|---|---|
-| D01.1 | 0.1 | Repository, build and QEMU runner | M | `review` |
+| D01.1 | 0.1 | Repository, build and QEMU runner | M | `accepted` |
 | D01.2 | 0.1 | Installer image with the preseed | L | `planned` |
 | D02.1 | 0.2 | `zethro-setup` core: steps, idempotence, apt, network, SSH | L | `planned` |
 | D02.2 | 0.2 | Shell, firewall, updates, `zethro-doctor` | M | `planned` |

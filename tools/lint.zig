@@ -254,6 +254,7 @@ test "classify by exception, directory and suffix" {
         .{ "conf/shell/starship.toml", .config },
         .{ "conf/preseed/zethro.cfg", .config },
         .{ "conf/preseed/partman.recipe", .config },
+        .{ ".github/workflows/check.yml", .config },
         .{ ".gitignore", .config },
         .{ "docs/HACKING.md", .markdown },
         .{ "docs/brief/zethro-os-brief.html", .generated_html },

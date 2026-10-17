@@ -32,26 +32,135 @@ pub const Error = error{ OutOfMemory, BadRecipe };
 /// The recipe text for `firmware`: comments dropped, the other firmware's entries dropped,
 /// prefixes removed. Owned by the caller.
 pub fn filter(gpa: std.mem.Allocator, source: []const u8, firmware: Firmware) Error![]u8 {
-    _ = gpa;
-    _ = source;
-    _ = firmware;
-    return error.BadRecipe;
+    var out: std.ArrayList(u8) = .empty;
+    errdefer out.deinit(gpa);
+    var keep = true;
+    var in_entry = false;
+    var it = std.mem.splitScalar(u8, source, '\n');
+    while (it.next()) |raw| {
+        var line = std.mem.trimEnd(u8, raw, " \t");
+        const trimmed = std.mem.trimStart(u8, line, " \t");
+        if (trimmed.len == 0 or trimmed[0] == '#') continue;
+        if (!in_entry) {
+            keep = true;
+            for ([_]Firmware{ .uefi, .bios }) |f| {
+                const tag = if (f == .uefi) "uefi: " else "bios: ";
+                if (std.mem.startsWith(u8, line, tag)) {
+                    keep = f == firmware;
+                    line = line[tag.len..];
+                }
+            }
+        }
+        in_entry = !std.mem.endsWith(u8, line, ".") and !std.mem.endsWith(u8, line, "::");
+        if (!keep) continue;
+        try out.appendSlice(gpa, line);
+        try out.append(gpa, '\n');
+    }
+    if (in_entry) return error.BadRecipe;
+    return out.toOwnedSlice(gpa);
 }
 
 /// Parses filtered recipe text: a `name ::` header, then entries ending in ` .`.
 pub fn parse(gpa: std.mem.Allocator, recipe: []const u8) Error![]Entry {
-    _ = gpa;
-    _ = recipe;
+    var tokens = std.mem.tokenizeAny(u8, recipe, " \t\n");
+    _ = tokens.next() orelse return error.BadRecipe;
+    const sep = tokens.next() orelse return error.BadRecipe;
+    if (!std.mem.eql(u8, sep, "::")) return error.BadRecipe;
+    var entries: std.ArrayList(Entry) = .empty;
+    errdefer entries.deinit(gpa);
+    while (tokens.next()) |first| try entries.append(gpa, try parseEntry(first, &tokens));
+    if (entries.items.len == 0) return error.BadRecipe;
+    return entries.toOwnedSlice(gpa);
+}
+
+fn parseEntry(first: []const u8, tokens: *std.mem.TokenIterator(u8, .any)) Error!Entry {
+    const min = std.fmt.parseInt(u64, first, 10) catch return error.BadRecipe;
+    const prio_text = tokens.next() orelse return error.BadRecipe;
+    const priority = std.fmt.parseInt(u64, prio_text, 10) catch return error.BadRecipe;
+    const max_text = tokens.next() orelse return error.BadRecipe;
+    const max: ?u64 = if (std.mem.eql(u8, max_text, "-1"))
+        null
+    else
+        std.fmt.parseInt(u64, max_text, 10) catch return error.BadRecipe;
+    if (max) |m| if (m < min) return error.BadRecipe;
+    var e: Entry = .{
+        .min = min,
+        .priority = priority,
+        .max = max,
+        .fs = tokens.next() orelse return error.BadRecipe,
+        .role = "",
+        .lvm = false,
+    };
+    var method: []const u8 = "";
+    while (tokens.next()) |t| {
+        if (std.mem.eql(u8, t, ".")) {
+            if (e.role.len == 0) e.role = method;
+            return if (e.role.len == 0) error.BadRecipe else e;
+        }
+        if (!std.mem.endsWith(u8, t, "{")) continue;
+        const value = tokens.next() orelse return error.BadRecipe;
+        if (std.mem.eql(u8, t, "$lvmok{")) e.lvm = true;
+        if (std.mem.eql(u8, value, "}")) continue;
+        if (std.mem.eql(u8, t, "mountpoint{")) e.role = value;
+        if (std.mem.eql(u8, t, "method{")) method = value;
+        const close = tokens.next() orelse return error.BadRecipe;
+        if (!std.mem.eql(u8, close, "}")) return error.BadRecipe;
+    }
     return error.BadRecipe;
 }
 
 /// Sizes in MB for a disk of `disk_mb`, in entry order; error.BadRecipe when the minima do
 /// not fit. Owned by the caller.
 pub fn expand(gpa: std.mem.Allocator, entries: []const Entry, disk_mb: u64) Error![]u64 {
-    _ = gpa;
-    _ = entries;
-    _ = disk_mb;
-    return error.BadRecipe;
+    const Part = struct { min: i64, fact: i64, max: ?i64 };
+    const parts = try gpa.alloc(Part, entries.len);
+    defer gpa.free(parts);
+    var min_sum: i64 = 0;
+    var prio_sum: i64 = 0;
+    for (entries) |e| {
+        min_sum += @intCast(e.min);
+        prio_sum += @intCast(e.priority);
+    }
+    if (min_sum > disk_mb) return error.BadRecipe;
+    // partman: factors scaled to a sum near 100 so the integer shares stay small.
+    var factsum = prio_sum - min_sum;
+    if (factsum == 0) factsum = 100;
+    for (entries, parts) |e, *p| p.* = .{
+        .min = @intCast(e.min),
+        .fact = @divTrunc(
+            (@as(i64, @intCast(e.priority)) - @as(i64, @intCast(e.min))) * 100,
+            factsum,
+        ),
+        .max = if (e.max) |m| @intCast(m) else null,
+    };
+    while (true) {
+        var fact_sum: i64 = 0;
+        var used: i64 = 0;
+        for (parts) |p| {
+            fact_sum += p.fact;
+            used += p.min;
+        }
+        const unallocated = @max(0, @as(i64, @intCast(disk_mb)) - used);
+        var changed = false;
+        for (parts) |*p| {
+            const old = p.*;
+            const newmin = if (fact_sum == 0) p.min else p.min + @divTrunc(
+                unallocated * p.fact,
+                fact_sum,
+            );
+            if (fact_sum == 0 and p.fact < 0) p.fact = 0;
+            if (p.max != null and newmin > p.max.?) {
+                p.* = .{ .min = p.max.?, .fact = 0, .max = p.max };
+            } else if (newmin < p.min) {
+                p.* = .{ .min = p.min, .fact = 0, .max = p.min };
+            } else p.min = newmin;
+            changed = changed or !std.meta.eql(old, p.*);
+        }
+        if (!changed) break;
+    }
+    const sizes = try gpa.alloc(u64, entries.len);
+    for (parts, sizes) |p, *size| size.* = @intCast(p.min);
+    return sizes;
 }
 
 const testing = std.testing;
@@ -62,15 +171,16 @@ const sample =
     \\zethro ::
     \\
     \\uefi: 537 537 537 free
-    \\	$iflabel{ gpt } $reusemethod{ } method{ efi } format{ } .
+    \\    $iflabel{ gpt } $reusemethod{ } method{ efi } format{ } .
     \\bios: 1 1 1 free
-    \\	$iflabel{ gpt } $reusemethod{ } method{ biosgrub } .
+    \\    $iflabel{ gpt } $reusemethod{ } method{ biosgrub } .
     \\1074 1074 1074 ext4
-    \\	method{ format } format{ } use_filesystem{ } filesystem{ ext4 } mountpoint{ /boot } .
+    \\    method{ format } format{ } use_filesystem{ } filesystem{ ext4 } mountpoint{ /boot } .
     \\2148 2148 2148 linux-swap
-    \\	$lvmok{ } method{ swap } format{ } .
+    \\    $lvmok{ } method{ swap } format{ } .
     \\8000 10000 -1 ext4
-    \\	$lvmok{ } method{ format } format{ } use_filesystem{ } filesystem{ ext4 } mountpoint{ / } .
+    \\    $lvmok{ } method{ format } format{ }
+    \\    use_filesystem{ } filesystem{ ext4 } mountpoint{ / } .
 ;
 
 test "filter keeps the entries of one firmware and drops comments" {
@@ -105,15 +215,28 @@ test "parse reads sizes, file system, role and LVM flag" {
 }
 
 test "parse refuses a malformed recipe" {
-    try testing.expectError(error.BadRecipe, parse(testing.allocator, "zethro ::\n537 x 537 free .\n"));
-    try testing.expectError(error.BadRecipe, parse(testing.allocator, "zethro ::\n1 1 1 free method{ efi }\n"));
+    try testing.expectError(
+        error.BadRecipe,
+        parse(testing.allocator, "zethro ::\n537 x 537 free .\n"),
+    );
+    try testing.expectError(
+        error.BadRecipe,
+        parse(testing.allocator, "zethro ::\n1 1 1 free method{ efi }\n"),
+    );
     try testing.expectError(error.BadRecipe, parse(testing.allocator, "537 537 537 free .\n"));
 }
 
 test "expand follows partman: fixed entries stay, the rest goes to the open one" {
     const entries = [_]Entry{
         .{ .min = 500, .priority = 500, .max = 500, .fs = "free", .role = "efi", .lvm = false },
-        .{ .min = 1000, .priority = 2000, .max = 1500, .fs = "ext4", .role = "/boot", .lvm = false },
+        .{
+            .min = 1000,
+            .priority = 2000,
+            .max = 1500,
+            .fs = "ext4",
+            .role = "/boot",
+            .lvm = false,
+        },
         .{ .min = 1000, .priority = 3000, .max = null, .fs = "ext4", .role = "/", .lvm = true },
     };
     const sizes = try expand(testing.allocator, &entries, 10_000);

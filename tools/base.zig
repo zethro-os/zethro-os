@@ -2,8 +2,9 @@
 //! The pinned base of 02-base sec. 1 as read from `conf/base.zon` (PB-01).
 //!
 //! Every field is checked by allow-list before any tool uses it (HACKING ZT-04): the suite
-//! is Debian 13's, the components are Debian's four, mirrors are HTTPS on the two Debian
-//! hosts the chapter names, and the snapshot is a snapshot.debian.org timestamp.
+//! is Debian 13's, the components are Debian's four, mirrors are HTTPS on the Debian hosts
+//! the chapters name, the snapshot is a snapshot.debian.org timestamp, and the base image is
+//! a plain file name with its SHA-256 (03-installer sec. 1).
 
 const std = @import("std");
 
@@ -37,7 +38,27 @@ pub fn validate(b: Base) Error!void {
     if (!std.mem.startsWith(u8, b.mirror, "https://deb.debian.org/")) return error.BadMirror;
     if (!std.mem.startsWith(u8, b.snapshot_mirror, "https://snapshot.debian.org/"))
         return error.BadMirror;
+    if (!std.mem.startsWith(u8, b.security_mirror, "https://security.debian.org/"))
+        return error.BadMirror;
     if (!validSnapshot(b.snapshot)) return error.BadSnapshot;
+    if (!validImageName(b.image.name) or !validSha256(b.image.sha256)) return error.BadImage;
+}
+
+/// `[A-Za-z0-9._+-]+\.iso`, not starting with `-` or `.`: a plain file name, no path.
+fn validImageName(s: []const u8) bool {
+    if (s.len < 5 or s.len > 128 or !std.mem.endsWith(u8, s, ".iso")) return false;
+    if (s[0] == '-' or s[0] == '.') return false;
+    for (s) |c| {
+        if (!std.ascii.isAlphanumeric(c) and std.mem.indexOfScalar(u8, "._+-", c) == null)
+            return false;
+    }
+    return true;
+}
+
+fn validSha256(s: []const u8) bool {
+    if (s.len != 64) return false;
+    for (s) |c| if (!std.ascii.isDigit(c) and (c < 'a' or c > 'f')) return false;
+    return true;
 }
 
 const Component = enum { main, contrib, @"non-free", @"non-free-firmware" };
@@ -132,7 +153,8 @@ test "validate refuses each bad field" {
         try testing.expectError(error.BadImage, validate(b));
     }
     b = good;
-    for ([_][]const u8{ "", "c998", "C998FE73CA8DBCE235F189A2A92873BF0A8F70B0982F361629A18A0F38B6FE92" }) |h| {
+    const upper = "C998FE73CA8DBCE235F189A2A92873BF0A8F70B0982F361629A18A0F38B6FE92";
+    for ([_][]const u8{ "", "c998", upper }) |h| {
         b.image.sha256 = h;
         try testing.expectError(error.BadImage, validate(b));
     }

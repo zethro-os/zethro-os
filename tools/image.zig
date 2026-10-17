@@ -11,6 +11,9 @@
 
 const std = @import("std");
 const pkglist = @import("pkglist.zig");
+const args = @import("args.zig");
+const imagefiles = @import("imagefiles.zig");
+const build = @import("image_build.zig");
 
 pub const Variant = enum { product, testing };
 
@@ -25,29 +28,69 @@ pub const Options = struct {
     root: []const u8,
 };
 
-pub const ArgError = error{ UnknownOption, MissingValue, MissingOption, Repeated, BadValue };
+pub const ArgError = args.Error;
+
+const Opt = enum { base, sha256, cache, edition, version, variant, root };
+
+const usage =
+    \\usage: image --base ISO --sha256 HEX --cache DIR --edition server|desktop
+    \\             --version MAJOR.MINOR --variant product|test --root DIR
+    \\
+;
 
 /// Parses `--name value` pairs: base, sha256, cache, edition (server|desktop), version
 /// (`MAJOR.MINOR`), variant (product|test), root.
-pub fn parseArgs(args: []const []const u8) ArgError!Options {
-    _ = args;
-    return error.MissingOption;
+pub fn parseArgs(argv: []const []const u8) ArgError!Options {
+    const raw = try args.pairs(Opt, argv);
+    const variant = try args.need(raw.get(.variant));
+    return .{
+        .base = try args.path(try args.need(raw.get(.base))),
+        .sha256 = try args.sha256(try args.need(raw.get(.sha256))),
+        .cache = try args.path(try args.need(raw.get(.cache))),
+        .edition = try args.oneOf(pkglist.Edition, try args.need(raw.get(.edition))),
+        .version = try checkVersion(try args.need(raw.get(.version))),
+        .variant = if (std.mem.eql(u8, variant, "product"))
+            .product
+        else if (std.mem.eql(u8, variant, "test"))
+            .testing
+        else
+            return error.BadValue,
+        .root = try args.path(try args.need(raw.get(.root))),
+    };
+}
+
+/// `MAJOR.MINOR` (01-overview sec. 5).
+fn checkVersion(s: []const u8) ArgError![]const u8 {
+    const dot = std.mem.indexOfScalar(u8, s, '.') orelse return error.BadValue;
+    for ([_][]const u8{ s[0..dot], s[dot + 1 ..] }) |part| {
+        if (part.len == 0 or part.len > 3) return error.BadValue;
+        for (part) |c| if (!std.ascii.isDigit(c)) return error.BadValue;
+    }
+    return s;
 }
 
 /// `zethro-os-<version>-<edition>-amd64.iso` (PB-04), with `-test` before the suffix for a
 /// test image. Allocated in `arena`.
 pub fn outputName(arena: std.mem.Allocator, o: Options) ![]const u8 {
-    _ = arena;
-    _ = o;
-    return "";
+    const suffix = if (o.variant == .testing) "-test" else "";
+    return std.fmt.allocPrint(
+        arena,
+        "zethro-os-{s}-{t}-amd64{s}.iso",
+        .{ o.version, o.edition, suffix },
+    );
 }
 
 /// Package names from the output of `xorriso -find /pool -name '*.deb'`: one quoted path per
 /// line. Names are copied into `arena`; paths that are not valid pool names are skipped.
 pub fn poolNames(arena: std.mem.Allocator, listing: []const u8) !std.StringHashMapUnmanaged(void) {
-    _ = arena;
-    _ = listing;
-    return .empty;
+    var names: std.StringHashMapUnmanaged(void) = .empty;
+    var it = std.mem.splitScalar(u8, listing, '\n');
+    while (it.next()) |line| {
+        const path = std.mem.trim(u8, line, "' \r");
+        const name = imagefiles.poolName(path) orelse continue;
+        try names.put(arena, try arena.dupe(u8, name), {});
+    }
+    return names;
 }
 
 /// A file or directory of the stage tree and where it goes in the image.
@@ -55,17 +98,44 @@ pub const Map = struct { from: []const u8, to: []const u8 };
 
 /// The `xorriso` argument vector that writes `out` from `base_iso` with `maps` added and the
 /// base image's boot records replayed. Allocated in `arena`.
-pub fn xorrisoArgv(arena: std.mem.Allocator, base_iso: []const u8, out: []const u8, maps: []const Map) ![]const []const u8 {
-    _ = arena;
-    _ = base_iso;
-    _ = out;
-    _ = maps;
-    return &.{};
+pub fn xorrisoArgv(
+    arena: std.mem.Allocator,
+    base_iso: []const u8,
+    out: []const u8,
+    maps: []const Map,
+) ![]const []const u8 {
+    var argv: std.ArrayList([]const u8) = .empty;
+    try argv.appendSlice(arena, &.{
+        "xorriso", "-indev", base_iso, "-outdev", out, "-boot_image", "any", "replay",
+    });
+    for (maps) |m| try argv.appendSlice(arena, &.{ "-map", m.from, m.to });
+    return argv.items;
 }
 
 pub fn main(init: std.process.Init) !u8 {
-    _ = init;
-    return 2;
+    const arena = init.arena.allocator();
+    var buf: [4096]u8 = undefined;
+    var stdout: std.Io.File.Writer = .init(.stdout(), init.io, &buf);
+    const w = &stdout.interface;
+    const argv = try init.minimal.args.toSlice(arena);
+    const o = parseArgs(argv[1..]) catch |err| {
+        try w.print("image: {t}\n{s}", .{ err, usage });
+        try w.flush();
+        return 2;
+    };
+    build.run(init.gpa, arena, init.io, w, o) catch |err| {
+        try w.print("image: failed: {t}\n", .{err});
+        try w.flush();
+        return 1;
+    };
+    try w.flush();
+    return 0;
+}
+
+test {
+    _ = args;
+    _ = imagefiles;
+    _ = build;
 }
 
 const testing = std.testing;
@@ -94,7 +164,10 @@ test "parseArgs accepts a complete build" {
     try testing.expectEqual(Variant.product, o.variant);
     try testing.expectEqualStrings("0.1", o.version);
     try testing.expectEqual(@as(u8, 0xc9), o.sha256[0]);
-    try testing.expectEqual(Variant.testing, (try parseArgs(&withArg("--variant", "test"))).variant);
+    try testing.expectEqual(
+        Variant.testing,
+        (try parseArgs(&withArg("--variant", "test"))).variant,
+    );
 }
 
 test "parseArgs refuses bad values and missing options" {
@@ -110,16 +183,25 @@ test "parseArgs refuses bad values and missing options" {
     };
     for (bad) |b| try testing.expectError(error.BadValue, parseArgs(&withArg(b[0], b[1])));
     try testing.expectError(error.MissingOption, parseArgs(good_args[2..]));
-    try testing.expectError(error.UnknownOption, parseArgs(&(good_args ++ [_][]const u8{ "--net", "x" })));
+    try testing.expectError(
+        error.UnknownOption,
+        parseArgs(&(good_args ++ [_][]const u8{ "--net", "x" })),
+    );
 }
 
 test "outputName follows PB-04, marks test images" {
     var arena: std.heap.ArenaAllocator = .init(testing.allocator);
     defer arena.deinit();
     const o = try parseArgs(&good_args);
-    try testing.expectEqualStrings("zethro-os-0.1-server-amd64.iso", try outputName(arena.allocator(), o));
+    try testing.expectEqualStrings(
+        "zethro-os-0.1-server-amd64.iso",
+        try outputName(arena.allocator(), o),
+    );
     const t = try parseArgs(&withArg("--variant", "test"));
-    try testing.expectEqualStrings("zethro-os-0.1-server-amd64-test.iso", try outputName(arena.allocator(), t));
+    try testing.expectEqualStrings(
+        "zethro-os-0.1-server-amd64-test.iso",
+        try outputName(arena.allocator(), t),
+    );
 }
 
 test "poolNames reads the quoted listing of xorriso" {
@@ -144,10 +226,10 @@ test "xorrisoArgv replays the base boot records and maps the stage tree" {
         .{ .from = "/srv/cache/stage/grub.cfg", .to = "/boot/grub/grub.cfg" },
     });
     const want = [_][]const u8{
-        "xorriso",     "-indev",                   "/srv/base.iso",
-        "-outdev",     "/srv/cache/out.iso",       "-boot_image",
-        "any",         "replay",                   "-map",
-        "/srv/cache/stage/preseed", "/preseed",    "-map",
+        "xorriso",                   "-indev",              "/srv/base.iso",
+        "-outdev",                   "/srv/cache/out.iso",  "-boot_image",
+        "any",                       "replay",              "-map",
+        "/srv/cache/stage/preseed",  "/preseed",            "-map",
         "/srv/cache/stage/grub.cfg", "/boot/grub/grub.cfg",
     };
     try testing.expectEqual(want.len, argv.len);

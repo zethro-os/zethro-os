@@ -15,10 +15,11 @@ kernel project, kept as they are; this document restates what the distribution n
 | `delivered` | Branch and delivery note handed over for review |
 | `accepted` | Reviewed and merged to `main` |
 | `rework` | Returned with findings; the same branch continues |
+| `review` | Pushed as `dev/<increment>` and under review by the project owner |
 
 | Increment | Release | Title | Size | State |
 |---|---|---|---|---|
-| D01.1 | 0.1 | Repository, build and QEMU runner | M | `planned` |
+| D01.1 | 0.1 | Repository, build and QEMU runner | M | `review` |
 | D01.2 | 0.1 | Installer image with the preseed | L | `planned` |
 | D02.1 | 0.2 | `zethro-setup` core: steps, idempotence, apt, network, SSH | L | `planned` |
 | D02.2 | 0.2 | Shell, firewall, updates, `zethro-doctor` | M | `planned` |
@@ -125,6 +126,7 @@ answer).
 | 1 | Step framework: `check()` and `apply()`, logging, atomic validated writes (ST-02), managed-file headers and local overrides (ST-03). |
 | 2 | Steps `check`, `apt` (repository, list install, purge), `network` (netplan by edition, resolved, timesyncd), `ssh`. |
 | 3 | First-boot service; `zethro-setup` as a Debian package. |
+| 4 | Rule IDs for the package tables of 02-base (PK-10 onward), so every line of `conf/packages/*.list` cites a rule, not a requirement (D01.1 delivery note). |
 
 | Evidence |
 |---|

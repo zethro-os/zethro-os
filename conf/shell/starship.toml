@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: BSD-2-Clause
 # Zethro OS prompt for Starship (05-shell-tools, Prompt row). One line of context, one line
 # of input. The modules carry the five mark colours in the mark's order, outside in:
 # accent (user and host), cornflower (directory), teal (git), amber (languages), rose (time).
@@ -78,6 +79,7 @@ format = "[$time]($style)"
 time_format = "%H:%M"
 
 [character]
-success_symbol = "[֎](bold #7B5CD6)"
-error_symbol = "[֎](bold #E27C86)"
-vimcmd_symbol = "[֎](bold #6FC3D6)"
+# \u058E is U+058E LEFT-FACING ARMENIAN ETERNITY SIGN, the prompt character.
+success_symbol = "[\u058E](bold #7B5CD6)"
+error_symbol = "[\u058E](bold #E27C86)"
+vimcmd_symbol = "[\u058E](bold #6FC3D6)"

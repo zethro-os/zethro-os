@@ -13,7 +13,9 @@ order from the outside: accent, cornflower, teal, amber, rose (design sheet, cha
 
 Rules: never rotate, never add a frame, never change the colour order, never fewer than
 five arcs. Minimum size 16 px; below 22 px use the mono file. The wordmark is Inter Medium,
-"Zethro" in text colour and "OS" in muted, set so that the visible gap between the spiral's outer arc and the Z is about 0.2 of the cap height; the mark's box is 2.4 times the cap height of the wordmark (theme/render.py has the numbers).
+"Zethro" in text colour and "OS" in muted, set so that the visible gap
+between the spiral's outer arc and the Z is about 0.2 of the cap height; the mark's box is 2.4
+times the cap height of the wordmark (theme/render.py has the numbers).
 
 ## Rendered sizes
 

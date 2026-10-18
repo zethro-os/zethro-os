@@ -7,7 +7,7 @@ The cells of 09-testing sec. 2, one expectation file each, run by `tools/matrix.
 | Command | Does |
 |---|---|
 | `zig build check -Dbase=<base image> -Dcache=<dir>` | Lint, unit tests, the server and desktop test images and the quick matrix |
-| `zig-out/bin/matrix --cell ... ` | One cell by hand; the options are those `build.zig` passes |
+| `zig-out/bin/matrix --cell ... ` | One cell by hand, after `zig build`, which installs the current runner; the options are those `build.zig` passes. V, D03.1: a runner left in `zig-out/bin` from before D02.1 lacks `restrict=on`, and its cell reaches the network |
 
 The quick matrix (09-testing sec. 2, from D03.1) is two cells, one on each test image
 (03-installer IN-06), each installing unattended on the serial console, rebooting into

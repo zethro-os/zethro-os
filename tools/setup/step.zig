@@ -10,6 +10,7 @@
 
 const std = @import("std");
 const Io = std.Io;
+const upstream = @import("../upstream.zig");
 
 pub const Edition = enum { server, desktop };
 pub const Firmware = enum { uefi, bios };
@@ -47,6 +48,8 @@ pub const Ctx = struct {
     firmware: Firmware,
     /// The edition given with `--edition` (ST-08), for a system without an edition file.
     requested: ?Edition = null,
+    /// The upstream archives of `conf/upstream.zon`, validated (02-base sec. 3).
+    upstream: upstream.Upstream = .{ .hosts = &.{}, .archives = &.{} },
 
     /// The absolute path of `rel` below the root.
     pub fn abs(c: *Ctx, rel: []const u8) ![]const u8 {

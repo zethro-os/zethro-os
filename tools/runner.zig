@@ -347,7 +347,11 @@ test "tail keeps the last 40 lines in order" {
 }
 
 test "remoteCommand: fixed commands per check" {
-    try testing.expectEqualSlices([]const u8, &.{"zethro-doctor"}, remoteCommand(.doctor));
+    // 09-testing sec. 5: stage 2 again, then the doctor, both as root through the test entry.
+    const doctor = [_][]const u8{
+        "sudo", "-n", "/usr/sbin/zethro-setup", "&&", "sudo", "-n", "/usr/sbin/zethro-doctor",
+    };
+    try testing.expectEqualSlices([]const u8, &doctor, remoteCommand(.doctor));
     const stage = remoteCommand(.stage);
     const files = [_][]const u8{ "cat", "/etc/zethro/edition", "/etc/zethro/stage" };
     try testing.expectEqualSlices([]const u8, &files, stage);

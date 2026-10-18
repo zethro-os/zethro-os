@@ -32,7 +32,7 @@ const version = manifest.version[0..std.mem.lastIndexOfScalar(u8, manifest.versi
 
 /// Test roots; between them they reach every file under tools/, whose test blocks run
 /// with the root that imports them.
-const test_roots = [_][]const u8{ "lint", "matrix", "image", "setup", "pkg" };
+const test_roots = [_][]const u8{ "lint", "matrix", "image", "setup", "pkg", "doctor", "coverage" };
 
 const Edition = enum { server, desktop };
 
@@ -147,6 +147,18 @@ const embedded = [_][2][]const u8{
     .{ "conf_resolved", "conf/resolved.conf" },
     .{ "conf_sshd", "conf/ssh/10-zethro.conf" },
     .{ "conf_ssh_client", "conf/ssh/10-zethro-client.conf" },
+    .{ "conf_upstream", "conf/upstream.zon" },
+    .{ "conf_zsh_loader", "conf/shell/zethro.zsh" },
+    .{ "conf_zsh_shell", "conf/shell/zethro-10-shell.zsh" },
+    .{ "conf_zsh_aliases", "conf/shell/zethro-20-aliases.zsh" },
+    .{ "conf_zsh_prompt", "conf/shell/zethro-30-prompt.zsh" },
+    .{ "conf_zsh_login", "conf/shell/zethro-40-login.zsh" },
+    .{ "conf_zsh_highlighting", "conf/shell/zethro-90-highlighting.zsh" },
+    .{ "conf_zsh_skel", "conf/shell/skel-zshrc.zsh" },
+    .{ "conf_starship", "conf/shell/starship.toml" },
+    .{ "conf_nftables", "conf/nftables.conf" },
+    .{ "conf_unattended", "conf/unattended-upgrades/52-zethro-unattended-upgrades.conf" },
+    .{ "conf_needrestart", "conf/unattended-upgrades/50-zethro-needrestart.conf" },
 };
 
 fn module(

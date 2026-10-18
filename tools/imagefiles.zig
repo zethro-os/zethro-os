@@ -296,7 +296,7 @@ test "test sudoers entry: one command, no password, test images only" {
     const s = try render(testSudoers, .{});
     defer testing.allocator.free(s);
     try testing.expect(std.mem.startsWith(u8, s, "# "));
-    const line = "\ntester ALL=(root) NOPASSWD: /usr/sbin/zethro-setup\n";
+    const line = "\ntester ALL=(root) NOPASSWD: /usr/sbin/zethro-setup, /usr/sbin/zethro-doctor\n";
     try testing.expect(std.mem.endsWith(u8, s, line));
     try testing.expectEqual(@as(usize, 1), std.mem.count(u8, s, "NOPASSWD"));
 }

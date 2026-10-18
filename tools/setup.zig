@@ -177,7 +177,17 @@ test {
     _ = @import("setup/steps/grub.zig");
     _ = @import("setup/steps/network.zig");
     _ = @import("setup/steps/ssh.zig");
+    _ = @import("setup/steps/shell.zig");
+    _ = @import("setup/steps/security.zig");
+    _ = @import("setup/users.zig");
+    _ = @import("upstream.zig");
     _ = @import("poollock.zig");
+}
+
+test "steps in the order of 03-installer sec. 3: shell before network, security last" {
+    const want = [_][]const u8{ "check", "apt", "grub", "shell", "network", "ssh", "security" };
+    try testing.expectEqual(want.len, steps.len);
+    for (want, 0..) |w, i| try testing.expectEqualStrings(w, steps[i].name);
 }
 
 test "parseArgs: no option, or one edition; nothing else" {

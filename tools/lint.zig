@@ -259,6 +259,7 @@ test "classify by exception, directory and suffix" {
         .{ ".github/workflows/check.yml", .config },
         .{ "conf/systemd/zethro-setup.service", .config },
         .{ "conf/packages/pool.lock", .config },
+        .{ "conf/shell/zethro-10-shell.zsh", .config },
         .{ ".gitignore", .config },
         .{ "docs/STANDARD.md", .markdown },
         .{ "docs/brief/zethro-os-brief.html", .generated_html },

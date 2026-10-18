@@ -96,8 +96,9 @@ test "ruleset: one table, policies, SSH, ICMP limits, local chain before the log
     try testing.expectEqual(@as(std.posix.mode_t, 0o644), nftables.mode);
     try testing.expectEqualStrings("etc/nftables.d/zethro.nft", nftables.path);
     // FW-01: the header points at the local file the ruleset includes.
-    const full = try step.text(testing.allocator, nftables);
-    defer testing.allocator.free(full);
+    var a: std.heap.ArenaAllocator = .init(testing.allocator);
+    defer a.deinit();
+    const full = try step.text(a.allocator(), nftables);
     try testing.expect(has(full, "edit /etc/zethro/local/nftables.conf instead"));
 }
 

@@ -1,6 +1,6 @@
 # 09 Testing
 
-Specification chapter 9. Revision 4, 2026-10-18. Depends on: 01-overview, 03-installer,
+Specification chapter 9. Revision 5, 2026-10-18. Depends on: 01-overview, 03-installer,
 08-pipeline.
 
 ## 1. Kinds of test
@@ -33,7 +33,7 @@ static fresh. Full matrix nightly: every combination of the axes except (a) a de
 
 | # | Rule |
 |---|---|
-| MX-01 | The cell count stated here and the count `zig build matrix --list` prints agree; the lint checks it. |
+| MX-01 | The cell count stated here and the count `zig build matrix --list` prints agree; the lint checks it. The check arrives with D08.1. |
 
 Known gaps, by decision of the project owner in D01.2: the quick matrix is UEFI server and
 BIOS server, plain disk, DHCP, fresh. Encrypted cells enter with D06.1, which verifies the
@@ -45,7 +45,8 @@ phase of a cell reads the edition and stage files instead of running the doctor.
 
 One per cell, under `tests/matrix/`, in the format of the Zethro kernel project, matched
 against the serial console of the installer and the first boot, then against the doctor's
-output over SSH. The five keywords:
+output over SSH. Every keyword matches a line containing the text, as a plain substring; none
+matches an exact line or a pattern. The five keywords:
 
 - `expect TEXT`: a line containing TEXT must appear, after the line that met the previous one.
 - `end TEXT`: the line containing TEXT ends the console phase as a pass.
@@ -58,10 +59,9 @@ output over SSH. The five keywords:
 
 The runner is `tools/matrix.zig`: starts QEMU with an argument vector, a private copy of the
 firmware variables, a fresh disk, the image on a virtual CD, serial to a file; answers
-nothing (the preseed does); connects over SSH with a test key the image builder generates
-per build, whose public half the test preseed installs, never committed (03-installer
-IN-06); runs the doctor; takes screenshots over QMP when the cell asks; writes
-`zig-out/test/<cell>.log`.
+nothing (the preseed does); connects over SSH with a test key: the image builder generates the
+key per build; it exists only in test images; never committed (03-installer IN-06). It runs
+the doctor; takes screenshots over QMP when the cell asks; writes `zig-out/test/<cell>.log`.
 
 ## 4. Hardware checklist
 
@@ -88,3 +88,4 @@ to the current release has no check.
 | 2 | 2026-10-18 | UEFI-only gap until D01.2 (D01.1) |
 | 3 | 2026-10-18 | Quick matrix of D01.2 and its gaps |
 | 4 | 2026-10-18 | Documents review round 1 (`evidence/docs-review-1.md`). |
+| 5 | 2026-10-18 | Owner answers to review round 1 (`evidence/docs-review-1.md` sec. 4). Keyword matching, SSH key, MX-01 |

@@ -1,6 +1,6 @@
 # Zethro OS Execution Plan
 
-Revision 2, 2026-10-18. Location: `docs/execution_plan.md`.
+Revision 3, 2026-10-18. Location: `docs/execution_plan.md`.
 
 The order in which Zethro OS is built and how each piece is checked and accepted. The
 working rules, the secure coding checklist and the test method are those of the Zethro
@@ -244,7 +244,7 @@ answer).
 
 | # | Task |
 |---|---|
-| 1 | Only the six questions; SSH key import validated; encryption path verified. |
+| 1 | Only the six questions; SSH key import validated; encryption path verified; the partition recipe test of `tools/partman.zig` extended to 16, 32, 120, 1024 and 8192 GiB (03-installer IN-01 then names these sizes). |
 | 2 | Installer identity: GRUB boot menu theme, installer banner, sidebar and GTK theme file, Plymouth first-boot theme, all generated from `design.zon` (04 sec. 2.1); screenshot cells at the language, disk and progress screens. |
 | 3 | Installation time measured on the reference box. |
 
@@ -280,7 +280,7 @@ answer).
 |---|---|
 | Read | 09 |
 | Files | `tests/matrix/` (all cells), `tools/matrix.zig` (screenshots, nightly report), `tests/hardware.md` |
-| Closes | R-BASE-04, R-BASE-05, R-SEC-07 |
+| Closes | R-BASE-04, R-BASE-05, R-SEC-07; rule MX-01 of 09-testing |
 | Security | SC-05 |
 
 | Evidence |
@@ -340,3 +340,4 @@ own plan exists.
 |---|---|---|
 | 1 | 2026-10-15 | First version; states and tasks changed with D01.1 and D01.2 without a revision of their own |
 | 2 | 2026-10-18 | Documents review round 1 (`evidence/docs-review-1.md`). Sizes; D02.2, D06.1, D08.1 wording |
+| 3 | 2026-10-18 | Owner answers to review round 1 (`evidence/docs-review-1.md` sec. 4). D06.1 task 1, D08.1 Closes |

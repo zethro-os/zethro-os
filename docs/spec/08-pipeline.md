@@ -1,6 +1,6 @@
 # 08 Pipeline, packages, updates, website
 
-Specification chapter 8. Revision 3, 2026-10-18. Depends on: 01-overview, 02-base, 03-installer.
+Specification chapter 8. Revision 4, 2026-10-18. Depends on: 01-overview, 02-base, 03-installer.
 
 `zig build` drives everything (D-08, D-09). The build machine is Debian 13 with Zig 0.17.0,
 the Debian image tools and QEMU.
@@ -29,7 +29,7 @@ the Debian image tools and QEMU.
 | 3 | Unpack the image tree; add the preseed, the pool, the key, the boot menu and theme | - |
 | 4 | Rebuild the ISO (xorriso) with the same UEFI and BIOS boot layout as Debian's | PB-02 |
 | 5 | Boot the result in QEMU, UEFI and BIOS, install unattended, verify the system boots and the doctor passes | PB-03 |
-| 6 | Write `SHA256SUMS` and sign it; name the image `zethro-os-<version>-<edition>-amd64.iso`; `<version>` is the release tag | PB-04 |
+| 6 | Write `SHA256SUMS` and sign it; name the image `zethro-os-<version>-<edition>-amd64.iso`; `<version>` is the version in `build.zig.zon`; a release tag equals it | PB-04 |
 
 | # | Rule |
 |---|---|
@@ -83,3 +83,4 @@ a TLS reverse proxy, mirrored to GitHub Pages at 1.0.
 | 1 | 2026-10-15 | First version |
 | 2 | 2026-10-18 | `zig build lint` (D01.1) |
 | 3 | 2026-10-18 | Documents review round 1 (`evidence/docs-review-1.md`). |
+| 4 | 2026-10-18 | Owner answers to review round 1 (`evidence/docs-review-1.md` sec. 4). `<version>` |

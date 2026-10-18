@@ -96,18 +96,28 @@ landed on the wrong text. Three prose paragraphs were rewrapped for CF-05.
 
 ### 3.5 Open items for the project owner
 
-1. Edit 12: IN-01 now names 16, 32, 120, 1024 and 8192 GiB; `tools/partman.zig` tests 16,
-   256 and 8192 GiB. The test needs the new sizes in a code increment.
-2. Edit 25: keep substring matching for `forbid` and `allow` as worded now, or make `allow`
-   an exact line match in the runner (a code change)?
-3. Edit 27: keep the key per build from the image builder (IN-06), or move key generation to
-   the runner per run? A key per run needs the key in the image at boot, which the runner
-   cannot change after the build.
-4. Edit 24: MX-01's lint check and `zig build matrix --list` come with D08.1; until then the
-   count of 36 is checked by no tool.
-5. Edit 23: `<version>` is the release tag; the builder names images from the version in
-   `build.zig.zon` (`0.1`). The two agree once a tag format is fixed (D07.1 or D10.1).
+None open. The five items of the first delivery were answered by the project owner; sec. 4.
 
 ### 3.6 Requirements
 
 Two added (R-INST-07, R-PIPE-08), state O. No state changed.
+
+## 4. Owner answers
+
+The project owner answered the five open items of the first delivery on 2026-10-18. One
+further commit on `dev/docs-review-1` applies them; documents only.
+
+| # | Item | Answer | Applied in |
+|---|---|---|---|
+| 1 | Edit 12, IN-01 sizes | The document states what the test does: 16, 256 and 8192 GiB. The sizes 32, 120 and 1024 enter the test in D06.1 | 03-installer IN-01 (rev 5); plan D06.1 task 1 (rev 3) |
+| 2 | Edit 25, matching | Keep "a line containing the text" for both, stated in sec. 3 | 09-testing sec. 3 (rev 5) |
+| 3 | Edit 27, test key | The image builder generates the key per build; it exists only in test images; never committed (IN-06) | 09-testing sec. 3 (rev 5) |
+| 4 | Edit 24, MX-01 check | Acceptable; the check arrives with D08.1 | 09-testing MX-01 (rev 5); plan D08.1 Closes (rev 3) |
+| 5 | Edit 23, `<version>` | No increment: the version in `build.zig.zon`; a release tag equals it | 08-pipeline task 6 (rev 4) |
+
+```
+$ git diff --name-only 08f2b03 | grep -v '\.md$'
+(none: documents only)
+$ zig build lint
+lint: 488 files, 0 findings
+```

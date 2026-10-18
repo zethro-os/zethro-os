@@ -182,7 +182,8 @@ test "qemuArgv for BIOS has no flash; SSH forwards a loopback port only" {
     c.ssh = .{ .key = "zig-out/test/key", .port = 10022, .user = "tester" };
     const argv = try qemuArgv(arena.allocator(), c, try Work.init(arena.allocator(), c));
     for (argv) |a| try testing.expect(std.mem.indexOf(u8, a, "pflash") == null);
-    try testing.expect(contains(argv, "user,id=n0,hostfwd=tcp:127.0.0.1:10022-:22"));
+    // IN-07: the guest reaches the forwarded port and nothing outside the host.
+    try testing.expect(contains(argv, "user,id=n0,restrict=on,hostfwd=tcp:127.0.0.1:10022-:22"));
 }
 
 test "sshArgv: batch mode, no host key store, target last" {

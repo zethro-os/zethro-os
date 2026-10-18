@@ -328,6 +328,12 @@ test "matcher applies built-in and file forbids, and allow exempts" {
     try testing.expect(m.feed("Error: capitalised is not the built-in") == null);
 }
 
+test "parse reads the setup check" {
+    const s = try parseOk("end login:\nssh setup\nexpect zethro-setup: no change\n");
+    defer s.deinit(testing.allocator);
+    try testing.expectEqual(Check.setup, s.ssh.?);
+}
+
 test "parse reads the stage check" {
     const s = try parseOk("end login:\nssh stage\nexpect server\n");
     defer s.deinit(testing.allocator);

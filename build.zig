@@ -32,7 +32,7 @@ const version = manifest.version[0..std.mem.lastIndexOfScalar(u8, manifest.versi
 
 /// Test roots; between them they reach every file under tools/, whose test blocks run
 /// with the root that imports them.
-const test_roots = [_][]const u8{ "lint", "matrix", "image" };
+const test_roots = [_][]const u8{ "lint", "matrix", "image", "setup" };
 
 const Edition = enum { server, desktop };
 
@@ -129,6 +129,19 @@ fn lintStep(b: *std.Build, lint: *std.Build.Step.Compile) *std.Build.Step {
     return lint_step;
 }
 
+const embedded = [_][2][]const u8{
+    .{ "list_server", "conf/packages/server.list" },
+    .{ "list_server_only", "conf/packages/server-only.list" },
+    .{ "list_desktop", "conf/packages/desktop.list" },
+    .{ "list_uefi", "conf/packages/uefi.list" },
+    .{ "list_bios", "conf/packages/bios.list" },
+    .{ "conf_apt_recommends", "conf/apt/50-zethro-recommends.conf" },
+    .{ "conf_netplan", "conf/netplan/zethro.yaml" },
+    .{ "conf_resolved", "conf/resolved.conf" },
+    .{ "conf_sshd", "conf/ssh/10-zethro.conf" },
+    .{ "conf_ssh_client", "conf/ssh/10-zethro-client.conf" },
+};
+
 fn module(
     b: *std.Build,
     name: []const u8,
@@ -145,6 +158,8 @@ fn module(
         "partman_recipe",
         .{ .root_source_file = b.path("conf/preseed/partman.recipe") },
     );
+    // 03-installer ST-08, ST-09: the lists and managed files compiled into zethro-setup.
+    for (embedded) |e| m.addAnonymousImport(e[0], .{ .root_source_file = b.path(e[1]) });
     return m;
 }
 

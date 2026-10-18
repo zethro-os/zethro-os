@@ -1,0 +1,76 @@
+// SPDX-License-Identifier: BSD-2-Clause
+//! Step `grub` (03-installer ST-07, ST-08), after `apt`: on UEFI, `/etc/grub.d/25_bli` is
+//! set to mode 0644 through `dpkg-statoverride`, so `grub-mkconfig` skips it and Debian's
+//! signed GRUB no longer asks for the `bli` module it lacks; the configuration is then
+//! regenerated. The package's file is not edited (CF-04). Nothing happens on BIOS or when
+//! the script is absent.
+
+const std = @import("std");
+const step = @import("../step.zig");
+
+pub const script = "/etc/grub.d/25_bli";
+
+pub const step_def: step.Step = .{ .name = "grub", .check = check, .apply = apply };
+
+/// True on BIOS, without the script, or with the override in place.
+pub fn check(c: *step.Ctx) !bool {
+    _ = c;
+    return error.NotImplemented;
+}
+
+/// Adds the override, which also sets the mode, and regenerates the GRUB configuration.
+pub fn apply(c: *step.Ctx) !void {
+    _ = c;
+    return error.NotImplemented;
+}
+
+const testing = std.testing;
+const fake = @import("../fake.zig");
+
+test "BIOS: nothing to do, no command" {
+    var t = try fake.Root.init();
+    defer t.deinit();
+    t.ctx.firmware = .bios;
+    try t.write("etc/grub.d/25_bli", "#!/bin/sh\n");
+    try testing.expect(try check(&t.ctx));
+    try testing.expectEqual(@as(usize, 0), t.fake.calls.items.len);
+}
+
+test "UEFI without the script: nothing to do" {
+    var t = try fake.Root.init();
+    defer t.deinit();
+    t.ctx.firmware = .uefi;
+    try testing.expect(try check(&t.ctx));
+}
+
+test "UEFI: the override is added and GRUB regenerated; then check holds" {
+    var t = try fake.Root.init();
+    defer t.deinit();
+    t.ctx.firmware = .uefi;
+    try t.write("etc/grub.d/25_bli", "#!/bin/sh\n");
+    try t.fake.on("dpkg-statoverride --list", .{ .ok = false, .stdout = "", .stderr = "" });
+    try testing.expect(!try check(&t.ctx));
+    try apply(&t.ctx);
+    const add = "dpkg-statoverride --update --add root root 0644 /etc/grub.d/25_bli";
+    try testing.expect(t.fake.called(add));
+    try testing.expect(t.fake.called("update-grub"));
+    try t.fake.on("dpkg-statoverride --list", .{
+        .ok = true,
+        .stdout = "root root 0644 /etc/grub.d/25_bli\n",
+        .stderr = "",
+    });
+    try testing.expect(try check(&t.ctx));
+}
+
+test "UEFI: an override with another mode is not taken as done" {
+    var t = try fake.Root.init();
+    defer t.deinit();
+    t.ctx.firmware = .uefi;
+    try t.write("etc/grub.d/25_bli", "#!/bin/sh\n");
+    try t.fake.on("dpkg-statoverride --list", .{
+        .ok = true,
+        .stdout = "root root 0755 /etc/grub.d/25_bli\n",
+        .stderr = "",
+    });
+    try testing.expectError(error.ForeignOverride, check(&t.ctx));
+}

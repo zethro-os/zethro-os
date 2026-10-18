@@ -372,6 +372,10 @@ test "remoteCommand: fixed commands per check" {
     try testing.expectEqualStrings("cat", stage[0]);
     try testing.expectEqualStrings("/etc/zethro/edition", stage[1]);
     try testing.expectEqualStrings("/etc/zethro/stage", stage[2]);
+    // 09-testing sec. 2: the stage files, then stage 2 again through the test sudoers entry.
+    const setup = remoteCommand(.setup);
+    try testing.expectEqualSlices([]const u8, stage, setup[0..3]);
+    try testing.expectEqualSlices([]const u8, &.{ "&&", "sudo", "-n", sbin_setup }, setup[3..]);
 }
 
 test "sha256File hashes a file" {

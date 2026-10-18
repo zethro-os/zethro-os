@@ -76,8 +76,11 @@ test "command: the greeter and session waits are fixed text without sudo" {
     try testing.expect(std.mem.indexOf(u8, session, "sleep 60") != null);
 }
 
-test "command: the locked wait looks for the greeter beside the test user's session" {
+test "command: the lock shows the Super+L binding, runs xflock4, waits for the greeter" {
     const locked = command(.locked)[0];
+    try testing.expect(std.mem.indexOf(u8, locked, "xfconf-query -c xfce4-keyboard-shortcuts") != null);
+    try testing.expect(std.mem.indexOf(u8, locked, "super-l: ") != null);
+    try testing.expect(std.mem.indexOf(u8, locked, "xflock4") != null);
     try testing.expect(std.mem.indexOf(u8, locked, " greeter ") != null);
     try testing.expect(std.mem.indexOf(u8, locked, "tester") != null);
     try testing.expect(std.mem.indexOf(u8, locked, "screen: locked") != null);

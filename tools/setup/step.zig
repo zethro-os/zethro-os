@@ -117,13 +117,15 @@ pub const Managed = struct {
     mode: std.posix.mode_t = 0o644,
     /// Null for a file with no validator; a unit test parses it instead (CF-02).
     validate: ?Validator = null,
+    /// The local file the header names, when it is not the managed file's own name.
+    local: ?[]const u8 = null,
 };
 
 /// The managed-file header of ST-03, naming the local file of the same name.
 pub fn header(w: *Io.Writer, m: Managed) Io.Writer.Error!void {
     try w.print(
         "# Managed by zethro-setup; rule {s}; edit /etc/zethro/local/{s} instead\n",
-        .{ m.rule, std.fs.path.basename(m.path) },
+        .{ m.rule, m.local orelse std.fs.path.basename(m.path) },
     );
 }
 

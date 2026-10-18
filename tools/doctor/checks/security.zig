@@ -13,8 +13,9 @@ const sec_step = @import("../../setup/steps/security.zig");
 pub fn firewall(c: *step.Ctx, r: *Report) !void {
     const id = "R-SEC-01";
     const before = r.count(.fail);
-    if (!try step.current(c, sec_step.nftables))
-        try r.add(.fail, id, "/etc/nftables.conf differs from 07-security sec. 2", .{});
+    const files = [_]step.Managed{ sec_step.nftables, sec_step.unit_dropin };
+    for (files) |m| if (!try step.current(c, m))
+        try r.add(.fail, id, "/{s} differs from 07-security sec. 2", .{m.path});
     const loaded = try c.run(&.{ "nft", "-s", "list", "ruleset" });
     // FW-03: the managed ruleset loaded and listed in an empty network namespace.
     const in_namespace = [_][]const u8{

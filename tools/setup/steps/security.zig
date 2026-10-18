@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: BSD-2-Clause
 //! Step 6 `security` of 03-installer sec. 3, firewall and updates part (07-security sec. 2
-//! and 3, R-SEC-01, R-SEC-03; ST-10): the nftables ruleset in `/etc/nftables.conf` with the
-//! local chain fed by `/etc/zethro/local/nftables*.conf` (FW-01) and `nftables.service`
-//! enabled and loaded; unattended-upgrades limited to Debian's security origin, daily, with
-//! unused dependencies removed and no reboot; needrestart in list mode. AppArmor, sysctl,
-//! mounts and sudo arrive with D05.1.
+//! and 3, R-SEC-01, R-SEC-03; ST-10): the nftables ruleset in `/etc/nftables.d/zethro.nft`
+//! with the local chain fed by `/etc/zethro/local/nftables*.conf` (FW-01), loaded by
+//! `nftables.service` through a drop-in, so Debian's `/etc/nftables.conf` stays as shipped
+//! (STANDARD CF-04), and the service enabled and loaded; unattended-upgrades limited to
+//! Debian's security origin, daily, with unused dependencies removed and no reboot;
+//! needrestart in list mode. AppArmor, sysctl, mounts and sudo arrive with D05.1.
 //!
 //! Invariants: the ruleset is loaded only after `nft -c` accepted the new file (ST-02); a
 //! rejected file leaves the running ruleset and the old file.
@@ -15,10 +16,18 @@ const step = @import("../step.zig");
 pub const step_def: step.Step = .{ .name = "security", .check = check, .apply = apply };
 
 pub const nftables: step.Managed = .{
-    .path = "etc/nftables.conf",
+    .path = "etc/nftables.d/zethro.nft",
     .rule = "FW-01",
     .body = step.body(@embedFile("conf_nftables")),
     .validate = nftCheck,
+    .local = "nftables.conf",
+};
+/// 07 sec. 2: `nftables.service` loads the managed ruleset instead of Debian's file. No
+/// validator for a drop-in; a unit test parses it (CF-02).
+pub const unit_dropin: step.Managed = .{
+    .path = "etc/systemd/system/nftables.service.d/zethro.conf",
+    .rule = "FW-01",
+    .body = step.body(@embedFile("conf_nftables_dropin")),
 };
 pub const unattended: step.Managed = .{
     .path = "etc/apt/apt.conf.d/52-zethro-unattended-upgrades",
@@ -33,7 +42,7 @@ pub const needrestart: step.Managed = .{
     .validate = perlCheck,
 };
 
-const files = [_]step.Managed{ nftables, unattended, needrestart };
+const files = [_]step.Managed{ nftables, unit_dropin, unattended, needrestart };
 
 fn nftCheck(c: *step.Ctx, candidate: []const u8) anyerror![]const []const u8 {
     return c.arena.dupe([]const u8, &.{ "nft", "-c", "-f", candidate });
@@ -57,6 +66,8 @@ pub fn check(c: *step.Ctx) !bool {
 
 pub fn apply(c: *step.Ctx) !void {
     for (files) |m| if (!try step.current(c, m)) try step.install(c, m);
+    // The drop-in takes effect for systemd only after a reload of its configuration.
+    _ = try c.must(&.{ "systemctl", "daemon-reload" });
     _ = try c.must(&.{ "systemctl", "enable", "nftables.service" });
     _ = try c.must(&.{ "systemctl", "reload-or-restart", "nftables.service" });
 }

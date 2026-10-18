@@ -162,6 +162,7 @@ const embedded = [_][2][]const u8{
     .{ "conf_zsh_skel", "conf/shell/skel-zshrc.zsh" },
     .{ "conf_starship", "conf/shell/starship.toml" },
     .{ "conf_nftables", "conf/nftables.conf" },
+    .{ "conf_nftables_dropin", "conf/systemd/nftables-zethro.conf" },
     .{ "conf_unattended", "conf/unattended-upgrades/52-zethro-unattended-upgrades.conf" },
     .{ "conf_needrestart", "conf/unattended-upgrades/50-zethro-needrestart.conf" },
 };

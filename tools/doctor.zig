@@ -19,6 +19,7 @@ const base = @import("doctor/checks/base.zig");
 const network = @import("doctor/checks/network.zig");
 const shell = @import("doctor/checks/shell.zig");
 const security = @import("doctor/checks/security.zig");
+const sec_step = @import("setup/steps/security.zig");
 
 /// What a run does: the checks, or, inside the empty network namespace the firewall check
 /// starts it in, load the managed ruleset and list it (07-security FW-03).
@@ -32,10 +33,10 @@ pub fn mode(args: []const []const u8) ?Mode {
 }
 
 /// FW-03, run by the firewall check inside an empty network namespace: loads
-/// `/etc/nftables.conf` with its local files, then lists the result, in two runs of `nft`,
+/// `/etc/nftables.d/zethro.nft` with its local files, then lists the result, in two runs of `nft`,
 /// since a listing inside the loading batch lacks the rules (V, nftables 1.1.3).
 fn listManagedRuleset(c: *step.Ctx, out: *Io.Writer) !u8 {
-    const load = try c.run(&.{ "nft", "-f", "/etc/nftables.conf" });
+    const load = try c.run(&.{ "nft", "-f", "/" ++ sec_step.nftables.path });
     if (!load.ok) return 1;
     const list = try c.run(&.{ "nft", "-s", "list", "ruleset" });
     try out.writeAll(list.stdout);

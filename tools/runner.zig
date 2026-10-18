@@ -1,14 +1,16 @@
 // SPDX-License-Identifier: BSD-2-Clause
 //! Runs one matrix cell (09-testing sec. 3): verifies the image against its SHA-256 (SC-07),
-//! prepares a private copy of the firmware variables and a fresh disk, starts the emulator,
-//! follows its serial log through the expectation file, then runs the file's phases in order,
+//! prepares a private copy of the firmware variables and a fresh disk on the run tmpfs
+//! (MX-03), starts the emulator, follows its serial console through a pipe and the
+//! expectation file, then runs the file's phases in order,
 //! each fixed command over SSH (`remote.zig`) and each screenshot or key press over QMP
 //! (`qmp.zig`), and
 //! reports in the manner of kernel 04-build-test sec. 7.3.
 //!
-//! Invariants: the emulator is killed on every path out of a run; every line logged or
-//! shown passed through `expect.LineSplitter` (SC-04); files are written only under the
-//! plan's output directory (SC-11), screenshots by QEMU at names the runner built.
+//! Invariants: the emulator is killed on every path out of a run, and the cell's directory
+//! on the run tmpfs removed after it; every line logged or shown passed through
+//! `expect.LineSplitter` (SC-04); files are written only under the plan's output directory
+//! and that run directory (SC-11), screenshots by QEMU at names the runner built.
 
 const std = @import("std");
 const Io = std.Io;
@@ -16,14 +18,17 @@ const expect = @import("expect.zig");
 const qmp = @import("qmp.zig");
 const remote = @import("remote.zig");
 const sha256 = @import("sha256.zig");
+const serial = @import("serial.zig");
+const host = @import("host.zig");
 
 pub const max_log = 64 * 1024 * 1024;
 const tail_lines = 40;
-const poll: Io.Duration = .fromMilliseconds(100);
-const ssh_retry: Io.Duration = .fromSeconds(5);
+/// The longest wait on a silent console before the deadline is looked at again.
+const poll_ms = 100;
+const ssh_retry: Io.Duration = .fromSeconds(1);
 
 /// What `matrix.zig` validated and built. Every path is inside `out` except `expect`,
-/// `image` and `vars.from`, which are read only.
+/// `image` and `vars.from`, which are read only, and `disk`, inside `run_dir`.
 pub const Plan = struct {
     name: []const u8,
     expect: []const u8,
@@ -33,6 +38,9 @@ pub const Plan = struct {
     qemu: []const []const u8,
     ssh: ?[]const []const u8,
     vars: ?struct { from: []const u8, to: []const u8 },
+    /// The tmpfs of throwaway disks, and the cell's directory in it (MX-03).
+    run: []const u8,
+    run_dir: []const u8,
     disk: []const u8,
     disk_gib: u16,
     timeout_s: ?u32,
@@ -75,8 +83,15 @@ pub fn run(
         "{s}: SHA-256 differs from the pinned value",
         .{plan.image},
     );
+    if (!(host.onTmpfs(io, gpa, plan.run) catch false)) return cannotRun(
+        w,
+        plan.name,
+        "{s} is not a tmpfs (09-testing MX-03, tests/matrix/README.md)",
+        .{plan.run},
+    );
     prepare(gpa, io, plan) catch |err|
         return cannotRun(w, plan.name, "preparing {s}: {t}", .{ plan.out, err });
+    defer Io.Dir.cwd().deleteTree(io, plan.run_dir) catch {};
 
     const qemu_out = Io.Dir.cwd().createFile(io, plan.qemu_txt, .{}) catch |err|
         return cannotRun(w, plan.name, "{s}: {t}", .{ plan.qemu_txt, err });
@@ -84,11 +99,15 @@ pub fn run(
     var child = std.process.spawn(io, .{
         .argv = plan.qemu,
         .stdin = .ignore,
-        .stdout = .{ .file = qemu_out },
+        .stdout = .pipe,
         .stderr = .{ .file = qemu_out },
     }) catch |err| return cannotRun(w, plan.name, "{s}: {t}", .{ plan.qemu[0], err });
+    // The console is the runner's to close: `kill` would close it under the drain.
+    const console = child.stdout.?;
+    child.stdout = null;
+    defer console.close(io);
     defer child.kill(io);
-    return boot(gpa, arena, io, w, plan, &spec, &child);
+    return boot(gpa, arena, io, w, plan, &spec, &child, console);
 }
 
 /// The two phases and the verdict, with the emulator running.
@@ -100,15 +119,27 @@ fn boot(
     plan: Plan,
     spec: *const expect.Spec,
     child: *std.process.Child,
+    console: Io.File,
 ) !u8 {
     const log_file = try Io.Dir.cwd().createFile(io, plan.log, .{});
     defer log_file.close(io);
     var log_buf: [16 * 1024]u8 = undefined;
     var log: Io.File.Writer = .init(log_file, io, &log_buf);
+    const raw_file = try Io.Dir.cwd().createFile(io, plan.raw, .{});
+    defer raw_file.close(io);
+    var raw_buf: [16 * 1024]u8 = undefined;
+    var raw: Io.File.Writer = .init(raw_file, io, &raw_buf);
     var sink: Sink = .{ .log = &log.interface, .matcher = .console(spec) };
     const start = Io.Timestamp.now(io, .awake);
     const deadline = start.addDuration(.fromSeconds(limitSeconds(spec.timeout_s, plan.timeout_s)));
-    var failure = try consolePhase(io, child, plan.raw, spec, &sink, deadline);
+    var failure = try consolePhase(io, console.handle, spec, &sink, &raw.interface, deadline);
+    // The rest of the console goes to the raw log until the emulator ends, so the guest
+    // never waits on a full pipe while the phases run.
+    var drain = try io.concurrent(serial.drain, .{ console.handle, &raw.interface });
+    defer {
+        child.kill(io);
+        drain.await(io) catch {};
+    }
     for (spec.phases) |phase| {
         if (failure != null) break;
         failure = switch (phase) {
@@ -142,11 +173,14 @@ pub fn limitSeconds(file_s: u32, cell_s: ?u32) u32 {
 }
 
 /// Removes the files of an earlier run, copies the firmware variables so runs do not affect
-/// each other, and creates a fresh disk.
+/// each other, and creates a fresh disk in the cell's directory on the run tmpfs.
 fn prepare(gpa: std.mem.Allocator, io: Io, plan: Plan) !void {
     const cwd = Io.Dir.cwd();
     try cwd.createDirPath(io, plan.out);
-    for ([_][]const u8{ plan.raw, plan.log, plan.disk, plan.qmp }) |p| {
+    // A run that ended without its cleanup leaves the cell's directory behind.
+    cwd.deleteTree(io, plan.run_dir) catch {};
+    try cwd.createDirPath(io, plan.run_dir);
+    for ([_][]const u8{ plan.raw, plan.log, plan.qmp }) |p| {
         cwd.deleteFile(io, p) catch |err| switch (err) {
             error.FileNotFound => {},
             else => return err,
@@ -163,43 +197,42 @@ fn prepare(gpa: std.mem.Allocator, io: Io, plan: Plan) !void {
     if (!res.term.success()) return error.QemuImgFailed;
 }
 
-/// Follows the serial log until the `end` text, a forbidden line, the end of the emulator
-/// or the deadline. Returns the reason of a failure, or null.
+/// Follows the console on `fd` until the `end` text, a forbidden line, the end of the
+/// emulator or the deadline, copying it to `raw`; each line is matched as it arrives.
+/// Returns the reason of a failure, or null.
 fn consolePhase(
     io: Io,
-    child: *std.process.Child,
-    raw_path: []const u8,
+    fd: std.posix.fd_t,
     spec: *const expect.Spec,
     sink: *Sink,
+    raw: *Io.Writer,
     deadline: Io.Timestamp,
 ) !?[]const u8 {
-    const raw = (try openWhenCreated(io, child, raw_path, deadline)) orelse
-        return "emulator wrote no console output";
-    defer raw.close(io);
     var splitter: expect.LineSplitter = .{};
     var buf: [64 * 1024]u8 = undefined;
-    var offset: u64 = 0;
+    var total: u64 = 0;
     while (true) {
-        // Checked before the read, so a zero read after an exit means the log is drained.
-        const exited = ended(io, child);
-        const n = try raw.readPositional(io, &.{&buf}, offset);
-        offset += n;
-        if (offset > max_log) return "log reached 64 MiB";
+        if (pastDeadline(io, deadline)) return "time limit";
+        const n = switch (try serial.readSome(fd, &buf, poll_ms)) {
+            .timeout => continue,
+            .data => |n| n,
+            .closed => {
+                try splitter.finish(sink);
+                if (sink.forbidden != null) return "forbidden line";
+                if (!spec.ends and sink.matcher.done()) return null;
+                if (total == 0) return "emulator wrote no console output";
+                return "emulator ended before the expectations were met";
+            },
+        };
+        total += n;
+        if (total > max_log) return "log reached 64 MiB";
+        try raw.writeAll(buf[0..n]);
         try splitter.feed(buf[0..n], sink);
         if (sink.matcher.pending()) |want| _ = try splitter.flushIfContains(want, sink);
         // The log on disk follows the console while the cell runs, for whoever watches it.
-        if (n > 0) try sink.log.flush();
+        try sink.log.flush();
         if (sink.forbidden != null) return "forbidden line";
         if (spec.ends and sink.matcher.done()) return null;
-        if (n > 0) continue;
-        if (exited) {
-            try splitter.finish(sink);
-            if (sink.forbidden != null) return "forbidden line";
-            if (!spec.ends and sink.matcher.done()) return null;
-            return "emulator ended before the expectations were met";
-        }
-        if (pastDeadline(io, deadline)) return "time limit";
-        try io.sleep(poll, .awake);
     }
 }
 
@@ -272,45 +305,8 @@ fn press(arena: std.mem.Allocator, io: Io, plan: Plan, keys: []const u8, sink: *
     return null;
 }
 
-fn openWhenCreated(
-    io: Io,
-    child: *std.process.Child,
-    path: []const u8,
-    deadline: Io.Timestamp,
-) !?Io.File {
-    while (true) {
-        return Io.Dir.cwd().openFile(io, path, .{}) catch |err| switch (err) {
-            error.FileNotFound => {
-                if (ended(io, child) or pastDeadline(io, deadline)) return null;
-                try io.sleep(poll, .awake);
-                continue;
-            },
-            else => return err,
-        };
-    }
-}
-
 fn pastDeadline(io: Io, deadline: Io.Timestamp) bool {
     return Io.Timestamp.now(io, .awake).nanoseconds >= deadline.nanoseconds;
-}
-
-/// Whether the emulator has ended, without reaping it, so `kill` and `wait` stay valid.
-/// An unreadable state counts as ended: the run then finishes instead of waiting blind.
-fn ended(io: Io, child: *const std.process.Child) bool {
-    const pid = child.id orelse return true;
-    var path_buf: [32]u8 = undefined;
-    var stat_buf: [1024]u8 = undefined;
-    const path = std.fmt.bufPrint(&path_buf, "/proc/{d}/stat", .{pid}) catch return true;
-    const stat = Io.Dir.cwd().readFile(io, path, &stat_buf) catch return true;
-    return statEnded(stat);
-}
-
-/// True when the text of `/proc/<pid>/stat` shows a process that has ended (zombie or
-/// dead). The state follows the last `)`, since the command name may contain one.
-pub fn statEnded(stat: []const u8) bool {
-    const close = std.mem.lastIndexOfScalar(u8, stat, ')') orelse return true;
-    const rest = std.mem.trimStart(u8, stat[close + 1 ..], " ");
-    return rest.len == 0 or rest[0] == 'Z' or rest[0] == 'X';
 }
 
 /// Receives escaped lines: logs them, keeps the last 40 for the report, matches them.
@@ -350,13 +346,6 @@ const Tail = struct {
 };
 
 const testing = std.testing;
-
-test "statEnded reads the state after the last parenthesis" {
-    try testing.expect(!statEnded("4242 (qemu-system-x86) S 1 4242"));
-    try testing.expect(statEnded("4242 (qemu-system-x86) Z 1 4242"));
-    try testing.expect(!statEnded("4242 (a) Z (b) R 1"));
-    try testing.expect(statEnded(""));
-}
 
 test "tail keeps the last 40 lines in order" {
     var t: Tail = .{};

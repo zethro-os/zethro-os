@@ -78,7 +78,7 @@ pub fn stage(
 }
 
 /// The locked file at `cached`: kept when its SHA-256 matches, fetched otherwise into a
-/// `.part` file that is renamed only after it matched.
+/// part file of this process (`partPath`) that is renamed only after it matched.
 fn ensure(
     gpa: std.mem.Allocator,
     arena: std.mem.Allocator,
@@ -92,7 +92,7 @@ fn ensure(
     if (sha256.matches(gpa, io, cwd, cached, e.sha256)) |same| {
         if (same) return;
     } else |err| if (err != error.FileNotFound) return err;
-    const part = try std.fmt.allocPrint(arena, "{s}.part", .{cached});
+    const part = try partPath(arena, cached, std.os.linux.getpid());
     const url = try std.fmt.allocPrint(arena, "{s}/{s}", .{ mirror, e.filename });
     try w.print("image: pool: fetching {s}\n", .{e.filename});
     const res = try std.process.run(gpa, io, .{
@@ -116,8 +116,7 @@ fn ensure(
 /// The file a fetch writes before its rename: named after the process, since the two test
 /// images build at once and may fetch the same file (09-testing sec. 3).
 pub fn partPath(arena: std.mem.Allocator, cached: []const u8, pid: i32) ![]const u8 {
-    _ = pid;
-    return std.fmt.allocPrint(arena, "{s}.part", .{cached});
+    return std.fmt.allocPrint(arena, "{s}.{d}.part", .{ cached, pid });
 }
 
 /// Copies `from` to `to` and checks the copy, so what the image gets is what was checked.
@@ -148,7 +147,7 @@ fn ensureUpstream(
     if (sha256.matches(gpa, io, cwd, cached, want)) |same| {
         if (same) return;
     } else |err| if (err != error.FileNotFound) return err;
-    const part = try std.fmt.allocPrint(arena, "{s}.part", .{cached});
+    const part = try partPath(arena, cached, std.os.linux.getpid());
     const link = try upstream.url(arena, a);
     try w.print("image: upstream: fetching {s}\n", .{link});
     const res = try std.process.run(gpa, io, .{

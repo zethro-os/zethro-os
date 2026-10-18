@@ -22,16 +22,21 @@ pub const Read = union(enum) {
 
 /// Waits up to `timeout_ms` for console bytes on `fd`, then reads what is there into `buf`.
 pub fn readSome(fd: posix.fd_t, buf: []u8, timeout_ms: i32) !Read {
-    _ = fd;
-    _ = buf;
-    _ = timeout_ms;
-    return .timeout;
+    var fds = [_]posix.pollfd{.{ .fd = fd, .events = posix.POLL.IN, .revents = 0 }};
+    if (try posix.poll(&fds, timeout_ms) == 0) return .timeout;
+    const n = try posix.read(fd, buf);
+    return if (n == 0) .closed else .{ .data = n };
 }
 
 /// Copies the console from `fd` to `raw` until the emulator closes it.
 pub fn drain(fd: posix.fd_t, raw: *std.Io.Writer) !void {
-    _ = fd;
-    _ = raw;
+    var buf: [16 * 1024]u8 = undefined;
+    while (true) {
+        const n = try posix.read(fd, &buf);
+        if (n == 0) break;
+        try raw.writeAll(buf[0..n]);
+    }
+    try raw.flush();
 }
 
 const testing = std.testing;

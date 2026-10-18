@@ -30,14 +30,21 @@ pub const Cell = struct {
     /// Seconds the cell may run; null leaves the expectation file's limit.
     timeout_s: ?u32,
     out: []const u8,
+    /// The tmpfs directory of the cell's throwaway disk (09-testing MX-03).
+    run: []const u8,
     ssh: ?Ssh,
 };
+
+/// What the runner found on the host: KVM it may open, and huge pages enough for the guest.
+pub const Host = struct { kvm: bool, hugepages: bool };
 
 /// Files of one run under `out`, named after the cell.
 pub const Work = struct {
     raw: []const u8,
     log: []const u8,
     vars: []const u8,
+    /// `<run>/<cell>`, made and removed by the runner; it holds the disk only.
+    run_dir: []const u8,
     disk: []const u8,
     qemu_txt: []const u8,
     /// The QMP socket, for screenshots (09-testing sec. 3).
@@ -48,11 +55,13 @@ pub const Work = struct {
     pub fn init(arena: std.mem.Allocator, cell: Cell) !Work {
         const stem = try std.fmt.allocPrint(arena, "{s}/{s}.", .{ cell.out, cell.name });
         const cat = std.mem.concat;
+        const run_dir = try std.fmt.allocPrint(arena, "{s}/{s}", .{ cell.run, cell.name });
         return .{
             .raw = try cat(arena, u8, &.{ stem, "raw" }),
             .log = try cat(arena, u8, &.{ stem, "log" }),
             .vars = try cat(arena, u8, &.{ stem, "vars.fd" }),
-            .disk = try cat(arena, u8, &.{ stem, "qcow2" }),
+            .run_dir = run_dir,
+            .disk = try cat(arena, u8, &.{ run_dir, "/disk.qcow2" }),
             .qemu_txt = try cat(arena, u8, &.{ stem, "qemu.txt" }),
             .qmp = try cat(arena, u8, &.{ stem, "qmp" }),
             .screen_stem = try std.fmt.allocPrint(arena, "{s}/{s}-", .{ cell.out, cell.name }),
@@ -65,16 +74,19 @@ pub const Work = struct {
     }
 };
 
-/// The emulator's argument vector; allocated in `arena`. KVM is tried first and QEMU falls
-/// back to TCG when `/dev/kvm` cannot be opened. The disk boots before the CD, so a cell that
+/// The emulator's argument vector; allocated in `arena`. Under KVM the guest gets the host's
+/// CPU; without it, TCG and QEMU's own model. The disk boots before the CD, so a cell that
 /// installs reboots into the installed system; an empty disk falls through to the CD.
-pub fn qemuArgv(arena: std.mem.Allocator, cell: Cell, work: Work) ![]const []const u8 {
+pub fn qemuArgv(arena: std.mem.Allocator, cell: Cell, work: Work, host: Host) ![]const []const u8 {
     const fmt = std.fmt.allocPrint;
     const uefi = cell.firmware == .uefi;
-    const cpus = try fmt(arena, "{d}", .{cell.cpus});
-    const memory = try fmt(arena, "{d}", .{cell.memory_mib});
-    const serial = try fmt(arena, "file:{s}", .{work.raw});
-    const disk = try fmt(arena, "if=none,id=disk0,format=qcow2,file={s}", .{work.disk});
+    // 09-testing MX-03: speed settings on the throwaway disk only.
+    const disk = try fmt(
+        arena,
+        "if=none,id=disk0,format=qcow2,file={s},cache=unsafe,aio=io_uring,discard=unmap," ++
+            "detect-zeroes=unmap",
+        .{work.disk},
+    );
     const cdrom = try fmt(
         arena,
         "if=none,id=cd0,media=cdrom,readonly=on,format=raw,file={s}",
@@ -82,17 +94,13 @@ pub fn qemuArgv(arena: std.mem.Allocator, cell: Cell, work: Work) ![]const []con
     );
     var argv: std.ArrayList([]const u8) = .empty;
     try argv.append(arena, "qemu-system-x86_64");
+    try appendMachine(arena, &argv, cell, host);
     try argv.appendSlice(arena, &.{
-        "-machine", if (uefi) "q35,smm=on" else "q35",
-        "-accel",   "kvm",
-        "-accel",   "tcg",
-        "-cpu",     "max",
-        "-smp",     cpus,
-        "-m",       memory,
         "-display", "none",
         "-monitor", "none",
         "-qmp",     try fmt(arena, "unix:{s},server=on,wait=off", .{work.qmp}),
-        "-serial",  serial,
+        // serial.zig: the console on standard output, a pipe.
+        "-serial",  "stdio",
         "-drive",   disk,
         "-device",  "virtio-blk-pci,drive=disk0,bootindex=1",
         "-drive",   cdrom,
@@ -111,6 +119,38 @@ pub fn qemuArgv(arena: std.mem.Allocator, cell: Cell, work: Work) ![]const []con
         "virtio-net-pci,netdev=n0",
     }) else try argv.appendSlice(arena, &.{ "-nic", "none" });
     return argv.items;
+}
+
+/// Machine, accelerator, CPU and memory. Huge pages are preallocated, so a host that runs
+/// short makes QEMU fail at start instead of the guest at run time.
+fn appendMachine(
+    arena: std.mem.Allocator,
+    argv: *std.ArrayList([]const u8),
+    cell: Cell,
+    host: Host,
+) !void {
+    const fmt = std.fmt.allocPrint;
+    const machine = if (cell.firmware == .uefi) "q35,smm=on" else "q35";
+    try argv.appendSlice(arena, &.{
+        "-machine",
+        if (host.hugepages) try fmt(arena, "{s},memory-backend=ram", .{machine}) else machine,
+        "-accel",
+        if (host.kvm) "kvm" else "tcg",
+        "-cpu",
+        if (host.kvm) "host" else "max",
+        "-smp",
+        try fmt(arena, "{d}", .{cell.cpus}),
+        "-m",
+        try fmt(arena, "{d}", .{cell.memory_mib}),
+    });
+    if (host.hugepages) try argv.appendSlice(arena, &.{
+        "-object",
+        try fmt(
+            arena,
+            "memory-backend-memfd,id=ram,size={d}M,hugetlb=on,hugetlbsize=2M,prealloc=on",
+            .{cell.memory_mib},
+        ),
+    });
 }
 
 /// The SSH argument vector up to the target; the runner appends the fixed command of the

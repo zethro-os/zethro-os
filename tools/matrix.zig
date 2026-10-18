@@ -16,6 +16,7 @@ const std = @import("std");
 const runner = @import("runner.zig");
 const args = @import("args.zig");
 const qemu = @import("qemu.zig");
+const host = @import("host.zig");
 
 pub const Cell = qemu.Cell;
 
@@ -32,6 +33,7 @@ const Opt = enum {
     memory,
     disk,
     out,
+    run,
     timeout,
     key,
     port,
@@ -41,15 +43,16 @@ const Opt = enum {
 const usage =
     \\usage: matrix --cell NAME --expect FILE --image ISO (--sha256 HEX | --sums FILE)
     \\              --firmware uefi|bios
-    \\              --cpus N --memory MIB --disk GIB --out DIR [--timeout SECONDS]
+    \\              --cpus N --memory MIB --disk GIB --out DIR --run TMPFS-DIR
+    \\              [--timeout SECONDS]
     \\              [--key FILE --port N --user NAME]
     \\
 ;
 
 /// Parses and validates `--name value` pairs; `argv` excludes the program name. Required:
 /// cell, expect, image, sha256 or sums (one of them), firmware, cpus, memory (MiB), disk
-/// (GiB), out. Optional: timeout (seconds, 1 to 3600). Optional as a group: key, port,
-/// user for the SSH phase.
+/// (GiB), out, run (an absolute path). Optional: timeout (seconds, 1 to 3600). Optional as
+/// a group: key, port, user for the SSH phase.
 pub fn parseArgs(argv: []const []const u8) ArgError!Cell {
     const raw = try args.pairs(Opt, argv);
     var ssh_given: u8 = 0;
@@ -69,6 +72,7 @@ pub fn parseArgs(argv: []const []const u8) ArgError!Cell {
         .memory_mib = try args.int(u32, try args.need(raw.get(.memory)), 256, 65536),
         .disk_gib = try args.int(u16, try args.need(raw.get(.disk)), 1, 1024),
         .out = try args.path(try args.need(raw.get(.out))),
+        .run = try absolute(try args.path(try args.need(raw.get(.run)))),
         .timeout_s = if (raw.get(.timeout)) |t| try args.int(u32, t, 1, 3600) else null,
         .ssh = if (ssh_given == 0) null else .{
             .key = try args.path(raw.get(.key).?),
@@ -76,6 +80,12 @@ pub fn parseArgs(argv: []const []const u8) ArgError!Cell {
             .user = try args.user(raw.get(.user).?),
         },
     };
+}
+
+/// An absolute path without `..`, so `host.fsTypeOf` reads it as written.
+fn absolute(p: []const u8) ArgError![]const u8 {
+    if (p[0] != '/' or std.mem.indexOf(u8, p, "..") != null) return error.BadValue;
+    return p;
 }
 
 /// The hex digest on the line of `sums` (sha256sum format) that names the image's file
@@ -122,15 +132,18 @@ pub fn main(init: std.process.Init) !u8 {
         },
     };
     const work = try qemu.Work.init(arena, cell);
+    const machine = host.probe(init.io, init.gpa, cell.memory_mib);
     const status = try runner.run(init.gpa, arena, init.io, w, .{
         .name = cell.name,
         .expect = cell.expect,
         .image = cell.image,
         .sha256 = sha256,
         .out = cell.out,
-        .qemu = try qemu.qemuArgv(arena, cell, work),
+        .qemu = try qemu.qemuArgv(arena, cell, work, machine),
         .ssh = if (cell.ssh) |s| try qemu.sshArgv(arena, s) else null,
         .vars = if (cell.firmware == .uefi) .{ .from = qemu.ovmf_vars, .to = work.vars } else null,
+        .run = cell.run,
+        .run_dir = work.run_dir,
         .disk = work.disk,
         .disk_gib = cell.disk_gib,
         .timeout_s = cell.timeout_s,
@@ -150,7 +163,7 @@ test {
     _ = args;
     _ = qemu;
     _ = @import("qmp.zig");
-    _ = @import("host.zig");
+    _ = host;
     _ = @import("serial.zig");
 }
 

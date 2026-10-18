@@ -55,19 +55,22 @@ pub fn select(
     return .{ .install = in, .pending = try pending.toOwnedSlice(gpa) };
 }
 
-/// One edition's preseed: the shared file, then the package include and the late command;
-/// with `test_overlay`, the overlay and the test key installation follow (IN-06).
+/// One edition's preseed for one firmware: the shared file, then the package include with
+/// the firmware's boot loader last (02-base PK-05) and the late command; with
+/// `test_overlay`, the overlay and the test key installation follow (IN-06).
 pub fn preseed(
     w: *Io.Writer,
     common: []const u8,
     edition: Edition,
     install: []const []const u8,
+    boot: []const []const u8,
     test_overlay: ?[]const u8,
 ) !void {
     try w.writeAll(common);
     try w.print("\n# Edition {t}: written by tools/image.zig (IN-02, IN-03).\n", .{edition});
     try w.writeAll("d-i pkgsel/include string");
     for (install) |name| try w.print(" {s}", .{name});
+    for (boot) |name| try w.print(" {s}", .{name});
     try w.writeAll("\n");
     if (test_overlay) |overlay| try w.print("\n{s}\n", .{overlay});
     try w.print("d-i preseed/late_command string sh /cdrom/preseed/late.sh {t}", .{edition});
@@ -115,17 +118,19 @@ fn initrd(e: Entry) []const u8 {
     return if (e == .testing) "/install.amd/initrd.gz" else "/install.amd/gtk/initrd.gz";
 }
 
-/// Kernel options; `recipe` names the firmware's partition recipe (IN-01).
+/// Kernel options; `recipe` names the firmware, whose preseed (PK-05) and partition recipe
+/// (IN-01) the entry loads.
 fn options(w: *Io.Writer, e: Entry, recipe: []const u8) !void {
     const recipe_file = "partman-auto/expert_recipe_file=/cdrom/preseed/partman-";
     switch (e) {
         .testing => |ed| try w.print(
-            "preseed/file=/cdrom/preseed/zethro-{t}-test.cfg {s}{s}.recipe {s}",
-            .{ ed, recipe_file, recipe, test_options },
+            "preseed/file=/cdrom/preseed/zethro-{t}-{s}-test.cfg {s}{s}.recipe {s}",
+            .{ ed, recipe, recipe_file, recipe, test_options },
         ),
         .install => |ed| try w.print(
-            "auto=true preseed/file=/cdrom/preseed/zethro-{t}.cfg {s}{s}.recipe vga=788 --- quiet",
-            .{ ed, recipe_file, recipe },
+            "auto=true preseed/file=/cdrom/preseed/zethro-{t}-{s}.cfg {s}{s}.recipe " ++
+                "vga=788 --- quiet",
+            .{ ed, recipe, recipe_file, recipe },
         ),
         .expert => try w.writeAll("priority=low vga=788 ---"),
         .rescue => try w.writeAll("rescue/enable=true vga=788 --- quiet"),
@@ -259,7 +264,13 @@ test "preseed: shared part, package include, late command; no test content by de
 test "preseed with the test overlay installs the test key after late.sh" {
     const p = try render(
         preseed,
-        .{ "", .desktop, &[_][]const u8{"curl"}, &[_][]const u8{"grub-pc"}, "d-i passwd/username string tester\n" },
+        .{
+            "",
+            .desktop,
+            &[_][]const u8{"curl"},
+            &[_][]const u8{"grub-pc"},
+            "d-i passwd/username string tester\n",
+        },
     );
     defer testing.allocator.free(p);
     try testing.expect(has(p, "d-i passwd/username string tester\n"));

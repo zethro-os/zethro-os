@@ -81,14 +81,18 @@ test "command: the greeter and session waits are fixed text without sudo" {
     try testing.expect(std.mem.indexOf(u8, session, "sleep 60") != null);
 }
 
-test "command: the lock shows the Super+L binding, runs xflock4, waits for the greeter" {
+test "command: the lock shows the Super+L binding and waits for the greeter by field" {
     const locked = command(.locked)[0];
     const query = "xfconf-query -c xfce4-keyboard-shortcuts";
     try testing.expect(std.mem.indexOf(u8, locked, query) != null);
     try testing.expect(std.mem.indexOf(u8, locked, "super-l: ") != null);
-    try testing.expect(std.mem.indexOf(u8, locked, "xflock4") != null);
-    try testing.expect(std.mem.indexOf(u8, locked, " greeter ") != null);
-    try testing.expect(std.mem.indexOf(u8, locked, "tester") != null);
-    try testing.expect(std.mem.indexOf(u8, locked, "screen: locked") != null);
+    // The key itself is pressed by the cell (sendkey); the wait runs no locker.
+    try testing.expect(std.mem.indexOf(u8, locked, "xflock4") == null);
+    // loginctl widens its columns to the longest user name, so the rows are matched by
+    // field, never by spacing (E, D03.1).
+    try testing.expect(std.mem.indexOf(u8, locked, "' tester seat0 '") == null);
+    try testing.expect(std.mem.indexOf(u8, locked, "$3 == \"tester\"") != null);
+    try testing.expect(std.mem.indexOf(u8, locked, "$6 == \"greeter\"") != null);
+    try testing.expect(std.mem.indexOf(u8, locked, "sleep 5; echo 'screen: locked'") != null);
     try testing.expect(std.mem.indexOf(u8, locked, "sudo") == null);
 }

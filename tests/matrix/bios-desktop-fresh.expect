@@ -50,9 +50,9 @@ expect ok   R-SEC-01
 expect ok   R-SEC-03
 expect ok   R-SEC-05
 expect zethro-doctor:
-# Super+L locks the session: the binding, then its command, xflock4, which light-locker
-# answers by handing the screen to LightDM's greeter (04 sec. 1). The key press itself is
-# on the hardware checklist: a QMP key takes no effect in this emulator (09-testing sec. 3).
+# Super+L locks the session: the key over QMP, which xfce4-settings runs as xflock4 and
+# light-locker answers by handing the screen to LightDM's greeter (04 sec. 1).
+sendkey meta_l-l
 ssh locked
 expect super-l: xflock4
 expect screen: locked

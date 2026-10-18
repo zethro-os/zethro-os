@@ -78,4 +78,4 @@ requirement IDs; one increment per branch `dev/<increment>`.
 | 3 | 2026-10-18 | PL-02: `uefi.list` and `bios.list` for the boot loader of each firmware (02-base PK-05). |
 | 4 | 2026-10-18 | Documents review round 1 (`evidence/docs-review-1.md`). ZT-04: exact host names. |
 | 5 | 2026-10-18 | PL-01: the group's rule first (D02.1 task 4). |
-| 6 | 2026-10-18 | Repository hygiene 1 (`evidence/hygiene-1.md`). The file is `docs/STANDARD.md` |
+| 6 | 2026-10-18 | Repository hygiene. The file is `docs/STANDARD.md` |

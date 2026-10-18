@@ -79,4 +79,4 @@ cell is not the reference box; a budget marked H is measured on hardware. Build 
 | 1 | 2026-10-15 | First version |
 | 2 | 2026-10-18 | Documents review round 1 (`evidence/docs-review-1.md`). |
 | 3 | 2026-10-18 | Documents review round 2 (`evidence/docs-review-2.md`). Build machine |
-| 4 | 2026-10-18 | Repository hygiene 1 (`evidence/hygiene-1.md`). Citations follow the new files |
+| 4 | 2026-10-18 | Repository hygiene. Citations follow the new files |

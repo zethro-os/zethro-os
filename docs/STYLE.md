@@ -89,4 +89,4 @@ increment.
 | 3 | 2026-10-17 | Conciseness rules (part C) |
 | 4 | 2026-10-18 | Documents review round 2 (`evidence/docs-review-2.md`). Builder for the party doing the work (A8, last section) |
 | 5 | 2026-10-18 | A8: the R-SEC-06 citation, copied from the Core standard, removed; no rule of this repository requires a second review |
-| 6 | 2026-10-18 | Repository hygiene 1 (`evidence/hygiene-1.md`). Citations follow the new files |
+| 6 | 2026-10-18 | Repository hygiene. Citations follow the new files |

@@ -91,5 +91,5 @@ path.
 | 4 | 2026-10-18 | Documents review round 1 (`evidence/docs-review-1.md`). |
 | 5 | 2026-10-18 | PK-10 to PK-19: a rule per package group (D02.1 task 4) |
 | 6 | 2026-10-18 | Documents review round 2 (`evidence/docs-review-2.md`). Lite XL version; D-06 note removed; lists of section 2; PK-05 package relations (V); Starship version and path |
-| 7 | 2026-10-18 | Repository hygiene 1 (`evidence/hygiene-1.md`). Citations follow the new files |
+| 7 | 2026-10-18 | Repository hygiene. Citations follow the new files |
 | 8 | 2026-10-18 | UP-04: hosts and the pool for upstream archives (D02.2) |

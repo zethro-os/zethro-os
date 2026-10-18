@@ -354,6 +354,6 @@ own plan exists.
 | 8 | 2026-10-18 | D06.1 task 4: the rest of the NP-01 migration |
 | 9 | 2026-10-18 | D08.1 task 1: the second boot of the UEFI cells (ST-07) |
 | 10 | 2026-10-18 | Documents review round 2 (`evidence/docs-review-2.md`). Sizes in working time |
-| 11 | 2026-10-18 | Repository hygiene 1 (`evidence/hygiene-1.md`). Citations of the standard and the process follow their new files |
+| 11 | 2026-10-18 | Repository hygiene. Citations of the standard and the process follow their new files |
 | 12 | 2026-10-18 | D02.1 accepted (merged); D02.2 in progress and its files |
 | 13 | 2026-10-18 | D02.2 `review` |

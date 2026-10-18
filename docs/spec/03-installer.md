@@ -110,5 +110,5 @@ defaults. Specified when its increment starts.
 | 6 | 2026-10-18 | Pool of IN-07, by decision of the project owner (D02.1); Packages row |
 | 7 | 2026-10-18 | ST-08, ST-09: paths, unit, managed files of D02.1; IN-06 test sudoers entry |
 | 8 | 2026-10-18 | Documents review round 2 (`evidence/docs-review-2.md`). Step 9 names `/etc/zethro/release` |
-| 9 | 2026-10-18 | Repository hygiene 1 (`evidence/hygiene-1.md`). Citations follow the new files |
+| 9 | 2026-10-18 | Repository hygiene. Citations follow the new files |
 | 10 | 2026-10-18 | IN-06 doctor in the test sudoers entry; IN-07 upstream archives; ST-10 (D02.2) |

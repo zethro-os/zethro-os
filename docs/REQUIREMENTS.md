@@ -227,5 +227,5 @@ order it is built is in `docs/execution_plan.md`.
 | 5 | 2026-10-18 | Documents review round 1 (`evidence/docs-review-1.md`). D-08, D-12, release 0.6; R-INST-07 and R-PIPE-08 added. |
 | 6 | 2026-10-18 | States after D02.1: R-INST-02, R-INST-03, R-NET-05 done; R-INST-04, R-NET-01, R-NET-03, R-NET-04 in progress. No requirement text changed. |
 | 7 | 2026-10-18 | Documents review round 2 (`evidence/docs-review-2.md`). D-12 build hosts. R-PIPE-03, D-08, D-07 and R-SEC-05, R-INST-07 source, R-NET-02, conventions, Chk A, repository layout. |
-| 8 | 2026-10-18 | Repository hygiene 1 (`evidence/hygiene-1.md`). Repository layout: the process in `docs/`; citations follow |
+| 8 | 2026-10-18 | Repository hygiene. Repository layout: the process in `docs/`; citations follow |
 | 9 | 2026-10-18 | States after D02.2: R-TOOL-01, R-NET-02, R-SEC-05 done; R-BASE-06, R-SEC-01, R-SEC-03 in progress. No requirement text changed. |

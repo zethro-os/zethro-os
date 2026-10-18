@@ -19,6 +19,7 @@ const partman = @import("partman.zig");
 const base = @import("base.zig");
 const sha256 = @import("sha256.zig");
 const image_pool = @import("image_pool.zig");
+const poollock = @import("poollock.zig");
 const upstream = @import("upstream.zig");
 
 const max_conf = 1 << 20;
@@ -101,7 +102,8 @@ fn stagePool(
     else
         &.{};
     try image_pool.stage(gpa, arena, io, w, .{
-        .locked = if (lock) |l| l.entries else &.{},
+        // IN-07: the entries of the image's edition, so stage 2 installs no other's.
+        .locked = if (lock) |l| try poollock.forEdition(arena, l.entries, o.edition) else &.{},
         .cache_pool = try join(arena, o.cache, "archive/pool"),
         .mirror = pin.mirror,
         .debs = &.{ o.setup, o.doctor },

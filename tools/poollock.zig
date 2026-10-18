@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: BSD-2-Clause
 //! The pool lock of 03-installer IN-07 (`conf/packages/pool.lock`): one stanza per package in
 //! the manner of a Debian `Packages` index, fields `Package`, `Version`, `Filename`, `Size`
-//! and `SHA256`, stanzas separated by a blank line, `#` comments. The image builder fetches
+//! and `SHA256`, and `Edition` on an entry only one edition's resolution needs, stanzas
+//! separated by a blank line, `#` comments. The image builder fetches
 //! and checks the files it names (08-pipeline sec. 2 step 2); `zethro-setup` checks the pool
 //! copied to the installed system against it before installing anything (SC-03).
 //!
@@ -24,6 +25,8 @@ pub const Entry = struct {
     filename: []const u8,
     size: u64,
     sha256: [32]u8,
+    /// The one edition that needs the entry; null for both (IN-07).
+    edition: ?pkglist.Edition = null,
 
     /// The file's name in a flat pool directory.
     pub fn basename(e: Entry) []const u8 {
@@ -53,6 +56,7 @@ pub const ParseError = error{
     BadSha256,
     TooMany,
     Duplicate,
+    BadEdition,
 };
 
 /// Parses `text`; on error `line_no` names the line (1-based) where it was found.
@@ -82,7 +86,20 @@ fn add(gpa: std.mem.Allocator, entries: *std.ArrayList(Entry), e: Entry) ParseEr
     try entries.append(gpa, e);
 }
 
-const Field = enum { Package, Version, Filename, Size, SHA256 };
+/// The entries an image of `edition` carries: those of both editions and its own.
+pub fn forEdition(
+    arena: std.mem.Allocator,
+    entries: []const Entry,
+    edition: pkglist.Edition,
+) ![]const Entry {
+    var out: std.ArrayList(Entry) = .empty;
+    for (entries) |e| {
+        if (e.edition == null or e.edition.? == edition) try out.append(arena, e);
+    }
+    return out.items;
+}
+
+const Field = enum { Package, Version, Filename, Size, SHA256, Edition };
 
 /// A stanza being read: each field once, each checked as it arrives.
 const Partial = struct {
@@ -91,6 +108,7 @@ const Partial = struct {
     filename: ?[]const u8 = null,
     size: ?u64 = null,
     sha256: ?[32]u8 = null,
+    edition: ?pkglist.Edition = null,
 
     fn any(p: Partial) bool {
         return p.package != null or p.version != null or p.filename != null or
@@ -127,6 +145,11 @@ const Partial = struct {
                 if (p.sha256 != null) return error.RepeatedField;
                 p.sha256 = hex32(value) orelse return error.BadSha256;
             },
+            .Edition => {
+                if (p.edition != null) return error.RepeatedField;
+                p.edition = std.meta.stringToEnum(pkglist.Edition, value) orelse
+                    return error.BadEdition;
+            },
         }
     }
 
@@ -137,6 +160,7 @@ const Partial = struct {
             .filename = p.filename orelse return error.MissingField,
             .size = p.size orelse return error.MissingField,
             .sha256 = p.sha256 orelse return error.MissingField,
+            .edition = p.edition,
         };
     }
 };

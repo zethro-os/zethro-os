@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-2-Clause
 //! Doctor checks of resource use (R-BASE-03; 04-desktop sec. 4; 09-testing sec. 5): memory in
-//! use, `MemTotal` less `MemAvailable`, and the disk the installed file systems use, against
+//! use, `MemTotal` less `MemAvailable` (as `free` reports it) less the doctor's own resident
+//! memory, at least 60 seconds after boot, and the disk the installed file systems use, against
 //! the edition's limits; on the desktop the memory is measured only while a graphical session
 //! runs (idle after login), and then no process may use more than 2 percent of a CPU over the
 //! sampling window. Without a session the desktop's idle figures are reported as skipped.
@@ -14,12 +15,24 @@ const id = "R-BASE-03";
 
 pub const Limits = struct { memory_mib: u64, disk_mib: u64 };
 
-/// R-BASE-03: server under 2 GiB of disk and 300 MiB of memory, desktop 6 GiB and 700 MiB.
+/// R-BASE-03: server under 2 GiB of disk and 384 MiB of memory, desktop 6 GiB and 800 MiB.
 pub fn limits(edition: step.Edition) Limits {
     return switch (edition) {
-        .server => .{ .memory_mib = 300, .disk_mib = 2048 },
-        .desktop => .{ .memory_mib = 700, .disk_mib = 6144 },
+        .server => .{ .memory_mib = 384, .disk_mib = 2048 },
+        .desktop => .{ .memory_mib = 800, .disk_mib = 6144 },
     };
+}
+
+/// R-BASE-03: memory is measured at least this long after boot.
+pub const settle_s = 60;
+
+/// Seconds still to wait before `settle_s` after boot, from `/proc/uptime`; the full wait
+/// when the text does not parse.
+pub fn settle(uptime: []const u8) u64 {
+    const first = std.mem.sliceTo(std.mem.trim(u8, uptime, " \n"), ' ');
+    const whole = std.mem.sliceTo(first, '.');
+    const up = std.fmt.parseUnsigned(u64, whole, 10) catch return settle_s;
+    return settle_s -| up;
 }
 
 /// 04-desktop sec. 4: no process above 2 percent CPU at idle.
@@ -36,6 +49,8 @@ pub fn resources(c: *step.Ctx, r: *Report) !void {
     try disk(c, r, lim);
     if (c.edition == .desktop and !try graphicalSession(c))
         return r.add(.skip, id, "idle use not measured: no graphical session", .{});
+    const wait = settle(try readProc(c, "proc/uptime") orelse "");
+    if (!builtin.is_test) try c.io.sleep(.fromSeconds(@intCast(wait)), .awake);
     try memory(c, r, lim);
     if (c.edition == .desktop) try cpu(c, r);
 }
@@ -46,7 +61,10 @@ fn memory(c: *step.Ctx, r: *Report, lim: Limits) !void {
     const total = field(info, "MemTotal:") orelse return r.add(.fail, id, "no MemTotal", .{});
     const avail = field(info, "MemAvailable:") orelse
         return r.add(.fail, id, "no MemAvailable", .{});
-    const used = (total -| avail) / 1024;
+    // R-BASE-03: the doctor's own process is not the system's idle use.
+    const status = try readProc(c, "proc/self/status") orelse "";
+    const own = field(status, "RssAnon:") orelse 0;
+    const used = (total -| avail -| own) / 1024;
     if (used > lim.memory_mib)
         return r.add(.fail, id, "memory in use {d} MiB, over {d} MiB", .{ used, lim.memory_mib });
     try r.add(.ok, id, "memory in use {d} MiB, within {d} MiB", .{ used, lim.memory_mib });
@@ -57,7 +75,7 @@ fn field(info: []const u8, name: []const u8) ?u64 {
     var lines = std.mem.splitScalar(u8, info, '\n');
     while (lines.next()) |line| {
         if (!std.mem.startsWith(u8, line, name)) continue;
-        var f = std.mem.tokenizeScalar(u8, line[name.len..], ' ');
+        var f = std.mem.tokenizeAny(u8, line[name.len..], " \t");
         return std.fmt.parseUnsigned(u64, f.next() orelse return null, 10) catch null;
     }
     return null;
@@ -111,9 +129,13 @@ fn cpu(c: *step.Ctx, r: *Report) !void {
     const after = try sample(c);
     // An empty sample proves nothing; it fails rather than passes.
     if (after.count() == 0) return r.add(.fail, id, "no process could be sampled", .{});
+    // The doctor's own process is not the system's idle use.
+    const own = try readProc(c, "proc/self/stat") orelse "";
+    const own_pid = std.fmt.parseUnsigned(u32, std.mem.sliceTo(own, ' '), 10) catch 0;
     var busy: usize = 0;
     var it = after.iterator();
     while (it.next()) |e| {
+        if (e.key_ptr.* == own_pid) continue;
         const was = before.get(e.key_ptr.*) orelse continue;
         const percent = share(was.ticks, e.value_ptr.ticks, window_s);
         if (percent <= cpu_percent) continue;

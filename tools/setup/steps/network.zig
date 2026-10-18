@@ -150,6 +150,8 @@ pub fn apply(c: *step.Ctx) !void {
         try std.Io.Dir.rename(c.root, tmp, c.root, stub_link, c.io);
     }
     for (units(c.edition)) |u| _ = try c.must(&.{ "systemctl", "enable", "--now", u });
+    // A resolved that already ran, as on a stock system, reads the drop-in on restart.
+    _ = try c.must(&.{ "systemctl", "try-restart", "systemd-resolved.service" });
     _ = try c.must(&.{ "netplan", "apply" });
 }
 

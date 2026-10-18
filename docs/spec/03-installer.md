@@ -44,7 +44,7 @@ Preset values:
 |---|---|---|
 | Mirror | None during the install: packages come from the image only (IN-05); the installed system's sources name `deb.debian.org` and the suite of 02-base | IN-05 |
 | Partitioning | GPT; EFI system partition 512 MiB on UEFI, BIOS boot partition 1 MiB on BIOS; `/boot` 1 GiB ext4; LVM with `/` ext4 and swap of 2 GiB (encrypted together with `/` when chosen) | IN-01 |
-| Packages | The server list, through the `pkgsel` include, plus `zethro-setup` from the local pool; until D07.1 only the list packages present on the base image, the rest recorded on the image as pending for the `apt` step of stage 2; the boot loader of the firmware installed by `grub-installer` (02-base PK-05) | IN-02 |
+| Packages | The server list, through the `pkgsel` include, plus `zethro-setup` from the local pool; until D07.1 only the list packages present on the base image, the rest recorded on the image as pending for the `apt` step of stage 2; the boot loader of the firmware from that firmware's list, the preseed chosen by the boot entry (02-base PK-05) | IN-02 |
 | Root | Locked; the user is in `sudo` | - |
 | Time | UTC hardware clock; zone from the language, changeable | - |
 | Boot loader | GRUB on the EFI system partition, or the MBR of the install disk on BIOS machines | - |

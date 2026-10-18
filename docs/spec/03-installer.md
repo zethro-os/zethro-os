@@ -1,6 +1,6 @@
 # 03 Installation
 
-Specification chapter 3. Revision 2, 2026-10-18. Depends on: 01-overview, 02-base.
+Specification chapter 3. Revision 3, 2026-10-18. Depends on: 01-overview, 02-base.
 
 Two stages. Stage 1 is Debian's installer, driven by a Zethro preseed, which produces a
 minimal system. Stage 2 is `zethro-setup`, started on first boot, which makes it Zethro OS.
@@ -44,7 +44,7 @@ Preset values:
 |---|---|---|
 | Mirror | None during the install: packages come from the image only (IN-05); the installed system's sources name `deb.debian.org` and the suite of 02-base | IN-05 |
 | Partitioning | GPT; EFI system partition 512 MiB on UEFI, BIOS boot partition 1 MiB on BIOS; `/boot` 1 GiB ext4; LVM with `/` ext4 and swap of 2 GiB (encrypted together with `/` when chosen) | IN-01 |
-| Packages | The server list, through the `pkgsel` include, plus `zethro-setup` from the local pool; until D07.1 only the list packages present on the base image, the rest recorded on the image as pending for the `apt` step of stage 2 | IN-02 |
+| Packages | The server list, through the `pkgsel` include, plus `zethro-setup` from the local pool; until D07.1 only the list packages present on the base image, the rest recorded on the image as pending for the `apt` step of stage 2; the boot loader of the firmware installed by `grub-installer` (02-base PK-05) | IN-02 |
 | Root | Locked; the user is in `sudo` | - |
 | Time | UTC hardware clock; zone from the language, changeable | - |
 | Boot loader | GRUB on the EFI system partition, or the MBR of the install disk on BIOS machines | - |
@@ -86,6 +86,7 @@ time, and on any Debian 13 system (R-INST-04).
 | ST-04 | The tool takes no option that disables a security step. Relaxing a setting is done by the documented override of 07-security, after installation, by a person. |
 | ST-05 | Network access is needed for steps 2 and 3. Without it the tool installs what the local pool holds, marks the rest pending, and finishes on the next run. |
 | ST-06 | Logs contain no secrets: passphrases and keys are never echoed. |
+| ST-07 | On UEFI, stage 2 sets `/etc/grub.d/25_bli` to mode 0644 with `dpkg-statoverride` and regenerates the GRUB configuration, so GRUB no longer asks for the `bli` module. Debian's signed GRUB 2.12-9 (13.0 to 13.7) does not contain `bli`, and under Secure Boot it refuses the unsigned `bli.mod`, printing `error: prohibited by secure boot policy.` at every boot (V, D01.2). `dpkg-statoverride` changes the mode without editing the package (CF-04). The rule is withdrawn when Debian's signed GRUB carries `bli`. |
 
 ## 4. Live image, release 2.0
 

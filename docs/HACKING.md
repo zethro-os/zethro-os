@@ -1,6 +1,6 @@
 # Zethro OS Standard
 
-Revision 4, 2026-10-18. Applies to every own file: Zig tools, shell glue, configuration
+Revision 5, 2026-10-18. Applies to every own file: Zig tools, shell glue, configuration
 files, preseed, packaging, website generator. The Zethro kernel standard is the parent;
 this file states what differs for a distribution repository.
 
@@ -49,7 +49,7 @@ CM, TE sections), with these changes:
 
 | ID | Rule | Check |
 |---|---|---|
-| PL-01 | One package per line: `name[=version]  # R-ID or rule-ID`; a line without a citation fails lint. | L |
+| PL-01 | One package per line: `name[=version]  # rule-ID [R-ID ...]`, the rule of the package's group first (02-base PK-05, PK-10 to PK-19), then the requirements it serves; a line without a citation, or with a requirement first, fails lint. | L |
 | PL-02 | The desktop list includes the server list by one `include server.list` line; nothing is listed twice. Packages of the server edition alone are in `server-only.list`, which the server edition installs with `server.list` and the desktop list never includes (06-network SS-06). The boot loader is in `uefi.list` and `bios.list`, which no edition list includes (02-base PK-05). | L |
 | PL-03 | The preseed has one comment per line that names the question or the rule it presets; it validates with `debconf-set-selections --checkonly`. | V |
 
@@ -77,3 +77,4 @@ requirement IDs; one increment per branch `dev/<increment>`.
 | 2 | 2026-10-18 | CF-05: the column limit binds prose, code and line-oriented configuration; table rows, artwork, generated output and `.theme` files are exempt. PL-02: `server-only.list` for packages of the server edition alone. |
 | 3 | 2026-10-18 | PL-02: `uefi.list` and `bios.list` for the boot loader of each firmware (02-base PK-05). |
 | 4 | 2026-10-18 | Documents review round 1 (`evidence/docs-review-1.md`). ZT-04: exact host names. |
+| 5 | 2026-10-18 | PL-01: the group's rule first (D02.1 task 4). |

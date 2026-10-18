@@ -1,6 +1,6 @@
 # 02 Base system and packages
 
-Specification chapter 2. Revision 4, 2026-10-18. Depends on: 01-overview.
+Specification chapter 2. Revision 5, 2026-10-18. Depends on: 01-overview.
 
 Debian 13 "trixie", released 2025-08-09, kernel 6.12 LTS, GCC 14.2, Python 3.13, Xfce 4.20,
 supported for five years (Debian release announcement).
@@ -33,17 +33,19 @@ rule ID that put it there.
 | PK-04 | A package removed from a list is purged by `zethro-update` on the next release, with a line in the changelog. |
 | PK-05 | The boot loader depends on the firmware: the UEFI packages are in `uefi.list`, the BIOS package in `bios.list`, and no edition list includes either. The installer image gives each firmware its own preseed, which installs the edition list and that firmware's list; `grub-installer` then installs GRUB for that firmware. V, D01.2: `grub-installer` alone installs the unsigned `grub-efi-amd64`, since the signed image comes as a Recommends and PK-03 turns those off, and Secure Boot refuses it. The doctor accepts the list of the running firmware (PK-02). V, D01.2: with both families in the server list, `grub-installer` failed on BIOS because `shim-signed` depends on `grub-efi-amd64-bin` and `grub-efi-amd64-signed` is protected. |
 
-Server list, by group (versions are Debian 13's unless pinned):
+Server list, by group (versions are Debian 13's unless pinned). Each group is a rule: a list
+line cites its group's rule first, then the requirement it serves (PK-01, PL-01).
 
-| Group | Packages |
-|---|---|
-| System | `systemd`, `systemd-timesyncd`, `systemd-resolved`, `sudo`, `locales`, `tzdata`, `ca-certificates`, `apt-transport-https`, `gnupg`, `unattended-upgrades`, `needrestart`, `lvm2`, `cryptsetup`, `plymouth` |
-| Boot loader (PK-05) | UEFI: `grub-efi-amd64`, `grub-efi-amd64-signed`, `shim-signed`, `efibootmgr`; BIOS: `grub-pc` |
-| Network | `netplan.io`, `systemd-networkd` (part of systemd), `openssh-server`, `openssh-client`, `net-tools`, `iproute2`, `bind9-dnsutils` (1), `traceroute`, `mtr-tiny`, `tcpdump`, `nmap`, `netcat-openbsd`, `iperf3`, `ethtool`, `whois`, `curl`, `wget`, `rsync`, `iputils-ping`, `iputils-tracepath`, `nftables` |
-| Security | `apparmor`, `apparmor-utils`, `apparmor-profiles`, `libpam-tmpdir`, `lynis`, `debsums`, `fail2ban` (server edition only: `server-only.list`, 06-network SS-06) |
-| Shell and tools | `zsh`, `zsh-autosuggestions`, `zsh-syntax-highlighting`, `fzf`, `bash-completion`, `nano`, `micro`, `mc`, `htop`, `tmux`, `tree`, `jq`, `ripgrep`, `fd-find`, `bat`, `unzip`, `zip`, `less`, `man-db`, `manpages`, `manpages-dev`, `file`, `lsof`, `strace`, `pciutils`, `usbutils`, `dmidecode`, `smartmontools` |
-| Development | `build-essential` (GCC 14, make), `gdb`, `pkg-config`, `git`, `python3`, `python3-pip`, `python3-venv`, `python3-dev`, `cmake`, `ninja-build` |
-| Zethro | `zethro-setup`, `zethro-doctor`, `zethro-update`, `zethro-examples` |
+| Rule | Group | Packages |
+|---|---|---|
+| PK-10 | Kernel and firmware | The kernel and firmware of sec. 1 |
+| PK-11 | System | `systemd`, `systemd-timesyncd`, `systemd-resolved`, `sudo`, `locales`, `tzdata`, `ca-certificates`, `apt-transport-https`, `gnupg`, `unattended-upgrades`, `needrestart`, `lvm2`, `cryptsetup`, `plymouth` |
+| PK-05 | Boot loader | UEFI: `grub-efi-amd64`, `grub-efi-amd64-signed`, `shim-signed`, `efibootmgr`; BIOS: `grub-pc` |
+| PK-12 | Network | `netplan.io`, `systemd-networkd` (part of systemd), `openssh-server`, `openssh-client`, `net-tools`, `iproute2`, `bind9-dnsutils` (1), `traceroute`, `mtr-tiny`, `tcpdump`, `nmap`, `netcat-openbsd`, `iperf3`, `ethtool`, `whois`, `curl`, `wget`, `rsync`, `iputils-ping`, `iputils-tracepath`, `nftables` |
+| PK-13 | Security | `apparmor`, `apparmor-utils`, `apparmor-profiles`, `libpam-tmpdir`, `lynis`, `debsums`, `fail2ban` (server edition only: `server-only.list`, 06-network SS-06) |
+| PK-14 | Shell and tools | `zsh`, `zsh-autosuggestions`, `zsh-syntax-highlighting`, `fzf`, `bash-completion`, `nano`, `micro`, `mc`, `htop`, `tmux`, `tree`, `jq`, `ripgrep`, `fd-find`, `bat`, `unzip`, `zip`, `less`, `man-db`, `manpages`, `manpages-dev`, `file`, `lsof`, `strace`, `pciutils`, `usbutils`, `dmidecode`, `smartmontools` |
+| PK-15 | Development | `build-essential` (GCC 14, make), `gdb`, `pkg-config`, `git`, `python3`, `python3-pip`, `python3-venv`, `python3-dev`, `cmake`, `ninja-build` |
+| PK-16 | Zethro | `zethro-setup`, `zethro-doctor`, `zethro-update`, `zethro-examples` |
 
 (1) V, Debian 13 archive, 2026-10-18: `dnsutils` is not a package in trixie;
 `bind9-dnsutils` provides `dig` and `nslookup` and the virtual name `dnsutils`, and pulls
@@ -52,12 +54,12 @@ Decision D-06 still names `dnsutils`; its text is the project owner's to correct
 
 Desktop list adds:
 
-| Group | Packages |
-|---|---|
-| Desktop | `xfce4` (4.20), `xfce4-goodies` subset: `xfce4-terminal`, `xfce4-whiskermenu-plugin`, `xfce4-pulseaudio-plugin`, `xfce4-power-manager`, `xfce4-screenshooter`, `thunar-archive-plugin`; `lightdm`, `lightdm-gtk-greeter`; `xorg`; `network-manager`, `network-manager-gnome`; `blueman`; `pipewire`, `pipewire-pulse`, `wireplumber`; `cups`, `system-config-printer` |
-| Applications | `firefox-esr`, `thunar`, `mousepad`, `ristretto`, `atril`, `file-roller`, `galculator`, `xfce4-settings` |
-| Look | `zethro-theme` (04), `materia-gtk-theme`, `papirus-icon-theme`, `fonts-inter`, `fonts-jetbrains-mono`, `fonts-noto-color-emoji`, `plymouth-themes` |
-| Editors | Lite XL from upstream (05) |
+| Rule | Group | Packages |
+|---|---|---|
+| PK-17 | Desktop | `xfce4` (4.20), `xfce4-goodies` subset: `xfce4-terminal`, `xfce4-whiskermenu-plugin`, `xfce4-pulseaudio-plugin`, `xfce4-power-manager`, `xfce4-screenshooter`, `thunar-archive-plugin`; `lightdm`, `lightdm-gtk-greeter`; `xorg`; `network-manager`, `network-manager-gnome`; `blueman`; `pipewire`, `pipewire-pulse`, `wireplumber`; `cups`, `system-config-printer` |
+| PK-18 | Applications | `firefox-esr`, `thunar`, `mousepad`, `ristretto`, `atril`, `file-roller`, `galculator`, `xfce4-settings` |
+| PK-19 | Look | `zethro-theme` (04), `materia-gtk-theme`, `papirus-icon-theme`, `fonts-inter`, `fonts-jetbrains-mono`, `fonts-noto-color-emoji`, `plymouth-themes` |
+| - | Editors | Lite XL from upstream (05), not a package |
 
 ## 3. Upstream extras
 
@@ -84,3 +86,4 @@ path.
 | 2 | 2026-10-18 | `bind9-dnsutils` for `dnsutils` (V); `fail2ban` in `server-only.list` (D01.1) |
 | 3 | 2026-10-18 | PK-05: the boot loader per firmware (D01.2) |
 | 4 | 2026-10-18 | Documents review round 1 (`evidence/docs-review-1.md`). |
+| 5 | 2026-10-18 | PK-10 to PK-19: a rule per package group (D02.1 task 4) |

@@ -258,3 +258,11 @@ test "sumsLookup finds the image's line of a sha256sum file" {
     try testing.expect(sumsLookup(sums, "missing.iso") == null);
     try testing.expect(sumsLookup("c998  zethro.iso\n", "zethro.iso") == null);
 }
+
+test "parseArgs takes a cell timeout in seconds" {
+    try testing.expect((try parseArgs(&base_args)).timeout_s == null);
+    const c = try parseArgs(&(base_args ++ [_][]const u8{ "--timeout", "900" }));
+    try testing.expectEqual(@as(?u32, 900), c.timeout_s);
+    for ([_][]const u8{ "0", "3601", "15m" }) |bad|
+        try testing.expectError(error.BadValue, parseArgs(&(base_args ++ [_][]const u8{ "--timeout", bad })));
+}

@@ -369,3 +369,15 @@ test "splitter cuts an over-long line" {
     try testing.expectEqual(@as(usize, max_line), c.lines.items[0].len);
     try testing.expectEqualStrings("yyy", c.lines.items[1]);
 }
+
+test "splitter emits a prompt without a newline when it holds the awaited text" {
+    var c: Collect = .{};
+    defer c.deinit();
+    var s: LineSplitter = .{};
+    try s.feed("Debian GNU/Linux 13 zethro ttyS0\n\nzethro login: ", &c);
+    try testing.expectEqual(@as(usize, 2), c.lines.items.len);
+    try testing.expect(!try s.flushIfContains("Password:", &c));
+    try testing.expect(try s.flushIfContains("login:", &c));
+    try testing.expectEqualStrings("zethro login: ", c.lines.items[2]);
+    try testing.expect(!try s.flushIfContains("login:", &c));
+}

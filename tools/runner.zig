@@ -381,3 +381,9 @@ test "sha256File hashes a file" {
     );
     try testing.expectEqualSlices(u8, &want, &got);
 }
+
+test "limitSeconds takes the shorter of the file's and the cell's limit" {
+    try testing.expectEqual(@as(u32, 900), limitSeconds(3600, 900));
+    try testing.expectEqual(@as(u32, 300), limitSeconds(300, 900));
+    try testing.expectEqual(@as(u32, 3600), limitSeconds(3600, null));
+}

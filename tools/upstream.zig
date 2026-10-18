@@ -32,27 +32,72 @@ pub const Error = error{ BadHost, BadName, BadVersion, BadUrl, BadSha256, BadFil
 
 /// Checks every field; the first bad field names the error.
 pub fn validate(u: Upstream) Error!void {
-    _ = u;
-    return error.BadHost;
+    for (u.hosts) |h| if (!validHost(h)) return error.BadHost;
+    for (u.archives) |a| {
+        if (!plainName(a.name, false)) return error.BadName;
+        if (!plainName(a.version, false) or !std.ascii.isDigit(a.version[0]))
+            return error.BadVersion;
+        const host = hostOf(a.url_dir) orelse return error.BadUrl;
+        if (!listed(u.hosts, host) or std.mem.indexOf(u8, a.url_dir, "..") != null or
+            std.mem.indexOfAny(u8, a.url_dir, " ?#%\\") != null) return error.BadUrl;
+        if (!validSha256(a.sha256)) return error.BadSha256;
+        for ([_][]const u8{ a.asset, a.file }) |f| {
+            if (!plainName(f, true) or !std.mem.endsWith(u8, f, ".tar.gz")) return error.BadFile;
+        }
+        if (!std.mem.startsWith(u8, a.path, "/opt/") or !plainName(a.path[5..], false))
+            return error.BadPath;
+    }
+}
+
+/// `[A-Za-z0-9._+-]`, not starting with `.` or `-`; dots allowed only with `dots`, and never
+/// two in a row.
+fn plainName(s: []const u8, dots: bool) bool {
+    if (s.len == 0 or s.len > 128 or s[0] == '.' or s[0] == '-') return false;
+    if (std.mem.indexOf(u8, s, "..") != null) return false;
+    for (s) |c| {
+        if (c == '.' and !dots and !std.ascii.isDigit(s[0])) return false;
+        if (!std.ascii.isAlphanumeric(c) and std.mem.indexOfScalar(u8, "._+-", c) == null)
+            return false;
+    }
+    return true;
+}
+
+fn validHost(h: []const u8) bool {
+    if (h.len == 0 or h.len > 253) return false;
+    for (h) |c| if (!std.ascii.isLower(c) and !std.ascii.isDigit(c) and c != '.' and c != '-')
+        return false;
+    return true;
+}
+
+fn listed(hosts: []const []const u8, host: []const u8) bool {
+    for (hosts) |h| if (std.mem.eql(u8, h, host)) return true;
+    return false;
+}
+
+fn validSha256(s: []const u8) bool {
+    if (s.len != 64) return false;
+    for (s) |c| if (!std.ascii.isDigit(c) and (c < 'a' or c > 'f')) return false;
+    return true;
 }
 
 /// The host of an `https://` URL, or null for any other URL.
 pub fn hostOf(link: []const u8) ?[]const u8 {
-    _ = link;
-    return null;
+    const scheme = "https://";
+    if (!std.mem.startsWith(u8, link, scheme)) return null;
+    const rest = link[scheme.len..];
+    const host = rest[0 .. std.mem.indexOfScalar(u8, rest, '/') orelse rest.len];
+    if (host.len == 0 or std.mem.indexOfAny(u8, host, ":@") != null) return null;
+    return host;
 }
 
 /// The download URL of `a`, allocated in `arena`.
 pub fn url(arena: std.mem.Allocator, a: Archive) ![]const u8 {
-    _ = arena;
-    _ = a;
-    return error.NotImplemented;
+    return std.fmt.allocPrint(arena, "{s}/{s}", .{ a.url_dir, a.asset });
 }
 
 /// The named archive, or null.
 pub fn find(u: Upstream, name: []const u8) ?Archive {
-    _ = u;
-    _ = name;
+    for (u.archives) |a| if (std.mem.eql(u8, a.name, name)) return a;
     return null;
 }
 
@@ -83,9 +128,14 @@ const starship: Archive = .{
 
 const good: Upstream = .{ .hosts = &.{"github.com"}, .archives = &.{starship} };
 
-fn with(comptime field: []const u8, value: []const u8) Upstream {
-    var a = starship;
-    @field(a, field) = value;
+/// The pinned archive with one field changed, built at compile time so the slice it returns
+/// points at static data.
+fn with(comptime field: []const u8, comptime value: []const u8) Upstream {
+    const a = comptime blk: {
+        var x = starship;
+        @field(x, field) = value;
+        break :blk x;
+    };
     return .{ .hosts = good.hosts, .archives = &.{a} };
 }
 

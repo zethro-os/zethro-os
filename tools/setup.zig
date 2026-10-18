@@ -16,18 +16,21 @@ const std = @import("std");
 const Io = std.Io;
 const step = @import("setup/step.zig");
 const args = @import("args.zig");
+const upstream = @import("upstream.zig");
 
 pub const log_path = "var/log/zethro-setup.log";
 pub const marker = "var/lib/zethro/setup.done";
 
-/// The steps of 03 sec. 3 that D02.1 brings, in the chapter's order; `grub` follows `apt`
-/// (ST-08), `ssh` is the SSH part of step 5.
+/// The steps of 03 sec. 3 built so far, in the chapter's order; `grub` follows `apt` (ST-08),
+/// `ssh` is the SSH part of step 5, `security` the firewall and updates part of step 6.
 pub const steps = [_]step.Step{
     @import("setup/steps/check.zig").step_def,
     @import("setup/steps/apt.zig").step_def,
     @import("setup/steps/grub.zig").step_def,
+    @import("setup/steps/shell.zig").step_def,
     @import("setup/steps/network.zig").step_def,
     @import("setup/steps/ssh.zig").step_def,
+    @import("setup/steps/security.zig").step_def,
 };
 
 pub const Options = struct { edition: ?step.Edition = null };
@@ -159,6 +162,7 @@ pub fn main(init: std.process.Init) !u8 {
         .edition = .server,
         .firmware = if (efi) .uefi else .bios,
         .requested = o.edition,
+        .upstream = try upstream.parse(init.gpa, arena, @embedFile("conf_upstream")),
     };
     const summary = runSteps(&c, &steps, out) catch return 1;
     try finish(&c, summary, out);

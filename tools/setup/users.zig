@@ -12,8 +12,43 @@ pub const User = struct { name: []const u8, uid: u32, home: []const u8, shell: [
 
 /// The administrators, in the order of the `sudo` line. Strings borrow from the arena.
 pub fn admins(c: *step.Ctx) ![]const User {
-    _ = c;
-    return error.NotImplemented;
+    var out: std.ArrayList(User) = .empty;
+    const group = try c.read("etc/group") orelse return out.items;
+    const passwd = try c.read("etc/passwd") orelse return out.items;
+    const members = field(group, "sudo", 3) orelse return out.items;
+    var it = std.mem.splitScalar(u8, members, ',');
+    while (it.next()) |name| {
+        if (!validName(name)) continue;
+        const uid = std.fmt.parseUnsigned(u32, field(passwd, name, 2) orelse continue, 10) catch
+            continue;
+        const home = field(passwd, name, 5) orelse continue;
+        const shell = field(passwd, name, 6) orelse continue;
+        if (uid < 1000 or home.len < 2 or home[0] != '/' or std.mem.indexOf(u8, home, "..") != null)
+            continue;
+        try out.append(c.arena, .{ .name = name, .uid = uid, .home = home, .shell = shell });
+    }
+    return out.items;
+}
+
+/// Field `index` (0-based, colon-separated) of the line of `text` whose first field is `name`.
+fn field(text: []const u8, name: []const u8, index: usize) ?[]const u8 {
+    var lines = std.mem.splitScalar(u8, text, '\n');
+    while (lines.next()) |line| {
+        var f = std.mem.splitScalar(u8, line, ':');
+        if (!std.mem.eql(u8, f.next() orelse continue, name)) continue;
+        var i: usize = 1;
+        while (f.next()) |v| : (i += 1) if (i == index) return v;
+        return null;
+    }
+    return null;
+}
+
+/// Debian's default `NAME_REGEX`, `^[a-z][-a-z0-9_]*$`, at most 32 bytes.
+fn validName(s: []const u8) bool {
+    if (s.len == 0 or s.len > 32 or !std.ascii.isLower(s[0])) return false;
+    for (s) |c| if (!std.ascii.isLower(c) and !std.ascii.isDigit(c) and c != '-' and c != '_')
+        return false;
+    return true;
 }
 
 const testing = std.testing;

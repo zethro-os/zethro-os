@@ -14,26 +14,51 @@ const step = @import("../step.zig");
 
 pub const step_def: step.Step = .{ .name = "security", .check = check, .apply = apply };
 
-pub const nftables: step.Managed = .{ .path = "etc/nftables.conf", .rule = "FW-01", .body = "" };
+pub const nftables: step.Managed = .{
+    .path = "etc/nftables.conf",
+    .rule = "FW-01",
+    .body = step.body(@embedFile("conf_nftables")),
+    .validate = nftCheck,
+};
 pub const unattended: step.Managed = .{
     .path = "etc/apt/apt.conf.d/52-zethro-unattended-upgrades",
     .rule = "R-SEC-03",
-    .body = "",
+    .body = step.body(@embedFile("conf_unattended")),
+    .validate = aptConfig,
 };
 pub const needrestart: step.Managed = .{
     .path = "etc/needrestart/conf.d/50-zethro.conf",
     .rule = "R-SEC-03",
-    .body = "",
+    .body = step.body(@embedFile("conf_needrestart")),
+    .validate = perlCheck,
 };
 
+const files = [_]step.Managed{ nftables, unattended, needrestart };
+
+fn nftCheck(c: *step.Ctx, candidate: []const u8) anyerror![]const []const u8 {
+    return c.arena.dupe([]const u8, &.{ "nft", "-c", "-f", candidate });
+}
+
+fn aptConfig(c: *step.Ctx, candidate: []const u8) anyerror![]const []const u8 {
+    return c.arena.dupe([]const u8, &.{ "apt-config", "-c", candidate, "dump" });
+}
+
+fn perlCheck(c: *step.Ctx, candidate: []const u8) anyerror![]const []const u8 {
+    return c.arena.dupe([]const u8, &.{ "perl", "-c", candidate });
+}
+
 pub fn check(c: *step.Ctx) !bool {
-    _ = c;
-    return error.NotImplemented;
+    for (files) |m| if (!try step.current(c, m)) return false;
+    const enabled = try c.run(&.{ "systemctl", "is-enabled", "nftables.service" });
+    const active = try c.run(&.{ "systemctl", "is-active", "nftables.service" });
+    return std.mem.eql(u8, std.mem.trimEnd(u8, enabled.stdout, "\n"), "enabled") and
+        std.mem.eql(u8, std.mem.trimEnd(u8, active.stdout, "\n"), "active");
 }
 
 pub fn apply(c: *step.Ctx) !void {
-    _ = c;
-    return error.NotImplemented;
+    for (files) |m| if (!try step.current(c, m)) try step.install(c, m);
+    _ = try c.must(&.{ "systemctl", "enable", "nftables.service" });
+    _ = try c.must(&.{ "systemctl", "reload-or-restart", "nftables.service" });
 }
 
 const testing = std.testing;

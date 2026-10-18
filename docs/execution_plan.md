@@ -1,6 +1,6 @@
 # Zethro OS Execution Plan
 
-Revision 16, 2026-10-18. Location: `docs/execution_plan.md`.
+Revision 17, 2026-10-18. Location: `docs/execution_plan.md`.
 
 The order in which Zethro OS is built and how each piece is checked and accepted. The
 working rules, the secure coding checklist and the test method are those of the Zethro
@@ -228,6 +228,7 @@ answer).
 | 1 | Every setting of 07 sec. 4 as its own file with a read-back check in the doctor. |
 | 2 | AppArmor enforce verification; service masks by edition. |
 | 3 | Lynis in the matrix; accepted list with reasons; index at least 80. |
+| 4 | The desktop panel's reboot notice of 07 sec. 3 (moved from D03.1): proposal, a generic-monitor plugin in the top bar (`xfce4-genmon-plugin`, to be named in 02-base PK-17) running a fixed command that prints a line only when a newer kernel than the running one is in `/boot`, the test of the shell's login notice, so the bar is empty until a reboot is due. |
 
 | Evidence |
 |---|
@@ -361,3 +362,4 @@ own plan exists.
 | 14 | 2026-10-18 | D02.2 files: the `nftables.service` drop-in (owner answers to D02.2) |
 | 15 | 2026-10-18 | D02.2 accepted (merged); D03.1 in progress and its files |
 | 16 | 2026-10-18 | D08.1 task 2, the connection log of every cell (decision of the project owner, D03.1) |
+| 17 | 2026-10-18 | D05.1 task 4, the desktop reboot notice (decision of the project owner, D03.1) |

@@ -1,6 +1,6 @@
 # 04 Desktop and look
 
-Specification chapter 4. Revision 4, 2026-10-18. Depends on: 01-overview, 02-base, 09-testing.
+Specification chapter 4. Revision 5, 2026-10-18. Depends on: 01-overview, 02-base, 09-testing.
 
 Xfce 4.20 (D-02), themed as Zethro (D-03). The goal: a mouse user is at home in one minute,
 and the screen looks like it was designed this decade.
@@ -113,9 +113,9 @@ apt in one line, which the user guide gives.
 
 ## 4. Resource budget
 
-Idle after login, desktop edition, 2 CPUs, 4 GiB: at most 700 MiB used, no process above 2
-percent CPU, measured by the matrix (R-BASE-03). Compositing on; vsync on; no animation
-longer than 150 ms.
+Idle after login, desktop edition: at most 800 MiB used, as R-BASE-03 measures it, and no
+process above 2 percent CPU, measured by the doctor in the desktop matrix cell. Compositing
+on; vsync on; no animation longer than 150 ms.
 
 ## 5. Revisions
 
@@ -125,3 +125,4 @@ longer than 150 ms.
 | 2 | 2026-10-18 | Documents review round 1 (`evidence/docs-review-1.md`). |
 | 3 | 2026-10-18 | Documents review round 2 (`evidence/docs-review-2.md`). Panel without duplicates; GRUB font |
 | 4 | 2026-10-18 | Section 1.1, where the layout lives (D03.1) |
+| 5 | 2026-10-18 | Sec. 4 follows R-BASE-03 as decided by the project owner (D03.1) |

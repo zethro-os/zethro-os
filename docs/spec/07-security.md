@@ -1,6 +1,6 @@
 # 07 Security
 
-Specification chapter 7. Revision 5, 2026-10-18. Depends on: 01-overview, 02-base, 06-network.
+Specification chapter 7. Revision 6, 2026-10-18. Depends on: 01-overview, 02-base, 06-network.
 
 Principles, from FreeBSD's practice and the hardening guides of the security-oriented
 distributions: ship closed and open deliberately; one place for each setting; every setting
@@ -51,7 +51,7 @@ daily;
 automatic removal of unused dependencies; `needrestart` in list mode; a reboot notice in the
 desktop panel and in the shell login message when a kernel update waits, never a forced reboot
 (R-SEC-03). The shell login message compares the running kernel with the newest one in
-`/boot`; the desktop panel's notice comes with D03.1.
+`/boot`; the desktop panel's notice comes with D05.1 (decision of the project owner, D03.1).
 
 ## 4. Hardening settings
 
@@ -102,3 +102,4 @@ configuration generator and Zig tool. The classes that occur here:
 | 3 | 2026-10-18 | Documents review round 2 (`evidence/docs-review-2.md`). Listeners as D-07; ICMP limit global; Mounts by mount units only; no entropy check |
 | 4 | 2026-10-18 | Firewall table and local chain; updates origin; login reboot notice (D02.2) |
 | 5 | 2026-10-18 | Owner answers to D02.2: ruleset in `/etc/nftables.d/zethro.nft` loaded by a unit drop-in; FW-04 packet too big and DHCPv6 replies |
+| 6 | 2026-10-18 | The desktop panel's reboot notice moves to D05.1 |

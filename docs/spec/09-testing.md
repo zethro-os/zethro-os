@@ -1,6 +1,6 @@
 # 09 Testing
 
-Specification chapter 9. Revision 11, 2026-10-18. Depends on: 01-overview, 03-installer,
+Specification chapter 9. Revision 12, 2026-10-18. Depends on: 01-overview, 03-installer,
 08-pipeline.
 
 ## 1. Kinds of test
@@ -40,12 +40,11 @@ Known gaps, by decision of the project owner in D01.2: the quick matrix is UEFI 
 BIOS server, plain disk, DHCP, fresh. Encrypted cells enter with D06.1, which verifies the
 encryption path (an encrypted disk asks its passphrase at every boot). From D03.1 the BIOS
 cell is the desktop edition, `bios-desktop-fresh`, on DHCP: static cells enter with D06.1
-with the other network work; `bios-server-fresh` stays for the full matrix of D08.1. The
-idle budget of 04-desktop sec. 4 (2 CPUs, 4 GiB) is measured in the 8-CPU, 8 GiB cell: the
-matrix has no 4 GiB value, and memory in use does not grow with the memory given. Until
-D02.2 brings `zethro-doctor`, the SSH phase of a cell reads the edition and stage files
-instead of running the doctor, and from D02.1 runs `zethro-setup` a second time (`ssh
-setup`), which must report no change.
+with the other network work; `bios-server-fresh` stays for the full matrix of D08.1.
+R-BASE-03 names the 2 GiB cell; the matrix has no desktop cell at 2 GiB, so the desktop's
+figures come from its 8 GiB quick cell. Until D02.2 brings `zethro-doctor`, the SSH phase of
+a cell reads the edition and stage files instead of running the doctor, and from D02.1 runs
+`zethro-setup` a second time (`ssh setup`), which must report no change.
 
 ## 3. Expectation files
 
@@ -99,13 +98,15 @@ A requirement a running system cannot verify (an image build, a matrix property)
 the table as checked by the matrix or by the build, with the reason. The current release is
 the highest release of an increment in the status table of the plan that is not `planned`.
 The doctor reads root-only state (the loaded ruleset, sshd's effective configuration) and
-runs as root. Resource use (R-BASE-03): memory in use (`MemTotal` less `MemAvailable`) and
-the disk used by the installed file systems, against the edition's limits; on the desktop,
-after a graphical session has been idle, also the CPU of every process over 10 seconds, at
-most 2 percent (04 sec. 4); without a session the desktop's idle figures are reported as not
-measured. A client socket of systemd-networkd's DHCP client (UDP 68, 546) is a client, not a
-listening service (R-SEC-05). In a cell, `ssh doctor` runs stage 2 again and then the doctor
-through the test sudoers entry; both must pass.
+runs as root. Resource use (R-BASE-03): memory in use (`MemTotal` less `MemAvailable`, as
+`free` reports it) less the doctor's own resident memory, taken at least 60 seconds after
+boot (the doctor waits for it), and the disk used by the installed file systems, against the
+edition's limits; on the desktop, after a graphical session has been idle, also the CPU of
+every other process over 10 seconds, at most 2 percent (04 sec. 4); without a session the
+desktop's idle figures are reported as not measured. A client socket of systemd-networkd's
+DHCP client (UDP 68, 546) is a client, not a listening service (R-SEC-05). In a cell, `ssh
+doctor` runs stage 2 again and then the doctor through the test sudoers entry; both must
+pass.
 
 ## 6. Revisions
 
@@ -122,3 +123,4 @@ through the test sudoers entry; both must pass.
 | 9 | 2026-10-18 | Doctor coverage kinds, current release, root, DHCP client sockets, `ssh doctor` (D02.2) |
 | 10 | 2026-10-18 | Desktop quick cell; SSH phases, `screendump`, `greeter`, `session`; resource checks (D03.1) |
 | 11 | 2026-10-18 | MX-02, the connection log (D03.1, by decision of the project owner; in the runner from D08.1) |
+| 12 | 2026-10-18 | Resource use measured as R-BASE-03 now states (D03.1, by decision of the project owner) |

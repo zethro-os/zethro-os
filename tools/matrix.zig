@@ -165,6 +165,7 @@ test {
     _ = @import("qmp.zig");
     _ = host;
     _ = @import("serial.zig");
+    _ = @import("cleanup.zig");
 }
 
 const testing = std.testing;

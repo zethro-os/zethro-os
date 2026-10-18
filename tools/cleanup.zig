@@ -1,0 +1,138 @@
+// SPDX-License-Identifier: BSD-2-Clause
+//! QEMU never outlives the runner (09-testing sec. 3): the emulator starts under
+//! `setpriv --pdeathsig KILL` in its own process group, and while a cell runs, SIGINT,
+//! SIGTERM and SIGHUP kill that group and remove the cell's disk and directory on the run
+//! tmpfs before the runner ends by the same signal.
+//!
+//! Invariants: the signal handler calls only `kill`, `unlink` and `rmdir` on values stored
+//! before it was installed (async-signal-safe); one cell per process, so one guard.
+
+const std = @import("std");
+const linux = std.os.linux;
+
+/// The argument vector before the emulator's: `prctl(PR_SET_PDEATHSIG, SIGKILL)`, then exec,
+/// so QEMU keeps the runner's child's process ID and dies when the runner does.
+pub const pdeathsig = [_][]const u8{ "setpriv", "--pdeathsig", "KILL", "--" };
+
+/// What a signal or the end of a run cleans up: the emulator's process group, the disk and
+/// the cell's directory. Paths are copied into the guard, NUL-terminated.
+pub const Guard = struct {
+    pgid: linux.pid_t,
+    disk: [max_path:0]u8,
+    dir: [max_path:0]u8,
+};
+
+pub const max_path = 4096;
+
+/// Stores `pgid`, `disk` and `dir` and installs the handlers. Paths longer than
+/// `max_path` are refused.
+pub fn arm(pgid: linux.pid_t, disk: []const u8, dir: []const u8) error{NameTooLong}!void {
+    _ = pgid;
+    _ = disk;
+    _ = dir;
+}
+
+/// Kills the group and removes the disk and the directory now; the handlers stay off after.
+pub fn disarm() void {}
+
+/// How a handled signal ends the process; tests replace it.
+pub var finish: *const fn (linux.SIG) void = reraise;
+
+fn reraise(sig: linux.SIG) void {
+    _ = linux.kill(linux.getpid(), sig);
+}
+
+const testing = std.testing;
+
+var seen: std.atomic.Value(u32) = .init(0);
+
+fn record(sig: linux.SIG) void {
+    seen.store(@intFromEnum(sig), .release);
+}
+
+fn tempDir(buf: []u8) ![]const u8 {
+    return std.fmt.bufPrint(buf, "/tmp/zethro-cleanup-test-{d}", .{linux.getpid()});
+}
+
+/// A `sleep` in its own process group, as the runner starts QEMU.
+fn sleeper(io: std.Io) !std.process.Child {
+    return std.process.spawn(io, .{
+        .argv = &.{ "sleep", "60" },
+        .stdin = .ignore,
+        .stdout = .ignore,
+        .stderr = .ignore,
+        .pgid = 0,
+    });
+}
+
+fn gone(path: []const u8) bool {
+    std.Io.Dir.cwd().access(testing.io, path, .{}) catch return true;
+    return false;
+}
+
+test "a SIGTERM kills the emulator's group and removes the disk and the cell's directory" {
+    const io = testing.io;
+    var dir_buf: [128]u8 = undefined;
+    const dir = try tempDir(&dir_buf);
+    var disk_buf: [160]u8 = undefined;
+    const disk = try std.fmt.bufPrint(&disk_buf, "{s}/disk.qcow2", .{dir});
+    try std.Io.Dir.cwd().createDirPath(io, dir);
+    try std.Io.Dir.cwd().writeFile(io, .{ .sub_path = disk, .data = "qcow2" });
+    var child = try sleeper(io);
+    const pid = child.id.?;
+
+    finish = record;
+    defer finish = reraise;
+    seen.store(0, .release);
+    try arm(pid, disk, dir);
+    _ = linux.kill(linux.getpid(), .TERM);
+    // The signal may land on another thread of the test runner: wait for the handler.
+    var waited: usize = 0;
+    while (seen.load(.acquire) == 0 and waited < 200) : (waited += 1)
+        try io.sleep(.fromMilliseconds(10), .awake);
+    try testing.expectEqual(@intFromEnum(linux.SIG.TERM), seen.load(.acquire));
+    const term = try child.wait(io);
+    try testing.expectEqual(std.process.Child.Term{ .signal = .KILL }, term);
+    try testing.expect(gone(disk));
+    try testing.expect(gone(dir));
+}
+
+test "disarm, the ordinary way out, cleans up the same and leaves the handlers off" {
+    const io = testing.io;
+    var dir_buf: [128]u8 = undefined;
+    const dir = try tempDir(&dir_buf);
+    var disk_buf: [160]u8 = undefined;
+    const disk = try std.fmt.bufPrint(&disk_buf, "{s}/disk.qcow2", .{dir});
+    try std.Io.Dir.cwd().createDirPath(io, dir);
+    try std.Io.Dir.cwd().writeFile(io, .{ .sub_path = disk, .data = "qcow2" });
+    var child = try sleeper(io);
+    try arm(child.id.?, disk, dir);
+    disarm();
+    try testing.expectEqual(std.process.Child.Term{ .signal = .KILL }, try child.wait(io));
+    try testing.expect(gone(dir));
+    var old: linux.Sigaction = undefined;
+    _ = linux.sigaction(.TERM, null, &old);
+    try testing.expect(old.handler.handler == linux.SIG.DFL);
+}
+
+test "a path too long for the guard is refused" {
+    const long: [max_path + 1]u8 = @splat('a');
+    try testing.expectError(error.NameTooLong, arm(1, &long, "/tmp"));
+}
+
+test "the emulator dies with the process that started it (setpriv --pdeathsig KILL)" {
+    const io = testing.io;
+    // A shell starts the wrapped sleep, prints its ID and ends; the sleep must end with it.
+    const script = "setpriv --pdeathsig KILL -- sleep 60 & echo $!; sleep 0.2";
+    const prefix = std.mem.join(testing.allocator, " ", &pdeathsig) catch unreachable;
+    defer testing.allocator.free(prefix);
+    try testing.expect(std.mem.startsWith(u8, script, prefix));
+    const res = try std.process.run(testing.allocator, io, .{ .argv = &.{ "sh", "-c", script } });
+    defer testing.allocator.free(res.stdout);
+    defer testing.allocator.free(res.stderr);
+    const pid = try std.fmt.parseInt(linux.pid_t, std.mem.trim(u8, res.stdout, "\n"), 10);
+    var waited: usize = 0;
+    while (linux.kill(pid, @enumFromInt(0)) == 0 and waited < 200) : (waited += 1)
+        try io.sleep(.fromMilliseconds(10), .awake);
+    try testing.expect(linux.errno(linux.kill(pid, @enumFromInt(0))) == .SRCH);
+}

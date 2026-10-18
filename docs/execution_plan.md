@@ -1,6 +1,6 @@
 # Zethro OS Execution Plan
 
-Revision 3, 2026-10-18. Location: `docs/execution_plan.md`.
+Revision 4, 2026-10-18. Location: `docs/execution_plan.md`.
 
 The order in which Zethro OS is built and how each piece is checked and accepted. The
 working rules, the secure coding checklist and the test method are those of the Zethro
@@ -20,8 +20,8 @@ kernel project, kept as they are; this document restates what the distribution n
 | Increment | Release | Title | Size | State |
 |---|---|---|---|---|
 | D01.1 | 0.1 | Repository, build and QEMU runner | M | `accepted` |
-| D01.2 | 0.1 | Installer image with the preseed | L | `review` |
-| D02.1 | 0.2 | `zethro-setup` core: steps, idempotence, apt, network, SSH | L | `planned` |
+| D01.2 | 0.1 | Installer image with the preseed | L | `accepted` |
+| D02.1 | 0.2 | `zethro-setup` core: steps, idempotence, apt, network, SSH | L | `in progress` |
 | D02.2 | 0.2 | Shell, firewall, updates, `zethro-doctor` | M | `planned` |
 | D03.1 | 0.3 | Desktop edition: Xfce and layout | M | `planned` |
 | D03.2 | 0.3 | Theme: design sheet, GTK, icons, fonts, wallpaper, boot and login | L | `planned` |
@@ -341,3 +341,4 @@ own plan exists.
 | 1 | 2026-10-15 | First version; states and tasks changed with D01.1 and D01.2 without a revision of their own |
 | 2 | 2026-10-18 | Documents review round 1 (`evidence/docs-review-1.md`). Sizes; D02.2, D06.1, D08.1 wording |
 | 3 | 2026-10-18 | Owner answers to review round 1 (`evidence/docs-review-1.md` sec. 4). D06.1 task 1, D08.1 Closes |
+| 4 | 2026-10-18 | D01.2 accepted (merged); D02.1 in progress |

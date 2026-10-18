@@ -1,6 +1,6 @@
 # 06 Network
 
-Specification chapter 6. Revision 1, 2026-10-15. Depends on: 01-overview, 02-base.
+Specification chapter 6. Revision 2, 2026-10-18. Depends on: 01-overview, 02-base.
 
 Netplan is the one place the network is configured (D-06). The classic commands are present
 so nothing a person expects is missing.
@@ -12,7 +12,7 @@ so nothing a person expects is missing.
 | Desktop | NetworkManager, with the applet in the panel | Wi-Fi, VPN and roaming need a desktop agent |
 | Server | systemd-networkd | Fewer moving parts; fixed addresses |
 
-Netplan on Debian 13 is `netplan.io` 1.1 (K, confirmed in D02.1).
+Netplan on Debian 13 is `netplan.io` 1.1 (confirmed in D02.1).
 
 ## 2. Configuration
 
@@ -25,7 +25,7 @@ Wi-Fi managed by NetworkManager on the desktop, nothing else.
 | NP-01 | Debian's own `/etc/network/interfaces` is left empty except `lo`; a system that had interfaces there is migrated by `zethro-setup` into the netplan file, with the original kept as `interfaces.zethro-backup`. |
 | NP-02 | `netplan try` is the documented way to change a configuration; the guides never tell a user to edit NetworkManager or networkd files. |
 | NP-03 | A file with a syntax error is rejected by `netplan generate` with the line number and the running configuration stays (R-NET-03); the doctor runs `netplan generate` as a check. |
-| NP-04 | Hostname from the installer; `/etc/hosts` with the hostname on `127.0.1.1` as Debian does; mDNS off by default. |
+| NP-04 | Hostname from the installer; `/etc/hosts` with the hostname on `127.0.1.1` as Debian does; mDNS off on the server; on the desktop avahi serves it on the local network (07, Services). |
 
 ## 3. Name resolution and time
 
@@ -51,7 +51,7 @@ Wi-Fi managed by NetworkManager on the desktop, nothing else.
 | Limits | `MaxAuthTries 3`, `LoginGraceTime 30`, `ClientAliveInterval 300`, `X11Forwarding no`, `AllowAgentForwarding no` by default | SS-04 |
 | Banner | None (no information for a scanner) | - |
 | Logging | `LogLevel VERBOSE`, so key fingerprints are logged | SS-05 |
-| fail2ban | Server edition: the sshd jail, 5 failures, 1 hour | SS-06 |
+| fail2ban | Server edition: the sshd jail, 5 failures within 10 minutes, ban 1 hour | SS-06 |
 
 | # | Rule |
 |---|---|
@@ -61,3 +61,10 @@ Wi-Fi managed by NetworkManager on the desktop, nothing else.
 | SS-04 | Any of these may be relaxed by a file in `/etc/ssh/sshd_config.d/` sorted after `10-zethro.conf`; the guide shows the X11 case. |
 | SS-05 | Logs go to the journal; the doctor shows the last ten failed logins. |
 | SS-06 | fail2ban is not on the desktop edition, which is not expected to face the internet. |
+
+## 6. Revisions
+
+| Rev | Date | Change |
+|---|---|---|
+| 1 | 2026-10-15 | First version |
+| 2 | 2026-10-18 | Documents review round 1 (`evidence/docs-review-1.md`). |

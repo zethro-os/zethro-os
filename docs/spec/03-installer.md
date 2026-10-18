@@ -1,6 +1,6 @@
 # 03 Installation
 
-Specification chapter 3. Revision 3, 2026-10-18. Depends on: 01-overview, 02-base.
+Specification chapter 3. Revision 5, 2026-10-18. Depends on: 01-overview, 02-base.
 
 Two stages. Stage 1 is Debian's installer, driven by a Zethro preseed, which produces a
 minimal system. Stage 2 is `zethro-setup`, started on first boot, which makes it Zethro OS.
@@ -43,7 +43,7 @@ Preset values:
 | Setting | Value | Rule |
 |---|---|---|
 | Mirror | None during the install: packages come from the image only (IN-05); the installed system's sources name `deb.debian.org` and the suite of 02-base | IN-05 |
-| Partitioning | GPT; EFI system partition 512 MiB on UEFI, BIOS boot partition 1 MiB on BIOS; `/boot` 1 GiB ext4; LVM with `/` ext4 and swap of 2 GiB (encrypted together with `/` when chosen) | IN-01 |
+| Partitioning | GPT; EFI system partition 512 MiB on UEFI, BIOS boot partition 1 MiB on BIOS; `/boot` 1 GiB ext4; LVM with `/` ext4 and swap of 2 GiB (no hibernation; the size does not follow RAM or disk) (encrypted together with `/` when chosen) | IN-01 |
 | Packages | The server list, through the `pkgsel` include, plus `zethro-setup` from the local pool; until D07.1 only the list packages present on the base image, the rest recorded on the image as pending for the `apt` step of stage 2; the boot loader of the firmware from that firmware's list, the preseed chosen by the boot entry (02-base PK-05) | IN-02 |
 | Root | Locked; the user is in `sudo` | - |
 | Time | UTC hardware clock; zone from the language, changeable | - |
@@ -53,7 +53,7 @@ Preset values:
 
 | # | Rule |
 |---|---|
-| IN-01 | The partition recipe lives in `conf/preseed/partman.recipe` and is unit-tested against the sizes it must accept (16 GiB to 8 TiB disks). |
+| IN-01 | The partition recipe lives in `conf/preseed/partman.recipe` and is unit-tested at 16, 256 and 8192 GiB. |
 | IN-02 | The preseed installs only the locked list; `tasksel` installs no task. |
 | IN-03 | Stage 1 writes `/etc/zethro/edition` (`desktop` or `server`) and `/etc/zethro/stage` (`1`); stage 2 reads them. |
 | IN-04 | The preseed file is ASCII, commented line by line with the chapter rule it implements, and validated by `debconf-set-selections --checkonly` in `zig build check`. |
@@ -92,3 +92,13 @@ time, and on any Debian 13 system (R-INST-04).
 
 A live desktop image with Calamares, the Zethro theme and the same preseed values as
 defaults. Specified when its increment starts.
+
+## 5. Revisions
+
+| Rev | Date | Change |
+|---|---|---|
+| 1 | 2026-10-15 | First version |
+| 2 | 2026-10-18 | Base image until D07.1; IN-05, IN-06; partitioning, mirror and package rows (D01.2) |
+| 3 | 2026-10-18 | Boot loader per firmware; ST-07; serial console of test installs (D01.2) |
+| 4 | 2026-10-18 | Documents review round 1 (`evidence/docs-review-1.md`). |
+| 5 | 2026-10-18 | Owner answers to review round 1 (`evidence/docs-review-1.md` sec. 4). IN-01 sizes |

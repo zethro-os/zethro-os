@@ -1,6 +1,6 @@
 # Zethro OS Standard
 
-Revision 3, 2026-10-18. Applies to every own file: Zig tools, shell glue, configuration
+Revision 4, 2026-10-18. Applies to every own file: Zig tools, shell glue, configuration
 files, preseed, packaging, website generator. The Zethro kernel standard is the parent;
 this file states what differs for a distribution repository.
 
@@ -40,7 +40,7 @@ CM, TE sections), with these changes:
 | ZT-01 | The standard library is used freely; the kernel's `lib` restriction does not apply. | - |
 | ZT-02 | A tool takes an explicit allocator at `main` and passes it down; no global allocator. | R |
 | ZT-03 | Processes are started with argument vectors through `std.process`; never a shell string. | L |
-| ZT-04 | Every path, package name, URL, version and checksum from a configuration file or the network is validated by allow-list before use: package names `[a-z0-9][a-z0-9+.-]*`, versions by the Debian version grammar, URLs `https://` only from the hosts in `conf/upstream.zon`. | T |
+| ZT-04 | Every path, package name, URL, version and checksum from a configuration file or the network is validated by allow-list before use: package names `[a-z0-9][a-z0-9+.-]*`, versions by the Debian version grammar, URLs `https://` only from the hosts in `conf/upstream.zon` (exact host name; no subdomain match). | T |
 | ZT-05 | Files are written to a temporary name in the same directory, synced, validated, then renamed over the target. | R, T |
 | ZT-06 | A step of `zethro-setup` has `check()` and `apply()` and a unit test for each against a fake root directory. | T |
 | ZT-07 | Logs never contain a passphrase, key or token; a test greps the log of a full run for the test secrets. | T |
@@ -76,3 +76,4 @@ requirement IDs; one increment per branch `dev/<increment>`.
 | 1 | 2026-10-15 | First version |
 | 2 | 2026-10-18 | CF-05: the column limit binds prose, code and line-oriented configuration; table rows, artwork, generated output and `.theme` files are exempt. PL-02: `server-only.list` for packages of the server edition alone. |
 | 3 | 2026-10-18 | PL-02: `uefi.list` and `bios.list` for the boot loader of each firmware (02-base PK-05). |
+| 4 | 2026-10-18 | Documents review round 1 (`evidence/docs-review-1.md`). ZT-04: exact host names. |

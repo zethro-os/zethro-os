@@ -1,6 +1,6 @@
 # 05 Shell and developer tools
 
-Specification chapter 5. Revision 1, 2026-10-15. Depends on: 01-overview, 02-base.
+Specification chapter 5. Revision 2, 2026-10-18. Depends on: 01-overview, 02-base.
 
 ## 1. Shell
 
@@ -24,7 +24,7 @@ every user created afterwards (`/etc/adduser.conf`). bash stays for scripts and 
 | SH-01 | The configuration lives in `/etc/zsh/zshrc.d/zethro-*.zsh` and is loaded by `/etc/zsh/zshrc`; a user's `~/.zshrc` from `/etc/skel` holds one line that sources it and a comment that says where to put personal settings. |
 | SH-02 | Every alias and function is a single line with a comment; nothing shadows a standard command with different semantics. |
 | SH-03 | Non-interactive shells load nothing of this (scripts stay fast and predictable). |
-| SH-04 | A new shell opens in under 100 ms on the reference box, measured by the matrix. |
+| SH-04 | A new shell opens in under 100 ms on the reference box (H) and in the 8-CPU matrix cell (T). |
 
 ## 2. Editors
 
@@ -51,3 +51,10 @@ every user created afterwards (`/etc/adduser.conf`). bash stays for scripts and 
 | DV-01 | `/usr/share/zethro/examples` holds `hello.c`, `hello.py`, `hello.zig` and a `Makefile`, each with a comment that explains how it is built; `zethro-doctor` builds and runs all three (R-TOOL-04). |
 | DV-02 | No language runtime beyond Python and the C library is preinstalled; Node, Java, Go and Rust are one apt line each, listed in the user guide. |
 | DV-03 | Manual pages are installed for everything listed; `man` and `--help` are verified by the doctor (R-TOOL-05). |
+
+## 4. Revisions
+
+| Rev | Date | Change |
+|---|---|---|
+| 1 | 2026-10-15 | First version |
+| 2 | 2026-10-18 | Documents review round 1 (`evidence/docs-review-1.md`). |

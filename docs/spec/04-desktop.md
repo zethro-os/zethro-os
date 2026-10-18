@@ -1,6 +1,6 @@
 # 04 Desktop and look
 
-Specification chapter 4. Revision 1, 2026-10-15. Depends on: 01-overview, 02-base.
+Specification chapter 4. Revision 2, 2026-10-18. Depends on: 01-overview, 02-base, 09-testing.
 
 Xfce 4.20 (D-02), themed as Zethro (D-03). The goal: a mouse user is at home in one minute,
 and the screen looks like it was designed this decade.
@@ -76,7 +76,7 @@ spiral is drawn once, large and at 16 percent opacity, in the upper right.
 
 | # | Rule |
 |---|---|
-| LK-01 | The GTK theme is Materia with the tokens above applied as overrides in `theme/gtk/`; no theme is written from scratch for 1.0 (limit L-05). |
+| LK-01 | The GTK theme is Materia with the tokens above applied as overrides in `theme/gtk/`; no theme is written from scratch for 1.0 (limit L-05 of `docs/REQUIREMENTS.md`). |
 | LK-02 | Terminal colours: the 16-colour scheme in `theme/terminal.zon`, applied to xfce4-terminal, the console (`/etc/vconsole.conf` and the kernel console palette) and the editors, so text looks the same everywhere. |
 | LK-03 | The wallpaper is an original Zethro design in `theme/wallpaper/`, provided at 1920x1080, 2560x1440 and 3840x2160, dark and light; SVG source kept. |
 | LK-04 | Every image, icon and font ships with its license in `theme/LICENSES`. |
@@ -105,3 +105,10 @@ apt in one line, which the user guide gives.
 Idle after login, desktop edition, 2 CPUs, 4 GiB: at most 700 MiB used, no process above 2
 percent CPU, measured by the matrix (R-BASE-03). Compositing on; vsync on; no animation
 longer than 150 ms.
+
+## 5. Revisions
+
+| Rev | Date | Change |
+|---|---|---|
+| 1 | 2026-10-15 | First version |
+| 2 | 2026-10-18 | Documents review round 1 (`evidence/docs-review-1.md`). |

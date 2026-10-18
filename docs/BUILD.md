@@ -1,6 +1,6 @@
 # Building Zethro OS
 
-Revision 1, 2026-10-18. How to build and test this repository on the build machine
+Revision 2, 2026-10-18. How to build and test this repository on the build machine
 (08-pipeline sec. 1). `zig build` is the only entry point (HACKING LG-04).
 
 ## 1. Build machine
@@ -16,6 +16,9 @@ of the build machine on the date of this document (V, `dpkg -l`).
 | SSH into the guest | `openssh-client` | Doctor phase of a cell |
 | Shell script check | `shellcheck` (0.10.0-1), optional | `tools/lint.zig` (LG-02); without it, scripts are reported as not run |
 | Signature checks by hand | `gpgv`, `debian-keyring` | Verifying a stock image (evidence of D01.1) |
+| Image tree | `xorriso` | `tools/image.zig`: pool listing and the image rebuild |
+| Preseed validation | `debconf` (`debconf-set-selections`) | IN-04 |
+| Test key | `openssh-client` (`ssh-keygen`) | IN-06 |
 
 Zig 0.17.0 is installed from the official archive, verified before unpacking (SC-07):
 
@@ -34,29 +37,32 @@ TCG, which is slower but gives the same verdicts.
 
 | Command | Does | State |
 |---|---|---|
-| `zig build` | Builds the tools `lint` and `matrix` into `zig-out/bin` | Works |
+| `zig build` | Builds the tools `lint`, `matrix` and `image` into `zig-out/bin` | Works |
 | `zig build test` | Unit tests of every file under `tools/` | Works |
 | `zig build lint` | Lint of the whole tree and `zig fmt --check` | Works |
-| `zig build check -Dfixture=<image>` | `lint`, `test` and the quick matrix | Works; without `-Dfixture` it fails as not run |
-| `zig build image`, `tools`, `pkg`, `repo`, `matrix`, `site`, `release` | 08-pipeline sec. 1 | Fail, naming the increment that brings them |
+| `zig build image -Dbase=<base image> -Dcache=<dir> [-Dedition=server] [-Dtest=true]` | The installer image of one edition, both without `-Dedition`; with `-Dtest` also the test image (IN-06) | Works |
+| `zig build check -Dbase=<base image> -Dcache=<dir>` | `lint`, `test`, the server test image and the quick matrix | Works; without the two options it fails as not run |
+| `zig build tools`, `pkg`, `repo`, `matrix`, `site`, `release` | 08-pipeline sec. 1 | Fail, naming the increment that brings them |
 
 Binaries target x86-64-v3 and are built ReleaseSafe (LG-01, STYLE A7).
 
-## 3. The quick matrix fixture
+## 3. The base image
 
-Until D01.2 builds Zethro images, the quick matrix boots a stock Debian image: the fixture
-`debian-13.0.0-amd64-DVD-1.iso`, SHA-256
+Until D07.1 the base image is `debian-13.0.0-amd64-DVD-1.iso`, SHA-256
 `c998fe73ca8dbce235f189a2a92873bf0a8f70b0982f361629a18a0f38b6fe92`, as published in
-Debian's signed `SHA256SUMS` for 13.0.0. Fixtures are kept outside the repository; give the
-path with `-Dfixture`. The runner checks the SHA-256 before it boots the image and refuses a
-mismatch (exit status 2).
+Debian's signed `SHA256SUMS` for 13.0.0 and pinned in `conf/base.zon` (03-installer sec. 1).
+It is a local file, given with `-Dbase`; nothing is downloaded. The builder checks the
+SHA-256 before it reads the image and stops on a mismatch. Images, their `.sha256` files,
+stage trees and the test key pair are written under `-Dcache`, outside the repository.
 
 ## 4. Output
 
 | Path | Content |
 |---|---|
-| `zig-out/bin/` | `lint`, `matrix` |
-| `zig-out/test/<cell>.log` | Escaped console of a cell, then the doctor output |
+| `zig-out/bin/` | `lint`, `matrix`, `image` |
+| `<cache>/zethro-os-<version>-<edition>-amd64[-test].iso` and `.sha256` | Installer images (PB-04) |
+| `<cache>/stage-<edition>-<variant>/`, `<cache>/test-key/` | Stage trees; the test key pair (IN-06) |
+| `zig-out/test/<cell>.log` | Escaped console of a cell, then the SSH output |
 | `zig-out/test/<cell>.raw`, `.qemu.txt` | Raw serial bytes; the emulator's own messages |
 | `zig-out/test/<cell>.qcow2`, `.vars.fd` | The cell's private disk and firmware variables |
 

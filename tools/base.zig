@@ -2,8 +2,9 @@
 //! The pinned base of 02-base sec. 1 as read from `conf/base.zon` (PB-01).
 //!
 //! Every field is checked by allow-list before any tool uses it (HACKING ZT-04): the suite
-//! is Debian 13's, the components are Debian's four, mirrors are HTTPS on the two Debian
-//! hosts the chapter names, and the snapshot is a snapshot.debian.org timestamp.
+//! is Debian 13's, the components are Debian's four, mirrors are HTTPS on the Debian hosts
+//! the chapters name, the snapshot is a snapshot.debian.org timestamp, and the base image is
+//! a plain file name with its SHA-256 (03-installer sec. 1).
 
 const std = @import("std");
 
@@ -12,11 +13,17 @@ pub const Base = struct {
     release: []const u8,
     components: []const []const u8,
     mirror: []const u8,
+    security_mirror: []const u8,
     snapshot_mirror: []const u8,
     snapshot: []const u8,
+    image: Image,
 };
 
-pub const Error = error{ BadSuite, BadRelease, BadComponent, BadMirror, BadSnapshot };
+/// The base image the installer image is built from (03-installer sec. 1): a file name and
+/// its SHA-256 as lower-case hex.
+pub const Image = struct { name: []const u8, sha256: []const u8 };
+
+pub const Error = error{ BadSuite, BadRelease, BadComponent, BadMirror, BadSnapshot, BadImage };
 
 /// Checks every field of `b`; the first bad field names the error.
 pub fn validate(b: Base) Error!void {
@@ -31,7 +38,27 @@ pub fn validate(b: Base) Error!void {
     if (!std.mem.startsWith(u8, b.mirror, "https://deb.debian.org/")) return error.BadMirror;
     if (!std.mem.startsWith(u8, b.snapshot_mirror, "https://snapshot.debian.org/"))
         return error.BadMirror;
+    if (!std.mem.startsWith(u8, b.security_mirror, "https://security.debian.org/"))
+        return error.BadMirror;
     if (!validSnapshot(b.snapshot)) return error.BadSnapshot;
+    if (!validImageName(b.image.name) or !validSha256(b.image.sha256)) return error.BadImage;
+}
+
+/// `[A-Za-z0-9._+-]+\.iso`, not starting with `-` or `.`: a plain file name, no path.
+fn validImageName(s: []const u8) bool {
+    if (s.len < 5 or s.len > 128 or !std.mem.endsWith(u8, s, ".iso")) return false;
+    if (s[0] == '-' or s[0] == '.') return false;
+    for (s) |c| {
+        if (!std.ascii.isAlphanumeric(c) and std.mem.indexOfScalar(u8, "._+-", c) == null)
+            return false;
+    }
+    return true;
+}
+
+fn validSha256(s: []const u8) bool {
+    if (s.len != 64) return false;
+    for (s) |c| if (!std.ascii.isDigit(c) and (c < 'a' or c > 'f')) return false;
+    return true;
 }
 
 const Component = enum { main, contrib, @"non-free", @"non-free-firmware" };
@@ -77,8 +104,13 @@ const good: Base = .{
     .release = "13.7",
     .components = &.{ "main", "contrib", "non-free", "non-free-firmware" },
     .mirror = "https://deb.debian.org/debian",
+    .security_mirror = "https://security.debian.org/debian-security",
     .snapshot_mirror = "https://snapshot.debian.org/archive/debian",
     .snapshot = "20260913T000000Z",
+    .image = .{
+        .name = "debian-13.0.0-amd64-DVD-1.iso",
+        .sha256 = "c998fe73ca8dbce235f189a2a92873bf0a8f70b0982f361629a18a0f38b6fe92",
+    },
 };
 
 test "validate accepts the pinned base" {
@@ -113,6 +145,20 @@ test "validate refuses each bad field" {
     b.snapshot_mirror = "https://deb.debian.org/debian";
     try testing.expectError(error.BadMirror, validate(b));
     b = good;
+    b.security_mirror = "http://security.debian.org/debian-security";
+    try testing.expectError(error.BadMirror, validate(b));
+    b = good;
+    for ([_][]const u8{ "", "../x.iso", "a b.iso", "debian.img", "-x.iso" }) |n| {
+        b.image.name = n;
+        try testing.expectError(error.BadImage, validate(b));
+    }
+    b = good;
+    const upper = "C998FE73CA8DBCE235F189A2A92873BF0A8F70B0982F361629A18A0F38B6FE92";
+    for ([_][]const u8{ "", "c998", upper }) |h| {
+        b.image.sha256 = h;
+        try testing.expectError(error.BadImage, validate(b));
+    }
+    b = good;
     const bad_snapshots = [_][]const u8{
         "", "20260913", "20260913T000000", "2026091XT000000Z", "20261313T000000Z",
     };
@@ -131,8 +177,13 @@ test "parse reads ZON and refuses unknown fields" {
         \\    .release = "13.7",
         \\    .components = .{ "main", "contrib", "non-free", "non-free-firmware" },
         \\    .mirror = "https://deb.debian.org/debian",
+        \\    .security_mirror = "https://security.debian.org/debian-security",
         \\    .snapshot_mirror = "https://snapshot.debian.org/archive/debian",
         \\    .snapshot = "20260913T000000Z",
+        \\    .image = .{
+        \\        .name = "debian-13.0.0-amd64-DVD-1.iso",
+        \\        .sha256 = "c998fe73ca8dbce235f189a2a92873bf0a8f70b0982f361629a18a0f38b6fe92",
+        \\    },
         \\}
     );
     try testing.expectEqualStrings("13.7", b.release);

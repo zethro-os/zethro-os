@@ -1,6 +1,6 @@
 # 09 Testing
 
-Specification chapter 9. Revision 2, 2026-10-18. Depends on: 01-overview, 03-installer,
+Specification chapter 9. Revision 3, 2026-10-18. Depends on: 01-overview, 03-installer,
 08-pipeline.
 
 ## 1. Kinds of test
@@ -30,9 +30,11 @@ Quick matrix for `check`: UEFI server 2 CPUs encrypted DHCP fresh; BIOS desktop 
 static fresh. Full matrix nightly: every combination that makes sense (40 cells), 3 hours on
 the build machine.
 
-Known gap until D01.2: the matrix runs UEFI cells only. Debian's stock images print nothing
-on the serial console when booted by BIOS, so a BIOS cell has no line to match; BIOS cells
-enter the matrix in D01.2, when the Zethro boot menu enables the serial console.
+Known gaps, by decision of the project owner in D01.2: the quick matrix is UEFI server and
+BIOS server, plain disk, DHCP, fresh. Encrypted cells enter with D06.1, which verifies the
+encryption path (an encrypted disk asks its passphrase at every boot); desktop cells enter
+with D03.1, which builds the desktop edition. Until D02.2 brings `zethro-doctor`, the SSH
+phase of a cell reads the edition and stage files instead of running the doctor.
 
 ## 3. Expectation files
 

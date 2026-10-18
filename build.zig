@@ -13,13 +13,52 @@ comptime {
         @compileError("Zethro OS builds with Zig 0.17.0 exactly (HACKING LG-01)");
 }
 
-/// SHA-256 of the stock image the quick matrix boots until D01.2 brings Zethro images:
-/// debian-13.0.0-amd64-DVD-1.iso, from Debian's signed SHA256SUMS (evidence/D01.1.md).
-const stock_sha256 = "c998fe73ca8dbce235f189a2a92873bf0a8f70b0982f361629a18a0f38b6fe92";
+/// The pinned base (02-base sec. 1, 03-installer sec. 1), validated by its type at compile
+/// time and by `base.validate` in the lint.
+const pin: base.Base = @import("conf/base.zon");
+const base = @import("tools/base.zig");
+
+const manifest: struct {
+    name: @EnumLiteral(),
+    version: []const u8,
+    fingerprint: u64,
+    minimum_zig_version: []const u8,
+    dependencies: struct {},
+    paths: []const []const u8,
+} = @import("build.zig.zon");
+
+/// `MAJOR.MINOR` of the manifest version (01-overview sec. 5).
+const version = manifest.version[0..std.mem.lastIndexOfScalar(u8, manifest.version, '.').?];
 
 /// Test roots; between them they reach every file under tools/, whose test blocks run
 /// with the root that imports them.
-const test_roots = [_][]const u8{ "lint", "matrix" };
+const test_roots = [_][]const u8{ "lint", "matrix", "image" };
+
+const Edition = enum { server, desktop };
+
+/// The quick matrix of 09-testing sec. 2 as decided for D01.2: server, plain disk, DHCP.
+const Cell = struct {
+    name: []const u8,
+    firmware: []const u8,
+    cpus: []const u8,
+    memory: []const u8,
+    port: []const u8,
+};
+fn cell(
+    name: []const u8,
+    firmware: []const u8,
+    cpus: []const u8,
+    memory: []const u8,
+    port: []const u8,
+) Cell {
+    return .{ .name = name, .firmware = firmware, .cpus = cpus, .memory = memory, .port = port };
+}
+
+/// UEFI server, 2 CPUs, 2 GiB; BIOS server, 8 CPUs, 8 GiB; SSH on two loopback ports.
+const quick_cells = [_]Cell{
+    cell("uefi-server-fresh", "uefi", "2", "2048", "10022"),
+    cell("bios-server-fresh", "bios", "8", "8192", "10023"),
+};
 
 pub fn build(b: *std.Build) void {
     // LG-01: binaries target x86-64-v3; A7: ReleaseSafe keeps the safety checks on.
@@ -29,10 +68,16 @@ pub fn build(b: *std.Build) void {
         .cpu_model = .{ .explicit = &std.Target.x86.cpu.x86_64_v3 },
     } });
     const optimize: std.builtin.OptimizeMode = .ReleaseSafe;
-    const fixture = b.option([]const u8, "fixture", "Stock Debian image for the quick matrix");
+    const paths: Paths = .{
+        .base = b.option([]const u8, "base", "The base image of conf/base.zon (a local file)"),
+        .cache = b.option([]const u8, "cache", "Directory for derived files and images"),
+    };
+    const edition = b.option(Edition, "edition", "Edition of the image; both without it");
+    const with_test = b.option(bool, "test", "Also build the test image (IN-06)") orelse false;
 
     const lint = addTool(b, "lint", target, optimize);
     const matrix = addTool(b, "matrix", target, optimize);
+    const image = addTool(b, "image", target, optimize);
 
     const test_step = b.step("test", "Unit tests of the tools");
     for (test_roots) |name| {
@@ -40,21 +85,22 @@ pub fn build(b: *std.Build) void {
         test_step.dependOn(&b.addRunArtifact(t).step);
     }
 
-    const lint_step = b.step("lint", "Lint of sources, configuration and documents");
-    const run_lint = b.addRunArtifact(lint);
-    run_lint.setCwd(b.path(""));
-    run_lint.addArg(".");
-    run_lint.has_side_effects = true;
-    lint_step.dependOn(&run_lint.step);
-    const fmt = b.addFmt(.{ .paths = &.{ b.path("build.zig"), b.path("tools") }, .check = true });
-    lint_step.dependOn(&fmt.step);
+    const lint_step = lintStep(b, lint);
 
     const check = b.step("check", "Lint, unit tests, quick matrix");
     check.dependOn(lint_step);
     check.dependOn(test_step);
-    check.dependOn(quickMatrix(b, matrix, fixture));
+    check.dependOn(quickMatrix(b, matrix, image, paths));
 
-    stub(b, "image", "The installer image", "D01.2");
+    const image_step = b.step(
+        "image",
+        "The installer image of one edition, both without -Dedition",
+    );
+    for ([_]Edition{ .server, .desktop }) |e| {
+        if (edition != null and edition.? != e) continue;
+        image_step.dependOn(imageRun(b, image, paths, e, "product"));
+        if (with_test) image_step.dependOn(imageRun(b, image, paths, e, "test"));
+    }
     stub(b, "tools", "The Zethro tools", "D02.1 (setup), D02.2 (doctor), D07.1 (update)");
     stub(b, "pkg", "The Debian packages", "D07.1");
     stub(b, "repo", "The zethro apt repository", "D07.1");
@@ -63,17 +109,43 @@ pub fn build(b: *std.Build) void {
     stub(b, "release", "Everything, signed", "D10.1");
 }
 
+/// `zig build lint`: the repository lint, `zig fmt --check`, and the preseed files through
+/// their consumer (IN-04).
+fn lintStep(b: *std.Build, lint: *std.Build.Step.Compile) *std.Build.Step {
+    const lint_step = b.step("lint", "Lint of sources, configuration and documents");
+    const run_lint = b.addRunArtifact(lint);
+    run_lint.setCwd(b.path(""));
+    run_lint.addArg(".");
+    run_lint.has_side_effects = true;
+    lint_step.dependOn(&run_lint.step);
+    const fmt = b.addFmt(.{ .paths = &.{ b.path("build.zig"), b.path("tools") }, .check = true });
+    lint_step.dependOn(&fmt.step);
+    // IN-04: the preseed files validated by their consumer.
+    for ([_][]const u8{ "conf/preseed/zethro.cfg", "conf/preseed/test.cfg" }) |cfg| {
+        const checkonly = b.addSystemCommand(&.{ "debconf-set-selections", "--checkonly" });
+        checkonly.addFileArg(b.path(cfg));
+        lint_step.dependOn(&checkonly.step);
+    }
+    return lint_step;
+}
+
 fn module(
     b: *std.Build,
     name: []const u8,
     target: std.Build.ResolvedTarget,
     optimize: std.builtin.OptimizeMode,
 ) *std.Build.Module {
-    return b.createModule(.{
+    const m = b.createModule(.{
         .root_source_file = b.path(b.fmt("tools/{s}.zig", .{name})),
         .target = target,
         .optimize = optimize,
     });
+    // IN-01: the recipe under test is the repository's own file.
+    m.addAnonymousImport(
+        "partman_recipe",
+        .{ .root_source_file = b.path("conf/preseed/partman.recipe") },
+    );
+    return m;
 }
 
 fn addTool(
@@ -89,28 +161,65 @@ fn addTool(
     return exe;
 }
 
-/// The quick matrix of 09-testing sec. 2. Until D01.2 builds Zethro images it is the one
-/// UEFI cell that boots the stock fixture; without `-Dfixture` the step fails as not run
-/// (AGENTS.md rule 11).
-fn quickMatrix(
+/// Local paths given with -D: never in the repository (CS-02).
+const Paths = struct { base: ?[]const u8, cache: ?[]const u8 };
+
+/// One run of the image builder; fails as not run without -Dbase and -Dcache.
+fn imageRun(
     b: *std.Build,
-    matrix: *std.Build.Step.Compile,
-    fixture: ?[]const u8,
+    image: *std.Build.Step.Compile,
+    paths: Paths,
+    e: Edition,
+    variant: []const u8,
 ) *std.Build.Step {
-    const image = fixture orelse return &b.addFail(
-        "quick matrix not run: give the stock image with -Dfixture=<path> (tests/matrix/README.md)",
-    ).step;
-    const run = b.addRunArtifact(matrix);
+    const missing = "image not built: give -Dbase=<base image> and -Dcache=<dir>";
+    const base_iso = paths.base orelse return &b.addFail(missing).step;
+    const cache = paths.cache orelse return &b.addFail("image not built: give -Dcache=<dir>").step;
+    const run = b.addRunArtifact(image);
     run.setCwd(b.path(""));
     run.addArgs(&.{
-        "--cell",     "stock-uefi",   "--expect", "tests/matrix/stock-uefi.expect",
-        "--image",    image,          "--sha256", stock_sha256,
-        "--firmware", "uefi",         "--cpus",   "2",
-        "--memory",   "2048",         "--disk",   "16",
-        "--out",      "zig-out/test",
+        "--base",    base_iso, "--sha256",  pin.image.sha256,
+        "--cache",   cache,    "--edition", @tagName(e),
+        "--version", version,  "--variant", variant,
+        "--root",    ".",
     });
     run.has_side_effects = true;
     return &run.step;
+}
+
+/// The quick matrix of 09-testing sec. 2: the server test image, then its two cells. Without
+/// -Dbase and -Dcache the step fails as not run (AGENTS.md rule 11).
+fn quickMatrix(
+    b: *std.Build,
+    matrix: *std.Build.Step.Compile,
+    image: *std.Build.Step.Compile,
+    paths: Paths,
+) *std.Build.Step {
+    const cache = paths.cache orelse return &b.addFail(
+        "quick matrix not run: give -Dbase=<base image> and -Dcache=<dir> (tests/matrix/README.md)",
+    ).step;
+    if (paths.base == null)
+        return &b.addFail("quick matrix not run: give -Dbase=<base image>").step;
+    const built = imageRun(b, image, paths, .server, "test");
+    const iso = b.fmt("{s}/zethro-os-{s}-server-amd64-test.iso", .{ cache, version });
+    const step = b.step("quick-matrix", "The quick matrix cells");
+    for (quick_cells) |c| {
+        const run = b.addRunArtifact(matrix);
+        run.setCwd(b.path(""));
+        run.addArgs(&.{
+            "--cell",     c.name,         "--expect", b.fmt("tests/matrix/{s}.expect", .{c.name}),
+            "--image",    iso,            "--sums",   b.fmt("{s}.sha256", .{iso}),
+            "--firmware", c.firmware,     "--cpus",   c.cpus,
+            "--memory",   c.memory,       "--disk",   "16",
+            "--out",      "zig-out/test", "--key",    b.fmt("{s}/test-key/id_ed25519", .{cache}),
+            "--timeout",  "900",          "--port",   c.port,
+            "--user",     "tester",
+        });
+        run.has_side_effects = true;
+        run.step.dependOn(built);
+        step.dependOn(&run.step);
+    }
+    return step;
 }
 
 fn stub(b: *std.Build, name: []const u8, what: []const u8, increment: []const u8) void {

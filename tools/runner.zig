@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: BSD-2-Clause
 //! Runs one matrix cell (09-testing sec. 3): verifies the image against its SHA-256 (SC-07),
 //! prepares a private copy of the firmware variables and a fresh disk, starts the emulator,
-//! follows its serial log through the expectation file, runs `zethro-doctor` over SSH when
-//! the file asks, and reports in the manner of kernel 04-build-test sec. 7.3.
+//! follows its serial log through the expectation file, runs the file's fixed check over SSH
+//! when it asks, and reports in the manner of kernel 04-build-test sec. 7.3.
 //!
 //! Invariants: the emulator is killed on every path out of a run; every line logged or
 //! shown passed through `expect.LineSplitter` (SC-04); files are written only under the
@@ -30,6 +30,7 @@ pub const Plan = struct {
     vars: ?struct { from: []const u8, to: []const u8 },
     disk: []const u8,
     disk_gib: u16,
+    timeout_s: ?u32,
     raw: []const u8,
     log: []const u8,
     qemu_txt: []const u8,
@@ -51,11 +52,11 @@ pub fn run(
     const spec = expect.parse(gpa, text, &line_no) catch |err|
         return cannotRun(w, plan.name, "{s}:{d}: {t}", .{ plan.expect, line_no, err });
     defer spec.deinit(gpa);
-    if (spec.doctor != null and plan.ssh == null)
+    if (spec.ssh != null and plan.ssh == null)
         return cannotRun(
             w,
             plan.name,
-            "{s} has a doctor phase but the cell has no SSH options",
+            "{s} has an SSH phase but the cell has no SSH options",
             .{plan.expect},
         );
     const same = verifyImage(gpa, io, plan.image, plan.sha256) catch |err|
@@ -98,10 +99,12 @@ fn boot(
     var log: Io.File.Writer = .init(log_file, io, &log_buf);
     var sink: Sink = .{ .log = &log.interface, .matcher = .console(spec) };
     const start = Io.Timestamp.now(io, .awake);
-    const deadline = start.addDuration(.fromSeconds(spec.timeout_s));
+    const deadline = start.addDuration(.fromSeconds(limitSeconds(spec.timeout_s, plan.timeout_s)));
     var failure = try consolePhase(io, child, plan.raw, spec, &sink, deadline);
-    if (failure == null and spec.doctor != null)
-        failure = try doctorPhase(gpa, arena, io, plan.ssh.?, spec, &sink, deadline);
+    if (failure == null) if (spec.ssh) |check| {
+        const argv = try std.mem.concat(arena, []const u8, &.{ plan.ssh.?, remoteCommand(check) });
+        failure = try remotePhase(gpa, arena, io, argv, spec, &sink, deadline);
+    };
     try log.interface.flush();
     if (failure) |reason| {
         try w.print("FAIL {s}: {s}\n", .{ plan.name, reason });
@@ -121,7 +124,19 @@ fn cannotRun(w: *Io.Writer, name: []const u8, comptime fmt: []const u8, args: an
     return 2;
 }
 
-fn verifyImage(gpa: std.mem.Allocator, io: Io, path: []const u8, want: [32]u8) !bool {
+/// The run's limit: the expectation file's, or the cell's when that is shorter.
+pub fn limitSeconds(file_s: u32, cell_s: ?u32) u32 {
+    return if (cell_s) |c| @min(file_s, c) else file_s;
+}
+
+/// True when the SHA-256 of the file at `path` equals `want` (SC-07).
+pub fn verifyImage(gpa: std.mem.Allocator, io: Io, path: []const u8, want: [32]u8) !bool {
+    const got = try sha256File(gpa, io, path);
+    return std.mem.eql(u8, &got, &want);
+}
+
+/// The SHA-256 of the file at `path`, read in 1 MiB blocks.
+pub fn sha256File(gpa: std.mem.Allocator, io: Io, path: []const u8) ![32]u8 {
     const file = try Io.Dir.cwd().openFile(io, path, .{});
     defer file.close(io);
     const buf = try gpa.alloc(u8, 1 << 20);
@@ -136,7 +151,7 @@ fn verifyImage(gpa: std.mem.Allocator, io: Io, path: []const u8, want: [32]u8) !
     }
     var got: [32]u8 = undefined;
     hash.final(&got);
-    return std.mem.eql(u8, &got, &want);
+    return got;
 }
 
 /// Removes the files of an earlier run, copies the firmware variables so runs do not affect
@@ -184,6 +199,9 @@ fn consolePhase(
         offset += n;
         if (offset > max_log) return "log reached 64 MiB";
         try splitter.feed(buf[0..n], sink);
+        if (sink.matcher.pending()) |want| _ = try splitter.flushIfContains(want, sink);
+        // The log on disk follows the console while the cell runs, for whoever watches it.
+        if (n > 0) try sink.log.flush();
         if (sink.forbidden != null) return "forbidden line";
         if (spec.ends and sink.matcher.done()) return null;
         if (n > 0) continue;
@@ -198,9 +216,18 @@ fn consolePhase(
     }
 }
 
-/// Runs the doctor over SSH, retrying while the guest does not accept the connection (ssh
-/// exit status 255), then matches its output. Returns the reason of a failure, or null.
-fn doctorPhase(
+/// The fixed remote command of a check. ssh joins it into one string for the guest's shell,
+/// so it is a constant and never holds data (SC-05).
+pub fn remoteCommand(check: expect.Check) []const []const u8 {
+    return switch (check) {
+        .doctor => &.{"zethro-doctor"},
+        .stage => &.{ "cat", "/etc/zethro/edition", "/etc/zethro/stage" },
+    };
+}
+
+/// Runs the check over SSH, retrying while the guest does not accept the connection (ssh exit
+/// status 255), then matches its output. Returns the reason of a failure, or null.
+fn remotePhase(
     gpa: std.mem.Allocator,
     arena: std.mem.Allocator,
     io: Io,
@@ -209,8 +236,8 @@ fn doctorPhase(
     sink: *Sink,
     deadline: Io.Timestamp,
 ) !?[]const u8 {
-    sink.matcher = .doctor(spec);
-    try sink.log.writeAll("--- zethro-doctor over SSH\n");
+    sink.matcher = .remote(spec);
+    try sink.log.print("--- over SSH: {s}\n", .{argv[argv.len - 1]});
     while (true) {
         const res = std.process.run(gpa, io, .{
             .argv = argv,
@@ -227,11 +254,11 @@ fn doctorPhase(
             var splitter: expect.LineSplitter = .{};
             try splitter.feed(res.stdout, sink);
             try splitter.finish(sink);
-            if (sink.forbidden != null) return "forbidden line in the doctor output";
-            if (!sink.matcher.done()) return "doctor output incomplete";
+            if (sink.forbidden != null) return "forbidden line in the SSH output";
+            if (!sink.matcher.done()) return "SSH output incomplete";
             if (code != 0) return try std.fmt.allocPrint(
                 arena,
-                "zethro-doctor exited with {d}",
+                "the remote command exited with {d}",
                 .{code},
             );
             return null;
@@ -336,4 +363,34 @@ test "tail keeps the last 40 lines in order" {
     try t.write(&w);
     try testing.expect(std.mem.startsWith(u8, w.buffered(), "    l5\n    l6\n"));
     try testing.expect(std.mem.endsWith(u8, w.buffered(), "    l44\n"));
+}
+
+test "remoteCommand: fixed commands per check" {
+    try testing.expectEqualSlices([]const u8, &.{"zethro-doctor"}, remoteCommand(.doctor));
+    const stage = remoteCommand(.stage);
+    try testing.expectEqual(@as(usize, 3), stage.len);
+    try testing.expectEqualStrings("cat", stage[0]);
+    try testing.expectEqualStrings("/etc/zethro/edition", stage[1]);
+    try testing.expectEqualStrings("/etc/zethro/stage", stage[2]);
+}
+
+test "sha256File hashes a file" {
+    var tmp = testing.tmpDir(.{});
+    defer tmp.cleanup();
+    try tmp.dir.writeFile(testing.io, .{ .sub_path = "f", .data = "abc" });
+    var path_buf: [4096]u8 = undefined;
+    const n = try tmp.dir.realPathFile(testing.io, "f", &path_buf);
+    const got = try sha256File(testing.allocator, testing.io, path_buf[0..n]);
+    var want: [32]u8 = undefined;
+    _ = try std.fmt.hexToBytes(
+        &want,
+        "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+    );
+    try testing.expectEqualSlices(u8, &want, &got);
+}
+
+test "limitSeconds takes the shorter of the file's and the cell's limit" {
+    try testing.expectEqual(@as(u32, 900), limitSeconds(3600, 900));
+    try testing.expectEqual(@as(u32, 300), limitSeconds(300, 900));
+    try testing.expectEqual(@as(u32, 3600), limitSeconds(3600, null));
 }

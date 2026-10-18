@@ -1,0 +1,14 @@
+# SPDX-License-Identifier: BSD-2-Clause
+# Quick matrix cell (09-testing sec. 2): BIOS, server, 8 CPUs, 8 GiB, plain disk, DHCP,
+# fresh. SeaBIOS prints nothing on the serial console; the first line is the installer's
+# kernel. Unattended install (IN-06), reboot, stage files read over SSH.
+timeout 3600
+expect Linux version
+expect reboot: Restarting system
+# E: the installed system boots with Debian's 'quiet' and systemd colours unit names; its
+# plain-text issue banner names the release, the host and the serial console.
+expect Debian GNU/Linux 13 zethro ttyS0
+end login:
+ssh stage
+expect server
+expect 1

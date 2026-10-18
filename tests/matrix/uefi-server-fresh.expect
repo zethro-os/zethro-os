@@ -1,0 +1,20 @@
+# SPDX-License-Identifier: BSD-2-Clause
+# Quick matrix cell (09-testing sec. 2): UEFI with Secure Boot, server, 2 CPUs, 2 GiB, plain
+# disk, DHCP, fresh. The test image installs unattended on the serial console (IN-06),
+# reboots into the installed system, and the runner reads the stage files over SSH.
+timeout 3600
+# E: the empty disk boots first by design (bootindex 1); OVMF reports it before the CD.
+allow BdsDxe: failed to load Boot0002 "UEFI Misc Device"
+# V: Debian's 25_bli asks for the bli module, which Debian's signed GRUB lacks; Secure Boot
+# refuses bli.mod and GRUB boots on. Removed when stage 2 applies 03-installer ST-07 (D02.1).
+allow error: prohibited by secure boot policy.
+expect BdsDxe: starting Boot
+expect Linux version
+expect reboot: Restarting system
+# E: the installed system boots with Debian's 'quiet' and systemd colours unit names; its
+# plain-text issue banner names the release, the host and the serial console.
+expect Debian GNU/Linux 13 zethro ttyS0
+end login:
+ssh stage
+expect server
+expect 1

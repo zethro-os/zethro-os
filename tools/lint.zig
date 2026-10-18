@@ -145,7 +145,8 @@ const printable = blk: {
 const shell_strings = [_][]const u8{
     "\"/bin/" ++ "sh\"", "\"sh\", " ++ "\"-c\"", "\"/bin/" ++ "bash\"", "\"bash\", " ++ "\"-c\"",
 };
-pub const private_names = [_][]const u8{ "/ho" ++ "me/", "Or" ++ "bi", "Fu" ++ "ry" };
+/// CS-02: the hosts of AGENTS.md sec. 4 and their account's home; a guest path is not one.
+pub const private_names = [_][]const u8{ "/ho" ++ "me/zethro", "Or" ++ "bi", "Fu" ++ "ry" };
 
 pub fn checkPatterns(
     r: *Report,
@@ -361,7 +362,7 @@ test "checkZig: shell strings (ZT-03) and private names (CS-02)" {
     defer f.arena.deinit();
     const sh = "\"/bin/" ++ "sh\"";
     const dash_c = "\"sh\", " ++ "\"-c\"";
-    const home = "\"/ho" ++ "me/x\"";
+    const home = "\"/ho" ++ "me/zethro/x\"";
     try checkZig(&f.report, testing.allocator, "a.zig", spdx ++ "const a = " ++ sh ++ ";\n");
     try checkZig(
         &f.report,
@@ -372,6 +373,19 @@ test "checkZig: shell strings (ZT-03) and private names (CS-02)" {
     try checkZig(&f.report, testing.allocator, "c.zig", spdx ++ "const c = " ++ home ++ ";\n");
     try checkZig(&f.report, testing.allocator, "d.zig", spdx ++ "// built on " ++ "Or" ++ "bi\n");
     try testing.expectEqualStrings("ZT-03:2 ZT-03:2 CS-02:2 CS-02:2 ", f.rules());
+}
+
+test "checkZig: a guest home directory is not a private host path" {
+    var f: Fixture = undefined;
+    f.init();
+    defer f.arena.deinit();
+    try checkZig(
+        &f.report,
+        testing.allocator,
+        "a.zig",
+        spdx ++ "const p = \"/home/tester/.ssh\";\n",
+    );
+    try testing.expectEqualStrings("", f.rules());
 }
 
 test "checkZig: a parse error is a finding" {

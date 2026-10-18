@@ -1,0 +1,197 @@
+// SPDX-License-Identifier: BSD-2-Clause
+//! The emulator and SSH argument vectors of one matrix cell (09-testing sec. 3), and the
+//! files of its run. Every value in a cell passed `matrix.parseArgs`; the vectors are
+//! started by argument vector, never through a shell (HACKING ZT-03, SC-05).
+
+const std = @import("std");
+
+/// Firmware of the Debian `ovmf` package: Secure Boot code with Microsoft's keys enrolled
+/// in the variable store, so Debian's signed shim boots as on real machines (09 sec. 2).
+pub const ovmf_code = "/usr/share/OVMF/OVMF_CODE_4M.secboot.fd";
+pub const ovmf_vars = "/usr/share/OVMF/OVMF_VARS_4M.ms.fd";
+
+pub const Firmware = enum { uefi, bios };
+
+pub const Ssh = struct { key: []const u8, port: u16, user: []const u8 };
+
+/// The image's SHA-256, given or to be read from a sha256sum file (SC-07).
+pub const Checksum = union(enum) { hex: [32]u8, sums: []const u8 };
+
+/// One validated matrix cell. Slices borrow from the argument vector.
+pub const Cell = struct {
+    name: []const u8,
+    expect: []const u8,
+    image: []const u8,
+    sha256: Checksum,
+    firmware: Firmware,
+    cpus: u8,
+    memory_mib: u32,
+    disk_gib: u16,
+    /// Seconds the cell may run; null leaves the expectation file's limit.
+    timeout_s: ?u32,
+    out: []const u8,
+    ssh: ?Ssh,
+};
+
+/// Files of one run under `out`, named after the cell.
+pub const Work = struct {
+    raw: []const u8,
+    log: []const u8,
+    vars: []const u8,
+    disk: []const u8,
+    qemu_txt: []const u8,
+
+    pub fn init(arena: std.mem.Allocator, cell: Cell) !Work {
+        const stem = try std.fmt.allocPrint(arena, "{s}/{s}.", .{ cell.out, cell.name });
+        const cat = std.mem.concat;
+        return .{
+            .raw = try cat(arena, u8, &.{ stem, "raw" }),
+            .log = try cat(arena, u8, &.{ stem, "log" }),
+            .vars = try cat(arena, u8, &.{ stem, "vars.fd" }),
+            .disk = try cat(arena, u8, &.{ stem, "qcow2" }),
+            .qemu_txt = try cat(arena, u8, &.{ stem, "qemu.txt" }),
+        };
+    }
+};
+
+/// The emulator's argument vector; allocated in `arena`. KVM is tried first and QEMU falls
+/// back to TCG when `/dev/kvm` cannot be opened. The disk boots before the CD, so a cell that
+/// installs reboots into the installed system; an empty disk falls through to the CD.
+pub fn qemuArgv(arena: std.mem.Allocator, cell: Cell, work: Work) ![]const []const u8 {
+    const fmt = std.fmt.allocPrint;
+    const uefi = cell.firmware == .uefi;
+    const cpus = try fmt(arena, "{d}", .{cell.cpus});
+    const memory = try fmt(arena, "{d}", .{cell.memory_mib});
+    const serial = try fmt(arena, "file:{s}", .{work.raw});
+    const disk = try fmt(arena, "if=none,id=disk0,format=qcow2,file={s}", .{work.disk});
+    const cdrom = try fmt(
+        arena,
+        "if=none,id=cd0,media=cdrom,readonly=on,format=raw,file={s}",
+        .{cell.image},
+    );
+    var argv: std.ArrayList([]const u8) = .empty;
+    try argv.append(arena, "qemu-system-x86_64");
+    try argv.appendSlice(arena, &.{
+        "-machine", if (uefi) "q35,smm=on" else "q35",
+        "-accel",   "kvm",
+        "-accel",   "tcg",
+        "-cpu",     "max",
+        "-smp",     cpus,
+        "-m",       memory,
+        "-display", "none",
+        "-monitor", "none",
+        "-serial",  serial,
+        "-drive",   disk,
+        "-device",  "virtio-blk-pci,drive=disk0,bootindex=1",
+        "-drive",   cdrom,
+        "-device",  "ide-cd,drive=cd0,bus=ide.0,bootindex=2",
+    });
+    if (uefi) try argv.appendSlice(arena, &.{
+        "-global", "driver=cfi.pflash01,property=secure,value=on",
+        "-drive",  "if=pflash,format=raw,unit=0,readonly=on,file=" ++ ovmf_code,
+        "-drive",  try fmt(arena, "if=pflash,format=raw,unit=1,file={s}", .{work.vars}),
+    });
+    if (cell.ssh) |ssh| try argv.appendSlice(arena, &.{
+        "-netdev", try fmt(arena, "user,id=n0,hostfwd=tcp:127.0.0.1:{d}-:22", .{ssh.port}),
+        "-device", "virtio-net-pci,netdev=n0",
+    }) else try argv.appendSlice(arena, &.{ "-nic", "none" });
+    return argv.items;
+}
+
+/// The SSH argument vector up to the target; the runner appends the fixed command of the
+/// expectation file's check. Allocated in `arena`. Each
+/// run boots a fresh guest with a fresh host key on a loopback port, so no host key is
+/// stored or checked; the guest is reachable from this machine only.
+pub fn sshArgv(arena: std.mem.Allocator, ssh: Ssh) ![]const []const u8 {
+    const port = try std.fmt.allocPrint(arena, "{d}", .{ssh.port});
+    const target = try std.fmt.allocPrint(arena, "{s}@127.0.0.1", .{ssh.user});
+    var argv: std.ArrayList([]const u8) = .empty;
+    try argv.append(arena, "ssh");
+    try argv.appendSlice(arena, &.{
+        "-F", "/dev/null",
+        "-o", "BatchMode=yes",
+        "-o", "StrictHostKeyChecking=no",
+        "-o", "UserKnownHostsFile=/dev/null",
+        "-o", "ConnectTimeout=10",
+        "-o", "LogLevel=ERROR",
+        "-i", ssh.key,
+        "-p", port,
+    });
+    try argv.append(arena, target);
+    return argv.items;
+}
+
+const testing = std.testing;
+
+const test_cell: Cell = .{
+    .name = "stock-uefi",
+    .expect = "tests/matrix/stock-uefi.expect",
+    .image = "/srv/images/stock.iso",
+    .sha256 = .{ .sums = "x" },
+    .firmware = .uefi,
+    .cpus = 2,
+    .memory_mib = 2048,
+    .disk_gib = 16,
+    .timeout_s = null,
+    .out = "zig-out/test",
+    .ssh = null,
+};
+
+fn contains(argv: []const []const u8, arg: []const u8) bool {
+    for (argv) |a| {
+        if (std.mem.eql(u8, a, arg)) return true;
+    }
+    return false;
+}
+
+test "qemuArgv for UEFI: Secure Boot firmware, private variables, serial to file" {
+    var arena: std.heap.ArenaAllocator = .init(testing.allocator);
+    defer arena.deinit();
+    const c = test_cell;
+    const w = try Work.init(arena.allocator(), c);
+    try testing.expectEqualStrings("zig-out/test/stock-uefi.vars.fd", w.vars);
+    const argv = try qemuArgv(arena.allocator(), c, w);
+    try testing.expectEqualStrings("qemu-system-x86_64", argv[0]);
+    try testing.expect(contains(argv, "q35,smm=on"));
+    try testing.expect(contains(argv, "driver=cfi.pflash01,property=secure,value=on"));
+    try testing.expect(
+        contains(argv, "if=pflash,format=raw,unit=0,readonly=on,file=" ++ ovmf_code),
+    );
+    try testing.expect(
+        contains(argv, "if=pflash,format=raw,unit=1,file=zig-out/test/stock-uefi.vars.fd"),
+    );
+    try testing.expect(contains(argv, "file:zig-out/test/stock-uefi.raw"));
+    const cdrom = "if=none,id=cd0,media=cdrom,readonly=on,format=raw,file=/srv/images/stock.iso";
+    try testing.expect(contains(argv, cdrom));
+    try testing.expect(
+        contains(argv, "if=none,id=disk0,format=qcow2,file=zig-out/test/stock-uefi.qcow2"),
+    );
+    // The installer reboots into the installed system: the disk boots first once it can.
+    try testing.expect(contains(argv, "virtio-blk-pci,drive=disk0,bootindex=1"));
+    try testing.expect(contains(argv, "ide-cd,drive=cd0,bus=ide.0,bootindex=2"));
+    try testing.expect(!contains(argv, "-no-reboot"));
+    try testing.expect(contains(argv, "none"));
+    for (argv) |a| try testing.expect(std.mem.indexOf(u8, a, "hostfwd") == null);
+}
+
+test "qemuArgv for BIOS has no flash; SSH forwards a loopback port only" {
+    var arena: std.heap.ArenaAllocator = .init(testing.allocator);
+    defer arena.deinit();
+    var c = test_cell;
+    c.firmware = .bios;
+    c.ssh = .{ .key = "zig-out/test/key", .port = 10022, .user = "tester" };
+    const argv = try qemuArgv(arena.allocator(), c, try Work.init(arena.allocator(), c));
+    for (argv) |a| try testing.expect(std.mem.indexOf(u8, a, "pflash") == null);
+    try testing.expect(contains(argv, "user,id=n0,hostfwd=tcp:127.0.0.1:10022-:22"));
+}
+
+test "sshArgv: batch mode, no host key store, target last" {
+    var arena: std.heap.ArenaAllocator = .init(testing.allocator);
+    defer arena.deinit();
+    const argv = try sshArgv(arena.allocator(), .{ .key = "k", .port = 10022, .user = "zethro" });
+    try testing.expectEqualStrings("ssh", argv[0]);
+    try testing.expect(contains(argv, "BatchMode=yes"));
+    try testing.expect(contains(argv, "UserKnownHostsFile=/dev/null"));
+    try testing.expect(contains(argv, "zethro@127.0.0.1"));
+    try testing.expectEqualStrings("zethro@127.0.0.1", argv[argv.len - 1]);
+}

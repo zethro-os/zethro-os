@@ -31,7 +31,7 @@ rule ID that put it there.
 | PK-02 | The lists are the contract: the installer and `zethro-setup` install exactly these plus their dependencies, and `zethro-doctor` fails on a package that is installed and neither listed nor a dependency. |
 | PK-03 | Recommends are off (`APT::Install-Recommends "false"`); what is needed is listed. |
 | PK-04 | A package removed from a list is purged by `zethro-update` on the next release, with a line in the changelog. |
-| PK-05 | The boot loader depends on the firmware and is installed by the installer's `grub-installer`, which purges the other firmware's GRUB: the UEFI packages are in `uefi.list`, the BIOS package in `bios.list`, and no edition list includes either. The doctor accepts the list of the running firmware (PK-02). V, D01.2: with both families in the server list, `grub-installer` failed on BIOS because `shim-signed` depends on `grub-efi-amd64-bin` and `grub-efi-amd64-signed` is protected. |
+| PK-05 | The boot loader depends on the firmware: the UEFI packages are in `uefi.list`, the BIOS package in `bios.list`, and no edition list includes either. The installer image gives each firmware its own preseed, which installs the edition list and that firmware's list; `grub-installer` then installs GRUB for that firmware. V, D01.2: `grub-installer` alone installs the unsigned `grub-efi-amd64`, since the signed image comes as a Recommends and PK-03 turns those off, and Secure Boot refuses it. The doctor accepts the list of the running firmware (PK-02). V, D01.2: with both families in the server list, `grub-installer` failed on BIOS because `shim-signed` depends on `grub-efi-amd64-bin` and `grub-efi-amd64-signed` is protected. |
 
 Server list, by group (versions are Debian 13's unless pinned):
 

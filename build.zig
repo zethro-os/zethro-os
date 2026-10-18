@@ -32,7 +32,7 @@ const version = manifest.version[0..std.mem.lastIndexOfScalar(u8, manifest.versi
 
 /// Test roots; between them they reach every file under tools/, whose test blocks run
 /// with the root that imports them.
-const test_roots = [_][]const u8{ "lint", "matrix", "image", "setup" };
+const test_roots = [_][]const u8{ "lint", "matrix", "image", "setup", "pkg" };
 
 const Edition = enum { server, desktop };
 

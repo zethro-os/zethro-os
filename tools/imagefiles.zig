@@ -82,6 +82,11 @@ pub fn preseed(
         " && cp /cdrom/zethro/90-zethro-test /target/etc/sudoers.d/90-zethro-test" ++
         " && chmod 0440 /target/etc/sudoers.d/90-zethro-test" ++
         " && in-target visudo -cf /etc/sudoers.d/90-zethro-test");
+    // IN-06: the desktop test image logs the test user in after the greeter has shown.
+    if (test_overlay != null and edition == .desktop) try w.writeAll(
+        " && mkdir -p /target/etc/lightdm/lightdm.conf.d" ++
+            " && cp /cdrom/zethro/90-zethro-test.conf /target/etc/lightdm/lightdm.conf.d/",
+    );
     try w.writeAll("\n");
 }
 
@@ -194,12 +199,6 @@ pub fn sources(w: *Io.Writer, b: base.Base) !void {
     }
 }
 
-/// IN-06: `/etc/sudoers.d/90-zethro-test` of a test image.
-pub fn testSudoers(w: *Io.Writer) Io.Writer.Error!void {
-    try w.writeAll("# Test images only (03-installer IN-06; SC-10): stage 2 again, the doctor.\n" ++
-        "tester ALL=(root) NOPASSWD: /usr/sbin/zethro-setup, /usr/sbin/zethro-doctor\n");
-}
-
 /// The packages left for stage 2, one per line.
 pub fn pendingList(w: *Io.Writer, pending: []const []const u8) !void {
     try w.writeAll("# List packages not on the base image; stage 2 installs them (IN-02).\n");
@@ -303,22 +302,6 @@ test "the server test image has no autologin" {
     defer testing.allocator.free(p);
     try testing.expect(has(p, "90-zethro-test /target/etc/sudoers.d/"));
     try testing.expect(!has(p, "lightdm"));
-}
-
-test "test autologin: the test user after 30 seconds of greeter, test images only" {
-    const s = try render(testAutologin, .{});
-    defer testing.allocator.free(s);
-    try testing.expect(std.mem.startsWith(u8, s, "# Test images only (03-installer IN-06"));
-    try testing.expect(has(s, "\n[Seat:*]\nautologin-user=tester\nautologin-user-timeout=30\n"));
-}
-
-test "test sudoers entry: one command, no password, test images only" {
-    const s = try render(testSudoers, .{});
-    defer testing.allocator.free(s);
-    try testing.expect(std.mem.startsWith(u8, s, "# "));
-    const line = "\ntester ALL=(root) NOPASSWD: /usr/sbin/zethro-setup, /usr/sbin/zethro-doctor\n";
-    try testing.expect(std.mem.endsWith(u8, s, line));
-    try testing.expectEqual(@as(usize, 1), std.mem.count(u8, s, "NOPASSWD"));
 }
 
 test "grub menu: both editions, expert and rescue; the test entry only in test images" {

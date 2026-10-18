@@ -39,25 +39,35 @@ const Edition = enum { server, desktop };
 /// The quick matrix of 09-testing sec. 2 as decided for D01.2: server, plain disk, DHCP.
 const Cell = struct {
     name: []const u8,
+    edition: Edition,
     firmware: []const u8,
     cpus: []const u8,
     memory: []const u8,
     port: []const u8,
+    timeout: []const u8,
 };
-fn cell(
-    name: []const u8,
-    firmware: []const u8,
-    cpus: []const u8,
-    memory: []const u8,
-    port: []const u8,
-) Cell {
-    return .{ .name = name, .firmware = firmware, .cpus = cpus, .memory = memory, .port = port };
-}
 
-/// UEFI server, 2 CPUs, 2 GiB; BIOS server, 8 CPUs, 8 GiB; SSH on two loopback ports.
+/// 09-testing sec. 2 from D03.1: UEFI server, 2 CPUs, 2 GiB; BIOS desktop, 8 CPUs, 8 GiB,
+/// which installs and settles longer; SSH on two loopback ports.
 const quick_cells = [_]Cell{
-    cell("uefi-server-fresh", "uefi", "2", "2048", "10022"),
-    cell("bios-server-fresh", "bios", "8", "8192", "10023"),
+    .{
+        .name = "uefi-server-fresh",
+        .edition = .server,
+        .firmware = "uefi",
+        .cpus = "2",
+        .memory = "2048",
+        .port = "10022",
+        .timeout = "900",
+    },
+    .{
+        .name = "bios-desktop-fresh",
+        .edition = .desktop,
+        .firmware = "bios",
+        .cpus = "8",
+        .memory = "8192",
+        .port = "10023",
+        .timeout = "1800",
+    },
 };
 
 pub fn build(b: *std.Build) void {
@@ -165,6 +175,12 @@ const embedded = [_][2][]const u8{
     .{ "conf_nftables_dropin", "conf/systemd/nftables-zethro.conf" },
     .{ "conf_unattended", "conf/unattended-upgrades/52-zethro-unattended-upgrades.conf" },
     .{ "conf_needrestart", "conf/unattended-upgrades/50-zethro-needrestart.conf" },
+    .{ "conf_xfce_panel", "conf/xfce/panel-default.xml" },
+    .{ "conf_xfce_xfwm4", "conf/xfce/xfwm4.xml" },
+    .{ "conf_xfce_shortcuts", "conf/xfce/xfce4-keyboard-shortcuts.xml" },
+    .{ "conf_xfce_desktop", "conf/xfce/xfce4-desktop.xml" },
+    .{ "conf_xfce_xsession", "conf/xfce/56zethro-xdg.sh" },
+    .{ "conf_lightdm", "conf/lightdm/50-zethro.conf" },
 };
 
 fn module(
@@ -272,10 +288,14 @@ fn quickMatrix(
     ).step;
     if (paths.base == null)
         return &b.addFail("quick matrix not run: give -Dbase=<base image>").step;
-    const built = imageRun(b, image, paths, .server, "test", pkg);
-    const iso = b.fmt("{s}/zethro-os-{s}-server-amd64-test.iso", .{ cache, version });
+    // One test image per edition, one after the other: both fill the same pool cache.
+    const server = imageRun(b, image, paths, .server, "test", pkg);
+    const desktop = imageRun(b, image, paths, .desktop, "test", pkg);
+    desktop.dependOn(server);
     const step = b.step("quick-matrix", "The quick matrix cells");
     for (quick_cells) |c| {
+        const iso = b.fmt("{s}/zethro-os-{s}-{t}-amd64-test.iso", .{ cache, version, c.edition });
+        const key = b.fmt("{s}/test-key-{t}/id_ed25519", .{ cache, c.edition });
         const run = b.addRunArtifact(matrix);
         run.setCwd(b.path(""));
         run.addArgs(&.{
@@ -283,12 +303,12 @@ fn quickMatrix(
             "--image",    iso,            "--sums",   b.fmt("{s}.sha256", .{iso}),
             "--firmware", c.firmware,     "--cpus",   c.cpus,
             "--memory",   c.memory,       "--disk",   "16",
-            "--out",      "zig-out/test", "--key",    b.fmt("{s}/test-key/id_ed25519", .{cache}),
-            "--timeout",  "900",          "--port",   c.port,
+            "--out",      "zig-out/test", "--key",    key,
+            "--timeout",  c.timeout,      "--port",   c.port,
             "--user",     "tester",
         });
         run.has_side_effects = true;
-        run.step.dependOn(built);
+        run.step.dependOn(if (c.edition == .server) server else desktop);
         step.dependOn(&run.step);
     }
     return step;

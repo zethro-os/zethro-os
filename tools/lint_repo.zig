@@ -282,13 +282,15 @@ test "checkList: citations must be defined, only desktop.list includes" {
     var r: lint.Report = .{ .arena = arena.allocator() };
     var ids: std.StringHashMapUnmanaged(void) = .empty;
     try ids.put(arena.allocator(), "R-NET-02", {});
+    try ids.put(arena.allocator(), "PK-12", {});
     const sp = "# SPDX-License-Identifier: BSD-2-Clause\n";
+    // 02-base PK-10 to PK-19: a rule first; a requirement first is a PL-01 finding.
     try checkList(
         testing.allocator,
         &r,
         &ids,
         "conf/packages/server.list",
-        sp ++ "curl  # R-NET-02\nwget  # R-NET-99\n",
+        sp ++ "curl  # PK-12 R-NET-02\nwget  # PK-99\nnmap  # R-NET-02\n",
     );
     try checkList(
         testing.allocator,
@@ -313,7 +315,7 @@ test "checkList: citations must be defined, only desktop.list includes" {
     );
     try checkList(testing.allocator, &r, &ids, "conf/packages/x.list", sp ++ "curl\n");
     try testing.expectEqualStrings(
-        "PK-01:3 PL-02:1 PL-02:1 PL-01:2 ",
+        "PK-01:3 PL-01:4 PL-02:1 PL-01:2 PL-02:1 PL-01:2 ",
         try rules(&r, arena.allocator()),
     );
 }

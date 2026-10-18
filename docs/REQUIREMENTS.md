@@ -1,6 +1,6 @@
 # Zethro OS Requirements Specification
 
-Revision 11, 2026-10-18. Location: `docs/REQUIREMENTS.md`.
+Revision 12, 2026-10-18. Location: `docs/REQUIREMENTS.md`.
 
 Zethro OS is a Debian-based system for desktops and servers. It is minimal, secure by
 default, familiar to a mouse user, complete for a developer at first boot, with a
@@ -87,7 +87,7 @@ order it is built is in `docs/execution_plan.md`.
 |---|---|---|---|---|---|---|
 | R-BASE-01 | The system is Debian 13 stable, amd64; every package but Zethro's own comes unmodified from Debian's repositories. | M | 0.1 | S-01 | I | D |
 | R-BASE-02 | The installed package set is a locked list per edition kept in the repository; nothing outside the list is installed by the images. | M | 0.1 | S-01 | U, T | P |
-| R-BASE-03 | The server edition installs in under 2 GiB of disk and idles under 384 MiB of memory; the desktop edition under 6 GiB and 800 MiB. Memory is `MemTotal` less `MemAvailable`, the figure `free` reports as used, idle on the 2 GiB matrix cell 60 seconds after boot, measured by `zethro-doctor` with its own process excluded. Note: the earlier limits, 300 and 700 MiB, assumed process memory only; the kernel's unreclaimable share on a 2 GiB guest is about 150 MiB (E, D03.1). | M | 0.3 | S-01, S-03 | T | O |
+| R-BASE-03 | The server edition installs in under 2 GiB of disk and idles under 384 MiB of memory; the desktop edition under 6 GiB and 800 MiB. Memory is `MemTotal` less `MemAvailable`, the figure `free` reports as used, idle on the 2 GiB matrix cell 60 seconds after boot, measured by `zethro-doctor` with its own process excluded. Note: the earlier limits, 300 and 700 MiB, assumed process memory only; the kernel's unreclaimable share on a 2 GiB guest is about 150 MiB (E, D03.1). | M | 0.3 | S-01, S-03 | T | D |
 | R-BASE-04 | Boot to login in under 20 seconds on the reference box, with no service that waits for the network. | S | 0.3 | S-03 | H | O |
 | R-BASE-05 | The system runs under QEMU, VirtualBox, on UEFI and BIOS machines, with Secure Boot on. | M | 0.8 | S-01 | T, H | O |
 | R-BASE-06 | `zethro-doctor` verifies every requirement marked T or H of releases up to 1.0 that a running system can check, and prints one line per check. | M | 0.2 | S-11 | T | P |
@@ -108,9 +108,9 @@ order it is built is in `docs/execution_plan.md`.
 
 | ID | Requirement | Pri | Rel | Src | Chk | St |
 |---|---|---|---|---|---|---|
-| R-DESK-01 | Xfce 4.20 with a panel, application menu, window buttons and tray laid out as 04-desktop specifies; a mouse user needs no documentation. | M | 0.3 | S-02 | I | O |
+| R-DESK-01 | Xfce 4.20 with a panel, application menu, window buttons and tray laid out as 04-desktop specifies; a mouse user needs no documentation. | M | 0.3 | S-02 | I | P |
 | R-DESK-02 | The Zethro theme: GTK theme, icon theme, cursor, fonts, wallpaper, Plymouth, GRUB and login screen, dark by default, light variant selectable. | M | 0.3 | S-03 | I | O |
-| R-DESK-03 | One application per job, preinstalled: terminal, file manager, text editor, browser, image viewer, document viewer, archive tool, settings. | M | 0.3 | S-01 | I | O |
+| R-DESK-03 | One application per job, preinstalled: terminal, file manager, text editor, browser, image viewer, document viewer, archive tool, settings. | M | 0.3 | S-01 | I | P |
 | R-DESK-04 | Screen scaling, keyboard layouts, Wi-Fi, Bluetooth, sound and printing work from the settings application without the terminal. | M | 0.3 | S-02 | H | O |
 | R-DESK-05 | The look is documented as a design sheet (colours, type, spacing, states) and the theme is generated from it. | S | 0.3 | S-03 | I | O |
 | R-DESK-06 | The Zethro mark, wordmark and palette appear at every step from the installer boot menu through the installer screens, first boot and login to the desktop, generated from the same design sheet. | M | 0.6 | S-03 | I, T | O |
@@ -231,3 +231,4 @@ order it is built is in `docs/execution_plan.md`.
 | 9 | 2026-10-18 | States after D02.2: R-TOOL-01, R-NET-02, R-SEC-05 done; R-BASE-06, R-SEC-01, R-SEC-03 in progress. No requirement text changed. |
 | 10 | 2026-10-18 | Owner answers to D02.2: D-07, client sockets are not listeners. |
 | 11 | 2026-10-18 | By decision of the project owner (D03.1): R-BASE-03 limits 384 and 800 MiB, the measure and its note. |
+| 12 | 2026-10-18 | States after D03.1: R-BASE-03 done; R-DESK-01, R-DESK-03 in progress (inspection of the screenshots). No requirement text changed. |

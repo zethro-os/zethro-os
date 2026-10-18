@@ -8,31 +8,64 @@
 const std = @import("std");
 const step = @import("../../setup/step.zig");
 const Report = @import("../report.zig").Report;
+const sec_step = @import("../../setup/steps/security.zig");
 
 /// The doctor package's file that loads `/etc/nftables.conf` and lists the result.
 pub const nft_list = "/usr/share/zethro/doctor/nft-list.conf";
 
 pub fn firewall(c: *step.Ctx, r: *Report) !void {
-    _ = c;
-    _ = r;
-    return error.NotImplemented;
+    const id = "R-SEC-01";
+    const before = r.count(.fail);
+    if (!try step.current(c, sec_step.nftables))
+        try r.add(.fail, id, "/etc/nftables.conf differs from 07-security sec. 2", .{});
+    const loaded = try c.run(&.{ "nft", "-s", "list", "ruleset" });
+    const expected = try c.run(&.{ "unshare", "--net", "nft", "-s", "-f", nft_list });
+    if (!loaded.ok or !expected.ok) {
+        try r.add(.fail, id, "ruleset cannot be listed", .{});
+    } else if (!std.mem.eql(u8, loaded.stdout, expected.stdout))
+        try r.add(.fail, id, "loaded ruleset differs from the managed and local files", .{});
+    for ([_][]const u8{ "ufw", "firewalld" }) |tool| {
+        const out = try c.run(&.{ "dpkg-query", "-W", "-f=${db:Status-Status}", tool });
+        if (out.ok and std.mem.eql(u8, out.stdout, "installed"))
+            try r.add(.fail, id, "{s} is installed (FW-03)", .{tool});
+    }
+    if (r.count(.fail) == before) try r.add(.ok, id, "ruleset as managed; no other firewall", .{});
 }
 
 pub fn updates(c: *step.Ctx, r: *Report) !void {
-    _ = c;
-    _ = r;
-    return error.NotImplemented;
+    const id = "R-SEC-03";
+    const before = r.count(.fail);
+    const files = [_]step.Managed{ sec_step.unattended, sec_step.needrestart };
+    for (files) |m| if (!try step.current(c, m))
+        try r.add(.fail, id, "/{s} differs from 07-security sec. 3", .{m.path});
+    const timer = try c.run(&.{ "systemctl", "is-enabled", "apt-daily-upgrade.timer" });
+    if (!std.mem.eql(u8, std.mem.trimEnd(u8, timer.stdout, "\n"), "enabled"))
+        try r.add(.fail, id, "apt-daily-upgrade.timer is not enabled", .{});
+    if (r.count(.fail) == before) try r.add(.ok, id, "security updates daily, no reboot", .{});
 }
 
 pub fn listeners(c: *step.Ctx, r: *Report) !void {
-    _ = c;
-    _ = r;
-    return error.NotImplemented;
+    const out = try c.must(&.{ "ss", "-H", "-tuln" });
+    var lines = std.mem.splitScalar(u8, out.stdout, '\n');
+    while (lines.next()) |line| {
+        var f = std.mem.tokenizeAny(u8, line, " \t");
+        const netid = f.next() orelse continue;
+        for (0..3) |_| _ = f.next();
+        const local = f.next() orelse continue;
+        const colon = std.mem.lastIndexOfScalar(u8, local, ':') orelse continue;
+        const host, const port = .{ local[0..colon], local[colon + 1 ..] };
+        if (std.mem.startsWith(u8, host, "127.") or std.mem.eql(u8, host, "[::1]")) continue;
+        const tcp = std.mem.eql(u8, netid, "tcp");
+        if (tcp and std.mem.eql(u8, port, "22")) {
+            try r.add(.ok, "R-SEC-05", "listener {s} (SSH)", .{local});
+        } else if (!tcp and (std.mem.eql(u8, port, "68") or std.mem.eql(u8, port, "546"))) {
+            try r.add(.ok, "R-SEC-05", "client socket {s} (DHCP)", .{local});
+        } else try r.add(.fail, "R-SEC-05", "unexpected listener {s} ({s})", .{ local, netid });
+    }
 }
 
 const testing = std.testing;
 const fake = @import("../../setup/fake.zig");
-const sec_step = @import("../../setup/steps/security.zig");
 
 fn report(t: *fake.Root) Report {
     return .{ .arena = t.ctx.arena };

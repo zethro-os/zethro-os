@@ -8,6 +8,9 @@
 const std = @import("std");
 const step = @import("../../setup/step.zig");
 const Report = @import("../report.zig").Report;
+const shell_step = @import("../../setup/steps/shell.zig");
+const users = @import("../../setup/users.zig");
+const upstream = @import("../../upstream.zig");
 
 /// SH-04: the limit for a new interactive shell.
 pub const limit_ms = 100;
@@ -22,14 +25,61 @@ pub const plugins = [_][]const u8{
 };
 
 pub fn shell(c: *step.Ctx, r: *Report) !void {
-    _ = c;
-    _ = r;
-    return error.NotImplemented;
+    const id = "R-TOOL-01";
+    const before = r.count(.fail);
+    const admins = try users.admins(c);
+    if (admins.len == 0) try r.add(.fail, id, "no administrator", .{});
+    for (admins) |a| if (!std.mem.eql(u8, a.shell, shell_step.zsh))
+        try r.add(.fail, id, "{s} logs in with {s}, not zsh", .{ a.name, a.shell });
+    const conf = try c.read(shell_step.adduser_conf) orelse "";
+    if (std.mem.indexOf(u8, conf, "\n" ++ shell_step.dshell ++ "\n") == null and
+        !std.mem.startsWith(u8, conf, shell_step.dshell ++ "\n"))
+        try r.add(.fail, id, "new users do not get zsh (DSHELL)", .{});
+    for (shell_step.managed ++ [_]step.Managed{shell_step.skel}) |m| if (!try step.current(c, m))
+        try r.add(.fail, id, "/{s} differs from 05-shell-tools", .{m.path});
+    for (plugins) |p| {
+        _ = c.root.statFile(c.io, p, .{}) catch |err| switch (err) {
+            error.FileNotFound => try r.add(.fail, id, "/{s} missing", .{p}),
+            else => return err,
+        };
+    }
+    try starship(c, r);
+    if (r.count(.fail) == before) try r.add(.ok, id, "zsh with the Zethro configuration", .{});
+    if (admins.len > 0) try startTime(c, r, admins[0]);
+}
+
+fn starship(c: *step.Ctx, r: *Report) !void {
+    const pin = upstream.find(c.upstream, "starship") orelse
+        return r.add(.fail, "R-TOOL-01", "no Starship pin", .{});
+    const out = try c.run(&.{ "/usr/local/bin/starship", "--version" });
+    const first = std.mem.sliceTo(out.stdout, '\n');
+    const want = try std.fmt.allocPrint(c.arena, "starship {s}", .{pin.version});
+    if (!out.ok or !std.mem.eql(u8, first, want))
+        try r.add(.fail, "R-TOOL-01", "Starship is not {s}", .{pin.version});
+}
+
+/// SH-04 (T): a new interactive shell of `admin` within the limit, on eight CPUs or more.
+/// The time stays in the session; the line says only whether the limit held.
+fn startTime(c: *step.Ctx, r: *Report, admin: users.User) !void {
+    const id = "R-TOOL-01";
+    const nproc = try c.must(&.{"nproc"});
+    const cpus = std.fmt.parseUnsigned(u32, std.mem.trim(u8, nproc.stdout, " \n"), 10) catch 0;
+    if (cpus < min_cpus)
+        return r.add(.skip, id, "shell start not measured below {d} CPUs (SH-04)", .{min_cpus});
+    const start = std.Io.Timestamp.now(c.io, .awake);
+    const argv = [_][]const u8{
+        "runuser", "-u", admin.name, "--", shell_step.zsh, "-i", "-c", "exit",
+    };
+    const out = try c.run(&argv);
+    const elapsed = start.durationTo(std.Io.Timestamp.now(c.io, .awake)).toMilliseconds();
+    if (!out.ok) return r.add(.fail, id, "a new shell of {s} fails", .{admin.name});
+    if (elapsed > limit_ms)
+        return r.add(.fail, id, "a new shell opens over the limit of SH-04", .{});
+    try r.add(.ok, id, "a new shell opens within the limit of SH-04", .{});
 }
 
 const testing = std.testing;
 const fake = @import("../../setup/fake.zig");
-const shell_step = @import("../../setup/steps/shell.zig");
 
 fn report(t: *fake.Root) Report {
     return .{ .arena = t.ctx.arena };

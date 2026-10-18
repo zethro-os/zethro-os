@@ -6,28 +6,42 @@
 const std = @import("std");
 const step = @import("../../setup/step.zig");
 const Report = @import("../report.zig").Report;
+const apt = @import("../../setup/steps/apt.zig");
 
 pub fn packages(c: *step.Ctx, r: *Report) !void {
-    _ = c;
-    _ = r;
-    return error.NotImplemented;
+    const want = try apt.names(c);
+    const have = try apt.installedPackages(c);
+    var missing: usize = 0;
+    for (want) |n| if (!have.contains(n)) {
+        missing += 1;
+        try r.add(.fail, "R-BASE-02", "{s} is listed and not installed", .{n});
+    };
+    if (missing == 0) try r.add(.ok, "R-BASE-02", "all {d} listed packages installed", .{want.len});
 }
 
 pub fn stage(c: *step.Ctx, r: *Report) !void {
-    _ = c;
-    _ = r;
-    return error.NotImplemented;
+    const edition = std.mem.trimEnd(u8, try c.read("etc/zethro/edition") orelse "", "\n");
+    if (std.meta.stringToEnum(step.Edition, edition) != null) {
+        try r.add(.ok, "R-INST-02", "edition {s}", .{edition});
+    } else try r.add(.fail, "R-INST-02", "edition file holds no edition", .{});
+    const stage_text = std.mem.trimEnd(u8, try c.read("etc/zethro/stage") orelse "", "\n");
+    if (std.mem.eql(u8, stage_text, "1") or std.mem.eql(u8, stage_text, "2")) {
+        try r.add(.ok, "R-INST-02", "stage {s}", .{stage_text});
+    } else try r.add(.fail, "R-INST-02", "stage file holds no stage", .{});
+    const ssh = try c.run(&.{ "systemctl", "is-active", "ssh.service" });
+    if (std.mem.eql(u8, std.mem.trimEnd(u8, ssh.stdout, "\n"), "active")) {
+        try r.add(.ok, "R-INST-02", "SSH running", .{});
+    } else try r.add(.fail, "R-INST-02", "SSH not running", .{});
 }
 
 pub fn marker(c: *step.Ctx, r: *Report) !void {
-    _ = c;
-    _ = r;
-    return error.NotImplemented;
+    if (try c.read("var/lib/zethro/setup.done") != null) {
+        try r.add(.ok, "R-INST-03", "stage 2 finished", .{});
+    } else try r.add(.fail, "R-INST-03", "stage 2 has not finished (no setup.done)", .{});
 }
 
 const testing = std.testing;
 const fake = @import("../../setup/fake.zig");
-const apt = @import("../../setup/steps/apt.zig");
 
 fn report(t: *fake.Root) Report {
     return .{ .arena = t.ctx.arena };

@@ -14,28 +14,127 @@ const Io = std.Io;
 const step = @import("setup/step.zig");
 const table = @import("doctor/table.zig");
 const report = @import("doctor/report.zig");
+const upstream = @import("upstream.zig");
+const base = @import("doctor/checks/base.zig");
+const network = @import("doctor/checks/network.zig");
+const shell = @import("doctor/checks/shell.zig");
+const security = @import("doctor/checks/security.zig");
 
 pub const Check = *const fn (c: *step.Ctx, r: *report.Report) anyerror!void;
 
 /// The check of each runtime entry, by requirement ID.
-pub const checks = [_]struct { []const u8, Check }{};
+pub const checks = [_]struct { []const u8, Check }{
+    .{ "R-BASE-02", base.packages },
+    .{ "R-INST-02", base.stage },
+    .{ "R-INST-03", base.marker },
+    .{ "R-TOOL-01", shell.shell },
+    .{ "R-NET-01", network.netplan },
+    .{ "R-NET-02", network.commands },
+    .{ "R-NET-03", network.generate },
+    .{ "R-NET-04", network.sshd },
+    .{ "R-NET-05", network.resolver },
+    .{ "R-SEC-01", security.firewall },
+    .{ "R-SEC-03", security.updates },
+    .{ "R-SEC-05", security.listeners },
+};
+
+comptime {
+    for (table.entries) |e| {
+        var n = 0;
+        for (checks) |ch| n += @intFromBool(std.mem.eql(u8, ch[0], e.id));
+        if (n != @intFromBool(e.kind == .runtime))
+            @compileError("doctor: " ++ e.id ++ " needs one check if runtime, else none");
+    }
+}
 
 /// The check of `id`, or null.
 pub fn checkOf(id: []const u8) ?Check {
-    _ = id;
+    for (checks) |ch| if (std.mem.eql(u8, ch[0], id)) return ch[1];
     return null;
 }
 
-/// Runs every runtime check into `r`; a check that errors is a failure of its requirement.
+/// Runs every runtime check into `r` in table order; a check that errors is a failure of its
+/// requirement, so one broken check never hides the others.
 pub fn runChecks(c: *step.Ctx, r: *report.Report) !void {
-    _ = c;
-    _ = r;
-    return error.NotImplemented;
+    for (table.entries) |e| {
+        const check = checkOf(e.id) orelse continue;
+        check(c, r) catch |err| try r.add(.fail, e.id, "check could not run: {t}", .{err});
+    }
 }
 
+/// The system's processes, with the system path and `C.UTF-8` (02-base sec. 1).
+const System = struct {
+    gpa: std.mem.Allocator,
+    io: Io,
+    env: *const std.process.Environ.Map,
+
+    fn run(
+        ptr: *anyopaque,
+        arena: std.mem.Allocator,
+        argv: []const []const u8,
+    ) anyerror!step.Output {
+        const s: *System = @ptrCast(@alignCast(ptr));
+        const res = try std.process.run(s.gpa, s.io, .{
+            .argv = argv,
+            .environ_map = s.env,
+            .stdout_limit = .limited(16 << 20),
+            .stderr_limit = .limited(16 << 20),
+        });
+        defer s.gpa.free(res.stdout);
+        defer s.gpa.free(res.stderr);
+        return .{
+            .ok = res.term.success(),
+            .stdout = try arena.dupe(u8, res.stdout),
+            .stderr = try arena.dupe(u8, res.stderr),
+        };
+    }
+};
+
 pub fn main(init: std.process.Init) !u8 {
-    _ = init;
-    return 3;
+    const io = init.io;
+    const arena = init.arena.allocator();
+    var out_buf: [4096]u8 = undefined;
+    var stdout: Io.File.Writer = .init(.stdout(), io, &out_buf);
+    const out = &stdout.interface;
+    if ((try init.minimal.args.toSlice(arena)).len != 1) {
+        try out.writeAll("usage: zethro-doctor\n");
+        try out.flush();
+        return 3;
+    }
+    if (std.os.linux.geteuid() != 0) {
+        try out.writeAll("zethro-doctor: must run as root\n");
+        try out.flush();
+        return 3;
+    }
+    var root = try Io.Dir.cwd().openDir(io, "/", .{});
+    defer root.close(io);
+    var env: std.process.Environ.Map = .init(arena);
+    try env.put("PATH", "/usr/sbin:/usr/bin:/sbin:/bin");
+    try env.put("LANG", "C.UTF-8");
+    var system: System = .{ .gpa = init.gpa, .io = io, .env = &env };
+    // 07-security sec. 5: the doctor writes nothing, its command log included.
+    var discard_buf: [256]u8 = undefined;
+    var discard: Io.Writer.Discarding = .init(&discard_buf);
+    const efi = if (root.access(io, "sys/firmware/efi", .{})) true else |_| false;
+    var c: step.Ctx = .{
+        .arena = arena,
+        .io = io,
+        .root = root,
+        .root_path = "/",
+        .sys = .{ .ptr = &system, .runFn = System.run },
+        .log = &discard.writer,
+        .edition = .server,
+        .firmware = if (efi) .uefi else .bios,
+        .upstream = try upstream.parse(init.gpa, arena, @embedFile("conf_upstream")),
+    };
+    const edition = try c.read("etc/zethro/edition") orelse "";
+    const name = std.mem.trimEnd(u8, edition, "\n");
+    c.edition = std.meta.stringToEnum(step.Edition, name) orelse .server;
+    var r: report.Report = .{ .arena = arena };
+    try runChecks(&c, &r);
+    try r.write(out);
+    try out.flush();
+    return r.exitStatus();
 }
 
 const testing = std.testing;

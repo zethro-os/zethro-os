@@ -7,4 +7,21 @@ pub const Kind = enum { runtime, matrix, build };
 
 pub const Entry = struct { id: []const u8, kind: Kind, note: []const u8 };
 
-pub const entries = [_]Entry{};
+pub const entries = [_]Entry{
+    .{ .id = "R-BASE-02", .kind = .runtime, .note = "every listed package installed" },
+    .{ .id = "R-BASE-06", .kind = .build, .note = "this table and the coverage rule of the lint" },
+    .{ .id = "R-INST-02", .kind = .runtime, .note = "stage files and SSH" },
+    .{ .id = "R-INST-03", .kind = .runtime, .note = "the marker of a passed stage 2" },
+    .{ .id = "R-INST-04", .kind = .matrix, .note = "a stock Debian cell, nightly (D08.1)" },
+    .{ .id = "R-TOOL-01", .kind = .runtime, .note = "zsh, its configuration, Starship" },
+    .{ .id = "R-NET-01", .kind = .runtime, .note = "the netplan file and its renderer" },
+    .{ .id = "R-NET-02", .kind = .runtime, .note = "each tool of 06-network sec. 4" },
+    .{ .id = "R-NET-03", .kind = .runtime, .note = "netplan generate (NP-03)" },
+    .{ .id = "R-NET-04", .kind = .runtime, .note = "sshd's effective configuration" },
+    .{ .id = "R-NET-05", .kind = .runtime, .note = "timesyncd, resolved, the stub link" },
+    .{ .id = "R-SEC-01", .kind = .runtime, .note = "the loaded ruleset equals the managed one" },
+    .{ .id = "R-SEC-03", .kind = .runtime, .note = "unattended-upgrades and its timer" },
+    .{ .id = "R-SEC-05", .kind = .runtime, .note = "listening sockets" },
+    .{ .id = "R-PIPE-01", .kind = .build, .note = "zig build image" },
+    .{ .id = "R-PIPE-03", .kind = .matrix, .note = "the quick and the full matrix" },
+};

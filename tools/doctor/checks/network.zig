@@ -7,6 +7,7 @@
 const std = @import("std");
 const step = @import("../../setup/step.zig");
 const Report = @import("../report.zig").Report;
+const net_step = @import("../../setup/steps/network.zig");
 
 /// The commands of 06-network sec. 4 and R-NET-02, with `bridge` and `ssh-keygen`.
 pub const tools = [_][]const u8{
@@ -17,38 +18,110 @@ pub const tools = [_][]const u8{
 };
 
 pub fn netplan(c: *step.Ctx, r: *Report) !void {
-    _ = c;
-    _ = r;
-    return error.NotImplemented;
+    const id = "R-NET-01";
+    const text = try c.read(net_step.netplan_path) orelse
+        return r.add(.fail, id, "/etc/netplan/zethro.yaml missing", .{});
+    const st = try c.root.statFile(c.io, net_step.netplan_path, .{});
+    if (st.permissions.toMode() & 0o777 != 0o600)
+        try r.add(.fail, id, "/etc/netplan/zethro.yaml is not mode 0600", .{});
+    const renderer = switch (c.edition) {
+        .server => "  renderer: networkd\n",
+        .desktop => "  renderer: NetworkManager\n",
+    };
+    if (std.mem.indexOf(u8, text, renderer) == null)
+        return r.add(.fail, id, "renderer of the {t} edition missing", .{c.edition});
+    try r.add(.ok, id, "netplan renders to {s}", .{std.mem.trim(u8, renderer[12..], "\n")});
 }
 
 pub fn commands(c: *step.Ctx, r: *Report) !void {
-    _ = c;
-    _ = r;
-    return error.NotImplemented;
+    var missing: usize = 0;
+    for (tools) |name| {
+        if (try onPath(c, name)) continue;
+        missing += 1;
+        try r.add(.fail, "R-NET-02", "{s} missing", .{name});
+    }
+    if (missing == 0) try r.add(.ok, "R-NET-02", "all {d} network commands present", .{tools.len});
+}
+
+/// True when `name` is a file in one of the system's command directories.
+fn onPath(c: *step.Ctx, name: []const u8) !bool {
+    for ([_][]const u8{ "usr/bin", "usr/sbin", "bin", "sbin" }) |dir| {
+        const p = try std.fmt.allocPrint(c.arena, "{s}/{s}", .{ dir, name });
+        if (c.root.statFile(c.io, p, .{})) |_| return true else |err| switch (err) {
+            error.FileNotFound, error.NotDir => {},
+            else => return err,
+        }
+    }
+    return false;
 }
 
 pub fn generate(c: *step.Ctx, r: *Report) !void {
-    _ = c;
-    _ = r;
-    return error.NotImplemented;
+    const out = try c.run(&.{ "netplan", "generate" });
+    if (out.ok) return r.add(.ok, "R-NET-03", "netplan generate accepts the configuration", .{});
+    const first = std.mem.sliceTo(out.stderr, '\n');
+    try r.add(.fail, "R-NET-03", "netplan generate refuses: {s}", .{first});
 }
 
 pub fn sshd(c: *step.Ctx, r: *Report) !void {
-    _ = c;
-    _ = r;
-    return error.NotImplemented;
+    const id = "R-NET-04";
+    const before = r.count(.fail);
+    const out = try c.run(&.{ "sshd", "-T" });
+    if (!out.ok) return r.add(.fail, id, "sshd -T fails", .{});
+    const t = out.stdout;
+    if (!std.mem.eql(u8, value(t, "permitrootlogin") orelse "", "no"))
+        try r.add(.fail, id, "root login is not off", .{});
+    if (!std.mem.eql(u8, value(t, "passwordauthentication") orelse "", "no"))
+        try r.add(.warn, id, "password login on until an administrator has a key (SS-02)", .{});
+    if (!std.mem.startsWith(u8, value(t, "kexalgorithms") orelse "", "sntrup761x25519-sha512,"))
+        try r.add(.fail, id, "post-quantum key exchange is not first (SS-03)", .{});
+    var ciphers = std.mem.splitScalar(u8, value(t, "ciphers") orelse "", ',');
+    while (ciphers.next()) |cipher| if (!allowedCipher(cipher))
+        try r.add(.fail, id, "cipher {s} outside SS-03", .{cipher});
+    var lines = std.mem.splitScalar(u8, t, '\n');
+    while (lines.next()) |line| if (std.mem.startsWith(u8, line, "hostkey ") and
+        std.mem.indexOf(u8, line, "rsa") != null)
+        try r.add(.fail, id, "RSA host key in use (SS-03)", .{});
+    if (r.count(.fail) == before) try r.add(.ok, id, "sshd: keys, no root, modern algorithms", .{});
+}
+
+/// The value of `key` in the output of `sshd -T`, one `key value` per line.
+fn value(text: []const u8, key: []const u8) ?[]const u8 {
+    var lines = std.mem.splitScalar(u8, text, '\n');
+    while (lines.next()) |line| {
+        if (line.len > key.len and std.mem.startsWith(u8, line, key) and line[key.len] == ' ')
+            return line[key.len + 1 ..];
+    }
+    return null;
+}
+
+fn allowedCipher(c: []const u8) bool {
+    for ([_][]const u8{
+        "chacha20-poly1305@openssh.com", "aes256-gcm@openssh.com", "aes128-gcm@openssh.com",
+    }) |a| if (std.mem.eql(u8, a, c)) return true;
+    return false;
 }
 
 pub fn resolver(c: *step.Ctx, r: *Report) !void {
-    _ = c;
-    _ = r;
-    return error.NotImplemented;
+    const id = "R-NET-05";
+    for ([_][]const u8{ "systemd-timesyncd.service", "systemd-resolved.service" }) |unit| {
+        const out = try c.run(&.{ "systemctl", "is-active", unit });
+        if (std.mem.eql(u8, std.mem.trimEnd(u8, out.stdout, "\n"), "active")) {
+            try r.add(.ok, id, "{s} running", .{unit});
+        } else try r.add(.fail, id, "{s} not running", .{unit});
+    }
+    var buf: [256]u8 = undefined;
+    const n = c.root.readLink(c.io, net_step.stub_link, &buf) catch |err| switch (err) {
+        error.FileNotFound, error.NotLink => 0,
+        else => return err,
+    };
+    if (!std.mem.eql(u8, buf[0..n], net_step.stub_target))
+        try r.add(.fail, id, "/etc/resolv.conf is not the stub link", .{});
+    if (!try step.current(c, net_step.resolved))
+        try r.add(.fail, id, "resolver drop-in differs from 06 sec. 3", .{});
 }
 
 const testing = std.testing;
 const fake = @import("../../setup/fake.zig");
-const net_step = @import("../../setup/steps/network.zig");
 
 fn report(t: *fake.Root) Report {
     return .{ .arena = t.ctx.arena };

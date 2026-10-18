@@ -24,32 +24,45 @@ pub const Report = struct {
         comptime fmt: []const u8,
         args: anytype,
     ) !void {
-        _ = r;
-        _ = status;
-        _ = id;
-        _ = fmt;
-        _ = args;
-        return error.NotImplemented;
+        const raw = try std.fmt.allocPrint(r.arena, fmt, args);
+        var text: Io.Writer.Allocating = .init(r.arena);
+        for (raw) |b| {
+            if (b >= 0x20 and b < 0x7f) {
+                try text.writer.writeByte(b);
+            } else try text.writer.print("\\x{x:0>2}", .{b});
+        }
+        try r.lines.append(r.arena, .{ .status = status, .id = id, .text = text.written() });
     }
 
     /// The number of lines with `status`.
     pub fn count(r: *const Report, status: Status) usize {
-        _ = r;
-        _ = status;
-        return 0;
+        var n: usize = 0;
+        for (r.lines.items) |l| n += @intFromBool(l.status == status);
+        return n;
     }
 
     /// The lines, then `zethro-doctor: N ok, N failing, N warnings, N skipped`; never the word
     /// the matrix forbids (09-testing sec. 3).
     pub fn write(r: *const Report, w: *Io.Writer) Io.Writer.Error!void {
-        _ = r;
-        _ = w;
+        for (r.lines.items) |l| {
+            const tag = switch (l.status) {
+                .ok => "ok  ",
+                .fail => "FAIL",
+                .warn => "warn",
+                .skip => "skip",
+            };
+            try w.print("{s} {s} {s}\n", .{ tag, l.id, l.text });
+        }
+        try w.print("zethro-doctor: {d} ok, {d} failing, {d} warnings, {d} skipped\n", .{
+            r.count(.ok), r.count(.fail), r.count(.warn), r.count(.skip),
+        });
     }
 
     /// 1 on any failure, 2 on warnings only, else 0 (09-testing sec. 5).
     pub fn exitStatus(r: *const Report) u8 {
-        _ = r;
-        return 3;
+        if (r.count(.fail) > 0) return 1;
+        if (r.count(.warn) > 0) return 2;
+        return 0;
     }
 };
 

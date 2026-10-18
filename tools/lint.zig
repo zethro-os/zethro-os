@@ -310,3 +310,8 @@ test "checkText: excepted files keep the ASCII rule" {
     try checkText(&f.report, "theme/render.py", .excepted, repeat("x", 120) ++ "\n\xe2\x80\x94\n");
     try testing.expectEqualStrings("CF-05:2 ", f.rules());
 }
+
+test "shellLimit: 50 lines, 30 for a session fragment (LG-02)" {
+    try testing.expectEqual(@as(usize, 50), shellLimit("conf/preseed/late.sh"));
+    try testing.expectEqual(@as(usize, 30), shellLimit("conf/xsession/56zethro-xdg.sh"));
+}

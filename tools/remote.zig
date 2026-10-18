@@ -67,3 +67,11 @@ test "command: the greeter and session waits are fixed text without sudo" {
     // 04-desktop sec. 4: the session is left idle before the doctor measures it.
     try testing.expect(std.mem.indexOf(u8, session, "sleep 60") != null);
 }
+
+test "command: the locked wait looks for the greeter beside the test user's session" {
+    const locked = command(.locked)[0];
+    try testing.expect(std.mem.indexOf(u8, locked, " greeter ") != null);
+    try testing.expect(std.mem.indexOf(u8, locked, "tester") != null);
+    try testing.expect(std.mem.indexOf(u8, locked, "screen: locked") != null);
+    try testing.expect(std.mem.indexOf(u8, locked, "sudo") == null);
+}

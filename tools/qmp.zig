@@ -101,3 +101,21 @@ test "reply: return is done, error failed, greeting and events other" {
     try testing.expectEqual(Reply.other, reply("{\"QMP\": {\"version\": {}}}"));
     try testing.expectEqual(Reply.other, reply("{\"timestamp\": {}, \"event\": \"RESET\"}"));
 }
+
+test "sendKeyCommand: the keys pressed together, by QEMU key name" {
+    var buf: [256]u8 = undefined;
+    var w: Io.Writer = .fixed(&buf);
+    try sendKeyCommand(&w, "meta_l-l");
+    try std.testing.expectEqualStrings(
+        "{\"execute\":\"send-key\",\"arguments\":{\"keys\":[" ++
+            "{\"type\":\"qcode\",\"data\":\"meta_l\"},{\"type\":\"qcode\",\"data\":\"l\"}]}}\n",
+        w.buffered(),
+    );
+}
+
+test "validKeys: one to three names of a-z, 0-9, _" {
+    try std.testing.expect(validKeys("ret"));
+    try std.testing.expect(validKeys("ctrl-alt-f2"));
+    for ([_][]const u8{ "", "a-b-c-d", "Meta_L", "a--b", "a\"b", "-a", "a-" }) |k|
+        try std.testing.expect(!validKeys(k));
+}

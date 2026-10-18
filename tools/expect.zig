@@ -308,6 +308,8 @@ test "parse refuses what the format does not allow" {
     try expectParseError(error.BadName, 2, "end a\nscreendump ../x\n");
     try expectParseError(error.BadName, 2, "end a\nscreendump Login\n");
     try expectParseError(error.BadName, 2, "end a\nscreendump\n");
+    try expectParseError(error.BadName, 2, "end a\nsendkey meta_l-l-x-y\n");
+    try expectParseError(error.Misplaced, 1, "sendkey ret\n");
     try expectParseError(error.BadName, 2, "end a\nscreendump " ++ repeat("a", 33) ++ "\n");
     try expectParseError(error.UnknownCheck, 2, "end a\nssh rm -rf /\n");
     try expectParseError(error.UnknownCheck, 2, "end a\nssh\n");
@@ -364,19 +366,21 @@ test "parse reads SSH phases and screenshots in the order written (09-testing se
         \\ssh session
         \\expect session: x11 tester
         \\screendump desktop-1
+        \\sendkey meta_l-l
         \\ssh doctor
         \\expect ok   R-BASE-03
         \\expect zethro-doctor:
     );
     defer s.deinit(testing.allocator);
     try testing.expect(s.hasSsh());
-    try testing.expectEqual(@as(usize, 5), s.phases.len);
+    try testing.expectEqual(@as(usize, 6), s.phases.len);
+    try testing.expectEqualStrings("meta_l-l", s.phases[4].sendkey);
     try testing.expectEqual(Check.greeter, s.phases[0].ssh.check);
     try testing.expectEqualStrings("greeter: up", s.phases[0].ssh.expects[0]);
     try testing.expectEqualStrings("login", s.phases[1].screendump);
     try testing.expectEqual(Check.session, s.phases[2].ssh.check);
     try testing.expectEqualStrings("desktop-1", s.phases[3].screendump);
-    try testing.expectEqual(@as(usize, 2), s.phases[4].ssh.expects.len);
+    try testing.expectEqual(@as(usize, 2), s.phases[5].ssh.expects.len);
 }
 
 test "matcher SSH phase uses its own expectations" {

@@ -50,6 +50,11 @@ expect ok   R-SEC-01
 expect ok   R-SEC-03
 expect ok   R-SEC-05
 expect zethro-doctor:
+# Super+L locks the session: light-locker hands the screen to LightDM's greeter (04 sec. 1).
+sendkey meta_l-l
+ssh locked
+expect screen: locked
+screendump locked
 forbid FAIL R-
 # A stage 2 step that fails ends the cell at once instead of at the time limit.
 forbid : FAIL

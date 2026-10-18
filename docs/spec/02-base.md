@@ -77,7 +77,7 @@ path.
 | # | Rule |
 |---|---|
 | UP-01 | An archive is downloaded by `zethro-setup` over HTTPS with certificate verification against `ca-certificates`, its SHA-256 compared with the pinned value, and unpacked only on a match. A mismatch stops the step. |
-| UP-02 | Versions change only by a commit to `conf/upstream.zon` with the new checksum, through the normal review. |
+| UP-02 | Versions change only by a commit to `conf/upstream.zon` with the new checksum, through the normal review; the version pinned is upstream's current release at the time of the pin. |
 | UP-03 | `zethro-update` replaces an extra by installing the new version next to the old and switching the link; the old version is removed on the next successful boot. |
 | UP-04 | `conf/upstream.zon` also names the hosts an archive may come from (STANDARD ZT-04). On a test image the archives come from the image's pool (03-installer IN-07): `zethro-setup` takes an archive from `/var/lib/zethro/pool` when it is there and matches its SHA-256, and downloads it (UP-01) otherwise. |
 
@@ -93,3 +93,4 @@ path.
 | 6 | 2026-10-18 | Documents review round 2 (`evidence/docs-review-2.md`). Lite XL version; D-06 note removed; lists of section 2; PK-05 package relations (V); Starship version and path |
 | 7 | 2026-10-18 | Repository hygiene. Citations follow the new files |
 | 8 | 2026-10-18 | UP-04: hosts and the pool for upstream archives (D02.2) |
+| 9 | 2026-10-18 | Owner answers to D02.2: UP-02 pins the current release |

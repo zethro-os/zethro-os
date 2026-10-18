@@ -24,13 +24,16 @@ the kernel's mitigations.
 
 ## 2. Firewall
 
-nftables, `/etc/nftables.conf` written by `zethro-setup`, validated with `nft -c`, in one
-table `inet zethro`; the input chain jumps to the chain `local` before it logs and drops,
+nftables, `/etc/nftables.d/zethro.nft` written by `zethro-setup`, validated with `nft -c`, in
+one table `inet zethro`; the input chain jumps to the chain `local` before it logs and drops,
 and `local` takes its rules from `/etc/zethro/local/nftables*.conf` when such a file exists.
+Debian's `/etc/nftables.conf` stays as the package ships it (STANDARD CF-04): the drop-in
+`/etc/systemd/system/nftables.service.d/zethro.conf` clears `ExecStart` and `ExecReload` of
+`nftables.service` and sets both to `nft -f /etc/nftables.d/zethro.nft`.
 
 | Chain | Policy | Rules |
 |---|---|---|
-| input | drop | accept established and related; accept loopback; accept ICMP and ICMPv6 essentials (echo, destination unreachable, time exceeded, neighbour discovery) rate-limited to 10 per second per type, globally, not per source; accept TCP 22; log dropped at 5 per minute with the prefix `zethro-drop`; everything else dropped |
+| input | drop | accept established and related; accept loopback; accept ICMP and ICMPv6 essentials (echo, destination unreachable, time exceeded, packet too big, neighbour discovery) rate-limited to 10 per second per type, globally, not per source; accept DHCPv6 replies (UDP from port 547 to port 546, from a link-local address); accept TCP 22; log dropped at 5 per minute with the prefix `zethro-drop`; everything else dropped |
 | forward | drop | - |
 | output | accept | - |
 
@@ -39,6 +42,7 @@ and `local` takes its rules from `/etc/zethro/local/nftables*.conf` when such a 
 | FW-01 | Opening a port is one line in `/etc/zethro/local/nftables.conf`, included by the managed file, of the form `add rule inet zethro local tcp dport 80 accept`; the administrator guide shows the pattern for a web server. |
 | FW-02 | The desktop edition keeps the same rules; applications that need inbound ports (file sharing, games) are documented with their one line. |
 | FW-03 | The doctor checks that the ruleset loaded equals the managed file plus the local file, and that no other firewall tool (ufw, firewalld, iptables rules) is active; the doctor checks that `ufw` and `firewalld` are not installed. |
+| FW-04 | Packet too big and DHCPv6 replies are accepted on both editions: without the first, path MTU discovery fails on IPv6, where routers never fragment; the second answers a DHCPv6 request sent to a multicast address, which connection tracking does not match. |
 
 ## 3. Updates
 
@@ -97,3 +101,4 @@ configuration generator and Zig tool. The classes that occur here:
 | 2 | 2026-10-18 | Documents review round 1 (`evidence/docs-review-1.md`). |
 | 3 | 2026-10-18 | Documents review round 2 (`evidence/docs-review-2.md`). Listeners as D-07; ICMP limit global; Mounts by mount units only; no entropy check |
 | 4 | 2026-10-18 | Firewall table and local chain; updates origin; login reboot notice (D02.2) |
+| 5 | 2026-10-18 | Owner answers to D02.2: ruleset in `/etc/nftables.d/zethro.nft` loaded by a unit drop-in; FW-04 packet too big and DHCPv6 replies |

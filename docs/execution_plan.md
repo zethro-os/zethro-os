@@ -140,7 +140,7 @@ answer).
 | Field | Content |
 |---|---|
 | Read | 05 sec. 1; 07 sec. 2 and 3; 09 sec. 5; 06 sec. 4 |
-| Files | `tools/setup/steps/{shell,security}.zig` (firewall and updates part), `conf/shell/`, `conf/nftables.conf`, `conf/unattended-upgrades/`, `tools/doctor/main.zig`, `tools/doctor/checks/*.zig`, `pkg/zethro-doctor/`, `conf/upstream.zon`, `tools/upstream.zig`, `tools/image*.zig`, `tools/pkg.zig`, `conf/preseed/late.sh`, `tests/matrix/*.expect` |
+| Files | `tools/setup/steps/{shell,security}.zig` (firewall and updates part), `conf/shell/`, `conf/nftables.conf`, `conf/systemd/nftables-zethro.conf`, `conf/unattended-upgrades/`, `tools/doctor/main.zig`, `tools/doctor/checks/*.zig`, `pkg/zethro-doctor/`, `conf/upstream.zon`, `tools/upstream.zig`, `tools/image*.zig`, `tools/pkg.zig`, `conf/preseed/late.sh`, `tests/matrix/*.expect` |
 | Closes | R-BASE-06, R-TOOL-01, R-NET-02, R-SEC-01, R-SEC-03, R-SEC-05 |
 | Security | SC-04, SC-05, SC-08, SC-10 |
 
@@ -357,3 +357,4 @@ own plan exists.
 | 11 | 2026-10-18 | Repository hygiene. Citations of the standard and the process follow their new files |
 | 12 | 2026-10-18 | D02.1 accepted (merged); D02.2 in progress and its files |
 | 13 | 2026-10-18 | D02.2 `review` |
+| 14 | 2026-10-18 | D02.2 files: the `nftables.service` drop-in (owner answers to D02.2) |

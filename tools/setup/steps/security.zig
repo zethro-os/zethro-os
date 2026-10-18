@@ -104,7 +104,8 @@ test "ruleset: one table, policies, SSH, ICMP limits, local chain before the log
 test "drop-in: Debian's ExecStart and ExecReload cleared, both load the Zethro ruleset" {
     // CF-02: no validator for a unit drop-in; this test parses it.
     const d = unit_dropin.body;
-    try testing.expectEqualStrings("etc/systemd/system/nftables.service.d/zethro.conf", unit_dropin.path);
+    const where = "etc/systemd/system/nftables.service.d/zethro.conf";
+    try testing.expectEqualStrings(where, unit_dropin.path);
     var section: []const u8 = "";
     var cleared = [_]bool{ false, false };
     var set = [_]bool{ false, false };

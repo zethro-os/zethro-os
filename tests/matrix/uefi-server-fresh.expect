@@ -11,7 +11,8 @@ allow error: prohibited by secure boot policy.
 expect BdsDxe: starting Boot
 expect Linux version
 expect reboot: Restarting system
-expect Linux version
+# E: the installed system boots with Debian's 'quiet'; its first console line is systemd's.
+expect Started ssh.service - OpenBSD Secure Shell server
 end login:
 ssh stage
 expect server

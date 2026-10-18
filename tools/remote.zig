@@ -37,17 +37,18 @@ const session_wait = "for i in $(seq 48); do " ++
 const stage_files = [_][]const u8{ "cat", "/etc/zethro/edition", "/etc/zethro/stage" };
 const sbin_setup = "/usr/sbin/zethro-setup";
 
-/// 09-testing sec. 3: the test user's binding of Super+L, then its command in that session,
-/// then up to 60 s for LightDM's greeter beside the session, the sign that light-locker has
-/// handed the screen to it.
+/// 09-testing sec. 3: the test user's binding of Super+L, then up to 60 s for LightDM's
+/// greeter beside the session on seat0, the sign that light-locker has handed the screen to
+/// it, then 5 s for the greeter to draw. loginctl pads its columns to the longest value, so
+/// the rows are matched by field.
 const locked_wait = "export DISPLAY=:0 XAUTHORITY=$HOME/.Xauthority " ++
     "DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/$(id -u)/bus; " ++
     "echo \"super-l: $(xfconf-query -c xfce4-keyboard-shortcuts " ++
     "-p '/commands/custom/<Super>l')\"; " ++
-    "xflock4; for i in $(seq 12); do " ++
-    "if loginctl list-sessions --no-legend | grep -q ' greeter ' && " ++
-    "loginctl list-sessions --no-legend | grep -q ' tester seat0 '; then " ++
-    "echo 'screen: locked'; exit 0; fi; sleep 5; done; exit 1";
+    "for i in $(seq 12); do loginctl list-sessions --no-legend | " ++
+    "awk '$4 == \"seat0\" && $3 == \"tester\" { t = 1 } " ++
+    "$4 == \"seat0\" && $6 == \"greeter\" { g = 1 } END { exit !(t && g) }' && " ++
+    "{ sleep 5; echo 'screen: locked'; exit 0; }; sleep 5; done; exit 1";
 
 const testing = std.testing;
 

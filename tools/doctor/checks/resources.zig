@@ -41,7 +41,8 @@ pub fn resources(c: *step.Ctx, r: *Report) !void {
 }
 
 fn memory(c: *step.Ctx, r: *Report, lim: Limits) !void {
-    const info = try c.read("proc/meminfo") orelse return r.add(.fail, id, "no /proc/meminfo", .{});
+    const info = try readProc(c, "proc/meminfo") orelse
+        return r.add(.fail, id, "no /proc/meminfo", .{});
     const total = field(info, "MemTotal:") orelse return r.add(.fail, id, "no MemTotal", .{});
     const avail = field(info, "MemAvailable:") orelse
         return r.add(.fail, id, "no MemAvailable", .{});
@@ -108,6 +109,8 @@ fn cpu(c: *step.Ctx, r: *Report) !void {
     const before = try sample(c);
     try c.io.sleep(.fromSeconds(window_s), .awake);
     const after = try sample(c);
+    // An empty sample proves nothing; it fails rather than passes.
+    if (after.count() == 0) return r.add(.fail, id, "no process could be sampled", .{});
     var busy: usize = 0;
     var it = after.iterator();
     while (it.next()) |e| {
@@ -129,6 +132,19 @@ pub fn share(before: u64, after: u64, seconds: u64) u64 {
     return (after -| before) * 100 / (seconds * ticks_per_s);
 }
 
+/// The content of a `/proc` file, or null when it does not exist. Read to its end: the kernel
+/// reports a size of 0 for these files, so a read sized by `stat` gets nothing (E, D03.1).
+fn readProc(c: *step.Ctx, rel: []const u8) !?[]const u8 {
+    const file = c.root.openFile(c.io, rel, .{}) catch |err| switch (err) {
+        error.FileNotFound => return null,
+        else => return err,
+    };
+    defer file.close(c.io);
+    var buf: [4096]u8 = undefined;
+    var reader = file.readerStreaming(c.io, &buf);
+    return try reader.interface.allocRemaining(c.arena, .limited(step.max_file));
+}
+
 /// `utime + stime` of every process, by PID, with its name.
 fn sample(c: *step.Ctx) !Sample {
     var out: Sample = .empty;
@@ -142,7 +158,7 @@ fn sample(c: *step.Ctx) !Sample {
         const pid = std.fmt.parseUnsigned(u32, e.name, 10) catch continue;
         const path = try std.fmt.allocPrint(c.arena, "proc/{d}/stat", .{pid});
         // A process may end between the listing and the read.
-        const stat = c.read(path) catch continue orelse continue;
+        const stat = readProc(c, path) catch continue orelse continue;
         const p = parseStat(stat) orelse continue;
         try out.put(c.arena, pid, .{ .ticks = p.ticks, .name = try c.arena.dupe(u8, p.name) });
     }

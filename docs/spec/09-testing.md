@@ -1,6 +1,6 @@
 # 09 Testing
 
-Specification chapter 9. Revision 13, 2026-10-18. Depends on: 01-overview, 03-installer,
+Specification chapter 9. Revision 14, 2026-10-18. Depends on: 01-overview, 03-installer,
 08-pipeline.
 
 ## 1. Kinds of test
@@ -59,15 +59,18 @@ matches an exact line or a pattern. The five keywords:
 - `allow TEXT`: a line containing TEXT is exempt from every forbid; a comment gives the reason.
 - `timeout N`: seconds before the cell fails.
 
-After `end`, the SSH phases and screenshots, in the order written: `ssh CHECK` runs one fixed
-command over SSH, and the `expect` lines that follow match its output; `screendump NAME`
-saves the guest's screen over QMP as `zig-out/test/<cell>-NAME.png`. The fixed commands are
-`doctor` (stage 2 again, then the doctor), `setup` and `stage` (sec. 2), `greeter`, which
-waits until LightDM's greeter runs, and `session`, which waits until the test user's
-graphical session runs and then leaves it idle for 60 seconds (04 sec. 4), and `locked`, which
-waits until LightDM's greeter runs again beside that session, the sign of a locked screen.
-`sendkey KEYS` presses keys over QMP: one to three QEMU key names joined by `-`, such as
-`meta_l-l` for Super+L.
+After `end`, the SSH phases and screenshots, in the order written: `ssh CHECK` runs one
+fixed command over SSH, and the `expect` lines that follow match its output; `screendump
+NAME` saves the guest's screen over QMP as `zig-out/test/<cell>-NAME.png`. The fixed
+commands are `doctor` (stage 2 again, then the doctor), `setup` and `stage` (sec. 2),
+`greeter`, which waits until LightDM's greeter runs, and `session`, which waits until the
+test user's graphical session runs and then leaves it idle for 60 seconds (04 sec. 4), and
+`locked`, which shows the test user's binding of Super+L (`xfconf-query`), runs that
+command, `xflock4`, in the session and waits until LightDM's greeter runs again beside it,
+the sign of a locked screen. A key sent over QMP takes no effect in the session of the
+emulator that ran the install (E, D03.1), so the key press itself is on the hardware
+checklist (sec. 4). `sendkey KEYS` presses keys over QMP: one to three QEMU key names joined
+by `-`, such as `meta_l-l` for Super+L.
 
  Built-in forbids: `error:`,
 `failed`, `Traceback`, `segfault`, `apparmor="DENIED"` outside `tests/apparmor-allowed.list`.
@@ -85,8 +88,8 @@ screenshots over QMP when the cell asks; writes `zig-out/test/<cell>.log`.
 Per release, on three machines of different vendors (one laptop with Wi-Fi), from a USB
 stick: boot the image on UEFI with Secure Boot on; install with encryption; first boot
 completes; Wi-Fi, sound, Bluetooth, display scaling, suspend and resume, printing to a
-network printer; the doctor passes; `zethro-update` from the previous release. Results in
-`tests/hardware.md` with the machine models.
+network printer; Super+L locks the screen; the doctor passes; `zethro-update` from the
+previous release. Results in `tests/hardware.md` with the machine models.
 
 ## 5. `zethro-doctor`
 
@@ -128,3 +131,4 @@ pass.
 | 11 | 2026-10-18 | MX-02, the connection log (D03.1, by decision of the project owner; in the runner from D08.1) |
 | 12 | 2026-10-18 | Resource use measured as R-BASE-03 now states (D03.1, by decision of the project owner) |
 | 13 | 2026-10-18 | R-BASE-03 on the smallest cell of the edition; `sendkey` and `locked` (D03.1 answers) |
+| 14 | 2026-10-18 | `locked` by the binding and `xflock4`; the Super+L key press on the hardware checklist (D03.1, by decision of the project owner) |

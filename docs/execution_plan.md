@@ -1,6 +1,6 @@
 # Zethro OS Execution Plan
 
-Revision 18, 2026-10-18. Location: `docs/execution_plan.md`.
+Revision 19, 2026-10-18. Location: `docs/execution_plan.md`.
 
 The order in which Zethro OS is built and how each piece is checked and accepted. The
 working rules, the secure coding checklist and the test method are those of the Zethro
@@ -290,6 +290,7 @@ answer).
 |---|---|
 | 1 | The UEFI cells reboot after stage 2: the expectation format and the runner take an allow for the first boot and a forbid for the second, so the GRUB `bli` line of 03-installer ST-07 is allowed on the first boot and forbidden on the second; stage 1 stays Debian's (decision of the project owner, D02.1). |
 | 2 | The connection log becomes part of every cell: the runner watches the emulator's sockets while the cell runs, logs each one, and fails the cell when the emulator opens a socket on a non-loopback address (09-testing MX-02; decision of the project owner, D03.1, after a cell run by hand with a runner older than `restrict=on` reached the network). |
+| 3 | The hardware checklist gains the Super+L key press of 04 sec. 1, which the matrix cannot test: a key sent over QMP takes no effect in the session of the emulator that ran the install (E, D03.1; decision of the project owner). |
 
 | Evidence |
 |---|
@@ -364,3 +365,4 @@ own plan exists.
 | 16 | 2026-10-18 | D08.1 task 2, the connection log of every cell (decision of the project owner, D03.1) |
 | 17 | 2026-10-18 | D05.1 task 4, the desktop reboot notice (decision of the project owner, D03.1) |
 | 18 | 2026-10-18 | D03.1 `review`; its files |
+| 19 | 2026-10-18 | D08.1 task 3, Super+L on the hardware checklist (decision of the project owner, D03.1) |

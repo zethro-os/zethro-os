@@ -195,10 +195,12 @@ test "netplan: renderer by edition, every Ethernet interface by DHCP, mode 0600"
     try testing.expect(std.mem.indexOf(u8, d.body, "networkd") == null);
 }
 
-test "resolved drop-in parses: [Resolve] with DNS over TLS and DNSSEC (CF-02)" {
+test "resolved drop-in parses: [Resolve], DNS over TLS, DNSSEC, no LLMNR (CF-02)" {
     var section: []const u8 = "";
     var dot = false;
     var dnssec = false;
+    // 06 sec. 3: LLMNR off; resolved's default is on.
+    var llmnr = true;
     var it = std.mem.splitScalar(u8, resolved_body, '\n');
     while (it.next()) |line| {
         if (line.len == 0 or line[0] == '#') continue;
@@ -212,8 +214,9 @@ test "resolved drop-in parses: [Resolve] with DNS over TLS and DNSSEC (CF-02)" {
         const value = line[eq + 1 ..];
         if (std.mem.eql(u8, key, "DNSOverTLS")) dot = std.mem.eql(u8, value, "opportunistic");
         if (std.mem.eql(u8, key, "DNSSEC")) dnssec = std.mem.eql(u8, value, "allow-downgrade");
+        if (std.mem.eql(u8, key, "LLMNR")) llmnr = !std.mem.eql(u8, value, "no");
     }
-    try testing.expect(dot and dnssec);
+    try testing.expect(dot and dnssec and !llmnr);
 }
 
 test "apply on a stage-1 system: netplan in place, interfaces migrated, units on" {

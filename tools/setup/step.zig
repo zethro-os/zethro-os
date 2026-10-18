@@ -10,6 +10,7 @@
 
 const std = @import("std");
 const Io = std.Io;
+const upstream = @import("../upstream.zig");
 
 pub const Edition = enum { server, desktop };
 pub const Firmware = enum { uefi, bios };
@@ -47,6 +48,8 @@ pub const Ctx = struct {
     firmware: Firmware,
     /// The edition given with `--edition` (ST-08), for a system without an edition file.
     requested: ?Edition = null,
+    /// The upstream archives of `conf/upstream.zon`, validated (02-base sec. 3).
+    upstream: upstream.Upstream = .{ .hosts = &.{}, .archives = &.{} },
 
     /// The absolute path of `rel` below the root.
     pub fn abs(c: *Ctx, rel: []const u8) ![]const u8 {
@@ -114,13 +117,15 @@ pub const Managed = struct {
     mode: std.posix.mode_t = 0o644,
     /// Null for a file with no validator; a unit test parses it instead (CF-02).
     validate: ?Validator = null,
+    /// The local file the header names, when it is not the managed file's own name.
+    local: ?[]const u8 = null,
 };
 
 /// The managed-file header of ST-03, naming the local file of the same name.
 pub fn header(w: *Io.Writer, m: Managed) Io.Writer.Error!void {
     try w.print(
         "# Managed by zethro-setup; rule {s}; edit /etc/zethro/local/{s} instead\n",
-        .{ m.rule, std.fs.path.basename(m.path) },
+        .{ m.rule, m.local orelse std.fs.path.basename(m.path) },
     );
 }
 
@@ -307,6 +312,23 @@ test "a rejected candidate leaves the old file and no temporary file" {
     var n: usize = 0;
     while (try it.next(t.ctx.io)) |_| n += 1;
     try testing.expectEqual(@as(usize, 1), n);
+}
+
+test "header: the local file of the same name, or the one the managed file names" {
+    var a: std.heap.ArenaAllocator = .init(testing.allocator);
+    defer a.deinit();
+    const plain: Managed = .{ .path = "etc/a/f.conf", .rule = "SS-01", .body = "x\n" };
+    try testing.expectEqualStrings(
+        "# Managed by zethro-setup; rule SS-01; edit /etc/zethro/local/f.conf instead\nx\n",
+        try text(a.allocator(), plain),
+    );
+    var named = plain;
+    named.local = "g.conf";
+    try testing.expect(std.mem.startsWith(
+        u8,
+        try text(a.allocator(), named),
+        "# Managed by zethro-setup; rule SS-01; edit /etc/zethro/local/g.conf instead\n",
+    ));
 }
 
 test "read: null for a missing file" {

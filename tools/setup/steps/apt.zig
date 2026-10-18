@@ -72,7 +72,7 @@ fn listText(name: []const u8) ![]const u8 {
 }
 
 /// Installed packages and their versions, from dpkg's database.
-fn installedPackages(c: *step.Ctx) !std.StringHashMapUnmanaged([]const u8) {
+pub fn installedPackages(c: *step.Ctx) !std.StringHashMapUnmanaged([]const u8) {
     const fmt = "-f=${Package} ${Version} ${db:Status-Status}\\n";
     const out = try c.must(&.{ "dpkg-query", "-W", fmt });
     var have: std.StringHashMapUnmanaged([]const u8) = .empty;

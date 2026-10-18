@@ -9,15 +9,38 @@ const step = @import("step.zig");
 
 const testing = std.testing;
 
+/// What a command leaves behind, as `tar` or `curl` would: a file below the root.
+pub const Creates = struct { path: []const u8, data: []const u8 };
+
 /// Answers a command whose joined argument vector starts with `prefix`; the last rule added
 /// wins. Unmatched commands succeed with no output.
 pub const Fake = struct {
     arena: std.mem.Allocator,
-    rules: std.ArrayList(struct { prefix: []const u8, out: step.Output }) = .empty,
+    dir: Io.Dir,
+    rules: std.ArrayList(struct {
+        prefix: []const u8,
+        out: step.Output,
+        creates: ?Creates,
+    }) = .empty,
     calls: std.ArrayList([]const u8) = .empty,
 
     pub fn on(f: *Fake, prefix: []const u8, out: step.Output) !void {
-        try f.rules.append(f.arena, .{ .prefix = prefix, .out = out });
+        try f.rules.append(f.arena, .{ .prefix = prefix, .out = out, .creates = null });
+    }
+
+    /// A command that succeeds with `stdout`.
+    pub fn answer(f: *Fake, prefix: []const u8, stdout: []const u8) !void {
+        try f.on(prefix, .{ .ok = true, .stdout = stdout, .stderr = "" });
+    }
+
+    /// A command that fails with `stderr`.
+    pub fn refuse(f: *Fake, prefix: []const u8, stderr: []const u8) !void {
+        try f.on(prefix, .{ .ok = false, .stdout = "", .stderr = stderr });
+    }
+
+    /// As `on`, and the answer writes `creates` below the root.
+    pub fn onCreating(f: *Fake, prefix: []const u8, out: step.Output, creates: Creates) !void {
+        try f.rules.append(f.arena, .{ .prefix = prefix, .out = out, .creates = creates });
     }
 
     /// True when a recorded call starts with `prefix`.
@@ -38,7 +61,12 @@ pub const Fake = struct {
         while (i > 0) {
             i -= 1;
             const r = f.rules.items[i];
-            if (std.mem.startsWith(u8, joined, r.prefix)) return .{
+            if (!std.mem.startsWith(u8, joined, r.prefix)) continue;
+            if (r.creates) |c| {
+                if (std.fs.path.dirname(c.path)) |d| try f.dir.createDirPath(testing.io, d);
+                try f.dir.writeFile(testing.io, .{ .sub_path = c.path, .data = c.data });
+            }
+            return .{
                 .ok = r.out.ok,
                 .stdout = try arena.dupe(u8, r.out.stdout),
                 .stderr = try arena.dupe(u8, r.out.stderr),
@@ -63,7 +91,7 @@ pub const Root = struct {
         t.tmp = testing.tmpDir(.{});
         t.arena = .init(testing.allocator);
         const a = t.arena.allocator();
-        t.fake = .{ .arena = a };
+        t.fake = .{ .arena = a, .dir = t.tmp.dir };
         t.log = .init(a);
         t.ctx = .{
             .arena = a,

@@ -1,6 +1,6 @@
 # Building Zethro OS
 
-Revision 4, 2026-10-18. How to build and test this repository on the build machine
+Revision 5, 2026-10-18. How to build and test this repository on the build machine
 (08-pipeline sec. 1). `zig build` is the only entry point (STANDARD LG-04).
 
 ## 1. Build machine
@@ -39,9 +39,9 @@ TCG, which is slower but gives the same verdicts.
 
 | Command | Does | State |
 |---|---|---|
-| `zig build` | Builds the tools `lint`, `matrix`, `image`, `pkg` and `zethro-setup` into `zig-out/bin` | Works |
-| `zig build tools` | `zethro-setup`; the doctor and the updater arrive with D02.2 and D07.1 | Works |
-| `zig build pkg` | `zig-out/pkg/zethro-setup_<version>_amd64.deb` | Works |
+| `zig build` | Builds the tools `lint`, `matrix`, `image`, `pkg`, `zethro-setup` and `zethro-doctor` into `zig-out/bin` | Works |
+| `zig build tools` | `zethro-setup` and `zethro-doctor`; the updater arrives with D07.1 | Works |
+| `zig build pkg` | `zig-out/pkg/zethro-setup_<version>_amd64.deb` and `zethro-doctor_<version>_amd64.deb` | Works |
 | `zig build test` | Unit tests of every file under `tools/` | Works |
 | `zig build lint` | Lint of the whole tree and `zig fmt --check` | Works |
 | `zig build image -Dbase=<base image> -Dcache=<dir> [-Dedition=server] [-Dtest=true]` | The installer image of one edition, both without `-Dedition`; with `-Dtest` also the test image (IN-06) | Works |
@@ -56,18 +56,20 @@ Until D07.1 the base image is `debian-13.0.0-amd64-DVD-1.iso`, SHA-256
 `c998fe73ca8dbce235f189a2a92873bf0a8f70b0982f361629a18a0f38b6fe92`, as published in
 Debian's signed `SHA256SUMS` for 13.0.0 and pinned in `conf/base.zon` (03-installer sec. 1).
 It is a local file, given with `-Dbase`. The builder checks the SHA-256 before it reads the
-image and stops on a mismatch. The only download is the pool of 03-installer IN-07: the
-packages of `conf/packages/pool.lock`, fetched once into `<cache>/archive/pool` and taken
-from there whenever their SHA-256 matches; a cell never downloads. Images, their `.sha256` files,
+image and stops on a mismatch. The only downloads are the pool of 03-installer IN-07: the
+packages of `conf/packages/pool.lock`, fetched once into `<cache>/archive/pool`, and the
+archives of `conf/upstream.zon` (02-base UP-04), fetched once into
+`<cache>/archive/upstream`; each is taken from there whenever its SHA-256 matches. A cell
+never downloads. Images, their `.sha256` files,
 stage trees and the test key pair are written under `-Dcache`, outside the repository.
 
 ## 4. Output
 
 | Path | Content |
 |---|---|
-| `zig-out/bin/` | `lint`, `matrix`, `image`, `pkg`, `zethro-setup` |
-| `zig-out/pkg/` | The `zethro-setup` package and its tree |
-| `<cache>/archive/pool/` | The locked packages of IN-07 |
+| `zig-out/bin/` | `lint`, `matrix`, `image`, `pkg`, `zethro-setup`, `zethro-doctor` |
+| `zig-out/pkg/` | The Zethro packages and their trees |
+| `<cache>/archive/pool/`, `<cache>/archive/upstream/` | The locked packages of IN-07; the upstream archives of UP-04 |
 | `<cache>/zethro-os-<version>-<edition>-amd64[-test].iso` and `.sha256` | Installer images (PB-04) |
 | `<cache>/stage-<edition>-<variant>/`, `<cache>/test-key/` | Stage trees; the test key pair (IN-06) |
 | `zig-out/test/<cell>.log` | Escaped console of a cell, then the SSH output |

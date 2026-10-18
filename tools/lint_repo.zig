@@ -10,6 +10,7 @@ const std = @import("std");
 const Io = std.Io;
 const lint = @import("lint.zig");
 const pkglist = @import("pkglist.zig");
+const coverage = @import("coverage.zig");
 const expect = @import("expect.zig");
 const base = @import("base.zig");
 
@@ -37,6 +38,8 @@ pub fn run(
     var shellcheck: Shellcheck = .unknown;
     for (paths) |p| try checkFile(gpa, arena, io, root, &r, &ids, p, &shellcheck);
     try checkEditions(gpa, arena, io, root, &r);
+    for (try coverage.inRepository(arena, io, root)) |id|
+        try r.add("tools/doctor/table.zig", 1, "R-BASE-06", "{s} has no doctor entry", .{id});
     for (r.items.items) |f| try w.print("{f}:{d}: {s}: {f}\n", .{
         std.ascii.hexEscape(f.path, .upper), f.line, f.rule, std.ascii.hexEscape(f.msg, .upper),
     });

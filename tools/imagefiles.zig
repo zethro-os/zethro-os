@@ -196,8 +196,8 @@ pub fn sources(w: *Io.Writer, b: base.Base) !void {
 
 /// IN-06: `/etc/sudoers.d/90-zethro-test` of a test image.
 pub fn testSudoers(w: *Io.Writer) Io.Writer.Error!void {
-    try w.writeAll("# Test images only (03-installer IN-06; SC-10): stage 2 may be run again.\n" ++
-        "tester ALL=(root) NOPASSWD: /usr/sbin/zethro-setup\n");
+    try w.writeAll("# Test images only (03-installer IN-06; SC-10): stage 2 again, the doctor.\n" ++
+        "tester ALL=(root) NOPASSWD: /usr/sbin/zethro-setup, /usr/sbin/zethro-doctor\n");
 }
 
 /// The packages left for stage 2, one per line.
@@ -296,7 +296,7 @@ test "test sudoers entry: one command, no password, test images only" {
     const s = try render(testSudoers, .{});
     defer testing.allocator.free(s);
     try testing.expect(std.mem.startsWith(u8, s, "# "));
-    const line = "\ntester ALL=(root) NOPASSWD: /usr/sbin/zethro-setup\n";
+    const line = "\ntester ALL=(root) NOPASSWD: /usr/sbin/zethro-setup, /usr/sbin/zethro-doctor\n";
     try testing.expect(std.mem.endsWith(u8, s, line));
     try testing.expectEqual(@as(usize, 1), std.mem.count(u8, s, "NOPASSWD"));
 }

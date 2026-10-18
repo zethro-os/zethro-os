@@ -1,6 +1,6 @@
 # Zethro OS Execution Plan
 
-Revision 11, 2026-10-18. Location: `docs/execution_plan.md`.
+Revision 13, 2026-10-18. Location: `docs/execution_plan.md`.
 
 The order in which Zethro OS is built and how each piece is checked and accepted. The
 working rules, the secure coding checklist and the test method are those of the Zethro
@@ -21,8 +21,8 @@ kernel project, kept as they are; this document restates what the distribution n
 |---|---|---|---|---|
 | D01.1 | 0.1 | Repository, build and QEMU runner | M | `accepted` |
 | D01.2 | 0.1 | Installer image with the preseed | L | `accepted` |
-| D02.1 | 0.2 | `zethro-setup` core: steps, idempotence, apt, network, SSH | L | `review` |
-| D02.2 | 0.2 | Shell, firewall, updates, `zethro-doctor` | M | `planned` |
+| D02.1 | 0.2 | `zethro-setup` core: steps, idempotence, apt, network, SSH | L | `accepted` |
+| D02.2 | 0.2 | Shell, firewall, updates, `zethro-doctor` | M | `review` |
 | D03.1 | 0.3 | Desktop edition: Xfce and layout | M | `planned` |
 | D03.2 | 0.3 | Theme: design sheet, GTK, icons, fonts, wallpaper, boot and login | L | `planned` |
 | D04.1 | 0.4 | Developer set, upstream extras, examples | M | `planned` |
@@ -140,7 +140,7 @@ answer).
 | Field | Content |
 |---|---|
 | Read | 05 sec. 1; 07 sec. 2 and 3; 09 sec. 5; 06 sec. 4 |
-| Files | `tools/setup/steps/{shell,security}.zig` (firewall and updates part), `conf/shell/`, `conf/nftables.conf`, `conf/unattended-upgrades/`, `tools/doctor/main.zig`, `tools/doctor/checks/*.zig`, `pkg/zethro-doctor/` |
+| Files | `tools/setup/steps/{shell,security}.zig` (firewall and updates part), `conf/shell/`, `conf/nftables.conf`, `conf/systemd/nftables-zethro.conf`, `conf/unattended-upgrades/`, `tools/doctor/main.zig`, `tools/doctor/checks/*.zig`, `pkg/zethro-doctor/`, `conf/upstream.zon`, `tools/upstream.zig`, `tools/image*.zig`, `tools/pkg.zig`, `conf/preseed/late.sh`, `tests/matrix/*.expect` |
 | Closes | R-BASE-06, R-TOOL-01, R-NET-02, R-SEC-01, R-SEC-03, R-SEC-05 |
 | Security | SC-04, SC-05, SC-08, SC-10 |
 
@@ -354,4 +354,7 @@ own plan exists.
 | 8 | 2026-10-18 | D06.1 task 4: the rest of the NP-01 migration |
 | 9 | 2026-10-18 | D08.1 task 1: the second boot of the UEFI cells (ST-07) |
 | 10 | 2026-10-18 | Documents review round 2 (`evidence/docs-review-2.md`). Sizes in working time |
-| 11 | 2026-10-18 | Repository hygiene 1 (`evidence/hygiene-1.md`). Citations of the standard and the process follow their new files |
+| 11 | 2026-10-18 | Repository hygiene. Citations of the standard and the process follow their new files |
+| 12 | 2026-10-18 | D02.1 accepted (merged); D02.2 in progress and its files |
+| 13 | 2026-10-18 | D02.2 `review` |
+| 14 | 2026-10-18 | D02.2 files: the `nftables.service` drop-in (owner answers to D02.2) |

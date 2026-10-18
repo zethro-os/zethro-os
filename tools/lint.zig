@@ -1,14 +1,13 @@
 // SPDX-License-Identifier: BSD-2-Clause
-//! Repository lint, part of `zig build check` (STANDARD checks marked L).
-//!
-//! Every file under the root is classified by an allow-list of kinds; a file of no known
-//! kind, or of a language STANDARD LG-03 and LG-04 do not allow, is a finding. Per kind:
-//! ASCII and LF (docs/PROCESS.md rule 9, CF-05); the column limit of CF-05 (rev 2); the SPDX
-//! line (R-DOC-01); package lists through `pkglist.zig` with citations checked against
-//! the IDs the documents define (PL-01, PL-02); expectation files through `expect.zig`;
-//! `conf/base.zon` through `base.zig`; Zig sources for file and function length (CS-04),
-//! shell strings (ZT-03) and private names (CS-02); shell scripts through `shellcheck`
-//! when present (LG-02), reported as not run when absent (docs/PROCESS.md rule 11).
+//! Repository lint, part of `zig build check` (STANDARD checks marked L). Every file is
+//! classified by an allow-list of kinds; an unknown kind, or a language STANDARD LG-03 and
+//! LG-04 do not allow, is a finding. Per kind: ASCII and LF (docs/PROCESS.md rule 9); the
+//! columns of CF-05; the SPDX line (R-DOC-01); package lists through `pkglist.zig` with
+//! citations checked against the IDs the documents define (PL-01, PL-02); expectation files
+//! through `expect.zig`; `conf/base.zon` through `base.zig`; the doctor's coverage
+//! (`coverage.zig`); Zig sources for length (CS-04), shell strings (ZT-03), private names
+//! (CS-02); shell scripts through `shellcheck`, reported as not run when absent (LG-02,
+//! docs/PROCESS.md rule 11).
 
 const std = @import("std");
 const lint_repo = @import("lint_repo.zig");
@@ -23,7 +22,7 @@ pub const Kind = enum {
     list,
     expect,
     shell,
-    /// Line-oriented configuration: TOML, preseed, conf, YAML, recipes, units, locks, .gitignore.
+    /// Line-oriented configuration: TOML, preseed, conf, YAML, recipes, units, locks, zsh files.
     config,
     markdown,
     /// Generated HTML of `docs/brief/`: ASCII only (CF-05 rev 2).
@@ -64,7 +63,7 @@ pub fn classify(path: []const u8) Kind {
         .{ ".recipe", .config },  .{ ".md", .markdown }, .{ ".svg", .artwork },
         .{ ".theme", .keyvalue }, .{ ".png", .binary },  .{ ".pdf", .binary },
         .{ ".ico", .binary },     .{ ".yml", .config },  .{ ".service", .config },
-        .{ ".lock", .config },
+        .{ ".lock", .config },    .{ ".zsh", .config },
     };
     for (suffixes) |s| if (std.mem.eql(u8, ext, s[0])) return s[1];
     return .forbidden;
@@ -259,6 +258,7 @@ test "classify by exception, directory and suffix" {
         .{ ".github/workflows/check.yml", .config },
         .{ "conf/systemd/zethro-setup.service", .config },
         .{ "conf/packages/pool.lock", .config },
+        .{ "conf/shell/zethro-10-shell.zsh", .config },
         .{ ".gitignore", .config },
         .{ "docs/STANDARD.md", .markdown },
         .{ "docs/brief/zethro-os-brief.html", .generated_html },

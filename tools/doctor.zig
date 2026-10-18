@@ -1,0 +1,208 @@
+// SPDX-License-Identifier: BSD-2-Clause
+//! `zethro-doctor` (09-testing sec. 5, R-BASE-06): runs the check of every runtime entry of
+//! the coverage table on the running system and prints one line per result, then a summary.
+//! Exit status 1 on any failure, 2 on warnings only, 3 when it cannot run.
+//!
+//! The doctor reads system state and writes nothing (07-security sec. 5); it runs as root,
+//! since the loaded ruleset and sshd's effective configuration are root-only.
+//!
+//! Invariants: every runtime entry of the table has exactly one check and every check one
+//! entry, asserted at compile time; checks run in table order.
+
+const std = @import("std");
+const Io = std.Io;
+const step = @import("setup/step.zig");
+const table = @import("doctor/table.zig");
+const report = @import("doctor/report.zig");
+const upstream = @import("upstream.zig");
+const base = @import("doctor/checks/base.zig");
+const network = @import("doctor/checks/network.zig");
+const shell = @import("doctor/checks/shell.zig");
+const security = @import("doctor/checks/security.zig");
+const sec_step = @import("setup/steps/security.zig");
+
+/// What a run does: the checks, or, inside the empty network namespace the firewall check
+/// starts it in, load the managed ruleset and list it (07-security FW-03).
+pub const Mode = enum { checks, list_managed_ruleset };
+
+pub fn mode(args: []const []const u8) ?Mode {
+    if (args.len == 0) return .checks;
+    if (args.len == 1 and std.mem.eql(u8, args[0], "--list-managed-ruleset"))
+        return .list_managed_ruleset;
+    return null;
+}
+
+/// FW-03, run by the firewall check inside an empty network namespace: loads
+/// `/etc/nftables.d/zethro.nft` with its local files, then lists the result, in two runs of `nft`,
+/// since a listing inside the loading batch lacks the rules (V, nftables 1.1.3).
+fn listManagedRuleset(c: *step.Ctx, out: *Io.Writer) !u8 {
+    const load = try c.run(&.{ "nft", "-f", "/" ++ sec_step.nftables.path });
+    if (!load.ok) return 1;
+    const list = try c.run(&.{ "nft", "-s", "list", "ruleset" });
+    try out.writeAll(list.stdout);
+    try out.flush();
+    return if (list.ok) 0 else 1;
+}
+
+pub const Check = *const fn (c: *step.Ctx, r: *report.Report) anyerror!void;
+
+/// The check of each runtime entry, by requirement ID.
+pub const checks = [_]struct { []const u8, Check }{
+    .{ "R-BASE-02", base.packages },
+    .{ "R-INST-02", base.stage },
+    .{ "R-INST-03", base.marker },
+    .{ "R-TOOL-01", shell.shell },
+    .{ "R-NET-01", network.netplan },
+    .{ "R-NET-02", network.commands },
+    .{ "R-NET-03", network.generate },
+    .{ "R-NET-04", network.sshd },
+    .{ "R-NET-05", network.resolver },
+    .{ "R-SEC-01", security.firewall },
+    .{ "R-SEC-03", security.updates },
+    .{ "R-SEC-05", security.listeners },
+};
+
+comptime {
+    for (table.entries) |e| {
+        var n = 0;
+        for (checks) |ch| n += @intFromBool(std.mem.eql(u8, ch[0], e.id));
+        if (n != @intFromBool(e.kind == .runtime))
+            @compileError("doctor: " ++ e.id ++ " needs one check if runtime, else none");
+    }
+}
+
+/// The check of `id`, or null.
+pub fn checkOf(id: []const u8) ?Check {
+    for (checks) |ch| if (std.mem.eql(u8, ch[0], id)) return ch[1];
+    return null;
+}
+
+/// Runs every runtime check into `r` in table order; a check that errors is a failure of its
+/// requirement, so one broken check never hides the others.
+pub fn runChecks(c: *step.Ctx, r: *report.Report) !void {
+    for (table.entries) |e| {
+        const check = checkOf(e.id) orelse continue;
+        check(c, r) catch |err| try r.add(.fail, e.id, "check could not run: {t}", .{err});
+    }
+}
+
+/// The system's processes, with the system path and `C.UTF-8` (02-base sec. 1).
+const System = struct {
+    gpa: std.mem.Allocator,
+    io: Io,
+    env: *const std.process.Environ.Map,
+
+    fn run(
+        ptr: *anyopaque,
+        arena: std.mem.Allocator,
+        argv: []const []const u8,
+    ) anyerror!step.Output {
+        const s: *System = @ptrCast(@alignCast(ptr));
+        const res = try std.process.run(s.gpa, s.io, .{
+            .argv = argv,
+            .environ_map = s.env,
+            .stdout_limit = .limited(16 << 20),
+            .stderr_limit = .limited(16 << 20),
+        });
+        defer s.gpa.free(res.stdout);
+        defer s.gpa.free(res.stderr);
+        return .{
+            .ok = res.term.success(),
+            .stdout = try arena.dupe(u8, res.stdout),
+            .stderr = try arena.dupe(u8, res.stderr),
+        };
+    }
+};
+
+pub fn main(init: std.process.Init) !u8 {
+    const io = init.io;
+    const arena = init.arena.allocator();
+    var out_buf: [4096]u8 = undefined;
+    var stdout: Io.File.Writer = .init(.stdout(), io, &out_buf);
+    const out = &stdout.interface;
+    const run_mode = mode((try init.minimal.args.toSlice(arena))[1..]) orelse {
+        try out.writeAll("usage: zethro-doctor\n");
+        try out.flush();
+        return 3;
+    };
+    if (std.os.linux.geteuid() != 0) {
+        try out.writeAll("zethro-doctor: must run as root\n");
+        try out.flush();
+        return 3;
+    }
+    var root = try Io.Dir.cwd().openDir(io, "/", .{});
+    defer root.close(io);
+    var env: std.process.Environ.Map = .init(arena);
+    try env.put("PATH", "/usr/sbin:/usr/bin:/sbin:/bin");
+    try env.put("LANG", "C.UTF-8");
+    var system: System = .{ .gpa = init.gpa, .io = io, .env = &env };
+    // 07-security sec. 5: the doctor writes nothing, its command log included.
+    var discard_buf: [256]u8 = undefined;
+    var discard: Io.Writer.Discarding = .init(&discard_buf);
+    const efi = if (root.access(io, "sys/firmware/efi", .{})) true else |_| false;
+    var c: step.Ctx = .{
+        .arena = arena,
+        .io = io,
+        .root = root,
+        .root_path = "/",
+        .sys = .{ .ptr = &system, .runFn = System.run },
+        .log = &discard.writer,
+        .edition = .server,
+        .firmware = if (efi) .uefi else .bios,
+        .upstream = try upstream.parse(init.gpa, arena, @embedFile("conf_upstream")),
+    };
+    if (run_mode == .list_managed_ruleset) return listManagedRuleset(&c, out);
+    const edition = try c.read("etc/zethro/edition") orelse "";
+    const name = std.mem.trimEnd(u8, edition, "\n");
+    c.edition = std.meta.stringToEnum(step.Edition, name) orelse .server;
+    var r: report.Report = .{ .arena = arena };
+    try runChecks(&c, &r);
+    try r.write(out);
+    try out.flush();
+    return r.exitStatus();
+}
+
+const testing = std.testing;
+const fake = @import("setup/fake.zig");
+
+test {
+    _ = @import("doctor/report.zig");
+    _ = @import("doctor/checks/base.zig");
+    _ = @import("doctor/checks/network.zig");
+    _ = @import("doctor/checks/shell.zig");
+    _ = @import("doctor/checks/security.zig");
+    _ = @import("setup/users.zig");
+}
+
+test "every runtime entry has its check; matrix and build entries have none" {
+    var runtime: usize = 0;
+    for (table.entries) |e| switch (e.kind) {
+        .runtime => {
+            runtime += 1;
+            try testing.expect(checkOf(e.id) != null);
+        },
+        .matrix, .build => {
+            try testing.expect(checkOf(e.id) == null);
+            try testing.expect(e.note.len > 0);
+        },
+    };
+    try testing.expectEqual(runtime, checks.len);
+    try testing.expect(runtime >= 10);
+}
+
+test "mode: no argument runs the checks; the internal listing mode; anything else is refused" {
+    try testing.expectEqual(Mode.checks, mode(&.{}).?);
+    try testing.expectEqual(Mode.list_managed_ruleset, mode(&.{"--list-managed-ruleset"}).?);
+    try testing.expect(mode(&.{"--fix"}) == null);
+    try testing.expect(mode(&.{ "--list-managed-ruleset", "x" }) == null);
+}
+
+test "an empty system fails; a check that errors becomes a failure line, not a crash" {
+    var t = try fake.Root.init();
+    defer t.deinit();
+    try t.fake.answer("nproc", "2\n");
+    var r: report.Report = .{ .arena = t.ctx.arena };
+    try runChecks(&t.ctx, &r);
+    try testing.expect(r.count(.fail) > 0);
+    try testing.expectEqual(@as(u8, 1), r.exitStatus());
+}

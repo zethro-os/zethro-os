@@ -32,7 +32,7 @@ const version = manifest.version[0..std.mem.lastIndexOfScalar(u8, manifest.versi
 
 /// Test roots; between them they reach every file under tools/, whose test blocks run
 /// with the root that imports them.
-const test_roots = [_][]const u8{ "lint", "matrix", "image", "setup", "pkg" };
+const test_roots = [_][]const u8{ "lint", "matrix", "image", "setup", "pkg", "doctor", "coverage" };
 
 const Edition = enum { server, desktop };
 
@@ -83,10 +83,15 @@ pub fn build(b: *std.Build) void {
         .name = "zethro-setup",
         .root_module = module(b, "setup", target, optimize),
     });
-    const install_setup = b.addInstallArtifact(setup, .{});
-    const pkg = pkgRun(b, addTool(b, "pkg", target, optimize), setup);
-    b.step("tools", "The Zethro tools").dependOn(&install_setup.step);
-    b.step("pkg", "The Debian packages").dependOn(pkg.step);
+    // 09-testing sec. 5: the doctor and its package.
+    const doctor = b.addExecutable(.{
+        .name = "zethro-doctor",
+        .root_module = module(b, "doctor", target, optimize),
+    });
+    const tools_step = b.step("tools", "The Zethro tools");
+    tools_step.dependOn(&b.addInstallArtifact(setup, .{}).step);
+    tools_step.dependOn(&b.addInstallArtifact(doctor, .{}).step);
+    const pkg = pkgRun(b, addTool(b, "pkg", target, optimize), setup, doctor);
 
     const test_step = b.step("test", "Unit tests of the tools");
     for (test_roots) |name| {
@@ -147,6 +152,19 @@ const embedded = [_][2][]const u8{
     .{ "conf_resolved", "conf/resolved.conf" },
     .{ "conf_sshd", "conf/ssh/10-zethro.conf" },
     .{ "conf_ssh_client", "conf/ssh/10-zethro-client.conf" },
+    .{ "conf_upstream", "conf/upstream.zon" },
+    .{ "conf_zsh_loader", "conf/shell/zethro.zsh" },
+    .{ "conf_zsh_shell", "conf/shell/zethro-10-shell.zsh" },
+    .{ "conf_zsh_aliases", "conf/shell/zethro-20-aliases.zsh" },
+    .{ "conf_zsh_prompt", "conf/shell/zethro-30-prompt.zsh" },
+    .{ "conf_zsh_login", "conf/shell/zethro-40-login.zsh" },
+    .{ "conf_zsh_highlighting", "conf/shell/zethro-90-highlighting.zsh" },
+    .{ "conf_zsh_skel", "conf/shell/skel-zshrc.zsh" },
+    .{ "conf_starship", "conf/shell/starship.toml" },
+    .{ "conf_nftables", "conf/nftables.conf" },
+    .{ "conf_nftables_dropin", "conf/systemd/nftables-zethro.conf" },
+    .{ "conf_unattended", "conf/unattended-upgrades/52-zethro-unattended-upgrades.conf" },
+    .{ "conf_needrestart", "conf/unattended-upgrades/50-zethro-needrestart.conf" },
 };
 
 fn module(
@@ -183,23 +201,32 @@ fn addTool(
     return exe;
 }
 
-/// The `zethro-setup` package and the step that writes it.
-const Pkg = struct { step: *std.Build.Step, deb: []const u8 };
+/// The Zethro packages and the `pkg` step that writes them.
+const Pkg = struct { step: *std.Build.Step, setup: []const u8, doctor: []const u8 };
 
-/// `zig build pkg`: `zethro-setup` at the manifest version, under `zig-out/pkg`.
-fn pkgRun(b: *std.Build, tool: *std.Build.Step.Compile, setup: *std.Build.Step.Compile) Pkg {
-    const run = b.addRunArtifact(tool);
-    run.setCwd(b.path(""));
-    run.addArg("--exe");
-    run.addArtifactArg(setup);
-    run.addArgs(&.{
-        "--unit",    "conf/systemd/zethro-setup.service",
-        "--version", manifest.version,
-        "--out",     "zig-out/pkg",
-    });
-    run.has_side_effects = true;
-    const deb = b.fmt("zig-out/pkg/zethro-setup_{s}_amd64.deb", .{manifest.version});
-    return .{ .step = &run.step, .deb = deb };
+/// `zig build pkg`: `zethro-setup` and `zethro-doctor` at the manifest version, under
+/// `zig-out/pkg`.
+fn pkgRun(
+    b: *std.Build,
+    tool: *std.Build.Step.Compile,
+    setup: *std.Build.Step.Compile,
+    doctor: *std.Build.Step.Compile,
+) Pkg {
+    const step = b.step("pkg", "The Debian packages");
+    for ([_]*std.Build.Step.Compile{ setup, doctor }) |exe| {
+        const run = b.addRunArtifact(tool);
+        run.setCwd(b.path(""));
+        run.addArgs(&.{ "--name", exe.name, "--exe" });
+        run.addArtifactArg(exe);
+        run.addArgs(&.{ "--root", ".", "--version", manifest.version, "--out", "zig-out/pkg" });
+        run.has_side_effects = true;
+        step.dependOn(&run.step);
+    }
+    return .{
+        .step = step,
+        .setup = b.fmt("zig-out/pkg/zethro-setup_{s}_amd64.deb", .{manifest.version}),
+        .doctor = b.fmt("zig-out/pkg/zethro-doctor_{s}_amd64.deb", .{manifest.version}),
+    };
 }
 
 /// Local paths given with -D: never in the repository (CS-02).
@@ -220,10 +247,11 @@ fn imageRun(
     const run = b.addRunArtifact(image);
     run.setCwd(b.path(""));
     run.addArgs(&.{
-        "--base",    base_iso, "--sha256",  pin.image.sha256,
-        "--cache",   cache,    "--edition", @tagName(e),
-        "--version", version,  "--variant", variant,
-        "--root",    ".",      "--setup",   pkg.deb,
+        "--base",    base_iso,   "--sha256",  pin.image.sha256,
+        "--cache",   cache,      "--edition", @tagName(e),
+        "--version", version,    "--variant", variant,
+        "--root",    ".",        "--setup",   pkg.setup,
+        "--doctor",  pkg.doctor,
     });
     run.has_side_effects = true;
     run.step.dependOn(pkg.step);

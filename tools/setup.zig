@@ -16,18 +16,21 @@ const std = @import("std");
 const Io = std.Io;
 const step = @import("setup/step.zig");
 const args = @import("args.zig");
+const upstream = @import("upstream.zig");
 
 pub const log_path = "var/log/zethro-setup.log";
 pub const marker = "var/lib/zethro/setup.done";
 
-/// The steps of 03 sec. 3 that D02.1 brings, in the chapter's order; `grub` follows `apt`
-/// (ST-08), `ssh` is the SSH part of step 5.
+/// The steps of 03 sec. 3 built so far, in the chapter's order; `grub` follows `apt` (ST-08),
+/// `ssh` is the SSH part of step 5, `security` the firewall and updates part of step 6.
 pub const steps = [_]step.Step{
     @import("setup/steps/check.zig").step_def,
     @import("setup/steps/apt.zig").step_def,
     @import("setup/steps/grub.zig").step_def,
+    @import("setup/steps/shell.zig").step_def,
     @import("setup/steps/network.zig").step_def,
     @import("setup/steps/ssh.zig").step_def,
+    @import("setup/steps/security.zig").step_def,
 };
 
 pub const Options = struct { edition: ?step.Edition = null };
@@ -159,6 +162,7 @@ pub fn main(init: std.process.Init) !u8 {
         .edition = .server,
         .firmware = if (efi) .uefi else .bios,
         .requested = o.edition,
+        .upstream = try upstream.parse(init.gpa, arena, @embedFile("conf_upstream")),
     };
     const summary = runSteps(&c, &steps, out) catch return 1;
     try finish(&c, summary, out);
@@ -177,7 +181,27 @@ test {
     _ = @import("setup/steps/grub.zig");
     _ = @import("setup/steps/network.zig");
     _ = @import("setup/steps/ssh.zig");
+    _ = @import("setup/steps/shell.zig");
+    _ = @import("setup/steps/security.zig");
+    _ = @import("setup/users.zig");
+    _ = @import("upstream.zig");
     _ = @import("poollock.zig");
+}
+
+test "steps in the order of 03-installer sec. 3: shell before network, security last" {
+    const want = [_][]const u8{ "check", "apt", "grub", "shell", "network", "ssh", "security" };
+    try testing.expectEqual(want.len, steps.len);
+    for (want, 0..) |w, i| try testing.expectEqualStrings(w, steps[i].name);
+}
+
+test "the compiled pin: Starship 1.27.0, the current release at pin time (02-base UP-02)" {
+    var a: std.heap.ArenaAllocator = .init(testing.allocator);
+    defer a.deinit();
+    const u = try upstream.parse(testing.allocator, a.allocator(), @embedFile("conf_upstream"));
+    const s = upstream.find(u, "starship").?;
+    try testing.expectEqualStrings("1.27.0", s.version);
+    const sum = "10c8eb4cb3b761d9bf59ea828444c2dab36c900b7d69a69e08814b286969df89";
+    try testing.expectEqualStrings(sum, s.sha256);
 }
 
 test "parseArgs: no option, or one edition; nothing else" {

@@ -1,12 +1,12 @@
 # 05 Shell and developer tools
 
-Specification chapter 5. Revision 3, 2026-10-18. Depends on: 01-overview, 02-base.
+Specification chapter 5. Revision 4, 2026-10-18. Depends on: 01-overview, 02-base.
 
 ## 1. Shell
 
 zsh with the Zethro configuration (D-04), the default shell of the administrator and of
-every user created afterwards (`/etc/adduser.conf`). bash stays for scripts and is the
-`/bin/sh` of Debian (dash) untouched.
+every user created afterwards (the `DSHELL` line of `/etc/adduser.conf`, STANDARD CF-04).
+bash stays for scripts and is the `/bin/sh` of Debian (dash) untouched.
 
 | Part | Setting |
 |---|---|
@@ -21,10 +21,10 @@ every user created afterwards (`/etc/adduser.conf`). bash stays for scripts and 
 
 | # | Rule |
 |---|---|
-| SH-01 | The configuration lives in `/etc/zsh/zshrc.d/zethro-*.zsh` and is loaded by `/etc/zsh/zshrc`; a user's `~/.zshrc` from `/etc/skel` holds one line that sources it and a comment that says where to put personal settings. |
+| SH-01 | The configuration lives in `/etc/zsh/zshrc.d/zethro-*.zsh` and is loaded by `/etc/zsh/zethro.zsh`; a user's `~/.zshrc` from `/etc/skel` holds one line that sources it and a comment that says where to put personal settings. V, D02.2: Debian's `/etc/zsh/zshrc` loads no `zshrc.d`, and it is not edited (STANDARD CF-04). |
 | SH-02 | Every alias and function is a single line with a comment; nothing shadows a standard command with different semantics. |
 | SH-03 | Non-interactive shells load nothing of this (scripts stay fast and predictable). |
-| SH-04 | A new shell opens in under 100 ms on the reference box (H) and in the 8-CPU matrix cell (T). |
+| SH-04 | A new shell opens in under 100 ms on the reference box (H) and in the 8-CPU matrix cell (T), measured on a user's second shell, since the first builds zsh's completion cache. |
 
 ## 2. Editors
 
@@ -59,3 +59,5 @@ every user created afterwards (`/etc/adduser.conf`). bash stays for scripts and 
 | 1 | 2026-10-15 | First version |
 | 2 | 2026-10-18 | Documents review round 1 (`evidence/docs-review-1.md`). |
 | 3 | 2026-10-18 | Documents review round 2 (`evidence/docs-review-2.md`). fd alias, pip variable, Starship location |
+| 4 | 2026-10-18 | SH-01: the loader `/etc/zsh/zethro.zsh` (D02.2) |
+| 5 | 2026-10-18 | Owner answers to D02.2: SH-04 on the second shell; `DSHELL` edited in place (STANDARD CF-04) |

@@ -18,6 +18,7 @@ const partman = @import("partman.zig");
 const base = @import("base.zig");
 const sha256 = @import("sha256.zig");
 const image_pool = @import("image_pool.zig");
+const upstream = @import("upstream.zig");
 
 const max_conf = 1 << 20;
 const max_tool_output = 64 << 20;
@@ -78,8 +79,8 @@ pub fn run(
     try w.print("image: {s}\n", .{out});
 }
 
-/// The pool (03-installer IN-02, IN-07): `zethro-setup` on every image, the locked packages
-/// on a test image.
+/// The pool (03-installer IN-02, IN-07): the Zethro packages on every image, the locked
+/// packages and the upstream archives on a test image.
 fn stagePool(
     gpa: std.mem.Allocator,
     arena: std.mem.Allocator,
@@ -90,13 +91,21 @@ fn stagePool(
     o: image.Options,
     pin: base.Base,
 ) !void {
-    const lock = if (o.variant == .testing) try image_pool.readLock(gpa, arena, io, root) else null;
+    const testing_image = o.variant == .testing;
+    const lock = if (testing_image) try image_pool.readLock(gpa, arena, io, root) else null;
     defer if (lock) |l| l.deinit(gpa);
+    // 02-base UP-04: the upstream archives on a test image.
+    const extras = if (testing_image)
+        (try upstream.parse(gpa, arena, try readZ(arena, io, root, "conf/upstream.zon"))).archives
+    else
+        &.{};
     try image_pool.stage(gpa, arena, io, w, .{
         .locked = if (lock) |l| l.entries else &.{},
         .cache_pool = try join(arena, o.cache, "archive/pool"),
         .mirror = pin.mirror,
-        .setup_deb = o.setup,
+        .debs = &.{ o.setup, o.doctor },
+        .archives = extras,
+        .cache_upstream = try join(arena, o.cache, "archive/upstream"),
         .out = try join(arena, stage, "zethro/pool"),
     });
 }

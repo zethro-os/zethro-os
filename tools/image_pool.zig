@@ -13,6 +13,7 @@ const std = @import("std");
 const Io = std.Io;
 const poollock = @import("poollock.zig");
 const sha256 = @import("sha256.zig");
+const upstream = @import("upstream.zig");
 
 const max_lock = 1 << 20;
 
@@ -23,8 +24,12 @@ pub const Input = struct {
     cache_pool: []const u8,
     /// The mirror of `conf/base.zon`, validated by `base.zig`.
     mirror: []const u8,
-    /// The `zethro-setup` package built by `zig build`.
-    setup_deb: []const u8,
+    /// The Zethro packages built by `zig build` (`zethro-setup`, `zethro-doctor`).
+    debs: []const []const u8,
+    /// The upstream archives of `conf/upstream.zon` (02-base UP-04), on a test image.
+    archives: []const upstream.Archive,
+    /// `<cache>/archive/upstream`, where fetched archives are kept.
+    cache_upstream: []const u8,
     /// `<stage>/zethro/pool`.
     out: []const u8,
 };
@@ -47,17 +52,29 @@ pub fn stage(
         try copyChecked(gpa, io, cached, try join(arena, in.out, e.basename()), e.sha256);
         try entries.append(arena, e);
     }
-    const setup = try setupEntry(gpa, arena, io, in.setup_deb);
-    try copyChecked(gpa, io, in.setup_deb, try join(arena, in.out, setup.basename()), setup.sha256);
-    try entries.append(arena, setup);
+    for (in.debs) |deb| {
+        const e = try zethroEntry(gpa, arena, io, deb);
+        try copyChecked(gpa, io, deb, try join(arena, in.out, e.basename()), e.sha256);
+        try entries.append(arena, e);
+    }
+    try cwd.createDirPath(io, in.cache_upstream);
+    for (in.archives) |a| {
+        const cached = try join(arena, in.cache_upstream, a.file);
+        try ensureUpstream(gpa, arena, io, w, a, cached);
+        try copyChecked(gpa, io, cached, try join(arena, in.out, a.file), try hex32(a.sha256));
+    }
 
     var text: Io.Writer.Allocating = .init(arena);
     try poollock.write(&text.writer, entries.items);
     try put(io, try join(arena, in.out, "pool.lock"), text.written());
     text.clearRetainingCapacity();
     try poollock.writeSums(&text.writer, entries.items);
+    try upstreamSums(&text.writer, in.archives);
     try put(io, try join(arena, in.out, "SHA256SUMS"), text.written());
-    try w.print("image: pool: {d} packages\n", .{entries.items.len});
+    try w.print(
+        "image: pool: {d} packages, {d} upstream archives\n",
+        .{ entries.items.len, in.archives.len },
+    );
 }
 
 /// The locked file at `cached`: kept when its SHA-256 matches, fetched otherwise into a
@@ -109,29 +126,75 @@ fn copyChecked(
     if (!try sha256.matches(gpa, io, cwd, to, want)) return error.PoolChecksumMismatch;
 }
 
-/// The lock entry of the built `zethro-setup` package, from its file name
-/// `zethro-setup_<version>_amd64.deb`.
-pub fn setupEntry(
+/// An upstream archive in the cache: kept when its SHA-256 matches the pin, fetched otherwise
+/// from its URL, whose host `upstream.validate` accepted, and renamed only after it matched.
+fn ensureUpstream(
+    gpa: std.mem.Allocator,
+    arena: std.mem.Allocator,
+    io: Io,
+    w: *Io.Writer,
+    a: upstream.Archive,
+    cached: []const u8,
+) !void {
+    const cwd = Io.Dir.cwd();
+    const want = try hex32(a.sha256);
+    if (sha256.matches(gpa, io, cwd, cached, want)) |same| {
+        if (same) return;
+    } else |err| if (err != error.FileNotFound) return err;
+    const part = try std.fmt.allocPrint(arena, "{s}.part", .{cached});
+    const link = try upstream.url(arena, a);
+    try w.print("image: upstream: fetching {s}\n", .{link});
+    const res = try std.process.run(gpa, io, .{
+        .argv = &.{ "curl", "--proto", "=https", "--tlsv1.2", "-sS", "-f", "-L", "-o", part, link },
+        .stdout_limit = .limited(1 << 16),
+        .stderr_limit = .limited(1 << 16),
+    });
+    defer gpa.free(res.stdout);
+    defer gpa.free(res.stderr);
+    if (!res.term.success()) return error.FetchFailed;
+    if (!try sha256.matches(gpa, io, cwd, part, want)) {
+        try cwd.deleteFile(io, part);
+        return error.UpstreamChecksumMismatch;
+    }
+    try Io.Dir.rename(cwd, part, cwd, cached, io);
+}
+
+fn hex32(s: []const u8) ![32]u8 {
+    var out: [32]u8 = undefined;
+    _ = try std.fmt.hexToBytes(&out, s);
+    return out;
+}
+
+/// The lock entry of a built Zethro package, from its file name `<name>_<version>_amd64.deb`
+/// with a name of `pkg.zig`'s table.
+pub fn zethroEntry(
     gpa: std.mem.Allocator,
     arena: std.mem.Allocator,
     io: Io,
     deb: []const u8,
 ) !poollock.Entry {
     const name = std.fs.path.basename(deb);
-    const prefix = "zethro-setup_";
     const suffix = "_amd64.deb";
-    if (!std.mem.startsWith(u8, name, prefix) or !std.mem.endsWith(u8, name, suffix))
-        return error.BadSetupPackage;
-    const filename = try std.fmt.allocPrint(arena, "pool/main/z/zethro-setup/{s}", .{name});
-    if (!poollock.validFilename(filename, "zethro-setup")) return error.BadSetupPackage;
+    const cut = std.mem.indexOfScalar(u8, name, '_') orelse return error.BadZethroPackage;
+    const package = name[0..cut];
+    _ = std.meta.stringToEnum(enum { @"zethro-setup", @"zethro-doctor" }, package) orelse
+        return error.BadZethroPackage;
+    if (!std.mem.endsWith(u8, name, suffix)) return error.BadZethroPackage;
+    const filename = try std.fmt.allocPrint(arena, "pool/main/z/{s}/{s}", .{ package, name });
+    if (!poollock.validFilename(filename, package)) return error.BadZethroPackage;
     const st = try Io.Dir.cwd().statFile(io, deb, .{});
     return .{
-        .package = "zethro-setup",
-        .version = name[prefix.len .. name.len - suffix.len],
+        .package = package,
+        .version = name[package.len + 1 .. name.len - suffix.len],
         .filename = filename,
         .size = st.size,
         .sha256 = try sha256.file(gpa, io, Io.Dir.cwd(), deb),
     };
+}
+
+/// The `SHA256SUMS` lines of the upstream archives, for `late.sh` (02-base UP-04).
+pub fn upstreamSums(w: *Io.Writer, archives: []const upstream.Archive) Io.Writer.Error!void {
+    for (archives) |a| try w.print("{s}  {s}\n", .{ a.sha256, a.file });
 }
 
 /// Reads and parses the lock of the repository.
@@ -156,7 +219,7 @@ fn join(arena: std.mem.Allocator, a: []const u8, b: []const u8) ![]const u8 {
 
 const testing = std.testing;
 
-test "setupEntry reads the version from the package file name" {
+test "zethroEntry reads the package and version from the file name" {
     var tmp = testing.tmpDir(.{});
     defer tmp.cleanup();
     const deb = "zethro-setup_0.2.0_amd64.deb";
@@ -164,12 +227,31 @@ test "setupEntry reads the version from the package file name" {
     var a: std.heap.ArenaAllocator = .init(testing.allocator);
     defer a.deinit();
     const path = try tmp.dir.realPathFileAlloc(testing.io, deb, a.allocator());
-    const e = try setupEntry(testing.allocator, a.allocator(), testing.io, path);
+    const e = try zethroEntry(testing.allocator, a.allocator(), testing.io, path);
     try testing.expectEqualStrings("0.2.0", e.version);
     try testing.expectEqualStrings("pool/main/z/zethro-setup/" ++ deb, e.filename);
     try testing.expectEqual(@as(u64, 3), e.size);
     try tmp.dir.writeFile(testing.io, .{ .sub_path = "other_1_amd64.deb", .data = "abc" });
     const other = try tmp.dir.realPathFileAlloc(testing.io, "other_1_amd64.deb", a.allocator());
-    const refused = setupEntry(testing.allocator, a.allocator(), testing.io, other);
-    try testing.expectError(error.BadSetupPackage, refused);
+    const refused = zethroEntry(testing.allocator, a.allocator(), testing.io, other);
+    try testing.expectError(error.BadZethroPackage, refused);
+}
+
+test "upstreamSums: one sha256sum line per archive, by its file name" {
+    var out: Io.Writer.Allocating = .init(testing.allocator);
+    defer out.deinit();
+    try upstreamSums(&out.writer, &.{.{
+        .name = "starship",
+        .version = "1.27.0",
+        .url_dir = "https://github.com/starship/starship/releases/download/v1.27.0",
+        .asset = "starship-x86_64-unknown-linux-musl.tar.gz",
+        .sha256 = "10c8eb4cb3b761d9bf59ea828444c2dab36c900b7d69a69e08814b286969df89",
+        .file = "starship-1.27.0-x86_64-unknown-linux-musl.tar.gz",
+        .path = "/opt/starship",
+    }});
+    try testing.expectEqualStrings(
+        "10c8eb4cb3b761d9bf59ea828444c2dab36c900b7d69a69e08814b286969df89" ++
+            "  starship-1.27.0-x86_64-unknown-linux-musl.tar.gz\n",
+        out.written(),
+    );
 }

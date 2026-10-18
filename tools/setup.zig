@@ -1,0 +1,261 @@
+// SPDX-License-Identifier: BSD-2-Clause
+//! `zethro-setup`, stage 2 of 03-installer sec. 3 (D-05, R-INST-02 to R-INST-04): runs the
+//! steps in the order of the chapter's table, each `apply` only where its `check` is false
+//! (ST-01), reports one line per step on standard output for the console, and writes the
+//! commands and their output to `/var/log/zethro-setup.log`. When every step passed, it
+//! writes `/var/lib/zethro/setup.done`, which ends the first-boot unit's runs (ST-08).
+//!
+//! Options: `--edition server|desktop`, for a system without an edition file (ST-08). There
+//! is no option that skips or weakens a step (ST-04).
+//!
+//! Invariants: a step's `check` is asked again after its `apply`, so a step that does not
+//! settle stops the run instead of reporting success; the first failing step stops the run
+//! and no marker is written.
+
+const std = @import("std");
+const Io = std.Io;
+const step = @import("setup/step.zig");
+const args = @import("args.zig");
+
+pub const log_path = "var/log/zethro-setup.log";
+pub const marker = "var/lib/zethro/setup.done";
+
+/// The steps of 03 sec. 3 that D02.1 brings, in the chapter's order; `grub` follows `apt`
+/// (ST-08), `ssh` is the SSH part of step 5.
+pub const steps = [_]step.Step{
+    @import("setup/steps/check.zig").step_def,
+    @import("setup/steps/apt.zig").step_def,
+    @import("setup/steps/grub.zig").step_def,
+    @import("setup/steps/network.zig").step_def,
+    @import("setup/steps/ssh.zig").step_def,
+};
+
+pub const Options = struct { edition: ?step.Edition = null };
+
+const usage = "usage: zethro-setup [--edition server|desktop]\n";
+
+/// Parses the arguments after the program name.
+pub fn parseArgs(argv: []const []const u8) args.Error!Options {
+    const raw = try args.pairs(enum { edition }, argv);
+    const edition = raw.get(.edition) orelse return .{};
+    return .{ .edition = try args.oneOf(step.Edition, edition) };
+}
+
+/// What a run did.
+pub const Summary = struct { applied: usize };
+
+/// Runs `list` over `c`, one report line per step on `out`. Errors are the failing step's,
+/// after its line was written.
+pub fn runSteps(c: *step.Ctx, list: []const step.Step, out: *Io.Writer) !Summary {
+    var applied: usize = 0;
+    for (list) |s| {
+        try c.log.print("== {s}\n", .{s.name});
+        const changed = runOne(c, s) catch |err| {
+            try c.log.print("== {s}: {t}\n", .{ s.name, err });
+            try c.log.flush();
+            try out.print("zethro-setup: {s}: FAIL {t}\n", .{ s.name, err });
+            try out.flush();
+            return err;
+        };
+        if (changed) applied += 1;
+        const what = if (changed) "applied" else "no change";
+        try out.print("zethro-setup: {s}: {s}\n", .{ s.name, what });
+        try out.flush();
+    }
+    return .{ .applied = applied };
+}
+
+/// ST-01: `apply` only when `check` is false, and `check` must hold after it.
+fn runOne(c: *step.Ctx, s: step.Step) !bool {
+    if (try s.check(c)) return false;
+    try s.apply(c);
+    if (!try s.check(c)) return error.NotSettled;
+    return true;
+}
+
+/// The last report line and the marker of a run that passed.
+pub fn finish(c: *step.Ctx, s: Summary, out: *Io.Writer) !void {
+    try step.writeAtomic(c, marker, "", 0o644, null);
+    if (s.applied == 0) {
+        try out.writeAll("zethro-setup: no change\n");
+    } else try out.print(
+        "zethro-setup: done, {d} step{s} applied\n",
+        .{ s.applied, if (s.applied == 1) "" else "s" },
+    );
+    try out.flush();
+}
+
+/// The system's processes, with a fixed environment: the system path, `C.UTF-8` for
+/// services (02-base sec. 1), apt without a terminal, and no service restarts by
+/// needrestart while stage 2 installs (the reboot after stage 2 restarts them).
+const System = struct {
+    gpa: std.mem.Allocator,
+    io: Io,
+    env: *const std.process.Environ.Map,
+
+    fn run(
+        ptr: *anyopaque,
+        arena: std.mem.Allocator,
+        argv: []const []const u8,
+    ) anyerror!step.Output {
+        const s: *System = @ptrCast(@alignCast(ptr));
+        const res = try std.process.run(s.gpa, s.io, .{
+            .argv = argv,
+            .environ_map = s.env,
+            .stdout_limit = .limited(16 << 20),
+            .stderr_limit = .limited(16 << 20),
+        });
+        defer s.gpa.free(res.stdout);
+        defer s.gpa.free(res.stderr);
+        return .{
+            .ok = res.term.success(),
+            .stdout = try arena.dupe(u8, res.stdout),
+            .stderr = try arena.dupe(u8, res.stderr),
+        };
+    }
+};
+
+pub fn main(init: std.process.Init) !u8 {
+    const io = init.io;
+    const arena = init.arena.allocator();
+    var out_buf: [1024]u8 = undefined;
+    var stdout: Io.File.Writer = .init(.stdout(), io, &out_buf);
+    const out = &stdout.interface;
+    const argv = try init.minimal.args.toSlice(arena);
+    const o = parseArgs(argv[1..]) catch |err| {
+        try out.print("zethro-setup: {t}\n{s}", .{ err, usage });
+        try out.flush();
+        return 2;
+    };
+    if (std.os.linux.geteuid() != 0) {
+        try out.writeAll("zethro-setup: must run as root\n");
+        try out.flush();
+        return 2;
+    }
+    var root = try Io.Dir.cwd().openDir(io, "/", .{});
+    defer root.close(io);
+    try root.createDirPath(io, std.fs.path.dirname(log_path).?);
+    const log_file = try root.createFile(io, log_path, .{ .truncate = false });
+    defer log_file.close(io);
+    try log_file.setPermissions(io, .fromMode(0o640));
+    var log_buf: [4096]u8 = undefined;
+    var log: Io.File.Writer = log_file.writer(io, &log_buf);
+    try log.seekTo((try log_file.stat(io)).size);
+
+    var env: std.process.Environ.Map = .init(arena);
+    try env.put("PATH", "/usr/sbin:/usr/bin:/sbin:/bin");
+    try env.put("LANG", "C.UTF-8");
+    try env.put("DEBIAN_FRONTEND", "noninteractive");
+    try env.put("NEEDRESTART_SUSPEND", "1");
+    var system: System = .{ .gpa = init.gpa, .io = io, .env = &env };
+    const efi = if (root.access(io, "sys/firmware/efi", .{})) true else |_| false;
+    var c: step.Ctx = .{
+        .arena = arena,
+        .io = io,
+        .root = root,
+        .root_path = "/",
+        .sys = .{ .ptr = &system, .runFn = System.run },
+        .log = &log.interface,
+        .edition = .server,
+        .firmware = if (efi) .uefi else .bios,
+        .requested = o.edition,
+    };
+    const summary = runSteps(&c, &steps, out) catch return 1;
+    try finish(&c, summary, out);
+    try log.interface.flush();
+    return 0;
+}
+
+const testing = std.testing;
+const fake = @import("setup/fake.zig");
+
+test {
+    _ = @import("setup/step.zig");
+    _ = @import("setup/interfaces.zig");
+    _ = @import("setup/steps/check.zig");
+    _ = @import("setup/steps/apt.zig");
+    _ = @import("setup/steps/grub.zig");
+    _ = @import("setup/steps/network.zig");
+    _ = @import("setup/steps/ssh.zig");
+    _ = @import("poollock.zig");
+}
+
+test "parseArgs: no option, or one edition; nothing else" {
+    try testing.expect((try parseArgs(&.{})).edition == null);
+    const o = try parseArgs(&.{ "--edition", "server" });
+    try testing.expectEqual(step.Edition.server, o.edition.?);
+    try testing.expectError(error.BadValue, parseArgs(&.{ "--edition", "laptop" }));
+    try testing.expectError(error.MissingValue, parseArgs(&.{"--edition"}));
+    try testing.expectError(error.UnknownOption, parseArgs(&.{"--skip-security"}));
+    const twice = [_][]const u8{ "--edition", "server", "--edition", "server" };
+    try testing.expectError(error.Repeated, parseArgs(&twice));
+}
+
+var applied_flag = false;
+fn alwaysDone(_: *step.Ctx) anyerror!bool {
+    return true;
+}
+fn doneAfterApply(_: *step.Ctx) anyerror!bool {
+    return applied_flag;
+}
+fn setFlag(_: *step.Ctx) anyerror!void {
+    applied_flag = true;
+}
+fn never(_: *step.Ctx) anyerror!bool {
+    return false;
+}
+fn nothing(_: *step.Ctx) anyerror!void {}
+fn broken(_: *step.Ctx) anyerror!void {
+    return error.Broken;
+}
+
+test "a finished system: every step reports no change, and so does the run" {
+    var t = try fake.Root.init();
+    defer t.deinit();
+    var out: Io.Writer.Allocating = .init(testing.allocator);
+    defer out.deinit();
+    const s = try runSteps(&t.ctx, &.{
+        .{ .name = "one", .check = alwaysDone, .apply = nothing },
+        .{ .name = "two", .check = alwaysDone, .apply = nothing },
+    }, &out.writer);
+    try finish(&t.ctx, s, &out.writer);
+    try testing.expectEqualStrings(
+        "zethro-setup: one: no change\nzethro-setup: two: no change\nzethro-setup: no change\n",
+        out.written(),
+    );
+    try testing.expect(try t.ctx.read(marker) != null);
+}
+
+test "a step applies once and is checked again" {
+    var t = try fake.Root.init();
+    defer t.deinit();
+    applied_flag = false;
+    var out: Io.Writer.Allocating = .init(testing.allocator);
+    defer out.deinit();
+    const one: step.Step = .{ .name = "one", .check = doneAfterApply, .apply = setFlag };
+    const s = try runSteps(&t.ctx, &.{one}, &out.writer);
+    try finish(&t.ctx, s, &out.writer);
+    try testing.expectEqualStrings(
+        "zethro-setup: one: applied\nzethro-setup: done, 1 step applied\n",
+        out.written(),
+    );
+}
+
+test "a step that does not settle, or fails, stops the run without the marker" {
+    var t = try fake.Root.init();
+    defer t.deinit();
+    var out: Io.Writer.Allocating = .init(testing.allocator);
+    defer out.deinit();
+    try testing.expectError(error.NotSettled, runSteps(&t.ctx, &.{
+        .{ .name = "one", .check = never, .apply = nothing },
+        .{ .name = "two", .check = alwaysDone, .apply = nothing },
+    }, &out.writer));
+    try testing.expectError(error.Broken, runSteps(&t.ctx, &.{
+        .{ .name = "three", .check = never, .apply = broken },
+    }, &out.writer));
+    try testing.expectEqualStrings(
+        "zethro-setup: one: FAIL NotSettled\nzethro-setup: three: FAIL Broken\n",
+        out.written(),
+    );
+    try testing.expect(try t.ctx.read(marker) == null);
+}

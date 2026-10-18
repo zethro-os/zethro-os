@@ -1,0 +1,7 @@
+# SPDX-License-Identifier: BSD-2-Clause
+# Build output is never committed (CONTRIBUTING.md).
+/zig-out/
+/.zig-cache/
+__pycache__/
+# The process is docs/PROCESS.md; AGENTS.md is a local pointer on each build host, untracked.
+/AGENTS.md

@@ -1,0 +1,25 @@
+// SPDX-License-Identifier: BSD-2-Clause
+// The pinned Debian base (02-base sec. 1; 08-pipeline PB-01). Validated by tools/base.zig.
+// V: Debian archive Release file and snapshot.debian.org, 2026-10-18.
+.{
+    // 02-base sec. 1 Suite: Debian 13 "trixie" (D-01).
+    .suite = "trixie",
+    // PB-01: the point release a build tracks; 13.7 released 2026-09-12.
+    .release = "13.7",
+    // 02-base sec. 1 Suite: the four components.
+    .components = .{ "main", "contrib", "non-free", "non-free-firmware" },
+    // 02-base sec. 1 Mirror: the installed system uses deb.debian.org live.
+    .mirror = "https://deb.debian.org/debian",
+    // 07-security sec. 3: Debian's security origin, for the installed system's sources.
+    .security_mirror = "https://security.debian.org/debian-security",
+    // 02-base sec. 1 Mirror: builds read a pinned snapshot, so a build is repeatable.
+    .snapshot_mirror = "https://snapshot.debian.org/archive/debian",
+    // First snapshot that holds 13.7.
+    .snapshot = "20260913T000000Z",
+    // 03-installer sec. 1: the base image until D07.1, a local file given to the build with
+    // -Dbase; SHA-256 from Debian's signed SHA256SUMS of 13.0.0 (evidence/D01.1.md).
+    .image = .{
+        .name = "debian-13.0.0-amd64-DVD-1.iso",
+        .sha256 = "c998fe73ca8dbce235f189a2a92873bf0a8f70b0982f361629a18a0f38b6fe92",
+    },
+}

@@ -1,0 +1,5 @@
+# SPDX-License-Identifier: BSD-2-Clause
+# Boot loader on BIOS machines (02-base PK-05; STANDARD PL-02): installed by the installer's
+# grub-installer, not by the edition lists.
+
+grub-pc  # PK-05 R-BASE-05 GRUB for BIOS, with grub-pc-bin

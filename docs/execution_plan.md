@@ -1,0 +1,357 @@
+# Zethro OS Execution Plan
+
+Revision 11, 2026-10-18. Location: `docs/execution_plan.md`.
+
+The order in which Zethro OS is built and how each piece is checked and accepted. The
+working rules, the secure coding checklist and the test method are those of the Zethro
+kernel project, kept as they are; this document restates what the distribution needs.
+
+## 1. Status
+
+| State | Meaning |
+|---|---|
+| `planned` | Not started |
+| `in progress` | A branch exists |
+| `delivered` | Branch and delivery note handed over for review |
+| `accepted` | Reviewed and merged to `main` |
+| `rework` | Returned with findings; the same branch continues |
+| `review` | Pushed as `dev/<increment>` and under review by the project owner |
+
+| Increment | Release | Title | Size | State |
+|---|---|---|---|---|
+| D01.1 | 0.1 | Repository, build and QEMU runner | M | `accepted` |
+| D01.2 | 0.1 | Installer image with the preseed | L | `accepted` |
+| D02.1 | 0.2 | `zethro-setup` core: steps, idempotence, apt, network, SSH | L | `review` |
+| D02.2 | 0.2 | Shell, firewall, updates, `zethro-doctor` | M | `planned` |
+| D03.1 | 0.3 | Desktop edition: Xfce and layout | M | `planned` |
+| D03.2 | 0.3 | Theme: design sheet, GTK, icons, fonts, wallpaper, boot and login | L | `planned` |
+| D04.1 | 0.4 | Developer set, upstream extras, examples | M | `planned` |
+| D05.1 | 0.5 | Hardening settings, AppArmor, Lynis | L | `planned` |
+| D06.1 | 0.6 | Installer polish: questions, encryption, UEFI and BIOS, installer skin | L | `planned` |
+| D07.1 | 0.7 | Packages, repository, `zethro-update`, reproducible build | L | `planned` |
+| D08.1 | 0.8 | Full matrix, screenshots, hardware checklist | M | `planned` |
+| D09.1 | 0.9 | Website and guides | M | `planned` |
+| D10.1 | 1.0 | Release: signing, mirror, point-release process | S | `planned` |
+| D20.x | 2.0 | Live installer; Core preinstalled; kernel editions | - | `planned` |
+
+Size: S two hours, M one day, L three days of working time (`docs/PROCESS.md` rule 14). The next
+increment is the first row not `accepted`.
+
+## 2. Working rules
+
+Taken unchanged from the Zethro kernel plan, section 2: one increment at a time; branch
+`dev/<increment>`; specification before code; tests and expectation files committed before
+the code they test; the definition of done; the six-part delivery note; review by the
+project owner; `main` moves only by merging an accepted increment.
+
+Definition of done for this repository:
+
+| ID | Check | How |
+|---|---|---|
+| DD-01 | Builds from a clean tree with Zig 0.17.0 and the Debian tools of 08-pipeline | `zig build` |
+| DD-02 | Lint and validation clean: scripts, configuration files, preseed | `zig build check` |
+| DD-03 | Quick matrix passes | `zig build check` |
+| DD-04 | Unit tests pass | `zig build test` |
+| DD-05 | Every security rule on the increment's **Security** line answered with evidence | Section 3 |
+| DD-06 | Documents current: requirement states, this plan, the chapters, the guides | Diff |
+| DD-07 | Tests were committed before the code | Branch history |
+| DD-08 | Delivery note complete | Kernel plan 2.2 |
+
+## 3. Security rules
+
+The checklist SC-01 to SC-13 of the Zethro kernel plan applies to every own file; its
+application to this repository is 07-security sec. 5. In brief: validate by allow-list on a
+private copy; argument vectors, never shell strings; checksums before unpacking; atomic
+writes validated by the consumer; no secrets in logs; static website with one HTML encoder
+and a Content-Security-Policy; signed packages and images; test hooks only in test builds.
+
+## 4. Increments
+
+Every increment has: **Read** (chapters), **Files** (created or changed), **Tasks**,
+**Evidence**, **Closes** (requirements whose evidence is complete), **Security** (rules to
+answer).
+
+### D01.1 Repository, build and QEMU runner
+
+| Field | Content |
+|---|---|
+| Read | 01, 08, 09; STANDARD |
+| Files | `build.zig`, `build.zig.zon`, `conf/base.zon`, `conf/packages/server.list`, `conf/packages/desktop.list`, `tools/matrix.zig`, `tools/lint.zig`, `tests/matrix/README.md`, `docs/BUILD.md` |
+| Closes | R-BASE-01, R-BASE-02, R-SEC-09, R-DOC-01, R-DOC-04 |
+| Security | SC-02, SC-05, SC-11 |
+
+| # | Task |
+|---|---|
+| 1 | `build.zig` with the steps of 08 sec. 1 as stubs that fail clearly until implemented; Zig version check. |
+| 2 | Package lists with one citation per line; a parser with unit tests; `lint` rejects a line without a citation. |
+| 3 | `matrix.zig`: QEMU started by argument vector, firmware copies, serial capture, expectation file matcher (format of the kernel project), SSH into the guest with a test key, doctor run, exit status. |
+| 4 | `lint.zig`: ASCII, SPDX header, shell scripts through `shellcheck` when present, configuration files through their validators. |
+
+| Evidence |
+|---|
+| U: list parser, expectation matcher, argument validation of the runner |
+| T: the runner boots Debian's stock netinst image in QEMU and matches its first console line |
+
+### D01.2 Installer image with the preseed
+
+| Field | Content |
+|---|---|
+| Read | 02, 03 sec. 1 and 2, 08 sec. 2 |
+| Files | `conf/preseed/zethro.cfg`, `conf/preseed/partman.recipe`, `conf/preseed/late.sh`, `tools/image.zig`, `tests/matrix/uefi-server-fresh.expect`, `tests/matrix/bios-server-fresh.expect` |
+| Closes | R-PIPE-01, R-PIPE-03 |
+| Security | SC-01, SC-02, SC-03, SC-11 |
+
+| # | Task |
+|---|---|
+| 1 | Image builder: fetch and verify the netinst image and the local pool from the pinned snapshot; add preseed, pool, boot menu; rebuild with xorriso. |
+| 2 | Preseed: the six questions, the partition recipe, the server list, SSH, the first-boot unit; `late.sh` writes the edition and stage files and installs the sources file of the installed system (03-installer IN-05), nothing else. |
+| 3 | Quick matrix: UEFI and BIOS unattended install, boot to login, SSH works. |
+
+| Evidence |
+|---|
+| T: both quick cells install and boot; the console shows no `error:` |
+| U: partition recipe against 16 GiB, 256 GiB and 8 TiB disks; preseed validated by `debconf-set-selections --checkonly` |
+
+### D02.1 `zethro-setup` core
+
+| Field | Content |
+|---|---|
+| Read | 03 sec. 3; 06 sec. 1 to 3 and 5; 02 sec. 2 |
+| Files | `tools/setup/main.zig`, `tools/setup/steps/{check,apt,grub,network,ssh}.zig`, `build.zig` (`pkg`), `conf/netplan/zethro.yaml`, `conf/ssh/10-zethro.conf`, `conf/resolved.conf`, `pkg/zethro-setup/`, `conf/packages/pool.lock`, `tools/image*.zig`, `tools/qemu.zig`, `conf/preseed/late.sh`, `tests/matrix/*.expect` (updated) |
+| Closes | R-INST-02, R-INST-03, R-INST-04, R-NET-01, R-NET-03, R-NET-04, R-NET-05 |
+| Security | SC-01, SC-02, SC-05, SC-08, SC-13 |
+
+| # | Task |
+|---|---|
+| 1 | Step framework: `check()` and `apply()`, logging, atomic validated writes (ST-02), managed-file headers and local overrides (ST-03). |
+| 2 | Steps `check`, `apt` (repository, list install, purge), `network` (netplan by edition, resolved, timesyncd), `ssh`. |
+| 3 | First-boot service; `zethro-setup` as a Debian package. |
+| 4 | Rule IDs for the package tables of 02-base (PK-10 onward), so every line of `conf/packages/*.list` cites a rule, not a requirement (D01.1 delivery note). |
+| 5 | ST-07: `/etc/grub.d/25_bli` to 0644 by `dpkg-statoverride` on UEFI, GRUB configuration regenerated; the UEFI cells then forbid the GRUB `bli` error again (D01.2). |
+| 6 | The pool of 03-installer IN-07: `conf/packages/pool.lock`, fetched once into the cache, pooled on the test image, copied by `late.sh`; cells offline (decision of the project owner, D02.1). |
+
+| Evidence |
+|---|
+| T: first boot completes unattended; a second run reports no change; a stock Debian 13 VM becomes Zethro server through `zethro-setup` |
+| U: each step's `check` against recorded states; a bad netplan file is rejected and the old one stays |
+
+### D02.2 Shell, firewall, updates, `zethro-doctor`
+
+| Field | Content |
+|---|---|
+| Read | 05 sec. 1; 07 sec. 2 and 3; 09 sec. 5; 06 sec. 4 |
+| Files | `tools/setup/steps/{shell,security}.zig` (firewall and updates part), `conf/shell/`, `conf/nftables.conf`, `conf/unattended-upgrades/`, `tools/doctor/main.zig`, `tools/doctor/checks/*.zig`, `pkg/zethro-doctor/` |
+| Closes | R-BASE-06, R-TOOL-01, R-NET-02, R-SEC-01, R-SEC-03, R-SEC-05 |
+| Security | SC-04, SC-05, SC-08, SC-10 |
+
+| # | Task |
+|---|---|
+| 1 | zsh configuration, the Starship release binary from upstream by checksum, aliases, history; shell start time measured. |
+| 2 | nftables ruleset with the local include; unattended-upgrades; reboot notice. |
+| 3 | Doctor with the check table keyed by requirement; the coverage check in `zig build check`. |
+
+| Evidence |
+|---|
+| T: doctor passes on both quick cells; listening sockets are only SSH; dropped packets are logged and rate-limited |
+| U: doctor checks against recorded states, including failures |
+
+### D03.1 Desktop edition
+
+| Field | Content |
+|---|---|
+| Read | 04 sec. 1, 3, 4; 02 sec. 2 desktop list |
+| Files | `conf/packages/desktop.list` (filled), `tools/setup/steps/desktop.zig`, `conf/xfce/` (panel, keyboard, defaults), `conf/lightdm/`, `tests/matrix/*desktop*.expect` |
+| Closes | R-DESK-01, R-DESK-03, R-DESK-04, R-BASE-03 |
+| Security | SC-10 |
+
+| # | Task |
+|---|---|
+| 1 | Desktop list; Xfce defaults as `/etc/xdg` files; panel, keys, workspaces; LightDM. |
+| 2 | Idle memory and CPU measured in the matrix; screenshot capture over QMP. |
+
+| Evidence |
+|---|
+| T: desktop cells reach the login screen and a session; idle memory under 700 MiB |
+| H: Wi-Fi, sound, scaling and printing on one laptop from the settings application |
+
+### D03.2 Theme
+
+| Field | Content |
+|---|---|
+| Read | 04 sec. 2 |
+| Files | `theme/design.zon`, `theme/gtk/`, `theme/icons/`, `theme/terminal.zon`, `theme/wallpaper/`, `theme/plymouth/`, `theme/grub/`, `theme/lightdm/`, `tools/theme.zig`, `pkg/zethro-theme/` |
+| Closes | R-DESK-02, R-DESK-05 |
+| Security | SC-04 |
+
+| # | Task |
+|---|---|
+| 1 | Design sheet, the mark and wordmark, and the generator that writes GTK overrides, terminal schemes and the LightDM theme from it; the GRUB, installer and Plymouth skins follow in D06.1 from the same generator. |
+| 2 | Wallpaper, dark and light, three sizes, with SVG source and license. |
+| 3 | Dark and light switch without logout. |
+
+| Evidence |
+|---|
+| T: screenshots of login, desktop, terminal, files, settings in both variants, reviewed by a person |
+| U: generator output stable for a fixed design sheet |
+
+### D04.1 Developer set, upstream extras, examples
+
+| Field | Content |
+|---|---|
+| Read | 05 sec. 2 and 3; 02 sec. 3 |
+| Files | `conf/upstream.zon`, `tools/setup/steps/{upstream,examples}.zig`, `conf/editors/`, `conf/mc/`, `examples/`, `pkg/zethro-examples/` |
+| Closes | R-TOOL-02, R-TOOL-03, R-TOOL-04, R-TOOL-05 |
+| Security | SC-01, SC-03, SC-07, SC-11 |
+
+| # | Task |
+|---|---|
+| 1 | Upstream step: download, SHA-256, unpack under `/opt`, links; Zig, Lite XL, Starship. |
+| 2 | Editor configurations and colour schemes; Midnight Commander skin; git template. |
+| 3 | Examples and their doctor check. |
+
+| Evidence |
+|---|
+| T: the three examples build and run on both editions; `zig version` equals the pin |
+| N: a wrong checksum stops the step and installs nothing |
+
+### D05.1 Hardening settings, AppArmor, Lynis
+
+| Field | Content |
+|---|---|
+| Read | 07 sec. 1, 4, 5 |
+| Files | `tools/setup/steps/security.zig` (hardening part), `conf/sysctl.d/`, `conf/modprobe.d/`, `conf/sudoers.d/`, `conf/pam/`, `conf/systemd/`, `tests/lynis-accepted.list`, `docs/guides/admin.md` (relax instructions) |
+| Closes | R-SEC-02, R-SEC-04, R-SEC-06 |
+| Security | SC-06, SC-08, SC-10, SC-12, SC-13 |
+
+| # | Task |
+|---|---|
+| 1 | Every setting of 07 sec. 4 as its own file with a read-back check in the doctor. |
+| 2 | AppArmor enforce verification; service masks by edition. |
+| 3 | Lynis in the matrix; accepted list with reasons; index at least 80. |
+
+| Evidence |
+|---|
+| A: Lynis index at least 80 on both editions |
+| T: each setting read back; each relax instruction tested once |
+
+### D06.1 Installer polish
+
+| Field | Content |
+|---|---|
+| Read | 03 sec. 2 |
+| Files | `conf/preseed/zethro.cfg`, `conf/preseed/partman.recipe`, `tools/image.zig` (boot menu and theme), `theme/installer/`, `theme/grub/`, `theme/plymouth/`, `tests/matrix/*encrypted*.expect`, `tests/matrix/*screens*.expect` |
+| Closes | R-INST-01, R-INST-05, R-DESK-06 |
+| Security | SC-01, SC-02 |
+
+| # | Task |
+|---|---|
+| 1 | Only the six questions; SSH key import validated; encryption path verified; the partition recipe test of `tools/partman.zig` extended to 16, 32, 120, 1024 and 8192 GiB (03-installer IN-01 then names these sizes). |
+| 2 | Installer identity: GRUB boot menu theme, installer banner, sidebar and GTK theme file, Plymouth first-boot theme, all generated from `design.zon` (04 sec. 2.1); screenshot cells at the language, disk and progress screens. |
+| 3 | Installation time measured on the reference box. |
+| 4 | The NP-01 migration of bonds, bridges, VLANs and static IPv6 into the netplan file (06-network NP-01; decision of the project owner, D02.1). |
+
+| Evidence |
+|---|
+| T: encrypted and plain cells, UEFI and BIOS; the runner counts the debconf questions shown in `/var/log/installer/syslog` of the installed system and fails above six |
+| H: installation under 15 minutes on the reference box |
+
+### D07.1 Packages, repository, `zethro-update`, reproducible build
+
+| Field | Content |
+|---|---|
+| Read | 08 sec. 2 to 4 |
+| Files | `pkg/*/DEBIAN/`, `tools/repo.zig`, `tools/update/main.zig`, `pkg/zethro-update/`, `pkg/zethro-keyring/`, `tests/matrix/*update*.expect` |
+| Closes | R-PIPE-02, R-PIPE-04, R-PIPE-05, R-SEC-08 |
+| Security | SC-03, SC-07, SC-10, SC-11 |
+
+| # | Task |
+|---|---|
+| 1 | Repository builder with a signed `InRelease`; keyring package; apt verification. |
+| 2 | `zethro-update` with the undo of the Zethro part. |
+| 3 | Two builds compared byte by byte; timestamps from the commit date. |
+| 4 | The netinst of the current point release becomes the base image in place of the local DVD-1, once the build machine has a mirror path (03-installer sec. 1, decision of D01.2). |
+
+| Evidence |
+|---|
+| T: a 0.6 system updates to 0.7 and passes the doctor; undo restores the 0.6 Zethro packages |
+| T: two builds from one commit are identical |
+
+### D08.1 Full matrix, screenshots, hardware checklist
+
+| Field | Content |
+|---|---|
+| Read | 09 |
+| Files | `tests/matrix/` (all cells), `tools/matrix.zig` (screenshots, nightly report), `tests/hardware.md` |
+| Closes | R-BASE-04, R-BASE-05, R-SEC-07; rule MX-01 of 09-testing |
+| Security | SC-05 |
+
+| # | Task |
+|---|---|
+| 1 | The UEFI cells reboot after stage 2: the expectation format and the runner take an allow for the first boot and a forbid for the second, so the GRUB `bli` line of 03-installer ST-07 is allowed on the first boot and forbidden on the second; stage 1 stays Debian's (decision of the project owner, D02.1). |
+
+| Evidence |
+|---|
+| T: one complete nightly report without failure |
+| H: the checklist on the three machines of the Test machines row in `docs/PROCESS.md`, Secure Boot on |
+
+### D09.1 Website and guides
+
+| Field | Content |
+|---|---|
+| Read | 08 sec. 5; 04 sec. 2 |
+| Files | `site/`, `tools/site.zig`, `docs/guides/{install,user,admin}.md` |
+| Closes | R-PIPE-07, R-DOC-03 |
+| Security | SC-04, SC-10 |
+
+| Evidence |
+|---|
+| I: the site builds from the repository alone; every page carries the policy header; the HTML validates |
+
+### D10.1 Release
+
+| Field | Content |
+|---|---|
+| Read | 08 sec. 1; REQUIREMENTS sec. 3 |
+| Files | `docs/RELEASING.md`, `docs/REQUIREMENTS.md` (states) |
+| Closes | R-PIPE-06, R-RT-01, R-SEC-10 |
+| Security | SC-07, SC-10 |
+
+| Evidence |
+|---|
+| I: every must requirement of 1.0 in state V; a point-release rehearsal done within one week on a test tag |
+
+### D20.x Release 2.0
+
+Live image with Calamares (R-INST-06), the Zethro Core preinstalled (R-RT-03), tuned
+kernel editions (R-RT-02). Divided into increments when 1.0 has shipped and the Core's
+own plan exists.
+
+## 5. Coverage
+
+| Area | Requirement: closed by |
+|---|---|
+| BASE | 01: D01.1; 02: D01.1; 03: D03.1; 04: D08.1; 05: D08.1; 06: D02.2 |
+| INST | 01: D06.1; 02: D02.1; 03: D02.1; 04: D02.1; 05: D06.1; 06: D20.x |
+| DESK | 01: D03.1; 02: D03.2; 03: D03.1; 04: D03.1; 05: D03.2; 06: D06.1 |
+| TOOL | 01: D02.2; 02: D04.1; 03: D04.1; 04: D04.1; 05: D04.1 |
+| NET | 01: D02.1; 02: D02.2; 03: D02.1; 04: D02.1; 05: D02.1 |
+| SEC | 01: D02.2; 02: D05.1; 03: D02.2; 04: D05.1; 05: D02.2; 06: D05.1; 07: D08.1; 08: D07.1; 09: D01.1; 10: D10.1 |
+| PIPE | 01: D01.2; 02: D07.1; 03: D01.2; 04: D07.1; 05: D07.1; 06: D10.1; 07: D09.1 |
+| DOC | 01: D01.1; 02: baseline; 03: D09.1; 04: D01.1 |
+| RT | 01: D10.1; 02: D20.x; 03: D20.x |
+
+## 6. Revisions
+
+| Rev | Date | Change |
+|---|---|---|
+| 1 | 2026-10-15 | First version; states and tasks changed with D01.1 and D01.2 without a revision of their own |
+| 2 | 2026-10-18 | Documents review round 1 (`evidence/docs-review-1.md`). Sizes; D02.2, D06.1, D08.1 wording |
+| 3 | 2026-10-18 | Owner answers to review round 1 (`evidence/docs-review-1.md` sec. 4). D06.1 task 1, D08.1 Closes |
+| 4 | 2026-10-18 | D01.2 accepted (merged); D02.1 in progress |
+| 5 | 2026-10-18 | D02.1 task 6 and Files: Pool of IN-07, by decision of the project owner (D02.1) |
+| 6 | 2026-10-18 | D02.1 Files: step `grub` (ST-07, ST-08), `pkg` |
+| 7 | 2026-10-18 | D02.1 `review` |
+| 8 | 2026-10-18 | D06.1 task 4: the rest of the NP-01 migration |
+| 9 | 2026-10-18 | D08.1 task 1: the second boot of the UEFI cells (ST-07) |
+| 10 | 2026-10-18 | Documents review round 2 (`evidence/docs-review-2.md`). Sizes in working time |
+| 11 | 2026-10-18 | Repository hygiene 1 (`evidence/hygiene-1.md`). Citations of the standard and the process follow their new files |

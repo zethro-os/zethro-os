@@ -1,0 +1,115 @@
+# 04 Desktop and look
+
+Specification chapter 4. Revision 3, 2026-10-18. Depends on: 01-overview, 02-base, 09-testing.
+
+Xfce 4.20 (D-02), themed as Zethro (D-03). The goal: a mouse user is at home in one minute,
+and the screen looks like it was designed this decade.
+
+## 1. Layout
+
+| Element | Setting |
+|---|---|
+| Panel | Two: a top bar, 28 px, with the workspace name at the left, a motto in the centre (`Make the day count!` by default, one line in `design.zon`) and wireless, wired, sound and battery at the right; a bottom panel, 40 px, dark, slightly translucent: application menu (Whisker) at the left with the Zethro mark; window buttons, icons only, grouped; at the right: tray and clock (24 h, `Mon 15 Oct 21:40`) |
+| Desktop | Wallpaper only; no icons by default; right click gives the application menu |
+| Windows | Title bar with three round buttons at the right: minimise and maximise in the border colour, close in the error colour `#E27C86`; 10 px rounded corners; thin 1 px border in the accent colour on the focused window; 12 px shadow |
+| Workspaces | Two; switch with Ctrl+Alt+arrows; shown in the panel only when more than one is in use |
+| Keyboard | Super opens the menu; Super+T terminal; Super+E files; Super+L lock; Print screenshot; Alt+Tab with previews |
+| Login | LightDM with the GTK greeter in the Zethro theme: wallpaper, centred user card, session selector hidden unless several sessions exist |
+| Boot | Plymouth and GRUB per section 2.1, 3 s menu timeout |
+| Display | Fractional scaling available in the settings; the greeter follows the chosen scale |
+
+## 2. Design sheet
+
+The theme is generated from `theme/design.zon`; `zethro-theme` is built from it (R-DESK-05).
+Character: serious and calm, in the manner of a workstation vendor of 2030; dark but never
+pure black; violet as the identity colour, used sparingly; translucent surfaces with mild
+gradients; no high-contrast green-on-black terminal aesthetic.
+
+| Token | Dark (default) | Light |
+|---|---|---|
+| Background | `#15121F` (deep violet grey, not black) | `#F5F3FA` |
+| Surface | `#1C1829` | `#FFFFFF` |
+| Surface raised | `#262033` | `#ECE8F4` |
+| Panel and menus | Surface at 88 percent opacity over a 24 px blur; a 1 px top line at `#3A3150` | Surface at 92 percent |
+| Text | `#ECE8F4` | `#1E1A2B` |
+| Text muted | `#A79FB8` | `#605873` |
+| Accent | `#7B5CD6` (violet, toward blue; white text reads on it at 4.8 to 1) for focus, selection, links, buttons, the mark | `#5B3FBF` |
+| Accent soft | `#7B5CD6` at 20 percent, for hover and selected rows | `#5B3FBF` at 12 percent |
+| Warm second | `#E8B86D` (amber) for warnings and the installer's progress | `#A6711C` |
+| Cool second | `#6FC3D6` (teal) for information and the terminal cursor | `#1F7F93` |
+| Success, error | `#7FCB9A`, `#E27C86` | `#2E7D4F`, `#B8384A` |
+| Border | `#332C45` | `#D9D3E6` |
+| Gradients | Backgrounds may carry a 4 percent diagonal gradient from `#15121F` to `#1B1630`; never a stronger one | same, lighter |
+| Radius | 10 px windows and cards, 6 px buttons, 4 px inputs | same |
+| Type | Inter 10.5 pt for the interface, JetBrains Mono 10.5 pt for terminals and editors; headings Inter Medium | same |
+| Spacing | 4 px grid; 8, 12, 16, 24 as the steps | same |
+| Icons | Papirus Dark with the folder colour set to the accent | Papirus |
+| Cursor | Adwaita, 24 px | same |
+| Terminal | Background `#15121F`, foreground `#ECE8F4`, the 16 colours of `theme/terminal.zon` desaturated toward the palette; cursor teal; selection accent soft | - |
+
+### 2.1 Identity and continuity
+
+The Zethro mark is a golden spiral: five quarter arcs, each radius the previous one divided
+by phi (1.618), first radius 26 on a 64 unit grid, stroke 5.2 with flat ends, no frame. The
+five arcs take the palette in order from the outside: accent, cornflower (`#6D8FE8`, light
+`#4F6FD0`), teal, amber, rose (the error colour). Files and rules are in `theme/mark/README.md`;
+a mono version in `currentColor` serves below 22 px and the tray. The wordmark is `Zethro` in
+Inter Medium with `OS` in muted. The mark appears at the same place and size at every step,
+so the system is recognised from the first screen to the desktop. On the wallpaper the same
+spiral is drawn once, large and at 16 percent opacity, in the upper right.
+
+| Step | Skin |
+|---|---|
+| Boot menu of the installer image | GRUB theme: dark background with the gradient, the mark at the top left, entries in GRUB's own bitmap font, `unicode.pf2` built from DejaVu Sans (Inter is not available in GRUB), highlight in accent soft, footer `Zethro OS <version>` |
+| Debian installer (graphical) | The installer's banner and sidebar replaced by Zethro's: the mark, a violet progress bar in amber during long steps, the palette applied through the installer's GTK theme file; the steps list in the sidebar renamed to plain words (Language, Keyboard, Disk, Encryption, User, Install) |
+| First boot (`zethro-setup`) | Plymouth: the mark drawn arc by arc, outside in, once; progress text in muted; no scrolling log unless Escape is pressed |
+| Login | LightDM greeter: the wallpaper, a centred translucent card with the user name, the mark above it |
+| Desktop | Wallpaper, panel, menus, windows per section 1 |
+| Website | The same tokens; the mark as favicon and header |
+
+| # | Rule |
+|---|---|
+| ID-01 | The mark and wordmark are SVG in `theme/mark/`, with a license; raster versions are generated at build time, never drawn by hand twice. |
+| ID-02 | Every skin above is generated from `design.zon` by `tools/theme.zig`, so a colour change propagates to all of them in one commit. |
+| ID-03 | The installer skin is tested by the screenshot cells of the matrix at the language, disk and progress screens. |
+| ID-04 | No Z monogram anywhere in the identity: not as a mark, icon, watermark or wallpaper motif. The letter has been a war marking since 2022 and the project will not carry it. The spiral is the only mark. |
+
+| # | Rule |
+|---|---|
+| LK-01 | The GTK theme is Materia with the tokens above applied as overrides in `theme/gtk/`; no theme is written from scratch for 1.0 (limit L-05 of `docs/REQUIREMENTS.md`). |
+| LK-02 | Terminal colours: the 16-colour scheme in `theme/terminal.zon`, applied to xfce4-terminal, the console (`/etc/vconsole.conf` and the kernel console palette) and the editors, so text looks the same everywhere. |
+| LK-03 | The wallpaper is an original Zethro design in `theme/wallpaper/`, provided at 1920x1080, 2560x1440 and 3840x2160, dark and light; SVG source kept. |
+| LK-04 | Every image, icon and font ships with its license in `theme/LICENSES`. |
+| LK-05 | Switching dark and light is one setting in the Appearance panel and takes effect without logging out. |
+| LK-06 | Screenshots of the login screen, the desktop, the terminal, the file manager and the settings are produced by the matrix in QEMU and compared with the previous release by a person at every release (09-testing). |
+
+## 3. Applications, one per job
+
+| Job | Application |
+|---|---|
+| Terminal | xfce4-terminal with the Zethro profile |
+| Files | Thunar with the archive plugin |
+| Editor (graphical) | Lite XL with the Zethro colour scheme; Mousepad for quick edits |
+| Browser | Firefox ESR, with the Zethro home page and no telemetry |
+| Images, documents | Ristretto, Atril |
+| Archives | File Roller |
+| Calculator | Galculator |
+| Settings | Xfce settings manager; Network Manager applet; Blueman; printers |
+| Screenshots | xfce4-screenshooter |
+
+No office suite, no media player, no mail client in the image: the user installs them with
+apt in one line, which the user guide gives.
+
+## 4. Resource budget
+
+Idle after login, desktop edition, 2 CPUs, 4 GiB: at most 700 MiB used, no process above 2
+percent CPU, measured by the matrix (R-BASE-03). Compositing on; vsync on; no animation
+longer than 150 ms.
+
+## 5. Revisions
+
+| Rev | Date | Change |
+|---|---|---|
+| 1 | 2026-10-15 | First version |
+| 2 | 2026-10-18 | Documents review round 1 (`evidence/docs-review-1.md`). |
+| 3 | 2026-10-18 | Documents review round 2 (`evidence/docs-review-2.md`). Panel without duplicates; GRUB font |

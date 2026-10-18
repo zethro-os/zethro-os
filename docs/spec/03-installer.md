@@ -1,6 +1,6 @@
 # 03 Installation
 
-Specification chapter 3. Revision 5, 2026-10-18. Depends on: 01-overview, 02-base.
+Specification chapter 3. Revision 6, 2026-10-18. Depends on: 01-overview, 02-base.
 
 Two stages. Stage 1 is Debian's installer, driven by a Zethro preseed, which produces a
 minimal system. Stage 2 is `zethro-setup`, started on first boot, which makes it Zethro OS.
@@ -16,7 +16,8 @@ and the edition choice.
 Until D07.1 the base is the Debian 13.0.0 DVD-1 image kept on the build machine, verified
 by its SHA-256 (`conf/base.zon`), by decision of the project owner; the netinst of the
 current point release replaces it when the build machine has a mirror path (D07.1). Nothing
-is downloaded to build the image. Derived files are cached outside the repository.
+but the pool of IN-07 is downloaded to build the image, and that only once. Derived files are
+cached outside the repository.
 
 | Boot entry | Effect |
 |---|---|
@@ -44,7 +45,7 @@ Preset values:
 |---|---|---|
 | Mirror | None during the install: packages come from the image only (IN-05); the installed system's sources name `deb.debian.org` and the suite of 02-base | IN-05 |
 | Partitioning | GPT; EFI system partition 512 MiB on UEFI, BIOS boot partition 1 MiB on BIOS; `/boot` 1 GiB ext4; LVM with `/` ext4 and swap of 2 GiB (no hibernation; the size does not follow RAM or disk) (encrypted together with `/` when chosen) | IN-01 |
-| Packages | The server list, through the `pkgsel` include, plus `zethro-setup` from the local pool; until D07.1 only the list packages present on the base image, the rest recorded on the image as pending for the `apt` step of stage 2; the boot loader of the firmware from that firmware's list, the preseed chosen by the boot entry (02-base PK-05) | IN-02 |
+| Packages | The server list, through the `pkgsel` include, plus `zethro-setup` from the local pool; until D07.1 only the list packages present on the base image; the rest, with their dependencies, from the pool of IN-07 in the `apt` step of stage 2 on a test image, recorded as pending on a product image; the boot loader of the firmware from that firmware's list, the preseed chosen by the boot entry (02-base PK-05) | IN-02 |
 | Root | Locked; the user is in `sudo` | - |
 | Time | UTC hardware clock; zone from the language, changeable | - |
 | Boot loader | GRUB on the EFI system partition, or the MBR of the install disk on BIOS machines | - |
@@ -59,6 +60,7 @@ Preset values:
 | IN-04 | The preseed file is ASCII, commented line by line with the chapter rule it implements, and validated by `debconf-set-selections --checkonly` in `zig build check`. |
 | IN-05 | The installer reads packages from the image only; no network mirror is used during stage 1, so an install is repeatable and offline. `late.sh` writes the edition and stage files and installs the sources file naming `deb.debian.org` for the installed system. |
 | IN-06 | Test images only (SC-10, built with `-Dtest`): a boot entry that installs unattended on the serial console, presetting the six questions with a test user whose password is locked, the test SSH public key generated per build, plain disk, and the installed system's kernel console on the first serial port through the GRUB package's own question `grub2/linux_cmdline` (V: that package is installed from the firmware's list before `grub-installer`, so the options after `---` do not reach it); never in a published image. |
+| IN-07 | The packages of the edition lists that the base image lacks, with the dependencies they need on a stage-1 system, are fetched once on the build machine from `deb.debian.org`, each pinned by version and SHA-256 in `conf/packages/pool.lock` (08-pipeline PB-01), kept in the cache, and placed on the test image as a pool. `late.sh` copies the pool to `/var/lib/zethro/pool`; stage 2 installs from it after checking each file against the lock. A cell never downloads (09-testing sec. 3). V, D02.1: the archive is at 13.7 and the base at 13.0, so the pool also carries the newer versions of base packages that the missing ones require exactly (`systemd-resolved` 257.13 needs `systemd` 257.13). |
 
 ## 3. Stage 2: `zethro-setup`
 
@@ -102,3 +104,4 @@ defaults. Specified when its increment starts.
 | 3 | 2026-10-18 | Boot loader per firmware; ST-07; serial console of test installs (D01.2) |
 | 4 | 2026-10-18 | Documents review round 1 (`evidence/docs-review-1.md`). |
 | 5 | 2026-10-18 | Owner answers to review round 1 (`evidence/docs-review-1.md` sec. 4). IN-01 sizes |
+| 6 | 2026-10-18 | Pool of IN-07, by decision of the project owner (D02.1); Packages row |

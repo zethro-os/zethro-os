@@ -1,6 +1,6 @@
 # Zethro OS Execution Plan
 
-Revision 4, 2026-10-18. Location: `docs/execution_plan.md`.
+Revision 5, 2026-10-18. Location: `docs/execution_plan.md`.
 
 The order in which Zethro OS is built and how each piece is checked and accepted. The
 working rules, the secure coding checklist and the test method are those of the Zethro
@@ -117,7 +117,7 @@ answer).
 | Field | Content |
 |---|---|
 | Read | 03 sec. 3; 06 sec. 1 to 3 and 5; 02 sec. 2 |
-| Files | `tools/setup/main.zig`, `tools/setup/steps/{check,apt,network,ssh}.zig`, `conf/netplan/zethro.yaml`, `conf/ssh/10-zethro.conf`, `conf/resolved.conf`, `pkg/zethro-setup/`, `tests/matrix/*.expect` (updated) |
+| Files | `tools/setup/main.zig`, `tools/setup/steps/{check,apt,network,ssh}.zig`, `conf/netplan/zethro.yaml`, `conf/ssh/10-zethro.conf`, `conf/resolved.conf`, `pkg/zethro-setup/`, `conf/packages/pool.lock`, `tools/image*.zig`, `tools/qemu.zig`, `conf/preseed/late.sh`, `tests/matrix/*.expect` (updated) |
 | Closes | R-INST-02, R-INST-03, R-INST-04, R-NET-01, R-NET-03, R-NET-04, R-NET-05 |
 | Security | SC-01, SC-02, SC-05, SC-08, SC-13 |
 
@@ -128,6 +128,7 @@ answer).
 | 3 | First-boot service; `zethro-setup` as a Debian package. |
 | 4 | Rule IDs for the package tables of 02-base (PK-10 onward), so every line of `conf/packages/*.list` cites a rule, not a requirement (D01.1 delivery note). |
 | 5 | ST-07: `/etc/grub.d/25_bli` to 0644 by `dpkg-statoverride` on UEFI, GRUB configuration regenerated; the UEFI cells then forbid the GRUB `bli` error again (D01.2). |
+| 6 | The pool of 03-installer IN-07: `conf/packages/pool.lock`, fetched once into the cache, pooled on the test image, copied by `late.sh`; cells offline (decision of the project owner, D02.1). |
 
 | Evidence |
 |---|
@@ -342,3 +343,4 @@ own plan exists.
 | 2 | 2026-10-18 | Documents review round 1 (`evidence/docs-review-1.md`). Sizes; D02.2, D06.1, D08.1 wording |
 | 3 | 2026-10-18 | Owner answers to review round 1 (`evidence/docs-review-1.md` sec. 4). D06.1 task 1, D08.1 Closes |
 | 4 | 2026-10-18 | D01.2 accepted (merged); D02.1 in progress |
+| 5 | 2026-10-18 | D02.1 task 6 and Files: Pool of IN-07, by decision of the project owner (D02.1) |

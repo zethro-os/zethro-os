@@ -1,6 +1,6 @@
 # 09 Testing
 
-Specification chapter 9. Revision 5, 2026-10-18. Depends on: 01-overview, 03-installer,
+Specification chapter 9. Revision 6, 2026-10-18. Depends on: 01-overview, 03-installer,
 08-pipeline.
 
 ## 1. Kinds of test
@@ -58,10 +58,12 @@ matches an exact line or a pattern. The five keywords:
 `failed`, `Traceback`, `segfault`, `apparmor="DENIED"` outside `tests/apparmor-allowed.list`.
 
 The runner is `tools/matrix.zig`: starts QEMU with an argument vector, a private copy of the
-firmware variables, a fresh disk, the image on a virtual CD, serial to a file; answers
-nothing (the preseed does); connects over SSH with a test key: the image builder generates the
-key per build; it exists only in test images; never committed (03-installer IN-06). It runs
-the doctor; takes screenshots over QMP when the cell asks; writes `zig-out/test/<cell>.log`.
+firmware variables, a fresh disk, the image on a virtual CD, serial to a file, and QEMU's user
+network with `restrict=on`, so the guest reaches the forwarded SSH port and nothing outside
+the host (03-installer IN-07: a cell never downloads); answers nothing (the preseed does);
+connects over SSH with a test key: the image builder generates the key per build; it exists
+only in test images; never committed (03-installer IN-06). It runs the doctor; takes
+screenshots over QMP when the cell asks; writes `zig-out/test/<cell>.log`.
 
 ## 4. Hardware checklist
 
@@ -89,3 +91,4 @@ to the current release has no check.
 | 3 | 2026-10-18 | Quick matrix of D01.2 and its gaps |
 | 4 | 2026-10-18 | Documents review round 1 (`evidence/docs-review-1.md`). |
 | 5 | 2026-10-18 | Owner answers to review round 1 (`evidence/docs-review-1.md` sec. 4). Keyword matching, SSH key, MX-01 |
+| 6 | 2026-10-18 | Pool of IN-07, by decision of the project owner (D02.1); cells offline |

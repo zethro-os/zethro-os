@@ -1,6 +1,6 @@
 # 08 Pipeline, packages, updates, website
 
-Specification chapter 8. Revision 4, 2026-10-18. Depends on: 01-overview, 02-base, 03-installer.
+Specification chapter 8. Revision 5, 2026-10-18. Depends on: 01-overview, 02-base, 03-installer.
 
 `zig build` drives everything (D-08, D-09). The build machine is Debian 13 with Zig 0.17.0,
 the Debian image tools and QEMU.
@@ -25,7 +25,7 @@ the Debian image tools and QEMU.
 | Step | Action | Rule |
 |---|---|---|
 | 1 | Fetch Debian's netinst image for the pinned point release and verify its signature and checksum | PB-01 |
-| 2 | Fetch the packages of the local pool (Zethro packages and what stage 2 needs offline) from the pinned snapshot | PB-01 |
+| 2 | Fetch the packages of the local pool (Zethro packages and what stage 2 needs offline, 03-installer IN-07) once from `deb.debian.org`, each pinned by version and SHA-256 in `conf/packages/pool.lock`; a cached file is used when its checksum matches the lock | PB-01 |
 | 3 | Unpack the image tree; add the preseed, the pool, the key, the boot menu and theme | - |
 | 4 | Rebuild the ISO (xorriso) with the same UEFI and BIOS boot layout as Debian's | PB-02 |
 | 5 | Boot the result in QEMU, UEFI and BIOS, install unattended, verify the system boots and the doctor passes | PB-03 |
@@ -84,3 +84,4 @@ a TLS reverse proxy, mirrored to GitHub Pages at 1.0.
 | 2 | 2026-10-18 | `zig build lint` (D01.1) |
 | 3 | 2026-10-18 | Documents review round 1 (`evidence/docs-review-1.md`). |
 | 4 | 2026-10-18 | Owner answers to review round 1 (`evidence/docs-review-1.md` sec. 4). `<version>` |
+| 5 | 2026-10-18 | Pool of IN-07, by decision of the project owner (D02.1); image build step 2 |

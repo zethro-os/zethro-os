@@ -30,6 +30,7 @@ pub const Plan = struct {
     vars: ?struct { from: []const u8, to: []const u8 },
     disk: []const u8,
     disk_gib: u16,
+    timeout_s: ?u32,
     raw: []const u8,
     log: []const u8,
     qemu_txt: []const u8,
@@ -98,7 +99,7 @@ fn boot(
     var log: Io.File.Writer = .init(log_file, io, &log_buf);
     var sink: Sink = .{ .log = &log.interface, .matcher = .console(spec) };
     const start = Io.Timestamp.now(io, .awake);
-    const deadline = start.addDuration(.fromSeconds(spec.timeout_s));
+    const deadline = start.addDuration(.fromSeconds(limitSeconds(spec.timeout_s, plan.timeout_s)));
     var failure = try consolePhase(io, child, plan.raw, spec, &sink, deadline);
     if (failure == null) if (spec.ssh) |check| {
         const argv = try std.mem.concat(arena, []const u8, &.{ plan.ssh.?, remoteCommand(check) });
@@ -121,6 +122,11 @@ fn boot(
 fn cannotRun(w: *Io.Writer, name: []const u8, comptime fmt: []const u8, args: anytype) !u8 {
     try w.print("could not run {s}: " ++ fmt ++ "\n", .{name} ++ args);
     return 2;
+}
+
+/// The run's limit: the expectation file's, or the cell's when that is shorter.
+pub fn limitSeconds(file_s: u32, cell_s: ?u32) u32 {
+    return if (cell_s) |c| @min(file_s, c) else file_s;
 }
 
 /// True when the SHA-256 of the file at `path` equals `want` (SC-07).
@@ -193,6 +199,7 @@ fn consolePhase(
         offset += n;
         if (offset > max_log) return "log reached 64 MiB";
         try splitter.feed(buf[0..n], sink);
+        if (sink.matcher.pending()) |want| _ = try splitter.flushIfContains(want, sink);
         // The log on disk follows the console while the cell runs, for whoever watches it.
         if (n > 0) try sink.log.flush();
         if (sink.forbidden != null) return "forbidden line";

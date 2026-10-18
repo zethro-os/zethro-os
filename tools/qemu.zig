@@ -27,6 +27,8 @@ pub const Cell = struct {
     cpus: u8,
     memory_mib: u32,
     disk_gib: u16,
+    /// Seconds the cell may run; null leaves the expectation file's limit.
+    timeout_s: ?u32,
     out: []const u8,
     ssh: ?Ssh,
 };
@@ -130,6 +132,7 @@ const test_cell: Cell = .{
     .cpus = 2,
     .memory_mib = 2048,
     .disk_gib = 16,
+    .timeout_s = null,
     .out = "zig-out/test",
     .ssh = null,
 };

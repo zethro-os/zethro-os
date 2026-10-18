@@ -198,6 +198,14 @@ pub const LineSplitter = struct {
         if (s.len > 0) try s.emit(sink);
     }
 
+    /// Emits the partial line if it holds `text`: a prompt such as `login: ` ends without a
+    /// line feed and would otherwise never complete. Returns whether it emitted.
+    pub fn flushIfContains(s: *LineSplitter, text: []const u8, sink: anytype) !bool {
+        if (s.len == 0 or !contains(s.buf[0..s.len], text)) return false;
+        try s.emit(sink);
+        return true;
+    }
+
     fn put(s: *LineSplitter, bytes: []const u8, sink: anytype) !void {
         if (s.len + bytes.len > max_line) try s.emit(sink);
         @memcpy(s.buf[s.len..][0..bytes.len], bytes);

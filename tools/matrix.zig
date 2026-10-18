@@ -32,6 +32,7 @@ const Opt = enum {
     memory,
     disk,
     out,
+    timeout,
     key,
     port,
     user,
@@ -40,13 +41,15 @@ const Opt = enum {
 const usage =
     \\usage: matrix --cell NAME --expect FILE --image ISO (--sha256 HEX | --sums FILE)
     \\              --firmware uefi|bios
-    \\              --cpus N --memory MIB --disk GIB --out DIR [--key FILE --port N --user NAME]
+    \\              --cpus N --memory MIB --disk GIB --out DIR [--timeout SECONDS]
+    \\              [--key FILE --port N --user NAME]
     \\
 ;
 
 /// Parses and validates `--name value` pairs; `argv` excludes the program name. Required:
 /// cell, expect, image, sha256 or sums (one of them), firmware, cpus, memory (MiB), disk
-/// (GiB), out. Optional as a group: key, port, user for the SSH phase.
+/// (GiB), out. Optional: timeout (seconds, 1 to 3600). Optional as a group: key, port,
+/// user for the SSH phase.
 pub fn parseArgs(argv: []const []const u8) ArgError!Cell {
     const raw = try args.pairs(Opt, argv);
     var ssh_given: u8 = 0;
@@ -66,6 +69,7 @@ pub fn parseArgs(argv: []const []const u8) ArgError!Cell {
         .memory_mib = try args.int(u32, try args.need(raw.get(.memory)), 256, 65536),
         .disk_gib = try args.int(u16, try args.need(raw.get(.disk)), 1, 1024),
         .out = try args.path(try args.need(raw.get(.out))),
+        .timeout_s = if (raw.get(.timeout)) |t| try args.int(u32, t, 1, 3600) else null,
         .ssh = if (ssh_given == 0) null else .{
             .key = try args.path(raw.get(.key).?),
             .port = try args.int(u16, raw.get(.port).?, 1024, 65535),
@@ -129,6 +133,7 @@ pub fn main(init: std.process.Init) !u8 {
         .vars = if (cell.firmware == .uefi) .{ .from = qemu.ovmf_vars, .to = work.vars } else null,
         .disk = work.disk,
         .disk_gib = cell.disk_gib,
+        .timeout_s = cell.timeout_s,
         .raw = work.raw,
         .log = work.log,
         .qemu_txt = work.qemu_txt,
@@ -264,5 +269,8 @@ test "parseArgs takes a cell timeout in seconds" {
     const c = try parseArgs(&(base_args ++ [_][]const u8{ "--timeout", "900" }));
     try testing.expectEqual(@as(?u32, 900), c.timeout_s);
     for ([_][]const u8{ "0", "3601", "15m" }) |bad|
-        try testing.expectError(error.BadValue, parseArgs(&(base_args ++ [_][]const u8{ "--timeout", bad })));
+        try testing.expectError(
+            error.BadValue,
+            parseArgs(&(base_args ++ [_][]const u8{ "--timeout", bad })),
+        );
 }

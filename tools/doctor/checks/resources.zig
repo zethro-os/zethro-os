@@ -237,6 +237,20 @@ test "desktop with an x11 session: memory, disk and CPU measured" {
     try testing.expectEqual(@as(usize, 0), r.count(.fail));
 }
 
+test "desktop: a CPU sample with no process fails rather than passes" {
+    var t = try fake.Root.init();
+    defer t.deinit();
+    t.ctx.edition = .desktop;
+    try t.write("proc/meminfo", meminfo);
+    try t.fake.answer("df --local", df);
+    try t.fake.answer("loginctl list-sessions", "2 1000 tester seat0 1234 user tty7 no -\n");
+    try t.fake.answer("loginctl show-session 2", "Type=x11\nClass=user\n");
+    var r = report(t);
+    try resources(&t.ctx, &r);
+    try testing.expectEqual(@as(usize, 1), r.count(.fail));
+    try testing.expectEqualStrings("no process could be sampled", r.lines.items[2].text);
+}
+
 test "share: percent of one CPU over the window" {
     try testing.expectEqual(@as(u64, 0), share(100, 100, 10));
     try testing.expectEqual(@as(u64, 2), share(100, 120, 10));

@@ -150,6 +150,8 @@ test {
     _ = args;
     _ = qemu;
     _ = @import("qmp.zig");
+    _ = @import("host.zig");
+    _ = @import("serial.zig");
 }
 
 const testing = std.testing;
@@ -164,6 +166,7 @@ const base_args = [_][]const u8{
     "--memory",   "2048",
     "--disk",     "16",
     "--out",      "zig-out/test",
+    "--run",      "/store/zethro/cache/run",
 };
 
 fn withArg(comptime name: []const u8, value: []const u8) [base_args.len][]const u8 {
@@ -277,4 +280,12 @@ test "parseArgs takes a cell timeout in seconds" {
             error.BadValue,
             parseArgs(&(base_args ++ [_][]const u8{ "--timeout", bad })),
         );
+}
+
+test "parseArgs takes the run directory of the throwaway disk, an absolute path" {
+    const c = try parseArgs(&base_args);
+    try testing.expectEqualStrings("/store/zethro/cache/run", c.run);
+    for ([_][]const u8{ "zig-out/run", "/a,b", "" }) |bad|
+        try testing.expectError(error.BadValue, parseArgs(&withArg("--run", bad)));
+    try testing.expectError(error.MissingOption, parseArgs(base_args[0 .. base_args.len - 2]));
 }

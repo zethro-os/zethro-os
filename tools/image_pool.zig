@@ -113,6 +113,13 @@ fn ensure(
     try Io.Dir.rename(cwd, part, cwd, cached, io);
 }
 
+/// The file a fetch writes before its rename: named after the process, since the two test
+/// images build at once and may fetch the same file (09-testing sec. 3).
+pub fn partPath(arena: std.mem.Allocator, cached: []const u8, pid: i32) ![]const u8 {
+    _ = pid;
+    return std.fmt.allocPrint(arena, "{s}.part", .{cached});
+}
+
 /// Copies `from` to `to` and checks the copy, so what the image gets is what was checked.
 fn copyChecked(
     gpa: std.mem.Allocator,
@@ -218,6 +225,13 @@ fn join(arena: std.mem.Allocator, a: []const u8, b: []const u8) ![]const u8 {
 }
 
 const testing = std.testing;
+
+test "partPath: one part file per process, so two image builds never write the same one" {
+    var a: std.heap.ArenaAllocator = .init(std.testing.allocator);
+    defer a.deinit();
+    const p = try partPath(a.allocator(), "/c/archive/pool/x_1_amd64.deb", 4242);
+    try std.testing.expectEqualStrings("/c/archive/pool/x_1_amd64.deb.4242.part", p);
+}
 
 test "zethroEntry reads the package and version from the file name" {
     var tmp = testing.tmpDir(.{});

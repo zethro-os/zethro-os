@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BSD-2-Clause
 //! `zig build pkg` (08-pipeline sec. 1 and 3, RP-01): the Debian packages of the Zethro tools,
-//! `zethro-setup` with its unit (03-installer ST-08) and `zethro-doctor` with its ruleset
-//! listing (09-testing sec. 5), each by `dpkg-deb` from a tree written under the output
+//! `zethro-setup` with its unit (03-installer ST-08) and `zethro-doctor` (09-testing sec. 5),
+//! each by `dpkg-deb` from a tree written under the output
 //! directory. The setup unit is enabled by a link in `multi-user.target.wants` inside the
 //! package, so no package has a maintainer script (07-security sec. 5).
 //!
@@ -43,11 +43,7 @@ pub fn spec(p: Package) Spec {
                 "(03-installer sec. 3).",
         },
         .@"zethro-doctor" => .{
-            .files = &.{.{
-                .from = "conf/doctor/nft-list.conf",
-                .to = "usr/share/zethro/doctor/nft-list.conf",
-                .mode = 0o644,
-            }},
+            .files = &.{},
             .enabled = &.{},
             .depends = "nftables, iproute2, util-linux",
             .description = "Zethro OS checker\n Verifies a running Zethro OS system, one line " ++

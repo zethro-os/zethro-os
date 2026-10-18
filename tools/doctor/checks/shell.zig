@@ -66,10 +66,13 @@ fn startTime(c: *step.Ctx, r: *Report, admin: users.User) !void {
     const cpus = std.fmt.parseUnsigned(u32, std.mem.trim(u8, nproc.stdout, " \n"), 10) catch 0;
     if (cpus < min_cpus)
         return r.add(.skip, id, "shell start not measured below {d} CPUs (SH-04)", .{min_cpus});
-    const start = std.Io.Timestamp.now(c.io, .awake);
     const argv = [_][]const u8{
         "runuser", "-u", admin.name, "--", shell_step.zsh, "-i", "-c", "exit",
     };
+    // The first shell of a user builds zsh's completion dump; SH-04 is about a new shell after
+    // that, so one start warms the cache and the second is measured.
+    _ = try c.run(&argv);
+    const start = std.Io.Timestamp.now(c.io, .awake);
     const out = try c.run(&argv);
     const elapsed = start.durationTo(std.Io.Timestamp.now(c.io, .awake)).toMilliseconds();
     if (!out.ok) return r.add(.fail, id, "a new shell of {s} fails", .{admin.name});

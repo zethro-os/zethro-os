@@ -10,16 +10,17 @@ const step = @import("../../setup/step.zig");
 const Report = @import("../report.zig").Report;
 const sec_step = @import("../../setup/steps/security.zig");
 
-/// The doctor package's file that loads `/etc/nftables.conf` and lists the result.
-pub const nft_list = "/usr/share/zethro/doctor/nft-list.conf";
-
 pub fn firewall(c: *step.Ctx, r: *Report) !void {
     const id = "R-SEC-01";
     const before = r.count(.fail);
     if (!try step.current(c, sec_step.nftables))
         try r.add(.fail, id, "/etc/nftables.conf differs from 07-security sec. 2", .{});
     const loaded = try c.run(&.{ "nft", "-s", "list", "ruleset" });
-    const expected = try c.run(&.{ "unshare", "--net", "nft", "-s", "-f", nft_list });
+    // FW-03: the managed ruleset loaded and listed in an empty network namespace.
+    const in_namespace = [_][]const u8{
+        "unshare", "--net", "/usr/sbin/zethro-doctor", "--list-managed-ruleset",
+    };
+    const expected = try c.run(&in_namespace);
     if (!loaded.ok or !expected.ok) {
         try r.add(.fail, id, "ruleset cannot be listed", .{});
     } else if (!std.mem.eql(u8, loaded.stdout, expected.stdout))

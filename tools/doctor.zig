@@ -25,8 +25,22 @@ const security = @import("doctor/checks/security.zig");
 pub const Mode = enum { checks, list_managed_ruleset };
 
 pub fn mode(args: []const []const u8) ?Mode {
-    _ = args;
+    if (args.len == 0) return .checks;
+    if (args.len == 1 and std.mem.eql(u8, args[0], "--list-managed-ruleset"))
+        return .list_managed_ruleset;
     return null;
+}
+
+/// FW-03, run by the firewall check inside an empty network namespace: loads
+/// `/etc/nftables.conf` with its local files, then lists the result, in two runs of `nft`,
+/// since a listing inside the loading batch lacks the rules (V, nftables 1.1.3).
+fn listManagedRuleset(c: *step.Ctx, out: *Io.Writer) !u8 {
+    const load = try c.run(&.{ "nft", "-f", "/etc/nftables.conf" });
+    if (!load.ok) return 1;
+    const list = try c.run(&.{ "nft", "-s", "list", "ruleset" });
+    try out.writeAll(list.stdout);
+    try out.flush();
+    return if (list.ok) 0 else 1;
 }
 
 pub const Check = *const fn (c: *step.Ctx, r: *report.Report) anyerror!void;
@@ -105,11 +119,11 @@ pub fn main(init: std.process.Init) !u8 {
     var out_buf: [4096]u8 = undefined;
     var stdout: Io.File.Writer = .init(.stdout(), io, &out_buf);
     const out = &stdout.interface;
-    if ((try init.minimal.args.toSlice(arena)).len != 1) {
+    const run_mode = mode((try init.minimal.args.toSlice(arena))[1..]) orelse {
         try out.writeAll("usage: zethro-doctor\n");
         try out.flush();
         return 3;
-    }
+    };
     if (std.os.linux.geteuid() != 0) {
         try out.writeAll("zethro-doctor: must run as root\n");
         try out.flush();
@@ -136,6 +150,7 @@ pub fn main(init: std.process.Init) !u8 {
         .firmware = if (efi) .uefi else .bios,
         .upstream = try upstream.parse(init.gpa, arena, @embedFile("conf_upstream")),
     };
+    if (run_mode == .list_managed_ruleset) return listManagedRuleset(&c, out);
     const edition = try c.read("etc/zethro/edition") orelse "";
     const name = std.mem.trimEnd(u8, edition, "\n");
     c.edition = std.meta.stringToEnum(step.Edition, name) orelse .server;

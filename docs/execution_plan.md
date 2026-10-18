@@ -1,6 +1,6 @@
 # Zethro OS Execution Plan
 
-Revision 9, 2026-10-18. Location: `docs/execution_plan.md`.
+Revision 10, 2026-10-18. Location: `docs/execution_plan.md`.
 
 The order in which Zethro OS is built and how each piece is checked and accepted. The
 working rules, the secure coding checklist and the test method are those of the Zethro
@@ -34,7 +34,7 @@ kernel project, kept as they are; this document restates what the distribution n
 | D10.1 | 1.0 | Release: signing, mirror, point-release process | S | `planned` |
 | D20.x | 2.0 | Live installer; Core preinstalled; kernel editions | - | `planned` |
 
-Size: S two hours, M one day, L three days of agent time (`AGENTS.md` rule 14). The next
+Size: S two hours, M one day, L three days of working time (`AGENTS.md` rule 14). The next
 increment is the first row not `accepted`.
 
 ## 2. Working rules
@@ -353,3 +353,4 @@ own plan exists.
 | 7 | 2026-10-18 | D02.1 `review` |
 | 8 | 2026-10-18 | D06.1 task 4: the rest of the NP-01 migration |
 | 9 | 2026-10-18 | D08.1 task 1: the second boot of the UEFI cells (ST-07) |
+| 10 | 2026-10-18 | Documents review round 2 (`evidence/docs-review-2.md`). Sizes in working time |

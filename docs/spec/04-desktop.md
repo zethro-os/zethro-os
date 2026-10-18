@@ -1,6 +1,6 @@
 # 04 Desktop and look
 
-Specification chapter 4. Revision 2, 2026-10-18. Depends on: 01-overview, 02-base, 09-testing.
+Specification chapter 4. Revision 3, 2026-10-18. Depends on: 01-overview, 02-base, 09-testing.
 
 Xfce 4.20 (D-02), themed as Zethro (D-03). The goal: a mouse user is at home in one minute,
 and the screen looks like it was designed this decade.
@@ -9,7 +9,7 @@ and the screen looks like it was designed this decade.
 
 | Element | Setting |
 |---|---|
-| Panel | Two: a top bar, 28 px, with the workspace name at the left, a motto in the centre (`Make the day count!` by default, one line in `design.zon`) and wireless, wired, sound, battery and clock at the right; a bottom panel, 40 px, dark, slightly translucent: application menu (Whisker) at the left with the Zethro mark; window buttons, icons only, grouped; at the right: tray, network, sound, power, clock (24 h, `Mon 15 Oct 21:40`) |
+| Panel | Two: a top bar, 28 px, with the workspace name at the left, a motto in the centre (`Make the day count!` by default, one line in `design.zon`) and wireless, wired, sound and battery at the right; a bottom panel, 40 px, dark, slightly translucent: application menu (Whisker) at the left with the Zethro mark; window buttons, icons only, grouped; at the right: tray and clock (24 h, `Mon 15 Oct 21:40`) |
 | Desktop | Wallpaper only; no icons by default; right click gives the application menu |
 | Windows | Title bar with three round buttons at the right: minimise and maximise in the border colour, close in the error colour `#E27C86`; 10 px rounded corners; thin 1 px border in the accent colour on the focused window; 12 px shadow |
 | Workspaces | Two; switch with Ctrl+Alt+arrows; shown in the panel only when more than one is in use |
@@ -60,7 +60,7 @@ spiral is drawn once, large and at 16 percent opacity, in the upper right.
 
 | Step | Skin |
 |---|---|
-| Boot menu of the installer image | GRUB theme: dark background with the gradient, the mark at the top left, entries in Inter-like bitmap font (GRUB's `unicode.pf2` from DejaVu), highlight in accent soft, footer `Zethro OS <version>` |
+| Boot menu of the installer image | GRUB theme: dark background with the gradient, the mark at the top left, entries in GRUB's own bitmap font, `unicode.pf2` built from DejaVu Sans (Inter is not available in GRUB), highlight in accent soft, footer `Zethro OS <version>` |
 | Debian installer (graphical) | The installer's banner and sidebar replaced by Zethro's: the mark, a violet progress bar in amber during long steps, the palette applied through the installer's GTK theme file; the steps list in the sidebar renamed to plain words (Language, Keyboard, Disk, Encryption, User, Install) |
 | First boot (`zethro-setup`) | Plymouth: the mark drawn arc by arc, outside in, once; progress text in muted; no scrolling log unless Escape is pressed |
 | Login | LightDM greeter: the wallpaper, a centred translucent card with the user name, the mark above it |
@@ -112,3 +112,4 @@ longer than 150 ms.
 |---|---|---|
 | 1 | 2026-10-15 | First version |
 | 2 | 2026-10-18 | Documents review round 1 (`evidence/docs-review-1.md`). |
+| 3 | 2026-10-18 | Documents review round 2 (`evidence/docs-review-2.md`). Panel without duplicates; GRUB font |

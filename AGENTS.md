@@ -1,8 +1,8 @@
 # Working instructions
 
-Revision 3, 2026-10-18.
+Revision 4, 2026-10-18.
 
-For whoever implements an increment of Zethro OS, person or automated agent. The repository
+For whoever implements an increment of Zethro OS, person or automated builder. The repository
 is the only memory of the project.
 
 ## 1. Reading order
@@ -34,8 +34,8 @@ The increment to work on is the first row of the status table that is not `accep
 | 11 | A test that cannot run on this machine (no QEMU, no hardware) is reported as not run, never as passed. |
 | 12 | Stop and report, rather than try again, when the same test has failed three times, when a security setting would have to be weakened, or when a requirement cannot be met as written. |
 | 13 | Every increment ends with `evidence/<increment>.md`: the commands run, their output trimmed to the result lines, the matrix cells by identifier. No claim without its evidence line. |
-| 14 | Each increment has a budget from its size: S two hours, M one day, L three days of agent time. Report at half; stop at the limit with what stands and what remains. |
-| 15 | Every commit message ends with the trailer `Authored-By: Geo & team` and nothing else; no tool, model or assistant is named in any commit, document, comment or pull request. A commit-msg hook enforces it. |
+| 14 | Each increment has a budget from its size: S two hours, M one day, L three days of working time. Report at half; stop at the limit with what stands and what remains. The budget is a working rule, reported in the session only, never in evidence files. |
+| 15 | Every commit message ends with the trailer `Authored-By: Geo & team` and nothing else. No tool, model, assistant, budget, duration or effort figure appears in any committed file, commit message or pull request. A commit-msg hook enforces the trailer. |
 
 ## 3. Commands
 
@@ -51,9 +51,9 @@ The increment to work on is the first row of the status table that is not `accep
 
 | Name | Role |
 |---|---|
-| Orbi | Agent host offshore (Geneva). NiPoGi H2, i7-14650HX, 32 GB. |
-| Fury | Agent host at home (Bucharest). HP ZBook Fury 16 G10, i7-13850HX, 64 GB. Also runs the nightly full matrix. |
-| GitHub | Repository of record: organisation `zethro-os`, private until 1.0, `main` protected so that only the project owner merges; increments arrive as `dev/<increment>`. Lint and unit tests run in Actions on every push; the matrix runs on the hosts. The agent pushes `dev/<increment>` and opens a pull request; only the project owner merges. |
+| Orbi | Build host offshore (Geneva). NiPoGi H2, i7-14650HX, 32 GB. |
+| Fury | Build host at home (Bucharest). HP ZBook Fury 16 G10, i7-13850HX, 64 GB. Also runs the nightly full matrix. |
+| GitHub | Repository of record: organisation `zethro-os`, private until 1.0, `main` protected so that only the project owner merges; increments arrive as `dev/<increment>`. Lint and unit tests run in Actions on every push; the matrix runs on the hosts. The builder pushes `dev/<increment>` and opens a pull request; only the project owner merges. |
 | Mirror | A machine at home that receives a nightly `git bundle` of every repository from the host the owner worked on that day (Orbi abroad, Fury at home), plus the hosts' own local bundles. The repository of record is never the only copy. |
 | Grey | Local model serving tests on the Intel GPU path when it has one; otherwise CPU backend only. |
 | Test machines | Physical installs for the hardware checklist; never the repository's only copy of anything. |
@@ -89,3 +89,4 @@ Commits are authored `Geo <zethro.nest@gmail.com>`; the trailer follows rule 15.
 | 1 | 2026-10-15 | First version, with later changes up to rules 12 to 14 before D01.1 |
 | 2 | 2026-10-18 | Documents review round 1 (`evidence/docs-review-1.md`). GitHub organisation, pull requests, mirror source |
 | 3 | 2026-10-18 | Rule 15, commit trailer; commit author |
+| 4 | 2026-10-18 | Documents review round 2 (`evidence/docs-review-2.md`). Rule 15 extended; rule 14 in working time, reported in the session; the party doing the work is the builder |

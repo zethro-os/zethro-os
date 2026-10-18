@@ -1,6 +1,6 @@
 # Coding Manner
 
-Revision 3, 2026-10-17. The discipline behind the checkable rules of HACKING.md: the kernel
+Revision 5, 2026-10-18. The discipline behind the checkable rules of HACKING.md: the kernel
 development manner translated to Zig, and the Zig rules proper. HACKING.md wins on conflict.
 
 ## Part A. Discipline
@@ -14,7 +14,7 @@ development manner translated to Zig, and the Zig rules proper. HACKING.md wins 
 | A5 | Every lock, atomic, shared buffer and ordering assumption is documented at its declaration: what it protects, who may hold it, in what order. Kernel-version and hardware assumptions are in the file header with their reference. |
 | A6 | Concurrency is the minimum the design needs: processes and file descriptors before threads, threads before shared state, one lock before clever lockless code; lockless only with a measurement. |
 | A7 | Builds are ReleaseSafe; bounds, overflow and null checks stay on in production. No `unreachable` on a path input can reach; no `@ptrCast` without a comment proving soundness. |
-| A8 | Verification before review: `zig fmt --check`, `zig build check`, and for the Core the second-agent security review of R-SEC-06. |
+| A8 | Verification before review: `zig fmt --check`, `zig build check`, and for the Core the security review by a second builder. |
 | A9 | Upstream manner: one change per commit, subject `area: summary`, body with the why and the requirement IDs, trailers as AGENTS.md states. Written for a stranger in five years. |
 
 ## Part B. Zig
@@ -74,8 +74,18 @@ Maintainability
 | C4 | Flattened flow: input to output in one direct path; `try`, `catch`, `orelse` and `switch` used as expressions; no temporary that is read once; no step hidden by the flattening. |
 | C5 | Allocation explicit and immediate: allocator passed, resource paired with its `defer` on the next line, naming that makes the lifetime obvious. Comments state invariants and reasons (CS-01); they never narrate the code. |
 
-## Output of an agent
+## Output of a builder
 
 Code only, complete and compiling; `defer` and `errdefer` paired with every resource;
 comments on the technical choices and nothing else; the evidence of A8 attached to the
 increment.
+
+## Revisions
+
+| Rev | Date | Change |
+|---|---|---|
+| 1 | 2026-10-17 | First version: the kernel discipline translated to Zig (part A) |
+| 2 | 2026-10-17 | The Zig rules (part B) |
+| 3 | 2026-10-17 | Conciseness rules (part C) |
+| 4 | 2026-10-18 | Documents review round 2 (`evidence/docs-review-2.md`). Builder for the party doing the work (A8, last section) |
+| 5 | 2026-10-18 | A8: the R-SEC-06 citation, copied from the Core standard, removed; no rule of this repository requires a second review |

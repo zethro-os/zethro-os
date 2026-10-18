@@ -1,6 +1,6 @@
 # 07 Security
 
-Specification chapter 7. Revision 2, 2026-10-18. Depends on: 01-overview, 02-base, 06-network.
+Specification chapter 7. Revision 3, 2026-10-18. Depends on: 01-overview, 02-base, 06-network.
 
 Principles, from FreeBSD's practice and the hardening guides of the security-oriented
 distributions: ship closed and open deliberately; one place for each setting; every setting
@@ -11,7 +11,7 @@ score; never silently weaker.
 
 | Protected against | By |
 |---|---|
-| Network attack on a fresh install | Nothing listens but SSH; keys only; firewall closed; modern algorithms |
+| Network attack on a fresh install | Nothing listens on a non-loopback address but SSH (D-07); keys only; firewall closed; modern algorithms |
 | Known vulnerabilities in packages | Debian security updates applied daily, unattended |
 | Privilege escalation by a compromised program | AppArmor, hardened kernel settings, no setuid beyond Debian's minimum, ptrace restricted |
 | Data on a lost machine | Full-disk encryption offered by the installer and verified |
@@ -28,7 +28,7 @@ nftables, `/etc/nftables.conf` written by `zethro-setup`, validated with `nft -c
 
 | Chain | Policy | Rules |
 |---|---|---|
-| input | drop | accept established and related; accept loopback; accept ICMP and ICMPv6 essentials (echo, destination unreachable, time exceeded, neighbour discovery) rate-limited to 10 per second per type; accept TCP 22; log dropped at 5 per minute with the prefix `zethro-drop`; everything else dropped |
+| input | drop | accept established and related; accept loopback; accept ICMP and ICMPv6 essentials (echo, destination unreachable, time exceeded, neighbour discovery) rate-limited to 10 per second per type, globally, not per source; accept TCP 22; log dropped at 5 per minute with the prefix `zethro-drop`; everything else dropped |
 | forward | drop | - |
 | output | accept | - |
 
@@ -56,13 +56,13 @@ without touching the others; verified by the doctor and by Lynis.
 | Network | `net.ipv4.conf.all.rp_filter=1`, `net.ipv4.conf.all.accept_redirects=0`, `send_redirects=0`, `accept_source_route=0`, `log_martians=1`; `net.ipv4.tcp_syncookies=1`; IPv6 `accept_ra=1` on the desktop, `0` on the server with a fixed address; `net.ipv6.conf.all.accept_redirects=0` | `/etc/sysctl.d/50-zethro-net.conf` |
 | Modules | Blacklist of unused network protocols (dccp, sctp, rds, tipc) and rare file systems (cramfs, freevxfs, jffs2, hfs, hfsplus, udf); `install <module> /bin/false` | `/etc/modprobe.d/zethro-blacklist.conf` |
 | Core dumps | `Storage=none` in `coredump.conf`; `* hard core 0` in `limits.d` | `/etc/systemd/coredump.conf.d/zethro.conf` |
-| Mounts | `/tmp` as tmpfs with `nosuid,nodev,noexec`; `/dev/shm` `nosuid,nodev,noexec`; `/proc` with `hidepid=2` on both editions and a `proc` group for the administrator | `/etc/fstab.d` handled by systemd mount units under `/etc/systemd/system/` |
+| Mounts | `/tmp` as tmpfs with `nosuid,nodev,noexec`; `/dev/shm` `nosuid,nodev,noexec`; `/proc` with `hidepid=2` on both editions and a `proc` group for the administrator | Systemd mount units under `/etc/systemd/system/` |
 | sudo | `Defaults timestamp_timeout=5, use_pty, logfile=/var/log/sudo.log, passwd_tries=3`; `%sudo ALL=(ALL:ALL) ALL` | `/etc/sudoers.d/10-zethro` |
 | Login | `pam_pwquality` minimum 12 characters; `pam_faillock` 5 attempts, 10 minutes; umask 027; `libpam-tmpdir` | `/etc/security/`, `/etc/pam.d/` through Debian's `pam-auth-update` profiles |
 | AppArmor | Enforced; all Debian profiles loaded; Firefox profile enforced on the desktop | `/etc/apparmor.d/` as Debian ships, plus `zethro-doctor` verification |
 | Services | Masked on both editions: `avahi-daemon` (server), `cups` (server), `bluetooth` (server), `rpcbind`, `nfs-common`; the desktop keeps avahi, cups and bluetooth enabled, bound to the local network | Managed by `zethro-setup` |
 | Secure Boot | Debian's shim and signed kernel; the doctor reports `SecureBoot enabled` from `mokutil` | - |
-| Entropy | `rng-tools` not needed on 6.12; the doctor checks `/proc/sys/kernel/random/entropy_avail` | - |
+| Entropy | `rng-tools` not needed on 6.12; no check | - |
 
 | # | Rule |
 |---|---|
@@ -91,3 +91,4 @@ configuration generator and Zig tool. The classes that occur here:
 |---|---|---|
 | 1 | 2026-10-15 | First version |
 | 2 | 2026-10-18 | Documents review round 1 (`evidence/docs-review-1.md`). |
+| 3 | 2026-10-18 | Documents review round 2 (`evidence/docs-review-2.md`). Listeners as D-07; ICMP limit global; Mounts by mount units only; no entropy check |

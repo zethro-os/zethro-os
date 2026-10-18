@@ -1,6 +1,6 @@
 # Zethro OS Requirements Specification
 
-Revision 6, 2026-10-18. Location: `docs/REQUIREMENTS.md`.
+Revision 7, 2026-10-18. Location: `docs/REQUIREMENTS.md`.
 
 Zethro OS is a Debian-based system for desktops and servers. It is minimal, secure by
 default, familiar to a mouse user, complete for a developer at first boot, with a
@@ -20,12 +20,13 @@ order it is built is in `docs/execution_plan.md`.
 | Requirement | One sentence that can be checked. Each names the release by which it holds. |
 | Traceability | Every requirement names its source. Commits and increments cite requirement IDs. |
 | Text | Plain ASCII. |
+| Increment | `Dnn.m` names an increment of `docs/execution_plan.md` |
 
 | Column | Values |
 |---|---|
 | Pri | M must, S should, C could |
 | Rel | Release by which the requirement holds: 0.1 to 0.9, 1.0, 2.0 |
-| Chk | T boot test in the emulator, U unit test, H run on hardware, I inspection, A audit tool (Lynis, OpenSCAP) |
+| Chk | T boot test in the emulator, U unit test, H run on hardware, I inspection, A audit tool (Lynis, OpenSCAP): the report has no finding outside the accepted list of 09-testing |
 | St | O open, P in progress, D done, V verified, X withdrawn |
 
 ## 1. Sources
@@ -54,12 +55,12 @@ order it is built is in `docs/execution_plan.md`.
 | D-04 | Shell: zsh with Starship prompt, zsh-autosuggestions, zsh-syntax-highlighting, fzf, a Zethro configuration. bash stays installed as `/bin/sh` companion and for scripts. | S-07: colour, completion and suggestions by default without leaving POSIX habits. | S-07 |
 | D-05 | Installation in two stages: stage 1 is the Debian installer (graphical mode) driven by a Zethro preseed, producing a minimal system; stage 2 is `zethro-setup`, run on first boot, which installs the Zethro set, applies the theme and the security baseline and verifies itself. A live image with a graphical installer is release 2.0. | S-04. The Debian installer is reliable and supported; the preseed gives the "few questions" feel; stage 2 is where Zethro lives and can be re-run on any Debian 13. | S-04 |
 | D-06 | Network: NetworkManager for the desktop with netplan as the configuration front end (netplan renders to NetworkManager); `net-tools`, `iproute2`, `bind9-dnsutils`, `traceroute`, `mtr`, `tcpdump`, `nmap`, `netcat`, `iperf3`, `ethtool`, `whois`, `curl`, `wget`, `openssh-client` and `openssh-server` installed. | S-05. Netplan is the one configuration file; the classic commands exist so nothing is missing. | S-05 |
-| D-07 | Security baseline on by default: nftables firewall closed inbound except SSH; SSH keys only, no root login; AppArmor enforced; unattended security updates; sudo with a timeout and logging; hardened kernel settings; no listening service besides SSH; Secure Boot works through Debian's signed shim; full-disk encryption offered by the installer. Lynis score and a CIS-style checklist are the measures. | S-08. FreeBSD's principle: ship closed, open deliberately, log what matters. | S-08 |
-| D-08 | Own code: Zig 0.17.0 for the Zethro tools (`zethro-setup`, `zethro-doctor`, `zethro-update`, the image builder, the QEMU matrix runner of 09-testing, lint, theme generator), built for x86-64-v3 and linked dynamically against Debian's own C libraries where the Zig standard library is not yet mature (TLS, HTTP client, seccomp, nftables); those libraries are named per chapter, never vendored, never patched. POSIX shell only for the thin glue the Debian installer and first boot require; Python only for website generation. No other language, no C source of our own. | One toolchain, no runtime, C ABI without a foreign-function layer; Debian carries and patches the C underneath, as it carries the packages (D-01). The reason is consistency and safety, not speed: these tools have no hot path. | S-11 |
+| D-07 | Security baseline on by default: nftables firewall closed inbound except SSH; SSH keys only, no root login; AppArmor enforced; unattended security updates; sudo with a timeout and logging; hardened kernel settings; no service listening on a non-loopback address besides SSH; `systemd-resolved` on 127.0.0.53 and `systemd-timesyncd` (client only) are the stated exceptions; Secure Boot works through Debian's signed shim; full-disk encryption offered by the installer. Lynis score and a CIS-style checklist are the measures. | S-08. FreeBSD's principle: ship closed, open deliberately, log what matters. | S-08 |
+| D-08 | Own code: Zig 0.17.0 for the Zethro tools (`zethro-setup`, `zethro-doctor`, `zethro-update`, the image builder, the QEMU matrix runner of 09-testing, lint, theme generator), built for x86-64-v3 and linked dynamically against Debian's own C libraries for TLS and HTTP (`libcurl4`, `libssl3`), seccomp (`libseccomp2`) and nftables (`libnftables1`); no other C library without a decision here; those libraries are named per chapter, never vendored, never patched. POSIX shell only for the thin glue the Debian installer and first boot require; Python only for website generation. No other language, no C source of our own. | One toolchain, no runtime, C ABI without a foreign-function layer; Debian carries and patches the C underneath, as it carries the packages (D-01). The reason is consistency and safety, not speed: these tools have no hot path. | S-11 |
 | D-09 | Pipeline: images are built from a locked package list by `zig build` on a build machine, reproducibly (same inputs, same bytes), boot-tested in QEMU in a matrix, signed, and published with checksums; an apt repository `zethro` holds the Zethro packages; releases follow Debian point releases within one week. | S-09. | S-09 |
 | D-10 | Editions: `desktop` (Xfce, full set) and `server` (no desktop, same tools and baseline). One build, two package lists. | Servers and the Core need the same base without a desktop. | S-10 |
 | D-11 | Releases: 0.1 to 0.9 build the system; 1.0 is the first public release with the website; 2.0 adds the live installer, the Core preinstalled and tuned kernel editions. | Reuses the Zethro release discipline. | S-11 |
-| D-12 | Repository of record on GitHub (organisation `zethro-os`, Team plan, private until 1.0, protected `main`); two identical agent hosts, Orbi offshore and Fury at home (described in `AGENTS.md`), continue the same work from the last push; a home mirror receives nightly bundles. | Two locations, one origin, never one copy. | S-09 |
+| D-12 | Repository of record on GitHub (organisation `zethro-os`, Team plan, private until 1.0, protected `main`); two identical build hosts, Orbi offshore and Fury at home (described in `AGENTS.md`), continue the same work from the last push; a home mirror receives nightly bundles. | Two locations, one origin, never one copy. | S-09 |
 | D-13 | Name: Zethro OS. Editions are named by purpose, never by a hardware vendor. | Trademark hygiene. | - |
 
 ## 3. Releases
@@ -101,7 +102,7 @@ order it is built is in `docs/execution_plan.md`.
 | R-INST-04 | Stage 2 runs on any Debian 13 system, not only on one installed by stage 1, and turns it into Zethro OS. | M | 0.2 | S-04 | T | P |
 | R-INST-05 | Full-disk encryption (LUKS2) is offered and verified. | M | 0.6 | S-08 | T | O |
 | R-INST-06 | A live image with a graphical installer (Calamares) and the Zethro desktop. | M | 2.0 | S-04 | T | O |
-| R-INST-07 | Stage 1 completes within 15 minutes and stage 2 within 10 on the reference box with the mirror on the local network. | S | 0.6 | S-02 | H | O |
+| R-INST-07 | Stage 1 completes within 15 minutes and stage 2 within 10 on the reference box with the mirror on the local network. | S | 0.6 | S-04 | H | O |
 
 ### 4.3 DESK: desktop and look
 
@@ -129,7 +130,7 @@ order it is built is in `docs/execution_plan.md`.
 | ID | Requirement | Pri | Rel | Src | Chk | St |
 |---|---|---|---|---|---|---|
 | R-NET-01 | Netplan is the configuration front end; the desktop renders to NetworkManager, the server to systemd-networkd; one documented file at `/etc/netplan/zethro.yaml`. | M | 0.2 | S-05 | T | P |
-| R-NET-02 | `ifconfig`, `route`, `netstat`, `ip`, `ss`, `ping`, `traceroute`, `mtr`, `dig`, `nslookup`, `host`, `tcpdump`, `nmap`, `nc`, `iperf3`, `ethtool`, `whois`, `curl`, `wget`, `ssh`, `scp`, `sftp` are present on both editions. | M | 0.2 | S-05 | T | O |
+| R-NET-02 | `ifconfig`, `route`, `netstat`, `ip`, `ss`, `ping`, `traceroute`, `mtr`, `dig`, `nslookup`, `host`, `tcpdump`, `nmap`, `nc`, `iperf3`, `ethtool`, `whois`, `curl`, `wget`, `rsync`, `ssh`, `scp`, `sftp` are present on both editions. | M | 0.2 | S-05 | T | O |
 | R-NET-03 | `netplan apply` and `netplan try` work on a fresh install; a wrong file is rejected with the line number and the old configuration stays. | M | 0.2 | S-05 | T | P |
 | R-NET-04 | SSH server enabled, keys only, root login off, modern ciphers only; the installer imports the user's public key when given. | M | 0.2 | S-05, S-08 | T | P |
 | R-NET-05 | Time synchronised by systemd-timesyncd; DNS through systemd-resolved with DNS over TLS when the resolver supports it. | S | 0.2 | S-08 | T | D |
@@ -142,7 +143,7 @@ order it is built is in `docs/execution_plan.md`.
 | R-SEC-02 | AppArmor enforced with Debian's profiles; no profile in complain mode on a fresh install. | M | 0.5 | S-08 | T | O |
 | R-SEC-03 | Security updates install automatically daily; kernel updates are applied with a reboot notice, never a forced reboot. | M | 0.2 | S-08 | T | O |
 | R-SEC-04 | Kernel and system hardening settings of 07-security (sysctl, module blacklist, core dumps, ptrace scope, mount options) applied and verified. | M | 0.5 | S-08 | A, T | O |
-| R-SEC-05 | No listening service on a fresh install except SSH; `zethro-doctor` lists listening sockets and fails on an unknown one. | M | 0.2 | S-08 | T | O |
+| R-SEC-05 | No service listening on a non-loopback address on a fresh install except SSH (`systemd-resolved` on 127.0.0.53 and `systemd-timesyncd`, client only, are the exceptions of D-07); `zethro-doctor` lists listening sockets and fails on an unknown one. | M | 0.2 | S-08 | T | O |
 | R-SEC-06 | Lynis hardening index at least 80 on both editions; every finding below that is either fixed or listed with its reason in 07-security. | M | 0.5 | S-08 | A | O |
 | R-SEC-07 | Secure Boot works with Debian's signed shim and kernel; `zethro-doctor` reports its state. | M | 0.8 | S-08 | H | O |
 | R-SEC-08 | Images, packages and the repository index are signed; `zethro-update` and apt verify before install. | M | 0.7 | S-08 | T | O |
@@ -155,7 +156,7 @@ order it is built is in `docs/execution_plan.md`.
 |---|---|---|---|---|---|---|
 | R-PIPE-01 | `zig build image` builds the installer image for both editions from the locked package list and the preseed, with nothing but Zig, the Debian tools it drives and network access to the Debian mirror. | M | 0.1 | S-09 | T | D |
 | R-PIPE-02 | Two builds from the same commit and the same Debian snapshot produce identical images. | M | 0.7 | S-09 | T | O |
-| R-PIPE-03 | Every image boots in QEMU and installs unattended before it is published; the matrix of 09-testing runs nightly. | M | 0.1 | S-09, S-11 | T | P |
+| R-PIPE-03 | Every image boots in QEMU and installs unattended before it is published; the matrix of 09-testing runs nightly, and the full matrix completes within 3 hours on the build machine. | M | 0.1 | S-09, S-11 | T | P |
 | R-PIPE-04 | Zethro packages (`zethro-setup`, `zethro-doctor`, `zethro-update`, `zethro-theme`, `zethro-examples`) are Debian packages in the signed `zethro` apt repository. | M | 0.7 | S-09 | T | O |
 | R-PIPE-05 | `zethro-update` upgrades a system to the current release, reports what changed, and can be undone for the Zethro part. | M | 0.7 | S-09 | T | O |
 | R-PIPE-06 | A Debian point release is followed by a Zethro release within one week, built and tested by the pipeline without manual steps. | M | 1.0 | S-09 | I | O |
@@ -207,11 +208,13 @@ order it is built is in `docs/execution_plan.md`.
 | `build.zig` | The pipeline: `image`, `test`, `check`, `repo`, `site` |
 | `conf/` | Package lists per edition; preseed; netplan, nftables, sysctl, SSH, AppArmor, unattended-upgrades configurations |
 | `theme/` | Design sheet, colours, wallpaper sources, GTK and icon theme overrides, Plymouth, GRUB, login theme |
-| `tools/` | Zig sources: `zethro-setup`, `zethro-doctor`, `zethro-update`, image builder helpers |
+| `tools/` | Zig sources: `zethro-setup` (`setup.zig`, `setup/`), `zethro-doctor`, `zethro-update`, the image builder (`image.zig`, `image_build.zig` and their helpers), the matrix runner (`matrix.zig`), the lint (`lint.zig`), and from D03.2 the theme generator (`theme.zig`) |
 | `pkg/` | Debian packaging of the Zethro packages |
 | `tests/` | QEMU matrix definitions, expectation files, hardware checklist |
 | `site/` | Website generator and content |
 | `docs/` | This specification, the plan, the standard, the specification chapters, the guides |
+| `AGENTS.md` | Working rules, machines, identities |
+| `evidence/` | One file per increment: the commands run, their results, the delivery note |
 
 ## 8. Revision history
 
@@ -223,3 +226,4 @@ order it is built is in `docs/execution_plan.md`.
 | 4 | 2026-10-18 | States after D01.2: R-PIPE-01 done; R-PIPE-03 in progress (nightly matrix in D08.1). No requirement text changed. |
 | 5 | 2026-10-18 | Documents review round 1 (`evidence/docs-review-1.md`). D-08, D-12, release 0.6; R-INST-07 and R-PIPE-08 added. |
 | 6 | 2026-10-18 | States after D02.1: R-INST-02, R-INST-03, R-NET-05 done; R-INST-04, R-NET-01, R-NET-03, R-NET-04 in progress. No requirement text changed. |
+| 7 | 2026-10-18 | Documents review round 2 (`evidence/docs-review-2.md`). D-12 build hosts. R-PIPE-03, D-08, D-07 and R-SEC-05, R-INST-07 source, R-NET-02, conventions, Chk A, repository layout. |

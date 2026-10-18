@@ -1,6 +1,6 @@
 # 02 Base system and packages
 
-Specification chapter 2. Revision 5, 2026-10-18. Depends on: 01-overview.
+Specification chapter 2. Revision 6, 2026-10-18. Depends on: 01-overview.
 
 Debian 13 "trixie", released 2025-08-09, kernel 6.12 LTS, GCC 14.2, Python 3.13, Xfce 4.20,
 supported for five years (Debian release announcement).
@@ -21,9 +21,12 @@ supported for five years (Debian release announcement).
 
 ## 2. Package lists
 
-One file per edition under `conf/packages/`: `server.list` and `desktop.list`, the latter
-including the former. Each line is a package name, optionally with a pinned version and the
-rule ID that put it there.
+The lists under `conf/packages/`: `server.list`, installed on both editions; `desktop.list`,
+which includes it; `server-only.list`, the packages of the server edition alone, which the
+image builder adds to the server preseed only and the desktop list never includes
+(HACKING PL-02); `uefi.list` and `bios.list`, the boot loader of each firmware (PK-05).
+Each line is a package name, optionally with a pinned version and the rule ID that put it
+there.
 
 | # | Rule |
 |---|---|
@@ -31,7 +34,7 @@ rule ID that put it there.
 | PK-02 | The lists are the contract: the installer and `zethro-setup` install exactly these plus their dependencies, and `zethro-doctor` fails on a package that is installed and neither listed nor a dependency. |
 | PK-03 | Recommends are off (`APT::Install-Recommends "false"`); what is needed is listed. |
 | PK-04 | A package removed from a list is purged by `zethro-update` on the next release, with a line in the changelog. |
-| PK-05 | The boot loader depends on the firmware: the UEFI packages are in `uefi.list`, the BIOS package in `bios.list`, and no edition list includes either. The installer image gives each firmware its own preseed, which installs the edition list and that firmware's list; `grub-installer` then installs GRUB for that firmware. V, D01.2: `grub-installer` alone installs the unsigned `grub-efi-amd64`, since the signed image comes as a Recommends and PK-03 turns those off, and Secure Boot refuses it. The doctor accepts the list of the running firmware (PK-02). V, D01.2: with both families in the server list, `grub-installer` failed on BIOS because `shim-signed` depends on `grub-efi-amd64-bin` and `grub-efi-amd64-signed` is protected. |
+| PK-05 | The boot loader depends on the firmware: the UEFI packages are in `uefi.list`, the BIOS package in `bios.list`, and no edition list includes either. The installer image gives each firmware its own preseed, which installs the edition list and that firmware's list; `grub-installer` then installs GRUB for that firmware. V, D01.2: `grub-installer` alone installs the unsigned `grub-efi-amd64`, which Secure Boot refuses. Nothing brings in the signed image: `grub-efi-amd64` declares no Recommends, `shim-signed` depends on `grub-efi-amd64-bin | systemd-boot` and neither depends on nor recommends `grub-efi-amd64-signed`, and only `grub-efi-amd64-signed` recommends `shim-signed` (V, `apt-cache` on the build machine and the DVD-1 index, docs review round 2); so `uefi.list` names the signed image. The doctor accepts the list of the running firmware (PK-02). V, D01.2: with both families in the server list, `grub-installer` failed on BIOS because `shim-signed` depends on `grub-efi-amd64-bin` and `grub-efi-amd64-signed` is protected. |
 
 Server list, by group (versions are Debian 13's unless pinned). Each group is a rule: a list
 line cites its group's rule first, then the requirement it serves (PK-01, PL-01).
@@ -50,7 +53,6 @@ line cites its group's rule first, then the requirement it serves (PK-01, PL-01)
 (1) V, Debian 13 archive, 2026-10-18: `dnsutils` is not a package in trixie;
 `bind9-dnsutils` provides `dig` and `nslookup` and the virtual name `dnsutils`, and pulls
 `bind9-host` for `host`. `systemd-networkd` is shipped in `systemd` (V, same source).
-Decision D-06 still names `dnsutils`; its text is the project owner's to correct.
 
 Desktop list adds:
 
@@ -69,8 +71,8 @@ path.
 | Name | Version | Path | Why not Debian |
 |---|---|---|---|
 | Zig | 0.17.0 | `/opt/zig-0.17.0`, link `/opt/zig`, `/usr/local/bin/zig` | Debian ships an older Zig |
-| Lite XL | current release | `/opt/lite-xl`, desktop entry | Not packaged in Debian 13 |
-| Starship | current release | `/usr/local/bin/starship` | Not packaged in Debian 13 |
+| Lite XL | version pinned in `conf/upstream.zon` | `/opt/lite-xl`, desktop entry | Not packaged in Debian 13 |
+| Starship | version pinned in `conf/upstream.zon` | `/opt/starship-<version>`, link `/opt/starship`, `/usr/local/bin/starship` | Not packaged in Debian 13 |
 
 | # | Rule |
 |---|---|
@@ -87,3 +89,4 @@ path.
 | 3 | 2026-10-18 | PK-05: the boot loader per firmware (D01.2) |
 | 4 | 2026-10-18 | Documents review round 1 (`evidence/docs-review-1.md`). |
 | 5 | 2026-10-18 | PK-10 to PK-19: a rule per package group (D02.1 task 4) |
+| 6 | 2026-10-18 | Documents review round 2 (`evidence/docs-review-2.md`). Lite XL version; D-06 note removed; lists of section 2; PK-05 package relations (V); Starship version and path |

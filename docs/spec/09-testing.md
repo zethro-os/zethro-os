@@ -1,6 +1,6 @@
 # 09 Testing
 
-Specification chapter 9. Revision 7, 2026-10-18. Depends on: 01-overview, 03-installer,
+Specification chapter 9. Revision 8, 2026-10-18. Depends on: 01-overview, 03-installer,
 08-pipeline.
 
 ## 1. Kinds of test
@@ -44,7 +44,7 @@ D02.1 runs `zethro-setup` a second time (`ssh setup`), which must report no chan
 
 ## 3. Expectation files
 
-One per cell, under `tests/matrix/`, in the format of the Zethro kernel project, matched
+One per cell, under `tests/matrix/`, in the format defined below, matched
 against the serial console of the installer and the first boot, then against the doctor's
 output over SSH. Every keyword matches a line containing the text, as a plain substring; none
 matches an exact line or a pattern. The five keywords:
@@ -94,3 +94,4 @@ to the current release has no check.
 | 5 | 2026-10-18 | Owner answers to review round 1 (`evidence/docs-review-1.md` sec. 4). Keyword matching, SSH key, MX-01 |
 | 6 | 2026-10-18 | Pool of IN-07, by decision of the project owner (D02.1); cells offline |
 | 7 | 2026-10-18 | `ssh setup` (D02.1) |
+| 8 | 2026-10-18 | Documents review round 2 (`evidence/docs-review-2.md`). Format defined here |

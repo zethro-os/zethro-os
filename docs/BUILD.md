@@ -14,6 +14,7 @@ of the build machine on the date of this document (V, `dpkg -l`).
 | Disk images | `qemu-utils` (same version) | `tools/runner.zig`, `qemu-img create` |
 | UEFI firmware with Secure Boot | `ovmf` (2025.02-8+deb13u1) | `OVMF_CODE_4M.secboot.fd`, `OVMF_VARS_4M.ms.fd` |
 | SSH into the guest | `openssh-client` | Doctor phase of a cell |
+| Parent-death signal for QEMU | `util-linux` (`setpriv`, 2.41.5-0+deb13u1) | `tools/runner.zig`: QEMU never outlives the runner (09-testing sec. 3) |
 | Shell script check | `shellcheck` (0.10.0-1), optional | `tools/lint.zig` (LG-02); without it, scripts are reported as not run |
 | Signature checks by hand | `gpgv`, `debian-keyring` | Verifying a stock image (evidence of D01.1) |
 | Image tree | `xorriso` | `tools/image.zig`: pool listing and the image rebuild |

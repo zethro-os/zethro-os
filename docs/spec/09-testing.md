@@ -1,6 +1,6 @@
 # 09 Testing
 
-Specification chapter 9. Revision 17, 2026-10-19. Depends on: 01-overview, 03-installer,
+Specification chapter 9. Revision 18, 2026-10-19. Depends on: 01-overview, 03-installer,
 08-pipeline.
 
 ## 1. Kinds of test
@@ -84,7 +84,11 @@ network with `restrict=on`, so the guest reaches the forwarded SSH port and noth
 the host (03-installer IN-07: a cell never downloads); answers nothing (the preseed does);
 connects over SSH with a test key: the image builder generates the key per build; it exists
 only in test images; never committed (03-installer IN-06). It runs the doctor; takes
-screenshots over QMP when the cell asks; writes `zig-out/test/<cell>.log`.
+screenshots over QMP when the cell asks; writes `zig-out/test/<cell>.log`. QEMU starts in its
+own process group with the parent-death signal set to SIGKILL (`setpriv --pdeathsig KILL`,
+which calls `prctl(PR_SET_PDEATHSIG)`), so it never outlives the runner; on every way out,
+SIGINT, SIGTERM and SIGHUP included, the runner kills that group and removes the cell's
+directory on the run tmpfs (decision of the project owner, runner speed task).
 
 Speed, within MX-03 (runner speed task, decision of the project owner):
 
@@ -147,3 +151,4 @@ pass.
 | 15 | 2026-10-19 | `locked` by the binding and the key over QMP; revision 14 withdrawn: its premise, a QMP key without effect, came from a wait that matched `loginctl` rows by spacing (E, D03.1) |
 | 16 | 2026-10-19 | MX-03 and the runner's speed settings; 8 CPUs in both quick cells (runner speed task, by decision of the project owner) |
 | 17 | 2026-10-19 | Runner answers: the session waited for, at most 30 s, looked for each second; no huge pages (decision of the project owner) |
+| 18 | 2026-10-19 | QEMU never outlives the runner: parent-death signal, own process group, cleanup on signals (decision of the project owner) |

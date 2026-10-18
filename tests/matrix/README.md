@@ -75,5 +75,6 @@ line, `#` starts a comment:
 | Network | None, or QEMU's user network with `restrict=on` and SSH forwarded from a loopback port when the cell has the SSH options: the guest reaches nothing outside the host and gets no name server (IN-07) |
 | Output | `zig-out/test/<cell>.log` (escaped console, then the SSH output; written while the cell runs), `<cell>.raw`, `<cell>.qemu.txt` (the emulator's standard error), `<cell>-NAME.png` |
 | QMP | `-qmp unix:<out>/<cell>.qmp,server=on,wait=off`; the runner sends `qmp_capabilities`, then `screendump` with the PNG format |
+| Process | QEMU runs as `setpriv --pdeathsig KILL -- qemu-system-x86_64 ...` in its own process group: it dies with the runner. On SIGINT, SIGTERM or SIGHUP the runner kills the group, removes the disk and the cell's directory on the run tmpfs, then ends by the same signal; on every other way out it does the same before it returns |
 | Exit status | 0 passed, 1 failed, 2 could not run; never reported as passed when not run |
 | Report | One line when passed; on failure the reason, the first unmet directive and the last 40 lines |

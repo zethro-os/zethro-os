@@ -1,6 +1,6 @@
 # 03 Installation
 
-Specification chapter 3. Revision 4, 2026-10-18. Depends on: 01-overview, 02-base.
+Specification chapter 3. Revision 5, 2026-10-18. Depends on: 01-overview, 02-base.
 
 Two stages. Stage 1 is Debian's installer, driven by a Zethro preseed, which produces a
 minimal system. Stage 2 is `zethro-setup`, started on first boot, which makes it Zethro OS.
@@ -53,7 +53,7 @@ Preset values:
 
 | # | Rule |
 |---|---|
-| IN-01 | The partition recipe lives in `conf/preseed/partman.recipe` and is unit-tested at 16, 32, 120, 1024 and 8192 GiB. |
+| IN-01 | The partition recipe lives in `conf/preseed/partman.recipe` and is unit-tested at 16, 256 and 8192 GiB. |
 | IN-02 | The preseed installs only the locked list; `tasksel` installs no task. |
 | IN-03 | Stage 1 writes `/etc/zethro/edition` (`desktop` or `server`) and `/etc/zethro/stage` (`1`); stage 2 reads them. |
 | IN-04 | The preseed file is ASCII, commented line by line with the chapter rule it implements, and validated by `debconf-set-selections --checkonly` in `zig build check`. |
@@ -101,3 +101,4 @@ defaults. Specified when its increment starts.
 | 2 | 2026-10-18 | Base image until D07.1; IN-05, IN-06; partitioning, mirror and package rows (D01.2) |
 | 3 | 2026-10-18 | Boot loader per firmware; ST-07; serial console of test installs (D01.2) |
 | 4 | 2026-10-18 | Documents review round 1 (`evidence/docs-review-1.md`). |
+| 5 | 2026-10-18 | Owner answers to review round 1 (`evidence/docs-review-1.md` sec. 4). IN-01 sizes |

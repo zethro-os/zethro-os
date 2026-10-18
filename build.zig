@@ -78,6 +78,15 @@ pub fn build(b: *std.Build) void {
     const lint = addTool(b, "lint", target, optimize);
     const matrix = addTool(b, "matrix", target, optimize);
     const image = addTool(b, "image", target, optimize);
+    // 03-installer ST-08: the tool and its package (08-pipeline sec. 3).
+    const setup = b.addExecutable(.{
+        .name = "zethro-setup",
+        .root_module = module(b, "setup", target, optimize),
+    });
+    const install_setup = b.addInstallArtifact(setup, .{});
+    const pkg = pkgRun(b, addTool(b, "pkg", target, optimize), setup);
+    b.step("tools", "The Zethro tools").dependOn(&install_setup.step);
+    b.step("pkg", "The Debian packages").dependOn(pkg.step);
 
     const test_step = b.step("test", "Unit tests of the tools");
     for (test_roots) |name| {
@@ -90,7 +99,7 @@ pub fn build(b: *std.Build) void {
     const check = b.step("check", "Lint, unit tests, quick matrix");
     check.dependOn(lint_step);
     check.dependOn(test_step);
-    check.dependOn(quickMatrix(b, matrix, image, paths));
+    check.dependOn(quickMatrix(b, matrix, image, paths, pkg));
 
     const image_step = b.step(
         "image",
@@ -98,11 +107,9 @@ pub fn build(b: *std.Build) void {
     );
     for ([_]Edition{ .server, .desktop }) |e| {
         if (edition != null and edition.? != e) continue;
-        image_step.dependOn(imageRun(b, image, paths, e, "product"));
-        if (with_test) image_step.dependOn(imageRun(b, image, paths, e, "test"));
+        image_step.dependOn(imageRun(b, image, paths, e, "product", pkg));
+        if (with_test) image_step.dependOn(imageRun(b, image, paths, e, "test", pkg));
     }
-    stub(b, "tools", "The Zethro tools", "D02.1 (setup), D02.2 (doctor), D07.1 (update)");
-    stub(b, "pkg", "The Debian packages", "D07.1");
     stub(b, "repo", "The zethro apt repository", "D07.1");
     stub(b, "matrix", "The full QEMU matrix", "D08.1");
     stub(b, "site", "The website", "D09.1");
@@ -176,6 +183,25 @@ fn addTool(
     return exe;
 }
 
+/// The `zethro-setup` package and the step that writes it.
+const Pkg = struct { step: *std.Build.Step, deb: []const u8 };
+
+/// `zig build pkg`: `zethro-setup` at the manifest version, under `zig-out/pkg`.
+fn pkgRun(b: *std.Build, tool: *std.Build.Step.Compile, setup: *std.Build.Step.Compile) Pkg {
+    const run = b.addRunArtifact(tool);
+    run.setCwd(b.path(""));
+    run.addArg("--exe");
+    run.addArtifactArg(setup);
+    run.addArgs(&.{
+        "--unit",    "conf/systemd/zethro-setup.service",
+        "--version", manifest.version,
+        "--out",     "zig-out/pkg",
+    });
+    run.has_side_effects = true;
+    const deb = b.fmt("zig-out/pkg/zethro-setup_{s}_amd64.deb", .{manifest.version});
+    return .{ .step = &run.step, .deb = deb };
+}
+
 /// Local paths given with -D: never in the repository (CS-02).
 const Paths = struct { base: ?[]const u8, cache: ?[]const u8 };
 
@@ -186,6 +212,7 @@ fn imageRun(
     paths: Paths,
     e: Edition,
     variant: []const u8,
+    pkg: Pkg,
 ) *std.Build.Step {
     const missing = "image not built: give -Dbase=<base image> and -Dcache=<dir>";
     const base_iso = paths.base orelse return &b.addFail(missing).step;
@@ -196,9 +223,10 @@ fn imageRun(
         "--base",    base_iso, "--sha256",  pin.image.sha256,
         "--cache",   cache,    "--edition", @tagName(e),
         "--version", version,  "--variant", variant,
-        "--root",    ".",
+        "--root",    ".",      "--setup",   pkg.deb,
     });
     run.has_side_effects = true;
+    run.step.dependOn(pkg.step);
     return &run.step;
 }
 
@@ -209,13 +237,14 @@ fn quickMatrix(
     matrix: *std.Build.Step.Compile,
     image: *std.Build.Step.Compile,
     paths: Paths,
+    pkg: Pkg,
 ) *std.Build.Step {
     const cache = paths.cache orelse return &b.addFail(
         "quick matrix not run: give -Dbase=<base image> and -Dcache=<dir> (tests/matrix/README.md)",
     ).step;
     if (paths.base == null)
         return &b.addFail("quick matrix not run: give -Dbase=<base image>").step;
-    const built = imageRun(b, image, paths, .server, "test");
+    const built = imageRun(b, image, paths, .server, "test", pkg);
     const iso = b.fmt("{s}/zethro-os-{s}-server-amd64-test.iso", .{ cache, version });
     const step = b.step("quick-matrix", "The quick matrix cells");
     for (quick_cells) |c| {

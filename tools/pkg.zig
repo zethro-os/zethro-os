@@ -27,26 +27,114 @@ pub const Options = struct {
 const Opt = enum { exe, unit, version, out };
 
 pub fn parseArgs(argv: []const []const u8) args.Error!Options {
-    _ = argv;
-    return error.MissingOption;
+    const raw = try args.pairs(Opt, argv);
+    const version = try args.need(raw.get(.version));
+    if (!pkglist.validVersion(version)) return error.BadValue;
+    return .{
+        .exe = try args.path(try args.need(raw.get(.exe))),
+        .unit = try args.path(try args.need(raw.get(.unit))),
+        .version = version,
+        .out = try args.path(try args.need(raw.get(.out))),
+    };
 }
 
 /// The `DEBIAN/control` of the package.
 pub fn control(w: *Io.Writer, version: []const u8) Io.Writer.Error!void {
-    _ = w;
-    _ = version;
+    try w.print(
+        \\Package: zethro-setup
+        \\Version: {s}
+        \\Architecture: amd64
+        \\Maintainer: Zethro OS <zethro.nest@gmail.com>
+        \\Depends: apt, dpkg
+        \\Section: admin
+        \\Priority: optional
+        \\Description: Zethro OS stage 2
+        \\ Turns a Debian 13 system into Zethro OS (03-installer sec. 3).
+        \\
+    , .{version});
 }
 
 /// `zethro-setup_<version>_amd64.deb`, allocated in `arena`.
 pub fn debName(arena: std.mem.Allocator, version: []const u8) ![]const u8 {
-    _ = arena;
-    _ = version;
-    return error.NotImplemented;
+    return std.fmt.allocPrint(arena, "zethro-setup_{s}_amd64.deb", .{version});
+}
+
+const unit_dir = "usr/lib/systemd/system";
+
+/// Writes the tree under `<out>/zethro-setup` and the package beside it.
+fn build(gpa: std.mem.Allocator, arena: std.mem.Allocator, io: Io, o: Options) ![]const u8 {
+    const cwd = Io.Dir.cwd();
+    const tree = try std.fmt.allocPrint(arena, "{s}/zethro-setup", .{o.out});
+    try cwd.deleteTree(io, tree);
+    var root = try cwd.createDirPathOpen(io, tree, .{});
+    defer root.close(io);
+    for ([_][]const u8{ "DEBIAN", "usr/sbin", unit_dir ++ "/multi-user.target.wants" }) |d|
+        try root.createDirPath(io, d);
+    // Modes are set, not left to the umask: root-owned and not group-writable in the package.
+    for ([_][]const u8{
+        ".",       "DEBIAN",          "usr",    "usr/sbin",
+        "usr/lib", "usr/lib/systemd", unit_dir, unit_dir ++ "/multi-user.target.wants",
+    }) |d| {
+        var dir = try root.openDir(io, d, .{ .iterate = true });
+        defer dir.close(io);
+        try dir.setPermissions(io, .fromMode(0o755));
+    }
+    var text: Io.Writer.Allocating = .init(arena);
+    try control(&text.writer, o.version);
+    try root.writeFile(io, .{
+        .sub_path = "DEBIAN/control",
+        .data = text.written(),
+        .flags = .{ .permissions = .fromMode(0o644) },
+    });
+    const ctl = try root.openFile(io, "DEBIAN/control", .{});
+    defer ctl.close(io);
+    try ctl.setPermissions(io, .fromMode(0o644));
+    try Io.Dir.copyFile(cwd, o.exe, root, "usr/sbin/zethro-setup", io, .{
+        .permissions = .fromMode(0o755),
+    });
+    try Io.Dir.copyFile(cwd, o.unit, root, unit_dir ++ "/zethro-setup.service", io, .{
+        .permissions = .fromMode(0o644),
+    });
+    // ST-08: enabled by the package itself, no maintainer script.
+    try root.symLink(
+        io,
+        "../zethro-setup.service",
+        unit_dir ++ "/multi-user.target.wants/zethro-setup.service",
+        .{},
+    );
+    const deb = try std.fmt.allocPrint(arena, "{s}/{s}", .{ o.out, try debName(arena, o.version) });
+    const part = try std.fmt.allocPrint(arena, "{s}.part", .{deb});
+    const res = try std.process.run(gpa, io, .{
+        .argv = &.{ "dpkg-deb", "--root-owner-group", "-Zxz", "--build", tree, part },
+        .stdout_limit = .limited(1 << 16),
+        .stderr_limit = .limited(1 << 16),
+    });
+    defer gpa.free(res.stdout);
+    defer gpa.free(res.stderr);
+    if (!res.term.success()) return error.DpkgDebFailed;
+    try Io.Dir.rename(cwd, part, cwd, deb, io);
+    return deb;
 }
 
 pub fn main(init: std.process.Init) !u8 {
-    _ = init;
-    return 1;
+    const arena = init.arena.allocator();
+    var buf: [1024]u8 = undefined;
+    var stdout: Io.File.Writer = .init(.stdout(), init.io, &buf);
+    const w = &stdout.interface;
+    const argv = try init.minimal.args.toSlice(arena);
+    const o = parseArgs(argv[1..]) catch |err| {
+        try w.print("pkg: {t}\nusage: pkg --exe BIN --unit FILE --version V --out DIR\n", .{err});
+        try w.flush();
+        return 2;
+    };
+    const deb = build(init.gpa, arena, init.io, o) catch |err| {
+        try w.print("pkg: failed: {t}\n", .{err});
+        try w.flush();
+        return 1;
+    };
+    try w.print("pkg: {s}\n", .{deb});
+    try w.flush();
+    return 0;
 }
 
 const testing = std.testing;

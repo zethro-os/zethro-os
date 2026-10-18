@@ -1,6 +1,6 @@
 # 09 Testing
 
-Specification chapter 9. Revision 6, 2026-10-18. Depends on: 01-overview, 03-installer,
+Specification chapter 9. Revision 7, 2026-10-18. Depends on: 01-overview, 03-installer,
 08-pipeline.
 
 ## 1. Kinds of test
@@ -39,7 +39,8 @@ Known gaps, by decision of the project owner in D01.2: the quick matrix is UEFI 
 BIOS server, plain disk, DHCP, fresh. Encrypted cells enter with D06.1, which verifies the
 encryption path (an encrypted disk asks its passphrase at every boot); desktop cells enter
 with D03.1, which builds the desktop edition. Until D02.2 brings `zethro-doctor`, the SSH
-phase of a cell reads the edition and stage files instead of running the doctor.
+phase of a cell reads the edition and stage files instead of running the doctor, and from
+D02.1 runs `zethro-setup` a second time (`ssh setup`), which must report no change.
 
 ## 3. Expectation files
 
@@ -92,3 +93,4 @@ to the current release has no check.
 | 4 | 2026-10-18 | Documents review round 1 (`evidence/docs-review-1.md`). |
 | 5 | 2026-10-18 | Owner answers to review round 1 (`evidence/docs-review-1.md` sec. 4). Keyword matching, SSH key, MX-01 |
 | 6 | 2026-10-18 | Pool of IN-07, by decision of the project owner (D02.1); cells offline |
+| 7 | 2026-10-18 | `ssh setup` (D02.1) |

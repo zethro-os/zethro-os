@@ -1,0 +1,17 @@
+# SPDX-License-Identifier: BSD-2-Clause
+# 03-installer ST-08: stage 2 on boot, before any login (getty, serial getty, display
+# manager and SSH logins wait for systemd-user-sessions), while the edition file exists and
+# the marker of a passed run does not. Enabled by the package's link in
+# multi-user.target.wants, so it needs no maintainer script.
+[Unit]
+Description=Zethro OS stage 2 (zethro-setup)
+ConditionPathExists=/etc/zethro/edition
+ConditionPathExists=!/var/lib/zethro/setup.done
+After=local-fs.target network.target
+Before=systemd-user-sessions.service display-manager.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/sbin/zethro-setup
+StandardOutput=journal+console
+StandardError=journal+console

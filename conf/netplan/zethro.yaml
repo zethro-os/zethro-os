@@ -1,0 +1,19 @@
+# SPDX-License-Identifier: BSD-2-Clause
+# 06-network sec. 2 (R-NET-01): every Ethernet interface by DHCP, IPv4 and IPv6, with the
+# renderer of 06 sec. 1; zethro-setup sets NetworkManager on the desktop and adds the static
+# interfaces it migrated (NP-01). The catch-all entries are named zz-* so the files a
+# named interface gets sort before theirs and win.
+network:
+  version: 2
+  renderer: networkd
+  ethernets:
+    zz-dhcp-en:
+      match:
+        name: "en*"
+      dhcp4: true
+      dhcp6: true
+    zz-dhcp-eth:
+      match:
+        name: "eth*"
+      dhcp4: true
+      dhcp6: true

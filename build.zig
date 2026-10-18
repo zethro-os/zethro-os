@@ -212,7 +212,8 @@ fn quickMatrix(
             "--firmware", c.firmware,     "--cpus",   c.cpus,
             "--memory",   c.memory,       "--disk",   "16",
             "--out",      "zig-out/test", "--key",    b.fmt("{s}/test-key/id_ed25519", .{cache}),
-            "--port",     c.port,         "--user",   "tester",
+            "--timeout",  "900",          "--port",   c.port,
+            "--user",     "tester",
         });
         run.has_side_effects = true;
         run.step.dependOn(built);

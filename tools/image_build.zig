@@ -103,6 +103,10 @@ fn writePreseeds(
     const common = try root.readFileAlloc(io, "conf/preseed/zethro.cfg", arena, .limited(max_conf));
     const overlay = try root.readFileAlloc(io, "conf/preseed/test.cfg", arena, .limited(max_conf));
     var pending: []const []const u8 = &.{};
+    const boot = [_][]const []const u8{
+        try bootList(arena, io, root, "uefi.list", pool),
+        try bootList(arena, io, root, "bios.list", pool),
+    };
     for ([_]pkglist.Edition{ .server, .desktop }) |edition| {
         const sel = try imagefiles.select(arena, try loadLists(arena, io, root, edition), pool);
         if (edition == o.edition) pending = sel.pending;
@@ -114,17 +118,38 @@ fn writePreseeds(
             &.{ null, overlay }
         else
             &.{null};
-        for (variants) |test_overlay| {
+        for (variants) |test_overlay| for ([_][]const u8{ "uefi", "bios" }, boot) |fw, pkgs| {
             var text: Io.Writer.Allocating = .init(arena);
-            try imagefiles.preseed(&text.writer, common, edition, sel.install, test_overlay);
-            const name = try std.fmt.allocPrint(arena, "{s}/preseed/zethro-{t}{s}.cfg", .{
-                stage, edition, if (test_overlay != null) "-test" else "",
+            try imagefiles.preseed(&text.writer, common, edition, sel.install, pkgs, test_overlay);
+            const name = try std.fmt.allocPrint(arena, "{s}/preseed/zethro-{t}-{s}{s}.cfg", .{
+                stage, edition, fw, if (test_overlay != null) "-test" else "",
             });
             try Io.Dir.cwd().writeFile(io, .{ .sub_path = name, .data = text.written() });
             _ = try runTool(gpa, arena, io, w, &.{ "debconf-set-selections", "--checkonly", name });
-        }
+        };
     }
     return pending;
+}
+
+/// A firmware's boot loader packages (02-base PK-05); a package missing from the image stops
+/// the build, since the boot loader cannot be left for stage 2.
+fn bootList(
+    arena: std.mem.Allocator,
+    io: Io,
+    root: Io.Dir,
+    name: []const u8,
+    pool: *const std.StringHashMapUnmanaged(void),
+) ![]const []const u8 {
+    const path = try std.fmt.allocPrint(arena, "conf/packages/{s}", .{name});
+    var line_no: usize = 0;
+    const text = try root.readFileAlloc(io, path, arena, .limited(max_conf));
+    const list = try pkglist.parse(arena, text, &line_no);
+    const names = try arena.alloc([]const u8, list.entries.len);
+    for (list.entries, names) |e, *n| {
+        if (!pool.contains(e.name)) return error.BootLoaderNotOnImage;
+        n.* = e.name;
+    }
+    return names;
 }
 
 /// The lists of an edition, the included server list after the edition's own (PL-02).

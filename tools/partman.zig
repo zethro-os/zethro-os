@@ -261,7 +261,9 @@ fn expectLayout(firmware: Firmware, disk_bytes: u64) !void {
     for (entries, sizes) |e, mb| {
         const bytes = mb * 1_000_000;
         if (std.mem.eql(u8, e.role, "efi")) {
-            try testing.expect(firmware == .uefi and bytes >= 512 * mib and bytes < 513 * mib);
+            // E: partman takes the first partition's 1 MiB alignment out of its size (537 MB
+            // became 511 MiB), so the recipe asks 513 MiB to leave the 512 MiB of IN-01.
+            try testing.expect(firmware == .uefi and bytes >= 513 * mib and bytes < 514 * mib);
         } else if (std.mem.eql(u8, e.role, "biosgrub")) {
             try testing.expect(firmware == .bios and bytes >= 1 * mib / 2 and bytes <= 2 * mib);
         } else if (std.mem.eql(u8, e.role, "/boot")) {

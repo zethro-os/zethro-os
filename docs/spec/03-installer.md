@@ -1,6 +1,6 @@
 # 03 Installation
 
-Specification chapter 3. Revision 7, 2026-10-18. Depends on: 01-overview, 02-base.
+Specification chapter 3. Revision 8, 2026-10-18. Depends on: 01-overview, 02-base.
 
 Two stages. Stage 1 is Debian's installer, driven by a Zethro preseed, which produces a
 minimal system. Stage 2 is `zethro-setup`, started on first boot, which makes it Zethro OS.
@@ -78,7 +78,7 @@ time, and on any Debian 13 system (R-INST-04).
 | 6 `security` | nftables rules, AppArmor enforce, unattended-upgrades, sysctl, mount options, sudo (07) | Files under `/etc/nftables.conf`, `/etc/sysctl.d/`, `/etc/sudoers.d/` |
 | 7 `desktop` | Desktop edition only: theme, fonts, wallpaper, Xfce defaults, LightDM, Plymouth, GRUB theme (04) | Files under `/etc/xdg/`, `/usr/share/zethro/` |
 | 8 `examples` | `/usr/share/zethro/examples` and the documentation pages | Package |
-| 9 `verify` | Runs `zethro-doctor`; writes `/etc/zethro/stage` as `2` and the release version | Doctor result |
+| 9 `verify` | Runs `zethro-doctor`; writes `/etc/zethro/stage` as `2` and the release version to `/etc/zethro/release` | Doctor result |
 
 | # | Rule |
 |---|---|
@@ -108,3 +108,4 @@ defaults. Specified when its increment starts.
 | 5 | 2026-10-18 | Owner answers to review round 1 (`evidence/docs-review-1.md` sec. 4). IN-01 sizes |
 | 6 | 2026-10-18 | Pool of IN-07, by decision of the project owner (D02.1); Packages row |
 | 7 | 2026-10-18 | ST-08, ST-09: paths, unit, managed files of D02.1; IN-06 test sudoers entry |
+| 8 | 2026-10-18 | Documents review round 2 (`evidence/docs-review-2.md`). Step 9 names `/etc/zethro/release` |

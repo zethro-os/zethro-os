@@ -1,6 +1,6 @@
 # 06 Network
 
-Specification chapter 6. Revision 4, 2026-10-18. Depends on: 01-overview, 02-base.
+Specification chapter 6. Revision 5, 2026-10-18. Depends on: 01-overview, 02-base.
 
 Netplan is the one place the network is configured (D-06). The classic commands are present
 so nothing a person expects is missing.
@@ -31,7 +31,7 @@ Wi-Fi managed by NetworkManager on the desktop, nothing else.
 
 | Item | Setting |
 |---|---|
-| Resolver | systemd-resolved; `/etc/resolv.conf` is the stub link; DNS over TLS opportunistic; DNSSEC allow-downgrade; LLMNR off, since resolved would otherwise listen on port 5355 of every address (07-security: nothing listens but SSH; E, D02.1) |
+| Resolver | systemd-resolved; `/etc/resolv.conf` is the stub link; `DNSOverTLS=opportunistic` and `DNSSEC=allow-downgrade` in `resolved.conf` (through the drop-in of 03-installer ST-09); LLMNR off, since resolved would otherwise listen on port 5355 of every address (07-security: nothing listens but SSH; E, D02.1) |
 | Time | systemd-timesyncd against Debian's NTP pool; the hardware clock in UTC |
 
 ## 4. Tools present on both editions
@@ -55,10 +55,10 @@ Wi-Fi managed by NetworkManager on the desktop, nothing else.
 
 | # | Rule |
 |---|---|
-| SS-01 | The configuration is `/etc/ssh/sshd_config.d/10-zethro.conf`; Debian's file is not edited; `sshd -t` validates before the service reloads (ST-02). |
+| SS-01 | The configuration is `/etc/ssh/sshd_config.d/10-zethro.conf`; Debian's file is not edited; `sshd -t` validates before the service reloads (03-installer ST-02). |
 | SS-02 | The installer imports a key when given; without one, password login stays on and `zethro-doctor` reports it as a warning until a key is added, after which `zethro-setup` turns passwords off on the next run. |
 | SS-03 | Post-quantum key exchange (`sntrup761x25519-sha512`) is preferred first in the list; the client configuration does the same. |
-| SS-04 | Any of these may be relaxed by a file in `/etc/ssh/sshd_config.d/` sorted after `10-zethro.conf`; the guide shows the X11 case. |
+| SS-04 | Any of these may be relaxed in `/etc/zethro/local/10-zethro.conf`, which `10-zethro.conf` includes before its own settings; sshd keeps the first value it reads, so the local value wins. A file sorted after `10-zethro.conf` in `/etc/ssh/sshd_config.d/` relaxes nothing. The guide shows the X11 case. |
 | SS-05 | Logs go to the journal; the doctor shows the last ten failed logins. |
 | SS-06 | fail2ban is not on the desktop edition, which is not expected to face the internet. |
 
@@ -70,3 +70,4 @@ Wi-Fi managed by NetworkManager on the desktop, nothing else.
 | 2 | 2026-10-18 | Documents review round 1 (`evidence/docs-review-1.md`). |
 | 3 | 2026-10-18 | LLMNR off (D02.1) |
 | 4 | 2026-10-18 | NP-01: the limit of the migration (D02.1) |
+| 5 | 2026-10-18 | Documents review round 2 (`evidence/docs-review-2.md`). Resolver setting names; SS-01 citation; SS-04 local file |

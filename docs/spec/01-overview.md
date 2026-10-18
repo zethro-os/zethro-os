@@ -1,6 +1,6 @@
 # 01 Overview
 
-Specification chapter 1. Revision 2, 2026-10-18.
+Specification chapter 1. Revision 3, 2026-10-18.
 
 What Zethro OS is made of, where each question is answered, the error policy, the budgets
 and the conventions every chapter follows.
@@ -59,7 +59,8 @@ edition without the desktop layer.
 | Lynis hardening index | 80 | R-SEC-06 |
 
 Reference box: a machine of the Orbi class in `AGENTS.md` (i7-14650HX, 32 GB, NVMe). A QEMU
-cell is not the reference box; a budget marked H is measured on hardware.
+cell is not the reference box; a budget marked H is measured on hardware. Build machine: Fury
+(`AGENTS.md`); the matrix budget is measured there.
 
 ## 5. Conventions
 
@@ -77,3 +78,4 @@ cell is not the reference box; a budget marked H is measured on hardware.
 |---|---|---|
 | 1 | 2026-10-15 | First version |
 | 2 | 2026-10-18 | Documents review round 1 (`evidence/docs-review-1.md`). |
+| 3 | 2026-10-18 | Documents review round 2 (`evidence/docs-review-2.md`). Build machine |

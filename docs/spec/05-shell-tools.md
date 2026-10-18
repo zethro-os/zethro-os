@@ -1,6 +1,6 @@
 # 05 Shell and developer tools
 
-Specification chapter 5. Revision 2, 2026-10-18. Depends on: 01-overview, 02-base.
+Specification chapter 5. Revision 3, 2026-10-18. Depends on: 01-overview, 02-base.
 
 ## 1. Shell
 
@@ -10,13 +10,13 @@ every user created afterwards (`/etc/adduser.conf`). bash stays for scripts and 
 
 | Part | Setting |
 |---|---|
-| Prompt | Starship with `conf/shell/starship.toml`: one line with user@host in accent, directory in cornflower, git branch and state in teal, language versions in amber when inside a project, time in rose (the five mark colours, in the mark's order); a second line for the input whose prompt character is the spiral glyph U+058E in accent, in the error colour after a failed command |
+| Prompt | Starship, installed under `/opt/starship-<version>` with the `/opt/starship` link (L-04, 02-base sec. 3), with `conf/shell/starship.toml`: one line with user@host in accent, directory in cornflower, git branch and state in teal, language versions in amber when inside a project, time in rose (the five mark colours, in the mark's order); a second line for the input whose prompt character is the spiral glyph U+058E in accent, in the error colour after a failed command |
 | Highlighting | `zsh-syntax-highlighting`: commands green when they exist, red when they do not; paths underlined |
 | Suggestions | `zsh-autosuggestions` from history, accepted with the right arrow |
 | History | 100,000 lines, shared between terminals, timestamps, duplicates dropped, `Ctrl+R` through fzf |
 | Completion | zsh's own, menu style, case insensitive, with descriptions |
 | Keys | Emacs bindings; `Ctrl+Left` and `Ctrl+Right` by word; `Home` and `End` |
-| Aliases | `ll`, `la`, `..`, `...`, `g` for git, `cat` kept as cat (bat is `b`), `fd` for fd-find |
+| Aliases | `ll`, `la`, `..`, `...`, `g` for git, `cat` kept as cat (bat is `b`), `alias fd=fdfind` (Debian installs fd-find as `fdfind`) |
 | Colours | The Zethro terminal scheme; `LS_COLORS` from the theme; `less` with colours |
 
 | # | Rule |
@@ -40,7 +40,7 @@ every user created afterwards (`/etc/adduser.conf`). bash stays for scripts and 
 | Tool | Version source | Check in `zethro-doctor` |
 |---|---|---|
 | GCC, g++, make, gdb, pkg-config, cmake, ninja | Debian (GCC 14.2) | `gcc --version` and the C example builds |
-| Python 3.13, pip, venv | Debian | `python3 -c 'import sys'` and the Python example runs; `pip` installs only into virtual environments (`PIP_REQUIRE_VIRTUALENV`) |
+| Python 3.13, pip, venv | Debian | `python3 -c 'import sys'` and the Python example runs; `pip` installs only into virtual environments (`PIP_REQUIRE_VIRTUALENV=true` set for all users in `/etc/profile.d/zethro.sh`) |
 | Zig 0.17.0 | Upstream archive, pinned | `zig version` equals the pin and the Zig example builds |
 | git | Debian | `git --version`; a Zethro `gitconfig` template with sensible defaults (`init.defaultBranch main`, `pull.rebase true`, colours) |
 | Midnight Commander | Debian | Starts; the Zethro skin |
@@ -58,3 +58,4 @@ every user created afterwards (`/etc/adduser.conf`). bash stays for scripts and 
 |---|---|---|
 | 1 | 2026-10-15 | First version |
 | 2 | 2026-10-18 | Documents review round 1 (`evidence/docs-review-1.md`). |
+| 3 | 2026-10-18 | Documents review round 2 (`evidence/docs-review-2.md`). fd alias, pip variable, Starship location |

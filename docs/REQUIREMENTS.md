@@ -1,6 +1,6 @@
 # Zethro OS Requirements Specification
 
-Revision 8, 2026-10-18. Location: `docs/REQUIREMENTS.md`.
+Revision 9, 2026-10-18. Location: `docs/REQUIREMENTS.md`.
 
 Zethro OS is a Debian-based system for desktops and servers. It is minimal, secure by
 default, familiar to a mouse user, complete for a developer at first boot, with a
@@ -90,7 +90,7 @@ order it is built is in `docs/execution_plan.md`.
 | R-BASE-03 | The server edition installs in under 2 GiB of disk and idles under 300 MiB of memory; the desktop edition under 6 GiB and 700 MiB. | M | 0.3 | S-01, S-03 | T | O |
 | R-BASE-04 | Boot to login in under 20 seconds on the reference box, with no service that waits for the network. | S | 0.3 | S-03 | H | O |
 | R-BASE-05 | The system runs under QEMU, VirtualBox, on UEFI and BIOS machines, with Secure Boot on. | M | 0.8 | S-01 | T, H | O |
-| R-BASE-06 | `zethro-doctor` verifies every requirement marked T or H of releases up to 1.0 that a running system can check, and prints one line per check. | M | 0.2 | S-11 | T | O |
+| R-BASE-06 | `zethro-doctor` verifies every requirement marked T or H of releases up to 1.0 that a running system can check, and prints one line per check. | M | 0.2 | S-11 | T | P |
 
 ### 4.2 INST: installation
 
@@ -119,7 +119,7 @@ order it is built is in `docs/execution_plan.md`.
 
 | ID | Requirement | Pri | Rel | Src | Chk | St |
 |---|---|---|---|---|---|---|
-| R-TOOL-01 | Default shell for users: zsh with the Zethro configuration: Starship prompt, syntax highlighting, autosuggestions, history search, fzf, sensible aliases; bash remains for scripts. | M | 0.2 | S-07 | T | O |
+| R-TOOL-01 | Default shell for users: zsh with the Zethro configuration: Starship prompt, syntax highlighting, autosuggestions, history search, fzf, sensible aliases; bash remains for scripts. | M | 0.2 | S-07 | T | D |
 | R-TOOL-02 | Installed: GCC 14, make, pkg-config, gdb, git, Python 3.13 with pip and venv, Zig 0.17.0, nano, micro, Lite XL (desktop), Midnight Commander, htop, tmux, tree, jq, ripgrep, fd, bat, unzip, rsync. | M | 0.4 | S-06 | T | O |
 | R-TOOL-03 | Zig is installed from the official release archive, verified by checksum, under `/opt/zig`, with `zig` on the path; the version is pinned in the package list. | M | 0.4 | S-06 | T | O |
 | R-TOOL-04 | A sample C program, Python script and Zig program in `/usr/share/zethro/examples` build and run on a fresh install. | M | 0.4 | S-06 | T | O |
@@ -130,7 +130,7 @@ order it is built is in `docs/execution_plan.md`.
 | ID | Requirement | Pri | Rel | Src | Chk | St |
 |---|---|---|---|---|---|---|
 | R-NET-01 | Netplan is the configuration front end; the desktop renders to NetworkManager, the server to systemd-networkd; one documented file at `/etc/netplan/zethro.yaml`. | M | 0.2 | S-05 | T | P |
-| R-NET-02 | `ifconfig`, `route`, `netstat`, `ip`, `ss`, `ping`, `traceroute`, `mtr`, `dig`, `nslookup`, `host`, `tcpdump`, `nmap`, `nc`, `iperf3`, `ethtool`, `whois`, `curl`, `wget`, `rsync`, `ssh`, `scp`, `sftp` are present on both editions. | M | 0.2 | S-05 | T | O |
+| R-NET-02 | `ifconfig`, `route`, `netstat`, `ip`, `ss`, `ping`, `traceroute`, `mtr`, `dig`, `nslookup`, `host`, `tcpdump`, `nmap`, `nc`, `iperf3`, `ethtool`, `whois`, `curl`, `wget`, `rsync`, `ssh`, `scp`, `sftp` are present on both editions. | M | 0.2 | S-05 | T | D |
 | R-NET-03 | `netplan apply` and `netplan try` work on a fresh install; a wrong file is rejected with the line number and the old configuration stays. | M | 0.2 | S-05 | T | P |
 | R-NET-04 | SSH server enabled, keys only, root login off, modern ciphers only; the installer imports the user's public key when given. | M | 0.2 | S-05, S-08 | T | P |
 | R-NET-05 | Time synchronised by systemd-timesyncd; DNS through systemd-resolved with DNS over TLS when the resolver supports it. | S | 0.2 | S-08 | T | D |
@@ -139,11 +139,11 @@ order it is built is in `docs/execution_plan.md`.
 
 | ID | Requirement | Pri | Rel | Src | Chk | St |
 |---|---|---|---|---|---|---|
-| R-SEC-01 | nftables firewall: inbound closed except SSH; outbound open; logging of dropped connections rate-limited. | M | 0.2 | S-08 | T | O |
+| R-SEC-01 | nftables firewall: inbound closed except SSH; outbound open; logging of dropped connections rate-limited. | M | 0.2 | S-08 | T | P |
 | R-SEC-02 | AppArmor enforced with Debian's profiles; no profile in complain mode on a fresh install. | M | 0.5 | S-08 | T | O |
-| R-SEC-03 | Security updates install automatically daily; kernel updates are applied with a reboot notice, never a forced reboot. | M | 0.2 | S-08 | T | O |
+| R-SEC-03 | Security updates install automatically daily; kernel updates are applied with a reboot notice, never a forced reboot. | M | 0.2 | S-08 | T | P |
 | R-SEC-04 | Kernel and system hardening settings of 07-security (sysctl, module blacklist, core dumps, ptrace scope, mount options) applied and verified. | M | 0.5 | S-08 | A, T | O |
-| R-SEC-05 | No service listening on a non-loopback address on a fresh install except SSH (`systemd-resolved` on 127.0.0.53 and `systemd-timesyncd`, client only, are the exceptions of D-07); `zethro-doctor` lists listening sockets and fails on an unknown one. | M | 0.2 | S-08 | T | O |
+| R-SEC-05 | No service listening on a non-loopback address on a fresh install except SSH (`systemd-resolved` on 127.0.0.53 and `systemd-timesyncd`, client only, are the exceptions of D-07); `zethro-doctor` lists listening sockets and fails on an unknown one. | M | 0.2 | S-08 | T | D |
 | R-SEC-06 | Lynis hardening index at least 80 on both editions; every finding below that is either fixed or listed with its reason in 07-security. | M | 0.5 | S-08 | A | O |
 | R-SEC-07 | Secure Boot works with Debian's signed shim and kernel; `zethro-doctor` reports its state. | M | 0.8 | S-08 | H | O |
 | R-SEC-08 | Images, packages and the repository index are signed; `zethro-update` and apt verify before install. | M | 0.7 | S-08 | T | O |
@@ -228,3 +228,4 @@ order it is built is in `docs/execution_plan.md`.
 | 6 | 2026-10-18 | States after D02.1: R-INST-02, R-INST-03, R-NET-05 done; R-INST-04, R-NET-01, R-NET-03, R-NET-04 in progress. No requirement text changed. |
 | 7 | 2026-10-18 | Documents review round 2 (`evidence/docs-review-2.md`). D-12 build hosts. R-PIPE-03, D-08, D-07 and R-SEC-05, R-INST-07 source, R-NET-02, conventions, Chk A, repository layout. |
 | 8 | 2026-10-18 | Repository hygiene 1 (`evidence/hygiene-1.md`). Repository layout: the process in `docs/`; citations follow |
+| 9 | 2026-10-18 | States after D02.2: R-TOOL-01, R-NET-02, R-SEC-05 done; R-BASE-06, R-SEC-01, R-SEC-03 in progress. No requirement text changed. |

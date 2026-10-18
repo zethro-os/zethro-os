@@ -1,6 +1,6 @@
 # Zethro OS Execution Plan
 
-Revision 12, 2026-10-18. Location: `docs/execution_plan.md`.
+Revision 13, 2026-10-18. Location: `docs/execution_plan.md`.
 
 The order in which Zethro OS is built and how each piece is checked and accepted. The
 working rules, the secure coding checklist and the test method are those of the Zethro
@@ -22,7 +22,7 @@ kernel project, kept as they are; this document restates what the distribution n
 | D01.1 | 0.1 | Repository, build and QEMU runner | M | `accepted` |
 | D01.2 | 0.1 | Installer image with the preseed | L | `accepted` |
 | D02.1 | 0.2 | `zethro-setup` core: steps, idempotence, apt, network, SSH | L | `accepted` |
-| D02.2 | 0.2 | Shell, firewall, updates, `zethro-doctor` | M | `in progress` |
+| D02.2 | 0.2 | Shell, firewall, updates, `zethro-doctor` | M | `review` |
 | D03.1 | 0.3 | Desktop edition: Xfce and layout | M | `planned` |
 | D03.2 | 0.3 | Theme: design sheet, GTK, icons, fonts, wallpaper, boot and login | L | `planned` |
 | D04.1 | 0.4 | Developer set, upstream extras, examples | M | `planned` |
@@ -356,3 +356,4 @@ own plan exists.
 | 10 | 2026-10-18 | Documents review round 2 (`evidence/docs-review-2.md`). Sizes in working time |
 | 11 | 2026-10-18 | Repository hygiene 1 (`evidence/hygiene-1.md`). Citations of the standard and the process follow their new files |
 | 12 | 2026-10-18 | D02.1 accepted (merged); D02.2 in progress and its files |
+| 13 | 2026-10-18 | D02.2 `review` |

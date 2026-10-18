@@ -69,7 +69,8 @@ reason.
 
 ### 3.1 Result
 
-The 35 edits of the brief are in the documents: 31 applied, 4 adapted (10, 25, 27, 30). No code, configuration or test changed. `zig build check`
+The 35 edits of the brief are in the documents: 31 applied, 4 adapted (10, 25, 27, 30). No
+code, configuration or test changed. `zig build check`
 passes. Pushed as `dev/docs-review-1`, not merged.
 
 ### 3.2 Files

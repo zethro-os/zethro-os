@@ -78,7 +78,7 @@ test "firewall: loaded equals the file, no ufw or firewalld; a difference fails"
     defer t.deinit();
     try step.install(&t.ctx, sec_step.nftables);
     try t.fake.answer("nft -s list ruleset", ruleset);
-    try t.fake.answer("unshare --net nft -s -f " ++ nft_list, ruleset);
+    try t.fake.answer("unshare --net /usr/sbin/zethro-doctor --list-managed-ruleset", ruleset);
     try t.fake.refuse("dpkg-query", "no packages found");
     var r = report(t);
     try firewall(&t.ctx, &r);

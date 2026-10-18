@@ -251,12 +251,12 @@ test "control names the package, its version, amd64, the public identity" {
     try testing.expect(std.mem.indexOf(u8, doc.written(), "Package: zethro-doctor\n") != null);
 }
 
-test "specs: the setup unit enabled by a link; the doctor's ruleset listing" {
+test "specs: the setup unit enabled by a link; the doctor is its binary alone" {
     const s = spec(.@"zethro-setup");
     try testing.expectEqualStrings("conf/systemd/zethro-setup.service", s.files[0].from);
     try testing.expectEqualStrings("zethro-setup.service", s.enabled[0]);
     const d = spec(.@"zethro-doctor");
-    try testing.expectEqualStrings("usr/share/zethro/doctor/nft-list.conf", d.files[0].to);
+    try testing.expectEqual(@as(usize, 0), d.files.len);
     try testing.expectEqual(@as(usize, 0), d.enabled.len);
 }
 

@@ -116,7 +116,13 @@ test "a finished shell passes; the start time is measured on eight CPUs" {
     try shell(&t.ctx, &r);
     try testing.expectEqual(@as(usize, 0), r.count(.fail));
     try testing.expectEqual(@as(usize, 0), r.count(.skip));
-    try testing.expect(t.fake.called("runuser -u tester -- /usr/bin/zsh -i -c exit"));
+    // SH-04: one start warms the completion cache, the second is measured.
+    var starts: usize = 0;
+    for (t.fake.calls.items) |call| {
+        const start = "runuser -u tester -- /usr/bin/zsh -i -c exit";
+        starts += @intFromBool(std.mem.eql(u8, call, start));
+    }
+    try testing.expectEqual(@as(usize, 2), starts);
 }
 
 test "below eight CPUs the start time is reported as not measured" {

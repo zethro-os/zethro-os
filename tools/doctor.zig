@@ -20,6 +20,15 @@ const network = @import("doctor/checks/network.zig");
 const shell = @import("doctor/checks/shell.zig");
 const security = @import("doctor/checks/security.zig");
 
+/// What a run does: the checks, or, inside the empty network namespace the firewall check
+/// starts it in, load the managed ruleset and list it (07-security FW-03).
+pub const Mode = enum { checks, list_managed_ruleset };
+
+pub fn mode(args: []const []const u8) ?Mode {
+    _ = args;
+    return null;
+}
+
 pub const Check = *const fn (c: *step.Ctx, r: *report.Report) anyerror!void;
 
 /// The check of each runtime entry, by requirement ID.
@@ -163,6 +172,13 @@ test "every runtime entry has its check; matrix and build entries have none" {
     };
     try testing.expectEqual(runtime, checks.len);
     try testing.expect(runtime >= 10);
+}
+
+test "mode: no argument runs the checks; the internal listing mode; anything else is refused" {
+    try testing.expectEqual(Mode.checks, mode(&.{}).?);
+    try testing.expectEqual(Mode.list_managed_ruleset, mode(&.{"--list-managed-ruleset"}).?);
+    try testing.expect(mode(&.{"--fix"}) == null);
+    try testing.expect(mode(&.{ "--list-managed-ruleset", "x" }) == null);
 }
 
 test "an empty system fails; a check that errors becomes a failure line, not a crash" {

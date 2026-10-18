@@ -1,8 +1,9 @@
 # SPDX-License-Identifier: BSD-2-Clause
 # Pool of 03-installer IN-07 (08-pipeline PB-01): the list packages DVD-1 lacks, with the
-# dependencies they need on a stage-1 system, as Debian 13.7 ships them. V, D03.1: galculator
-# of the desktop list, resolved alone by apt-get -s against the dpkg status of an installed
-# desktop system and the same signed index. V, D02.1:
+# dependencies they need on a stage-1 system, as Debian 13.7 ships them. V, D03.1: the desktop's
+# pending list resolved by apt-get -s against the dpkg status of an installed desktop stage-1
+# system and the same signed index adds galculator and libpam-systemd, which the desktop has
+# and the systemd upgrade below must carry along; nothing is removed. V, D02.1:
 # resolved by apt-get -s against the dpkg status of an installed quick-matrix cell and the
 # trixie index of deb.debian.org (InRelease 2026-09-12, signature checked with
 # debian-archive-keyring); each file fetched once and checked against its SHA-256.
@@ -246,6 +247,12 @@ Version: 1.1.2-7
 Filename: pool/main/n/netplan.io/libnetplan1_1.1.2-7_amd64.deb
 Size: 127152
 SHA256: 007b5541494d01127d367385cff32caf976c3cf3e4300554d34b1579d5461180
+
+Package: libpam-systemd
+Version: 257.13-1~deb13u1
+Filename: pool/main/s/systemd/libpam-systemd_257.13-1~deb13u1_amd64.deb
+Size: 297256
+SHA256: fcf4ee7d09e14ac9e52d8a9adb8f609ba06cc6a3ecbccc205e2c9a1ba1c39d16
 
 Package: libpam-tmpdir
 Version: 0.11

@@ -35,6 +35,12 @@ pub fn screendump(io: Io, socket: []const u8, path: []const u8) !void {
     var cmd_buf: [512]u8 = undefined;
     var cmd: Io.Writer = .fixed(&cmd_buf);
     try screendumpCommand(&cmd, path);
+    try execute(io, socket, cmd.buffered());
+}
+
+/// Connects, leaves the greeting's negotiation mode, sends one command line and waits for
+/// its answer.
+fn execute(io: Io, socket: []const u8, command: []const u8) !void {
     const address: Io.net.UnixAddress = try .init(socket);
     const stream = try address.connect(io);
     defer stream.close(io);
@@ -45,7 +51,7 @@ pub fn screendump(io: Io, socket: []const u8, path: []const u8) !void {
     try out.interface.writeAll("{\"execute\":\"qmp_capabilities\"}\n");
     try out.interface.flush();
     try answer(&in.interface);
-    try out.interface.writeAll(cmd.buffered());
+    try out.interface.writeAll(command);
     try out.interface.flush();
     try answer(&in.interface);
 }
@@ -63,6 +69,40 @@ fn answer(r: *Io.Reader) !void {
             .other => {},
         }
     }
+}
+
+/// `{"execute":"send-key",...}`: the keys of `keys`, joined by `-`, pressed together.
+pub fn sendKeyCommand(w: *Io.Writer, keys: []const u8) (Io.Writer.Error || Error)!void {
+    if (!validKeys(keys)) return error.BadPath;
+    try w.writeAll("{\"execute\":\"send-key\",\"arguments\":{\"keys\":[");
+    var it = std.mem.splitScalar(u8, keys, '-');
+    var first = true;
+    while (it.next()) |k| : (first = false) {
+        if (!first) try w.writeByte(',');
+        try w.print("{{\"type\":\"qcode\",\"data\":\"{s}\"}}", .{k});
+    }
+    try w.writeAll("]}}\n");
+}
+
+/// One to three QEMU key names of `a-z`, `0-9`, `_`, joined by `-` (SC-02).
+pub fn validKeys(keys: []const u8) bool {
+    if (keys.len == 0 or keys.len > 64) return false;
+    var n: usize = 0;
+    var it = std.mem.splitScalar(u8, keys, '-');
+    while (it.next()) |k| {
+        n += 1;
+        if (k.len == 0 or n > 3) return false;
+        for (k) |c| if (!std.ascii.isLower(c) and !std.ascii.isDigit(c) and c != '_') return false;
+    }
+    return true;
+}
+
+/// Presses `keys` on the cell's keyboard over the QMP socket at `socket`.
+pub fn sendKey(io: Io, socket: []const u8, keys: []const u8) !void {
+    var cmd_buf: [512]u8 = undefined;
+    var cmd: Io.Writer = .fixed(&cmd_buf);
+    try sendKeyCommand(&cmd, keys);
+    try execute(io, socket, cmd.buffered());
 }
 
 pub const Reply = enum { done, failed, other };

@@ -179,7 +179,7 @@ const embedded = [_][2][]const u8{
     .{ "conf_xfce_xfwm4", "conf/xfce/xfwm4.xml" },
     .{ "conf_xfce_shortcuts", "conf/xfce/xfce4-keyboard-shortcuts.xml" },
     .{ "conf_xfce_desktop", "conf/xfce/xfce4-desktop.xml" },
-    .{ "conf_xfce_xsession", "conf/xfce/56zethro-xdg.sh" },
+    .{ "conf_xfce_xsession", "conf/xsession/56zethro-xdg.sh" },
     .{ "conf_lightdm", "conf/lightdm/50-zethro.conf" },
 };
 

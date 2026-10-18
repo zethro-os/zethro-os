@@ -17,6 +17,7 @@ pub fn command(check: expect.Check) []const []const u8 {
         .setup => &(stage_files ++ .{ "&&", "sudo", "-n", sbin_setup }),
         .greeter => &.{greeter_wait},
         .session => &.{session_wait},
+        .locked => &.{locked_wait},
     };
 }
 
@@ -35,6 +36,13 @@ const session_wait = "for i in $(seq 48); do " ++
 
 const stage_files = [_][]const u8{ "cat", "/etc/zethro/edition", "/etc/zethro/stage" };
 const sbin_setup = "/usr/sbin/zethro-setup";
+
+/// 09-testing sec. 3: up to 60 s for LightDM's greeter beside the test user's session, the
+/// sign that light-locker has handed the screen to it.
+const locked_wait = "for i in $(seq 12); do " ++
+    "if loginctl list-sessions --no-legend | grep -q ' greeter ' && " ++
+    "loginctl list-sessions --no-legend | grep -q ' tester seat0 '; then " ++
+    "echo 'screen: locked'; exit 0; fi; sleep 5; done; exit 1";
 
 const testing = std.testing;
 

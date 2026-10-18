@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BSD-2-Clause
-//! The line splitter of the QEMU matrix (09-testing sec. 3): a byte stream from the console
-//! or from SSH becomes lines with every byte outside printable ASCII shown as `\xNN` before
-//! it is matched or reported (SC-04).
+//! The lines of the QEMU matrix (09-testing sec. 3): a byte stream from the console or from
+//! SSH becomes lines with every byte outside printable ASCII shown as `\xNN` before it is
+//! matched or reported (SC-04), and the ordered matching of one phase's expectations.
 
 const std = @import("std");
 
@@ -47,6 +47,53 @@ pub const LineSplitter = struct {
     fn emit(s: *LineSplitter, sink: anytype) !void {
         try sink.line(s.buf[0..s.len]);
         s.len = 0;
+    }
+};
+
+/// Built-in forbids of 09-testing sec. 3; a line containing an `allow` text is exempt.
+pub const builtin_forbids = [_][]const u8{
+    "error:", "failed", "Traceback", "segfault", "apparmor=\"DENIED\"",
+};
+
+/// Ordered matching of one phase. Borrows the lists of a Spec.
+pub const Matcher = struct {
+    expects: []const []const u8,
+    forbids: []const []const u8,
+    allows: []const []const u8,
+    next: usize = 0,
+
+    pub fn console(s: anytype) Matcher {
+        return .{ .expects = s.console, .forbids = s.forbids, .allows = s.allows };
+    }
+
+    /// The matcher of one SSH phase.
+    pub fn phase(s: anytype, expects: []const []const u8) Matcher {
+        return .{ .expects = expects, .forbids = s.forbids, .allows = s.allows };
+    }
+
+    /// Matches one escaped line. Returns the forbid text the line breaks, or null. A line
+    /// satisfies at most one expectation.
+    pub fn feed(m: *Matcher, line: []const u8) ?[]const u8 {
+        for (m.allows) |a| if (contains(line, a)) return m.advance(line);
+        for (builtin_forbids) |f| if (contains(line, f)) return f;
+        for (m.forbids) |f| if (contains(line, f)) return f;
+        return m.advance(line);
+    }
+
+    fn advance(m: *Matcher, line: []const u8) ?[]const u8 {
+        if (m.pending()) |want| {
+            if (contains(line, want)) m.next += 1;
+        }
+        return null;
+    }
+
+    pub fn done(m: Matcher) bool {
+        return m.next == m.expects.len;
+    }
+
+    /// The first unsatisfied expectation, for the report.
+    pub fn pending(m: Matcher) ?[]const u8 {
+        return if (m.done()) null else m.expects[m.next];
     }
 };
 

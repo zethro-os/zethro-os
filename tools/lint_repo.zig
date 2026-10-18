@@ -173,8 +173,8 @@ fn checkZon(
     };
 }
 
-/// LG-02: at most 50 lines and no `shellcheck` warning. Without `shellcheck` the script is
-/// reported as not run, never as passed (docs/PROCESS.md rule 11).
+/// LG-02: the line limit of `lint.shellLimit` and no `shellcheck` warning. Without
+/// `shellcheck` the script is reported as not run, never as passed (docs/PROCESS.md rule 11).
 fn checkShell(
     gpa: std.mem.Allocator,
     io: Io,
@@ -185,7 +185,8 @@ fn checkShell(
     shellcheck: *Shellcheck,
 ) !void {
     const lines = std.mem.count(u8, text, "\n");
-    if (lines > 50) try r.add(path, 51, "LG-02", "{d} lines, limit 50", .{lines});
+    const max = lint.shellLimit(path);
+    if (lines > max) try r.add(path, max + 1, "LG-02", "{d} lines, limit {d}", .{ lines, max });
     if (shellcheck.* == .absent) return;
     const res = std.process.run(gpa, io, .{
         .argv = &.{ "shellcheck", "-s", "sh", "-S", "style", path },

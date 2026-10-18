@@ -13,6 +13,7 @@
 
 const std = @import("std");
 const lines = @import("lines.zig");
+const qmp = @import("qmp.zig");
 
 /// The splitter of `lines.zig`, kept here for the runner.
 pub const LineSplitter = lines.LineSplitter;
@@ -28,21 +29,21 @@ pub const default_timeout_s = 60;
 /// An escaped line longer than this is cut and continues on the next line.
 pub const max_line = lines.max_line;
 
-/// Built-in forbids of 09-testing sec. 3; a line containing an `allow` text is exempt.
-pub const builtin_forbids = [_][]const u8{
-    "error:", "failed", "Traceback", "segfault", "apparmor=\"DENIED\"",
-};
+/// The built-in forbids of 09-testing sec. 3, in `lines.zig`.
+pub const builtin_forbids = lines.builtin_forbids;
 
-const Directive = enum { expect, end, forbid, allow, timeout, ssh, screendump };
+const Directive = enum { expect, end, forbid, allow, timeout, ssh, screendump, sendkey };
 
 /// The fixed commands an `ssh` directive may name (SC-02).
-pub const Check = enum { doctor, stage, setup, greeter, session };
+pub const Check = enum { doctor, stage, setup, greeter, session, locked };
 
 /// One step after the console phase: a command over SSH with its expectations, or a
 /// screenshot by name (`a-z`, `0-9`, `-`, at most 32).
 pub const Phase = union(enum) {
     ssh: struct { check: Check, expects: []const []const u8 },
     screendump: []const u8,
+    /// Keys pressed together over QMP, as `qmp.validKeys` takes them.
+    sendkey: []const u8,
 };
 
 pub const max_name = 32;
@@ -130,13 +131,10 @@ pub fn parse(gpa: std.mem.Allocator, text: []const u8, line_no: *usize) ParseErr
             .forbid => try forbids.append(gpa, try checkText(arg)),
             .allow => try allows.append(gpa, try checkText(arg)),
             .timeout => timeout_s = try checkTimeout(arg),
-            .ssh, .screendump => {
+            .ssh, .screendump, .sendkey => {
                 if (!ends) return error.Misplaced;
                 try close(gpa, &phases, check, remote);
-                check = null;
-                if (directive == .ssh) {
-                    check = std.meta.stringToEnum(Check, arg) orelse return error.UnknownCheck;
-                } else try phases.append(gpa, .{ .screendump = try checkName(arg) });
+                check = try open(gpa, &phases, directive, arg);
             },
         }
     }
@@ -165,11 +163,28 @@ fn close(
     phases.appendAssumeCapacity(.{ .ssh = .{ .check = c, .expects = expects } });
 }
 
-fn checkName(arg: []const u8) error{BadName}![]const u8 {
-    if (arg.len == 0 or arg.len > max_name) return error.BadName;
-    for (arg) |c| if (!std.ascii.isLower(c) and !std.ascii.isDigit(c) and c != '-')
-        return error.BadName;
-    return arg;
+/// Starts the phase of `directive`: an SSH phase returns its check, which gathers the
+/// `expect` lines that follow; a screenshot or a key press is a phase of its own.
+fn open(
+    gpa: std.mem.Allocator,
+    phases: *std.ArrayList(Phase),
+    directive: Directive,
+    arg: []const u8,
+) ParseError!?Check {
+    switch (directive) {
+        .ssh => return std.meta.stringToEnum(Check, arg) orelse error.UnknownCheck,
+        .sendkey => {
+            if (!qmp.validKeys(arg)) return error.BadName;
+            try phases.append(gpa, .{ .sendkey = arg });
+        },
+        else => {
+            if (arg.len == 0 or arg.len > max_name) return error.BadName;
+            for (arg) |c| if (!std.ascii.isLower(c) and !std.ascii.isDigit(c) and c != '-')
+                return error.BadName;
+            try phases.append(gpa, .{ .screendump = arg });
+        },
+    }
+    return null;
 }
 
 fn checkText(arg: []const u8) error{BadText}![]const u8 {
@@ -184,51 +199,8 @@ fn checkTimeout(arg: []const u8) error{BadTimeout}!u32 {
     return n;
 }
 
-/// Ordered matching of one phase. Borrows the lists of a Spec.
-pub const Matcher = struct {
-    expects: []const []const u8,
-    forbids: []const []const u8,
-    allows: []const []const u8,
-    next: usize = 0,
-
-    pub fn console(s: *const Spec) Matcher {
-        return .{ .expects = s.console, .forbids = s.forbids, .allows = s.allows };
-    }
-
-    /// The matcher of one SSH phase.
-    pub fn phase(s: *const Spec, expects: []const []const u8) Matcher {
-        return .{ .expects = expects, .forbids = s.forbids, .allows = s.allows };
-    }
-
-    /// Matches one escaped line. Returns the forbid text the line breaks, or null. A line
-    /// satisfies at most one expectation.
-    pub fn feed(m: *Matcher, line: []const u8) ?[]const u8 {
-        for (m.allows) |a| if (contains(line, a)) return m.advance(line);
-        for (builtin_forbids) |f| if (contains(line, f)) return f;
-        for (m.forbids) |f| if (contains(line, f)) return f;
-        return m.advance(line);
-    }
-
-    fn advance(m: *Matcher, line: []const u8) ?[]const u8 {
-        if (m.pending()) |want| {
-            if (contains(line, want)) m.next += 1;
-        }
-        return null;
-    }
-
-    pub fn done(m: Matcher) bool {
-        return m.next == m.expects.len;
-    }
-
-    /// The first unsatisfied expectation, for the report.
-    pub fn pending(m: Matcher) ?[]const u8 {
-        return if (m.done()) null else m.expects[m.next];
-    }
-};
-
-fn contains(line: []const u8, text: []const u8) bool {
-    return std.mem.indexOf(u8, line, text) != null;
-}
+/// The matcher of `lines.zig`.
+pub const Matcher = lines.Matcher;
 
 const testing = std.testing;
 

@@ -2,7 +2,8 @@
 //! Runs one matrix cell (09-testing sec. 3): verifies the image against its SHA-256 (SC-07),
 //! prepares a private copy of the firmware variables and a fresh disk, starts the emulator,
 //! follows its serial log through the expectation file, then runs the file's phases in order,
-//! each fixed command over SSH (`remote.zig`) and each screenshot over QMP (`qmp.zig`), and
+//! each fixed command over SSH (`remote.zig`) and each screenshot or key press over QMP
+//! (`qmp.zig`), and
 //! reports in the manner of kernel 04-build-test sec. 7.3.
 //!
 //! Invariants: the emulator is killed on every path out of a run; every line logged or
@@ -113,6 +114,7 @@ fn boot(
         failure = switch (phase) {
             .ssh => |s| try remotePhase(gpa, arena, io, plan, s, spec, &sink, deadline),
             .screendump => |name| try screenshot(arena, io, plan, name, &sink),
+            .sendkey => |keys| try press(arena, io, plan, keys, &sink),
         };
     }
     try log.interface.flush();
@@ -259,6 +261,14 @@ fn screenshot(
     try sink.log.print("--- screendump: {s}\n", .{path});
     qmp.screendump(io, plan.qmp, path) catch |err|
         return try std.fmt.allocPrint(arena, "screendump {s}: {t}", .{ name, err });
+    return null;
+}
+
+/// Presses `keys` over QMP. Returns the reason of a failure, or null.
+fn press(arena: std.mem.Allocator, io: Io, plan: Plan, keys: []const u8, sink: *Sink) !?[]const u8 {
+    try sink.log.print("--- sendkey: {s}\n", .{keys});
+    qmp.sendKey(io, plan.qmp, keys) catch |err|
+        return try std.fmt.allocPrint(arena, "sendkey {s}: {t}", .{ keys, err });
     return null;
 }
 

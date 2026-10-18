@@ -167,6 +167,11 @@ pub fn checkPatterns(
     }
 }
 
+/// LG-02: the line limit of a shell file; a session fragment of `conf/xsession/` has 30.
+pub fn shellLimit(path: []const u8) usize {
+    return if (std.mem.startsWith(u8, path, "conf/xsession/")) 30 else 50;
+}
+
 pub fn main(init: std.process.Init) !u8 {
     const arena = init.arena.allocator();
     var buf: [4096]u8 = undefined;

@@ -58,7 +58,7 @@ Desktop list adds:
 
 | Rule | Group | Packages |
 |---|---|---|
-| PK-17 | Desktop | `xfce4` (4.20), `xfce4-goodies` subset: `xfce4-terminal`, `xfce4-whiskermenu-plugin`, `xfce4-pulseaudio-plugin`, `xfce4-power-manager`, `xfce4-screenshooter`, `thunar-archive-plugin`; `lightdm`, `lightdm-gtk-greeter`; `xorg`; `network-manager`, `network-manager-gnome`; `blueman`; `pipewire`, `pipewire-pulse`, `wireplumber`; `cups`, `system-config-printer` |
+| PK-17 | Desktop | `xfce4` (4.20), `xfce4-goodies` subset: `xfce4-terminal`, `xfce4-whiskermenu-plugin`, `xfce4-pulseaudio-plugin`, `xfce4-power-manager`, `xfce4-power-manager-plugins` (2), `xfce4-screenshooter`, `thunar-archive-plugin`; `lightdm`, `lightdm-gtk-greeter`; `xorg`; `network-manager`, `network-manager-gnome`; `blueman`; `pipewire`, `pipewire-pulse`, `wireplumber`; `cups`, `system-config-printer` |
 | PK-18 | Applications | `firefox-esr`, `thunar`, `mousepad`, `ristretto`, `atril`, `file-roller`, `galculator`, `xfce4-settings` |
 | PK-19 | Look | `zethro-theme` (04), `materia-gtk-theme`, `papirus-icon-theme`, `fonts-inter`, `fonts-jetbrains-mono`, `fonts-noto-color-emoji`, `plymouth-themes` |
 | - | Editors | Lite XL from upstream (05), not a package |
@@ -66,6 +66,8 @@ Desktop list adds:
 The desktop list holds PK-17 and PK-18 from D03.1; PK-19, the look, enters with the theme
 (D03.2), whose package `zethro-theme` it names. V, D03.1: DVD-1 of 13.0 carries every
 package of PK-17 and PK-18 but `galculator`, which the pool of IN-07 brings.
+(2) V, D03.1: the battery plugin of the top bar is in its own package; without it the
+panel finds no `power-manager-plugin`.
 
 ## 3. Upstream extras
 

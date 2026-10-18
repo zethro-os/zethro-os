@@ -194,9 +194,9 @@ const meminfo = "MemTotal:        8131624 kB\nMemFree:         7000000 kB\n" ++
 const df = "Type    Used\next4 1500000000\nvfat 6000000\ntmpfs 900000000000\n";
 
 test "limits of R-BASE-03 per edition" {
-    try testing.expectEqual(@as(u64, 300), limits(.server).memory_mib);
+    try testing.expectEqual(@as(u64, 384), limits(.server).memory_mib);
     try testing.expectEqual(@as(u64, 2048), limits(.server).disk_mib);
-    try testing.expectEqual(@as(u64, 700), limits(.desktop).memory_mib);
+    try testing.expectEqual(@as(u64, 800), limits(.desktop).memory_mib);
     try testing.expectEqual(@as(u64, 6144), limits(.desktop).disk_mib);
 }
 
@@ -210,14 +210,14 @@ test "server: memory and disk within the limits; tmpfs does not count" {
     try resources(&t.ctx, &r);
     try testing.expectEqual(@as(usize, 2), r.count(.ok));
     try testing.expectEqual(@as(usize, 0), r.count(.fail));
-    try testing.expectEqualStrings("memory in use 226 MiB, within 300 MiB", r.lines.items[1].text);
+    try testing.expectEqualStrings("memory in use 226 MiB, within 384 MiB", r.lines.items[1].text);
 }
 
-test "server: memory over 300 MiB or disk over 2 GiB fails" {
+test "server: memory over 384 MiB or disk over 2 GiB fails" {
     var t = try fake.Root.init();
     defer t.deinit();
     t.ctx.edition = .server;
-    try t.write("proc/meminfo", "MemTotal: 2000000 kB\nMemAvailable: 1600000 kB\n");
+    try t.write("proc/meminfo", "MemTotal: 2000000 kB\nMemAvailable: 1500000 kB\n");
     try t.fake.answer("df --local", "Type Used\next4 2200000000\n");
     var r = report(t);
     try resources(&t.ctx, &r);
@@ -265,6 +265,26 @@ test "desktop: a CPU sample with no process fails rather than passes" {
     try resources(&t.ctx, &r);
     try testing.expectEqual(@as(usize, 1), r.count(.fail));
     try testing.expectEqualStrings("no process could be sampled", r.lines.items[2].text);
+}
+
+test "the doctor's own resident memory is not counted (R-BASE-03)" {
+    var t = try fake.Root.init();
+    defer t.deinit();
+    t.ctx.edition = .server;
+    // 400 MiB in use, of which the doctor holds 30 MiB: 370 MiB, within 384 MiB.
+    try t.write("proc/meminfo", "MemTotal: 2000000 kB\nMemAvailable: 1590400 kB\n");
+    try t.write("proc/self/status", "Name:\tzethro-doctor\nRssAnon:\t   30720 kB\n");
+    try t.fake.answer("df --local", df);
+    var r = report(t);
+    try resources(&t.ctx, &r);
+    try testing.expectEqualStrings("memory in use 370 MiB, within 384 MiB", r.lines.items[1].text);
+}
+
+test "settle: the wait until 60 seconds after boot" {
+    try testing.expectEqual(@as(u64, 48), settle("12.31 20.10\n"));
+    try testing.expectEqual(@as(u64, 0), settle("60.00 20.10\n"));
+    try testing.expectEqual(@as(u64, 0), settle("3600.5 1.0\n"));
+    try testing.expectEqual(@as(u64, 60), settle("garbage"));
 }
 
 test "share: percent of one CPU over the window" {

@@ -1,6 +1,6 @@
 # 09 Testing
 
-Specification chapter 9. Revision 8, 2026-10-18. Depends on: 01-overview, 03-installer,
+Specification chapter 9. Revision 9, 2026-10-18. Depends on: 01-overview, 03-installer,
 08-pipeline.
 
 ## 1. Kinds of test
@@ -83,6 +83,14 @@ registered in a table with the requirement ID; the table is the coverage list, a
 build check` fails if a requirement marked T in the Chk column of `docs/REQUIREMENTS.md` up
 to the current release has no check.
 
+A requirement a running system cannot verify (an image build, a matrix property) stands in
+the table as checked by the matrix or by the build, with the reason. The current release is
+the highest release of an increment in the status table of the plan that is not `planned`.
+The doctor reads root-only state (the loaded ruleset, sshd's effective configuration) and
+runs as root. A client socket of systemd-networkd's DHCP client (UDP 68, 546) is a client,
+not a listening service (R-SEC-05). In a cell, `ssh doctor` runs stage 2 again and then the
+doctor through the test sudoers entry; both must pass.
+
 ## 6. Revisions
 
 | Rev | Date | Change |
@@ -95,3 +103,4 @@ to the current release has no check.
 | 6 | 2026-10-18 | Pool of IN-07, by decision of the project owner (D02.1); cells offline |
 | 7 | 2026-10-18 | `ssh setup` (D02.1) |
 | 8 | 2026-10-18 | Documents review round 2 (`evidence/docs-review-2.md`). Format defined here |
+| 9 | 2026-10-18 | Doctor coverage kinds, current release, root, DHCP client sockets, `ssh doctor` (D02.2) |

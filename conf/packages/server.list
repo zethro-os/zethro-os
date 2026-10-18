@@ -1,7 +1,8 @@
 # SPDX-License-Identifier: BSD-2-Clause
 # Server list, 02-base sec. 2 (PK-01 to PK-03): installed on both editions; desktop.list
 # includes it (PL-02). Versions are Debian 13's unless pinned. V: names checked against the
-# trixie archive, 2026-10-18. fail2ban is in server-only.list (06-network SS-06).
+# trixie archive, 2026-10-18. fail2ban is in server-only.list (06-network SS-06); the boot
+# loader is in uefi.list and bios.list (02-base PK-05).
 
 # Kernel and firmware, 02-base sec. 1
 linux-image-amd64  # R-BASE-01 02-base sec. 1 Kernel
@@ -26,10 +27,6 @@ unattended-upgrades  # R-SEC-03
 needrestart  # R-SEC-03 07-security sec. 3 list mode
 lvm2  # R-INST-05 02-base sec. 1 File system, ext4 on LVM
 cryptsetup  # R-INST-05
-grub-efi-amd64-signed  # R-SEC-07
-shim-signed  # R-SEC-07
-grub-pc-bin  # R-BASE-05 BIOS boot
-efibootmgr  # R-BASE-05 UEFI boot entries
 plymouth  # R-DESK-06 first-boot screen
 
 # Network, 02-base sec. 2

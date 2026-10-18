@@ -193,7 +193,7 @@ const test_cell: Cell = .{
     .ssh = null,
 };
 
-const kvm: Host = .{ .kvm = true, .hugepages = false };
+const kvm: Host = .{ .kvm = true };
 
 fn contains(argv: []const []const u8, arg: []const u8) bool {
     for (argv) |a| {
@@ -294,22 +294,18 @@ test "qemuArgv: the host's CPU under KVM; the emulator's model and TCG without i
     try testing.expect(contains(with, "kvm"));
     try testing.expect(!contains(with, "tcg"));
     try testing.expect(!contains(with, "max"));
-    const without = try qemuArgv(arena.allocator(), c, w, .{ .kvm = false, .hugepages = false });
+    const without = try qemuArgv(arena.allocator(), c, w, .{ .kvm = false });
     try testing.expect(contains(without, "max"));
     try testing.expect(contains(without, "tcg"));
     try testing.expect(!contains(without, "kvm"));
     try testing.expect(!contains(without, "host"));
 }
 
-test "qemuArgv: guest memory from a memfd on huge pages when the host has them free" {
+test "qemuArgv: ordinary guest memory, no huge pages (decision of the project owner)" {
     var arena: std.heap.ArenaAllocator = .init(testing.allocator);
     defer arena.deinit();
     const c = test_cell;
-    const w = try Work.init(arena.allocator(), c);
-    const plain = try qemuArgv(arena.allocator(), c, w, kvm);
-    for (plain) |a| try testing.expect(std.mem.indexOf(u8, a, "memory-backend") == null);
-    const huge = try qemuArgv(arena.allocator(), c, w, .{ .kvm = true, .hugepages = true });
-    try testing.expect(contains(huge, "memory-backend-memfd,id=ram,size=2048M," ++
-        "hugetlb=on,hugetlbsize=2M,prealloc=on"));
-    try testing.expect(contains(huge, "q35,smm=on,memory-backend=ram"));
+    const argv = try qemuArgv(arena.allocator(), c, try Work.init(arena.allocator(), c), kvm);
+    for (argv) |a| try testing.expect(std.mem.indexOf(u8, a, "memory-backend") == null);
+    try testing.expect(contains(argv, "q35,smm=on"));
 }

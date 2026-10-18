@@ -78,6 +78,12 @@ test "command: the greeter and session waits are fixed text without sudo" {
     try testing.expect(std.mem.indexOf(u8, command(.greeter)[0], "greeter: up") != null);
     const session = command(.session)[0];
     try testing.expect(std.mem.indexOf(u8, session, "tester") != null);
+    // 09-testing sec. 3: looked for each second; the session within LightDM's 30 s delay.
+    try testing.expect(std.mem.startsWith(u8, session, "for i in $(seq 30); do "));
+    try testing.expect(std.mem.endsWith(u8, session, "sleep 1; done; exit 1"));
+    const greeter = command(.greeter)[0];
+    try testing.expect(std.mem.startsWith(u8, greeter, "for i in $(seq 240); do "));
+    try testing.expect(std.mem.endsWith(u8, greeter, "sleep 1; done; exit 1"));
     // 04-desktop sec. 4: the session is left idle before the doctor measures it.
     try testing.expect(std.mem.indexOf(u8, session, "sleep 60") != null);
 }

@@ -119,19 +119,3 @@ test "fsTypeOf: a relative path or text without mounts has no answer" {
     try testing.expect(fsTypeOf("", "/tmp") == null);
     try testing.expect(fsTypeOf("49 29 0:42 / /tmp rw\n", "/tmp") == null);
 }
-
-test "hugepagesFreeKib: free pages times their size" {
-    const meminfo =
-        \\MemTotal:       32599716 kB
-        \\HugePages_Total:    4096
-        \\HugePages_Free:     4000
-        \\HugePages_Rsvd:        0
-        \\Hugepagesize:       2048 kB
-        \\
-    ;
-    try testing.expectEqual(@as(u64, 4000 * 2048), hugepagesFreeKib(meminfo));
-    const size = "Hugepagesize: 2048 kB\n";
-    try testing.expectEqual(@as(u64, 0), hugepagesFreeKib("HugePages_Free: 0\n" ++ size));
-    try testing.expectEqual(@as(u64, 0), hugepagesFreeKib(size));
-    try testing.expectEqual(@as(u64, 0), hugepagesFreeKib("HugePages_Free: x\n" ++ size));
-}

@@ -1,0 +1,20 @@
+// SPDX-License-Identifier: BSD-2-Clause
+// The upstream extras of 02-base sec. 3, pinned (UP-01 to UP-04). Validated by
+// tools/upstream.zig; read by the image builder and compiled into zethro-setup.
+.{
+    // STANDARD ZT-04: the hosts an archive may come from, by exact name.
+    .hosts = .{"github.com"},
+    .archives = .{
+        // 05-shell-tools sec. 1 Prompt; L-04. V: release v1.26.0 of 2026-06-28; the SHA-256
+        // equals the release's own .sha256 file and the archive fetched on 2026-10-18.
+        .{
+            .name = "starship",
+            .version = "1.26.0",
+            .url_dir = "https://github.com/starship/starship/releases/download/v1.26.0",
+            .asset = "starship-x86_64-unknown-linux-musl.tar.gz",
+            .sha256 = "b7c232b0e8249d8e55a40beb79c5c43a7d370f3f9408bd215deb0170daeaadf3",
+            .file = "starship-1.26.0-x86_64-unknown-linux-musl.tar.gz",
+            .path = "/opt/starship",
+        },
+    },
+}

@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: BSD-2-Clause
 # Preseed late command of 03-installer (IN-03, IN-05, IN-07; STANDARD LG-02): writes the
 # edition and stage files for stage 2, puts the installed system's sources file in place, and
-# installs zethro-setup from the image's pool after every pool file matched its SHA-256.
+# installs the Zethro packages from the image's pool after every pool file matched its SHA-256.
 # Fixed strings only; the one argument, the edition, is checked against its two values.
 set -eu
 
@@ -22,9 +22,10 @@ printf '1\n' >/target/etc/zethro/stage
 # IN-05: the live sources of 02-base sec. 1, written by the image builder from conf/base.zon.
 cp /cdrom/zethro/debian.sources /target/etc/apt/sources.list.d/debian.sources
 
-# IN-07, IN-02: the pool, checked before anything of it is used (SC-03); zethro-setup from it.
+# IN-07, IN-02: the pool, checked before anything of it is used (SC-03); the Zethro packages.
 mkdir -p /target/var/lib/zethro
 cp -r /cdrom/zethro/pool /target/var/lib/zethro/
 (cd /target/var/lib/zethro/pool && sha256sum -c SHA256SUMS)
-deb=$(cd /target/var/lib/zethro/pool && ls zethro-setup_*_amd64.deb)
-in-target dpkg -i "/var/lib/zethro/pool/$deb"
+for deb in /target/var/lib/zethro/pool/zethro-*_amd64.deb; do
+	in-target dpkg -i "/var/lib/zethro/pool/${deb##*/}"
+done

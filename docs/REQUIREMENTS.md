@@ -1,6 +1,6 @@
 # Zethro OS Requirements Specification
 
-Revision 5, 2026-10-18. Location: `docs/REQUIREMENTS.md`.
+Revision 6, 2026-10-18. Location: `docs/REQUIREMENTS.md`.
 
 Zethro OS is a Debian-based system for desktops and servers. It is minimal, secure by
 default, familiar to a mouse user, complete for a developer at first boot, with a
@@ -96,9 +96,9 @@ order it is built is in `docs/execution_plan.md`.
 | ID | Requirement | Pri | Rel | Src | Chk | St |
 |---|---|---|---|---|---|---|
 | R-INST-01 | Stage 1: the Debian installer in graphical mode with a Zethro preseed asks only: language, keyboard, disk, whether to encrypt, user name and password; everything else is preset. | M | 0.6 | S-04 | T | O |
-| R-INST-02 | Stage 1 produces a minimal system that boots to a login with networking and SSH; stage 2 starts on first boot and needs no further input. | M | 0.2 | S-04 | T | O |
-| R-INST-03 | Stage 2 (`zethro-setup`) is idempotent: running it again on a finished system changes nothing and reports so. | M | 0.2 | S-04 | T | O |
-| R-INST-04 | Stage 2 runs on any Debian 13 system, not only on one installed by stage 1, and turns it into Zethro OS. | M | 0.2 | S-04 | T | O |
+| R-INST-02 | Stage 1 produces a minimal system that boots to a login with networking and SSH; stage 2 starts on first boot and needs no further input. | M | 0.2 | S-04 | T | D |
+| R-INST-03 | Stage 2 (`zethro-setup`) is idempotent: running it again on a finished system changes nothing and reports so. | M | 0.2 | S-04 | T | D |
+| R-INST-04 | Stage 2 runs on any Debian 13 system, not only on one installed by stage 1, and turns it into Zethro OS. | M | 0.2 | S-04 | T | P |
 | R-INST-05 | Full-disk encryption (LUKS2) is offered and verified. | M | 0.6 | S-08 | T | O |
 | R-INST-06 | A live image with a graphical installer (Calamares) and the Zethro desktop. | M | 2.0 | S-04 | T | O |
 | R-INST-07 | Stage 1 completes within 15 minutes and stage 2 within 10 on the reference box with the mirror on the local network. | S | 0.6 | S-02 | H | O |
@@ -128,11 +128,11 @@ order it is built is in `docs/execution_plan.md`.
 
 | ID | Requirement | Pri | Rel | Src | Chk | St |
 |---|---|---|---|---|---|---|
-| R-NET-01 | Netplan is the configuration front end; the desktop renders to NetworkManager, the server to systemd-networkd; one documented file at `/etc/netplan/zethro.yaml`. | M | 0.2 | S-05 | T | O |
+| R-NET-01 | Netplan is the configuration front end; the desktop renders to NetworkManager, the server to systemd-networkd; one documented file at `/etc/netplan/zethro.yaml`. | M | 0.2 | S-05 | T | P |
 | R-NET-02 | `ifconfig`, `route`, `netstat`, `ip`, `ss`, `ping`, `traceroute`, `mtr`, `dig`, `nslookup`, `host`, `tcpdump`, `nmap`, `nc`, `iperf3`, `ethtool`, `whois`, `curl`, `wget`, `ssh`, `scp`, `sftp` are present on both editions. | M | 0.2 | S-05 | T | O |
-| R-NET-03 | `netplan apply` and `netplan try` work on a fresh install; a wrong file is rejected with the line number and the old configuration stays. | M | 0.2 | S-05 | T | O |
-| R-NET-04 | SSH server enabled, keys only, root login off, modern ciphers only; the installer imports the user's public key when given. | M | 0.2 | S-05, S-08 | T | O |
-| R-NET-05 | Time synchronised by systemd-timesyncd; DNS through systemd-resolved with DNS over TLS when the resolver supports it. | S | 0.2 | S-08 | T | O |
+| R-NET-03 | `netplan apply` and `netplan try` work on a fresh install; a wrong file is rejected with the line number and the old configuration stays. | M | 0.2 | S-05 | T | P |
+| R-NET-04 | SSH server enabled, keys only, root login off, modern ciphers only; the installer imports the user's public key when given. | M | 0.2 | S-05, S-08 | T | P |
+| R-NET-05 | Time synchronised by systemd-timesyncd; DNS through systemd-resolved with DNS over TLS when the resolver supports it. | S | 0.2 | S-08 | T | D |
 
 ### 4.6 SEC: security
 
@@ -222,3 +222,4 @@ order it is built is in `docs/execution_plan.md`.
 | 3 | 2026-10-18 | By the project owner: D-06 names `bind9-dnsutils` (`dnsutils` is not a package in Debian 13, 02-base V); R-DOC-01 binds code and configuration, other files carry the licence through `LICENSE`; R-DOC-01 done. |
 | 4 | 2026-10-18 | States after D01.2: R-PIPE-01 done; R-PIPE-03 in progress (nightly matrix in D08.1). No requirement text changed. |
 | 5 | 2026-10-18 | Documents review round 1 (`evidence/docs-review-1.md`). D-08, D-12, release 0.6; R-INST-07 and R-PIPE-08 added. |
+| 6 | 2026-10-18 | States after D02.1: R-INST-02, R-INST-03, R-NET-05 done; R-INST-04, R-NET-01, R-NET-03, R-NET-04 in progress. No requirement text changed. |

@@ -171,6 +171,7 @@ test {
     _ = @import("doctor/checks/network.zig");
     _ = @import("doctor/checks/shell.zig");
     _ = @import("doctor/checks/security.zig");
+    _ = @import("doctor/checks/resources.zig");
     _ = @import("setup/users.zig");
 }
 

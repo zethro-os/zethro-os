@@ -189,6 +189,19 @@ test "qemuArgv for BIOS has no flash; SSH forwards a loopback port only" {
     try testing.expect(contains(argv, "user,id=n0,restrict=on,hostfwd=tcp:127.0.0.1:10022-:22"));
 }
 
+test "qemuArgv: a QMP socket beside the cell's files, for screenshots (09-testing sec. 3)" {
+    var arena: std.heap.ArenaAllocator = .init(testing.allocator);
+    defer arena.deinit();
+    const c = test_cell;
+    const w = try Work.init(arena.allocator(), c);
+    try testing.expectEqualStrings("zig-out/test/stock-uefi.qmp", w.qmp);
+    const argv = try qemuArgv(arena.allocator(), c, w);
+    try testing.expect(contains(argv, "-qmp"));
+    try testing.expect(contains(argv, "unix:zig-out/test/stock-uefi.qmp,server=on,wait=off"));
+    const png = try w.screen(arena.allocator(), "login");
+    try testing.expectEqualStrings("zig-out/test/stock-uefi-login.png", png);
+}
+
 test "sshArgv: batch mode, no host key store, target last" {
     var arena: std.heap.ArenaAllocator = .init(testing.allocator);
     defer arena.deinit();

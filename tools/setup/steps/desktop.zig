@@ -1,0 +1,234 @@
+// SPDX-License-Identifier: BSD-2-Clause
+//! Step 7 `desktop` of 03-installer sec. 3, layout part (04-desktop sec. 1 and 1.1,
+//! R-DESK-01; ST-11): the Xfce defaults under `/etc/xdg/zethro/xfce4/`, the session fragment
+//! that puts that directory first in `XDG_CONFIG_DIRS`, and the LightDM drop-in. Debian's
+//! own files stay as shipped (STANDARD CF-04). The server edition has no desktop: there the
+//! step is always in place and changes nothing. The theme arrives with D03.2.
+//!
+//! Invariants: every file reaches its place by the validated rename of ST-02; the session
+//! fragment is checked by `sh -n`, the XML files and the LightDM drop-in, which have no
+//! checker on the system, by the unit tests below (CF-02).
+
+const std = @import("std");
+const step = @import("../step.zig");
+
+pub const step_def: step.Step = .{ .name = "desktop", .check = check, .apply = apply };
+
+const xfconf = "etc/xdg/zethro/xfce4/xfconf/xfce-perchannel-xml/";
+
+pub const panel = xml("etc/xdg/zethro/xfce4/panel/default.xml", @embedFile("conf_xfce_panel"));
+pub const xfwm4 = xml(xfconf ++ "xfwm4.xml", @embedFile("conf_xfce_xfwm4"));
+pub const shortcuts = xml(
+    xfconf ++ "xfce4-keyboard-shortcuts.xml",
+    @embedFile("conf_xfce_shortcuts"),
+);
+pub const desktop = xml(xfconf ++ "xfce4-desktop.xml", @embedFile("conf_xfce_desktop"));
+/// LY-02: sourced by Debian's `/etc/X11/Xsession`.
+pub const xsession: step.Managed = .{
+    .path = "etc/X11/Xsession.d/56zethro-xdg",
+    .rule = "LY-02",
+    .body = step.body(@embedFile("conf_xfce_xsession")),
+    .validate = shN,
+};
+/// LY-04.
+pub const lightdm: step.Managed = .{
+    .path = "etc/lightdm/lightdm.conf.d/50-zethro.conf",
+    .rule = "LY-04",
+    .body = step.body(@embedFile("conf_lightdm")),
+};
+
+pub const files = [_]step.Managed{ panel, xfwm4, shortcuts, desktop, xsession, lightdm };
+
+fn xml(comptime path: []const u8, comptime file: []const u8) step.Managed {
+    return .{ .path = path, .rule = "LY-01", .body = step.body(file), .comment = .xml };
+}
+
+fn shN(c: *step.Ctx, candidate: []const u8) anyerror![]const []const u8 {
+    return c.arena.dupe([]const u8, &.{ "sh", "-n", candidate });
+}
+
+pub fn check(c: *step.Ctx) !bool {
+    _ = c;
+    return false;
+}
+
+pub fn apply(c: *step.Ctx) !void {
+    _ = c;
+}
+
+const testing = std.testing;
+const fake = @import("../fake.zig");
+
+fn has(text: []const u8, part: []const u8) bool {
+    return std.mem.indexOf(u8, text, part) != null;
+}
+
+/// CF-02: well-formed enough for xfconf's parser: comments closed, every element closed in
+/// order, attribute values quoted, nothing outside the one root element but comments.
+fn wellFormed(text: []const u8) !void {
+    var stack: [16][]const u8 = undefined;
+    var depth: usize = 0;
+    var roots: usize = 0;
+    var i: usize = 0;
+    while (std.mem.indexOfScalarPos(u8, text, i, '<')) |open| {
+        if (depth == 0 and std.mem.trim(u8, text[i..open], " \n").len != 0) return error.Text;
+        if (std.mem.startsWith(u8, text[open..], "<!--")) {
+            const close = std.mem.indexOfPos(u8, text, open, "-->") orelse return error.Comment;
+            i = close + 3;
+            continue;
+        }
+        const close = std.mem.indexOfScalarPos(u8, text, open, '>') orelse return error.Tag;
+        const tag = text[open + 1 .. close];
+        if (std.mem.count(u8, tag, "\"") % 2 != 0) return error.Quote;
+        const name_end = std.mem.indexOfAny(u8, tag, " /") orelse tag.len;
+        if (tag.len > 0 and tag[0] == '/') {
+            if (depth == 0 or !std.mem.eql(u8, stack[depth - 1], tag[1..])) return error.Order;
+            depth -= 1;
+        } else if (!std.mem.endsWith(u8, tag, "/")) {
+            if (depth == 0) roots += 1;
+            stack[depth] = tag[0..name_end];
+            depth += 1;
+        } else if (depth == 0) roots += 1;
+        i = close + 1;
+    }
+    if (depth != 0 or roots != 1) return error.Unbalanced;
+    if (std.mem.trim(u8, text[i..], " \n").len != 0) return error.Text;
+}
+
+test "wellFormed refuses an unclosed element, a wrong order, an open comment" {
+    try wellFormed("<a><b/></a>\n");
+    try testing.expectError(error.Unbalanced, wellFormed("<a><b>\n"));
+    try testing.expectError(error.Order, wellFormed("<a><b></a></b>\n"));
+    try testing.expectError(error.Comment, wellFormed("<!-- x <a/>\n"));
+    try testing.expectError(error.Unbalanced, wellFormed("<a/><b/>\n"));
+}
+
+test "every XML file is well formed, with and without its header" {
+    var a: std.heap.ArenaAllocator = .init(testing.allocator);
+    defer a.deinit();
+    for ([_]step.Managed{ panel, xfwm4, shortcuts, desktop }) |m| {
+        try wellFormed(m.body);
+        const full = try step.text(a.allocator(), m);
+        try testing.expect(std.mem.startsWith(u8, full, "<!-- Managed by zethro-setup; rule "));
+        try wellFormed(full);
+        // GMarkup takes no XML declaration after a comment; the files have none.
+        try testing.expect(!has(full, "<?xml"));
+    }
+}
+
+test "panel: a top bar of 28 px and a bottom panel of 40 px, plugins as 04 sec. 1" {
+    const p = panel.body;
+    try testing.expect(has(p, "<channel name=\"xfce4-panel\""));
+    const top = std.mem.indexOf(u8, p, "<property name=\"panel-1\"").?;
+    const bottom = std.mem.indexOf(u8, p, "<property name=\"panel-2\"").?;
+    try testing.expect(has(p[top..bottom], "value=\"p=6;x=0;y=0\""));
+    try testing.expect(has(p[top..bottom], "<property name=\"size\" type=\"uint\" value=\"28\"/>"));
+    try testing.expect(has(p[bottom..], "value=\"p=10;x=0;y=0\""));
+    try testing.expect(has(p[bottom..], "<property name=\"size\" type=\"uint\" value=\"40\"/>"));
+    // In order: top bar left to right, then the bottom panel.
+    const order = [_][]const u8{
+        "value=\"pager\"",       "value=\"separator\"",      "value=\"Make the day count!\"",
+        "value=\"separator\"",   "value=\"pulseaudio\"",     "value=\"power-manager-plugin\"",
+        "value=\"whiskermenu\"", "value=\"tasklist\"",       "value=\"separator\"",
+        "value=\"systray\"",     "value=\"%a %d %b %H:%M\"",
+    };
+    var at: usize = std.mem.indexOf(u8, p, "<property name=\"plugins\"").?;
+    for (order) |want| {
+        at = (std.mem.indexOfPos(u8, p, at, want) orelse {
+            std.debug.print("missing or out of order: {s}\n", .{want});
+            return error.Order;
+        }) + want.len;
+    }
+    // Window buttons: icons only, grouped.
+    try testing.expect(has(p, "<property name=\"show-labels\" type=\"bool\" value=\"false\"/>"));
+    try testing.expect(has(p, "<property name=\"grouping\" type=\"uint\" value=\"1\"/>"));
+}
+
+test "xfwm4: two workspaces, buttons at the right, previews, compositing and vsync" {
+    for ([_][]const u8{
+        "<property name=\"workspace_count\" type=\"int\" value=\"2\"/>",
+        "<property name=\"button_layout\" type=\"string\" value=\"O|HMC\"/>",
+        "<property name=\"cycle_preview\" type=\"bool\" value=\"true\"/>",
+        "<property name=\"use_compositing\" type=\"bool\" value=\"true\"/>",
+        "<property name=\"vblank_mode\" type=\"string\" value=\"auto\"/>",
+    }) |want| try testing.expect(has(xfwm4.body, want));
+}
+
+test "shortcuts: Super the menu, Super+T a terminal, Super+L the lock" {
+    const s = shortcuts.body;
+    try testing.expect(has(s, "<property name=\"custom\" type=\"empty\">"));
+    try testing.expect(has(s, "name=\"Super_L\" type=\"string\" value=\"xfce4-popup-whiskermenu\""));
+    try testing.expect(has(s, "name=\"&lt;Super&gt;t\" type=\"string\" value=\"exo-open " ++
+        "--launch TerminalEmulator\""));
+    try testing.expect(has(s, "name=\"&lt;Super&gt;l\" type=\"string\" value=\"xflock4\""));
+    try testing.expect(has(desktop.body, "<property name=\"style\" type=\"int\" value=\"0\"/>"));
+}
+
+test "lightdm: the user list shown and the Xfce session, in the seat section" {
+    var section: []const u8 = "";
+    var seen: usize = 0;
+    var lines = std.mem.splitScalar(u8, lightdm.body, '\n');
+    while (lines.next()) |line| {
+        if (line.len == 0 or line[0] == '#') continue;
+        if (line[0] == '[') {
+            section = line;
+            continue;
+        }
+        try testing.expectEqualStrings("[Seat:*]", section);
+        const eq = std.mem.indexOfScalar(u8, line, '=') orelse return error.NoAssignment;
+        const key, const value = .{ line[0..eq], line[eq + 1 ..] };
+        if (std.mem.eql(u8, key, "greeter-hide-users")) {
+            try testing.expectEqualStrings("false", value);
+        } else if (std.mem.eql(u8, key, "user-session")) {
+            try testing.expectEqualStrings("xfce", value);
+        } else return error.UnknownKey;
+        seen += 1;
+    }
+    try testing.expectEqual(@as(usize, 2), seen);
+}
+
+test "the session fragment puts /etc/xdg/zethro first, once, and tells D-Bus" {
+    const x = xsession.body;
+    try testing.expect(has(x, "XDG_CONFIG_DIRS=/etc/xdg/zethro:${XDG_CONFIG_DIRS:-/etc/xdg}"));
+    try testing.expect(has(x, "*:/etc/xdg/zethro:*) ;;"));
+    try testing.expect(has(x, "dbus-update-activation-environment --systemd XDG_CONFIG_DIRS"));
+    // run-parts takes no name with a dot (V, Debian's Xsession).
+    try testing.expect(std.mem.indexOfScalar(u8, std.fs.path.basename(xsession.path), '.') == null);
+}
+
+test "server: in place, nothing written" {
+    var t = try fake.Root.init();
+    defer t.deinit();
+    t.ctx.edition = .server;
+    try testing.expect(try check(&t.ctx));
+    try apply(&t.ctx);
+    try testing.expect(try t.ctx.read(panel.path) == null);
+    try testing.expectEqual(@as(usize, 0), t.fake.calls.items.len);
+}
+
+test "desktop: every file written, the fragment checked by sh -n, Debian's files untouched" {
+    var t = try fake.Root.init();
+    defer t.deinit();
+    t.ctx.edition = .desktop;
+    const debian_panel = "etc/xdg/xfce4/panel/default.xml";
+    try t.write(debian_panel, "<channel name=\"xfce4-panel\"/>\n");
+    try testing.expect(!try check(&t.ctx));
+    try apply(&t.ctx);
+    for (files) |m| try testing.expect(try step.current(&t.ctx, m));
+    try testing.expect(t.fake.called("sh -n "));
+    try testing.expectEqualStrings(
+        "<channel name=\"xfce4-panel\"/>\n",
+        (try t.ctx.read(debian_panel)).?,
+    );
+    try testing.expect(try check(&t.ctx));
+}
+
+test "desktop: a fragment sh refuses leaves the old one" {
+    var t = try fake.Root.init();
+    defer t.deinit();
+    t.ctx.edition = .desktop;
+    try t.write(xsession.path, "old\n");
+    try t.fake.refuse("sh -n", "syntax error");
+    try testing.expectError(error.Invalid, apply(&t.ctx));
+    try testing.expectEqualStrings("old\n", (try t.ctx.read(xsession.path)).?);
+}

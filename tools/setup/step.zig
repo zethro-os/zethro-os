@@ -331,6 +331,24 @@ test "header: the local file of the same name, or the one the managed file names
     ));
 }
 
+test "an XML file: the SPDX comment stripped, the header as an XML comment (ST-03)" {
+    const file = "<!-- SPDX-License-Identifier: BSD-2-Clause -->\n<channel/>\n";
+    try testing.expectEqualStrings("<channel/>\n", body(file));
+    var a: std.heap.ArenaAllocator = .init(testing.allocator);
+    defer a.deinit();
+    const m: Managed = .{
+        .path = "etc/xdg/zethro/xfce4/xfwm4.xml",
+        .rule = "LY-01",
+        .body = body(file),
+        .comment = .xml,
+    };
+    try testing.expectEqualStrings(
+        "<!-- Managed by zethro-setup; rule LY-01; edit /etc/zethro/local/xfwm4.xml instead " ++
+            "-->\n<channel/>\n",
+        try text(a.allocator(), m),
+    );
+}
+
 test "read: null for a missing file" {
     var t = try fake.Root.init();
     defer t.deinit();

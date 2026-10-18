@@ -259,6 +259,7 @@ test "classify by exception, directory and suffix" {
         .{ "conf/systemd/zethro-setup.service", .config },
         .{ "conf/packages/pool.lock", .config },
         .{ "conf/shell/zethro-10-shell.zsh", .config },
+        .{ "conf/xfce/xfwm4.xml", .config },
         .{ ".gitignore", .config },
         .{ "docs/STANDARD.md", .markdown },
         .{ "docs/brief/zethro-os-brief.html", .generated_html },
@@ -319,7 +320,10 @@ test "checkText: SPDX line on code and configuration only" {
     try checkText(&f.report, "a.md", .markdown, "# Title\n");
     try checkText(&f.report, "b.zig", .zig, "const std = @import(\"std\");\n");
     try checkText(&f.report, "b.toml", .config, "# SPDX-License-Identifier: MIT\n");
-    try testing.expectEqualStrings("R-DOC-01:1 R-DOC-01:1 ", f.rules());
+    // An XML file carries the line as a comment.
+    try checkText(&f.report, "a.xml", .config, "<!-- SPDX-License-Identifier: BSD-2-Clause -->\n");
+    try checkText(&f.report, "b.xml", .config, "<!-- SPDX-License-Identifier: MIT -->\n");
+    try testing.expectEqualStrings("R-DOC-01:1 R-DOC-01:1 R-DOC-01:1 ", f.rules());
 }
 
 test "checkText: excepted files keep the ASCII rule" {

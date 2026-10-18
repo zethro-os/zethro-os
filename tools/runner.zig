@@ -362,6 +362,21 @@ test "remoteCommand: fixed commands per check" {
     try testing.expectEqualSlices([]const u8, &.{ "&&", "sudo", "-n", sbin_setup }, setup[3..]);
 }
 
+test "remoteCommand: the greeter and session waits are fixed text without sudo" {
+    for ([_]expect.Check{ .greeter, .session }) |check| {
+        const argv = remoteCommand(check);
+        try testing.expectEqual(@as(usize, 1), argv.len);
+        try testing.expect(std.mem.indexOf(u8, argv[0], "sudo") == null);
+        try testing.expect(std.mem.indexOf(u8, argv[0], "loginctl list-sessions") != null);
+        try testing.expect(std.mem.indexOf(u8, argv[0], "exit 1") != null);
+    }
+    try testing.expect(std.mem.indexOf(u8, remoteCommand(.greeter)[0], "greeter: up") != null);
+    const session = remoteCommand(.session)[0];
+    try testing.expect(std.mem.indexOf(u8, session, "tester") != null);
+    // 04-desktop sec. 4: the session is left idle before the doctor measures it.
+    try testing.expect(std.mem.indexOf(u8, session, "sleep 60") != null);
+}
+
 test "limitSeconds takes the shorter of the file's and the cell's limit" {
     try testing.expectEqual(@as(u32, 900), limitSeconds(3600, 900));
     try testing.expectEqual(@as(u32, 300), limitSeconds(300, 900));

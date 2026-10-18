@@ -290,6 +290,26 @@ test "preseed with the test overlay installs the test key after late.sh" {
     // IN-06: the test user may run zethro-setup alone; the file is checked by visudo.
     try testing.expect(has(p, " && cp /cdrom/zethro/90-zethro-test /target/etc/sudoers.d/"));
     try testing.expect(has(p, " && in-target visudo -cf /etc/sudoers.d/90-zethro-test"));
+    // IN-06: on the desktop test image the test user logs in after the greeter has shown.
+    try testing.expect(has(p, " && mkdir -p /target/etc/lightdm/lightdm.conf.d" ++
+        " && cp /cdrom/zethro/90-zethro-test.conf /target/etc/lightdm/lightdm.conf.d/"));
+}
+
+test "the server test image has no autologin" {
+    const p = try render(
+        preseed,
+        .{ "", .server, &[_][]const u8{"curl"}, &[_][]const u8{"grub-pc"}, "x\n" },
+    );
+    defer testing.allocator.free(p);
+    try testing.expect(has(p, "90-zethro-test /target/etc/sudoers.d/"));
+    try testing.expect(!has(p, "lightdm"));
+}
+
+test "test autologin: the test user after 30 seconds of greeter, test images only" {
+    const s = try render(testAutologin, .{});
+    defer testing.allocator.free(s);
+    try testing.expect(std.mem.startsWith(u8, s, "# Test images only (03-installer IN-06"));
+    try testing.expect(has(s, "\n[Seat:*]\nautologin-user=tester\nautologin-user-timeout=30\n"));
 }
 
 test "test sudoers entry: one command, no password, test images only" {

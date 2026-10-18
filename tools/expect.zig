@@ -264,8 +264,9 @@ test "parse reads every directive in order" {
     try testing.expectEqual(@as(usize, 2), s.console.len);
     try testing.expectEqualStrings("BdsDxe: loading Boot", s.console[0]);
     try testing.expectEqualStrings("login:", s.console[1]);
-    try testing.expectEqual(Check.doctor, s.ssh.?);
-    try testing.expectEqualStrings("ok  R-NET-02", s.remote[0]);
+    try testing.expectEqual(@as(usize, 1), s.phases.len);
+    try testing.expectEqual(Check.doctor, s.phases[0].ssh.check);
+    try testing.expectEqualStrings("ok  R-NET-02", s.phases[0].ssh.expects[0]);
     try testing.expectEqualStrings("Kernel panic", s.forbids[0]);
     try testing.expectEqualStrings("failed to load optional", s.allows[0]);
 }
@@ -275,8 +276,8 @@ test "parse defaults: 60 s, no end, no SSH phase" {
     defer s.deinit(testing.allocator);
     try testing.expectEqual(@as(u32, default_timeout_s), s.timeout_s);
     try testing.expect(!s.ends);
-    try testing.expect(s.ssh == null);
-    try testing.expectEqual(@as(usize, 0), s.remote.len);
+    try testing.expect(!s.hasSsh());
+    try testing.expectEqual(@as(usize, 0), s.phases.len);
 }
 
 test "parse refuses what the format does not allow" {
@@ -290,7 +291,12 @@ test "parse refuses what the format does not allow" {
     try expectParseError(error.Misplaced, 2, "end a\nend b\n");
     try expectParseError(error.Misplaced, 2, "end a\nexpect b\n");
     try expectParseError(error.Misplaced, 1, "ssh doctor\n");
-    try expectParseError(error.Misplaced, 3, "end a\nssh doctor\nssh stage\n");
+    try expectParseError(error.Misplaced, 1, "screendump login\n");
+    try expectParseError(error.Misplaced, 3, "end a\nscreendump x\nexpect b\n");
+    try expectParseError(error.BadName, 2, "end a\nscreendump ../x\n");
+    try expectParseError(error.BadName, 2, "end a\nscreendump Login\n");
+    try expectParseError(error.BadName, 2, "end a\nscreendump\n");
+    try expectParseError(error.BadName, 2, "end a\nscreendump " ++ repeat("a", 33) ++ "\n");
     try expectParseError(error.UnknownCheck, 2, "end a\nssh rm -rf /\n");
     try expectParseError(error.UnknownCheck, 2, "end a\nssh\n");
 }
@@ -328,22 +334,43 @@ test "matcher applies built-in and file forbids, and allow exempts" {
     try testing.expect(m.feed("Error: capitalised is not the built-in") == null);
 }
 
-test "parse reads the setup check" {
+test "parse reads the setup and stage checks" {
     const s = try parseOk("end login:\nssh setup\nexpect zethro-setup: no change\n");
     defer s.deinit(testing.allocator);
-    try testing.expectEqual(Check.setup, s.ssh.?);
+    try testing.expectEqual(Check.setup, s.phases[0].ssh.check);
+    const t = try parseOk("end login:\nssh stage\nexpect server\n");
+    defer t.deinit(testing.allocator);
+    try testing.expectEqual(Check.stage, t.phases[0].ssh.check);
 }
 
-test "parse reads the stage check" {
-    const s = try parseOk("end login:\nssh stage\nexpect server\n");
+test "parse reads SSH phases and screenshots in the order written (09-testing sec. 3)" {
+    const s = try parseOk(
+        \\end login:
+        \\ssh greeter
+        \\expect greeter: up
+        \\screendump login
+        \\ssh session
+        \\expect session: x11 tester
+        \\screendump desktop-1
+        \\ssh doctor
+        \\expect ok   R-BASE-03
+        \\expect zethro-doctor:
+    );
     defer s.deinit(testing.allocator);
-    try testing.expectEqual(Check.stage, s.ssh.?);
+    try testing.expect(s.hasSsh());
+    try testing.expectEqual(@as(usize, 5), s.phases.len);
+    try testing.expectEqual(Check.greeter, s.phases[0].ssh.check);
+    try testing.expectEqualStrings("greeter: up", s.phases[0].ssh.expects[0]);
+    try testing.expectEqualStrings("login", s.phases[1].screendump);
+    try testing.expectEqual(Check.session, s.phases[2].ssh.check);
+    try testing.expectEqualStrings("desktop-1", s.phases[3].screendump);
+    try testing.expectEqual(@as(usize, 2), s.phases[4].ssh.expects.len);
 }
 
 test "matcher SSH phase uses its own expectations" {
     const s = try parseOk("end login:\nssh doctor\nexpect ok  R-SEC-05\n");
     defer s.deinit(testing.allocator);
-    var m = Matcher.remote(&s);
+    var m = Matcher.phase(&s, s.phases[0].ssh.expects);
     try testing.expect(m.feed("ok  R-SEC-05 listeners: ssh") == null);
     try testing.expect(m.done());
 }

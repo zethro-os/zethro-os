@@ -1,0 +1,248 @@
+// SPDX-License-Identifier: BSD-2-Clause
+//! Doctor checks of resource use (R-BASE-03; 04-desktop sec. 4; 09-testing sec. 5): memory in
+//! use, `MemTotal` less `MemAvailable`, and the disk the installed file systems use, against
+//! the edition's limits; on the desktop the memory is measured only while a graphical session
+//! runs (idle after login), and then no process may use more than 2 percent of a CPU over the
+//! sampling window. Without a session the desktop's idle figures are reported as skipped.
+
+const std = @import("std");
+const builtin = @import("builtin");
+const step = @import("../../setup/step.zig");
+const Report = @import("../report.zig").Report;
+
+const id = "R-BASE-03";
+
+pub const Limits = struct { memory_mib: u64, disk_mib: u64 };
+
+/// R-BASE-03: server under 2 GiB of disk and 300 MiB of memory, desktop 6 GiB and 700 MiB.
+pub fn limits(edition: step.Edition) Limits {
+    return switch (edition) {
+        .server => .{ .memory_mib = 300, .disk_mib = 2048 },
+        .desktop => .{ .memory_mib = 700, .disk_mib = 6144 },
+    };
+}
+
+/// 04-desktop sec. 4: no process above 2 percent CPU at idle.
+pub const cpu_percent = 2;
+/// The sampling window; no wait in the unit tests, whose process table does not move.
+const window_s: u64 = if (builtin.is_test) 0 else 10;
+/// USER_HZ of Linux on x86-64: the unit of `utime` and `stime` in `/proc/<pid>/stat`.
+const ticks_per_s = 100;
+/// File systems that hold the installation (`df --local` also lists tmpfs and the like).
+const installed_fs = [_][]const u8{ "ext4", "ext3", "ext2", "vfat", "xfs", "btrfs" };
+
+pub fn resources(c: *step.Ctx, r: *Report) !void {
+    _ = c;
+    _ = r;
+}
+
+fn memory(c: *step.Ctx, r: *Report, lim: Limits) !void {
+    const info = try c.read("proc/meminfo") orelse return r.add(.fail, id, "no /proc/meminfo", .{});
+    const total = field(info, "MemTotal:") orelse return r.add(.fail, id, "no MemTotal", .{});
+    const avail = field(info, "MemAvailable:") orelse
+        return r.add(.fail, id, "no MemAvailable", .{});
+    const used = (total -| avail) / 1024;
+    if (used > lim.memory_mib)
+        return r.add(.fail, id, "memory in use {d} MiB, over {d} MiB", .{ used, lim.memory_mib });
+    try r.add(.ok, id, "memory in use {d} MiB, within {d} MiB", .{ used, lim.memory_mib });
+}
+
+/// The value in kB of a `/proc/meminfo` line, or null.
+fn field(info: []const u8, name: []const u8) ?u64 {
+    var lines = std.mem.splitScalar(u8, info, '\n');
+    while (lines.next()) |line| {
+        if (!std.mem.startsWith(u8, line, name)) continue;
+        var f = std.mem.tokenizeScalar(u8, line[name.len..], ' ');
+        return std.fmt.parseUnsigned(u64, f.next() orelse return null, 10) catch null;
+    }
+    return null;
+}
+
+fn disk(c: *step.Ctx, r: *Report, lim: Limits) !void {
+    const out = try c.must(&.{ "df", "--local", "-B1", "--output=fstype,used" });
+    var bytes: u64 = 0;
+    var lines = std.mem.splitScalar(u8, out.stdout, '\n');
+    _ = lines.next(); // the heading
+    while (lines.next()) |line| {
+        var f = std.mem.tokenizeScalar(u8, line, ' ');
+        const fstype = f.next() orelse continue;
+        const used = std.fmt.parseUnsigned(u64, f.next() orelse continue, 10) catch continue;
+        for (installed_fs) |want| {
+            if (std.mem.eql(u8, fstype, want)) bytes += used;
+        }
+    }
+    const mib = bytes >> 20;
+    if (mib > lim.disk_mib)
+        return r.add(.fail, id, "disk in use {d} MiB, over {d} MiB", .{ mib, lim.disk_mib });
+    try r.add(.ok, id, "disk in use {d} MiB, within {d} MiB", .{ mib, lim.disk_mib });
+}
+
+/// True when a user session of type x11 or wayland runs (logind).
+fn graphicalSession(c: *step.Ctx) !bool {
+    const list = try c.run(&.{ "loginctl", "list-sessions", "--no-legend" });
+    if (!list.ok) return false;
+    var lines = std.mem.splitScalar(u8, list.stdout, '\n');
+    while (lines.next()) |line| {
+        var f = std.mem.tokenizeScalar(u8, line, ' ');
+        const session = f.next() orelse continue;
+        if (session.len > 16 or std.mem.indexOfNone(u8, session, "0123456789c") != null) continue;
+        const show = try c.run(&.{ "loginctl", "show-session", session, "-p", "Type", "-p", "Class" });
+        if (!show.ok) continue;
+        const graphical = std.mem.indexOf(u8, show.stdout, "Type=x11\n") != null or
+            std.mem.indexOf(u8, show.stdout, "Type=wayland\n") != null;
+        if (graphical and std.mem.indexOf(u8, show.stdout, "Class=user\n") != null) return true;
+    }
+    return false;
+}
+
+const Sample = std.AutoHashMapUnmanaged(u32, Proc);
+const Proc = struct { ticks: u64, name: []const u8 };
+
+fn cpu(c: *step.Ctx, r: *Report) !void {
+    const before = try sample(c);
+    try c.io.sleep(.fromSeconds(window_s), .awake);
+    const after = try sample(c);
+    var busy: usize = 0;
+    var it = after.iterator();
+    while (it.next()) |e| {
+        const was = before.get(e.key_ptr.*) orelse continue;
+        const percent = share(was.ticks, e.value_ptr.ticks, window_s);
+        if (percent <= cpu_percent) continue;
+        busy += 1;
+        try r.add(.fail, id, "{s} ({d}) used {d} percent CPU at idle", .{
+            e.value_ptr.name, e.key_ptr.*, percent,
+        });
+    }
+    if (busy == 0)
+        try r.add(.ok, id, "no process above {d} percent CPU at idle", .{cpu_percent});
+}
+
+/// Percent of one CPU between two tick counts over `seconds`; 0 for a zero window.
+pub fn share(before: u64, after: u64, seconds: u64) u64 {
+    if (seconds == 0) return 0;
+    return (after -| before) * 100 / (seconds * ticks_per_s);
+}
+
+/// `utime + stime` of every process, by PID, with its name.
+fn sample(c: *step.Ctx) !Sample {
+    var out: Sample = .empty;
+    var dir = c.root.openDir(c.io, "proc", .{ .iterate = true }) catch |err| switch (err) {
+        error.FileNotFound => return out,
+        else => return err,
+    };
+    defer dir.close(c.io);
+    var it = dir.iterate();
+    while (try it.next(c.io)) |e| {
+        const pid = std.fmt.parseUnsigned(u32, e.name, 10) catch continue;
+        const path = try std.fmt.allocPrint(c.arena, "proc/{d}/stat", .{pid});
+        // A process may end between the listing and the read.
+        const stat = c.read(path) catch continue orelse continue;
+        const p = parseStat(stat) orelse continue;
+        try out.put(c.arena, pid, .{ .ticks = p.ticks, .name = try c.arena.dupe(u8, p.name) });
+    }
+    return out;
+}
+
+/// The name and `utime + stime` of a `/proc/<pid>/stat` line; the name may hold spaces and
+/// parentheses, so the fields are counted after the last `)`.
+pub fn parseStat(stat: []const u8) ?Proc {
+    const open = std.mem.indexOfScalar(u8, stat, '(') orelse return null;
+    const close = std.mem.lastIndexOfScalar(u8, stat, ')') orelse return null;
+    if (close < open) return null;
+    var f = std.mem.tokenizeScalar(u8, stat[close + 1 ..], ' ');
+    var i: usize = 0;
+    var ticks: u64 = 0;
+    // After the name: state is field 3; utime and stime are fields 14 and 15.
+    while (f.next()) |v| : (i += 1) {
+        if (i == 11 or i == 12) ticks += std.fmt.parseUnsigned(u64, v, 10) catch return null;
+        if (i == 12) return .{ .ticks = ticks, .name = stat[open + 1 .. close] };
+    }
+    return null;
+}
+
+const testing = std.testing;
+const fake = @import("../../setup/fake.zig");
+
+fn report(t: *fake.Root) Report {
+    return .{ .arena = t.ctx.arena };
+}
+
+const meminfo = "MemTotal:        8131624 kB\nMemFree:         7000000 kB\n" ++
+    "MemAvailable:    7900000 kB\n";
+const df = "Type    Used\next4 1500000000\nvfat 6000000\ntmpfs 900000000000\n";
+
+test "limits of R-BASE-03 per edition" {
+    try testing.expectEqual(@as(u64, 300), limits(.server).memory_mib);
+    try testing.expectEqual(@as(u64, 2048), limits(.server).disk_mib);
+    try testing.expectEqual(@as(u64, 700), limits(.desktop).memory_mib);
+    try testing.expectEqual(@as(u64, 6144), limits(.desktop).disk_mib);
+}
+
+test "server: memory and disk within the limits; tmpfs does not count" {
+    var t = try fake.Root.init();
+    defer t.deinit();
+    t.ctx.edition = .server;
+    try t.write("proc/meminfo", meminfo);
+    try t.fake.answer("df --local", df);
+    var r = report(t);
+    try resources(&t.ctx, &r);
+    try testing.expectEqual(@as(usize, 2), r.count(.ok));
+    try testing.expectEqual(@as(usize, 0), r.count(.fail));
+    try testing.expectEqualStrings("memory in use 226 MiB, within 300 MiB", r.lines.items[1].text);
+}
+
+test "server: memory over 300 MiB or disk over 2 GiB fails" {
+    var t = try fake.Root.init();
+    defer t.deinit();
+    t.ctx.edition = .server;
+    try t.write("proc/meminfo", "MemTotal: 2000000 kB\nMemAvailable: 1600000 kB\n");
+    try t.fake.answer("df --local", "Type Used\next4 2200000000\n");
+    var r = report(t);
+    try resources(&t.ctx, &r);
+    try testing.expectEqual(@as(usize, 2), r.count(.fail));
+}
+
+test "desktop without a session: disk checked, idle use skipped" {
+    var t = try fake.Root.init();
+    defer t.deinit();
+    t.ctx.edition = .desktop;
+    try t.write("proc/meminfo", meminfo);
+    try t.fake.answer("df --local", df);
+    try t.fake.answer("loginctl list-sessions", "c1 110 lightdm seat0 900 greeter - no -\n");
+    try t.fake.answer("loginctl show-session c1", "Type=x11\nClass=greeter\n");
+    var r = report(t);
+    try resources(&t.ctx, &r);
+    try testing.expectEqual(@as(usize, 1), r.count(.ok));
+    try testing.expectEqual(@as(usize, 1), r.count(.skip));
+}
+
+test "desktop with an x11 session: memory, disk and CPU measured" {
+    var t = try fake.Root.init();
+    defer t.deinit();
+    t.ctx.edition = .desktop;
+    try t.write("proc/meminfo", meminfo);
+    try t.write("proc/1/stat", "1 (systemd) S 0 1 1 0 -1 4194560 1 1 0 0 50 20 0 0 20 0 1 0\n");
+    try t.fake.answer("df --local", df);
+    try t.fake.answer("loginctl list-sessions", "2 1000 tester seat0 1234 user tty7 no -\n");
+    try t.fake.answer("loginctl show-session 2", "Type=x11\nClass=user\n");
+    var r = report(t);
+    try resources(&t.ctx, &r);
+    try testing.expectEqual(@as(usize, 3), r.count(.ok));
+    try testing.expectEqual(@as(usize, 0), r.count(.fail));
+}
+
+test "share: percent of one CPU over the window" {
+    try testing.expectEqual(@as(u64, 0), share(100, 100, 10));
+    try testing.expectEqual(@as(u64, 2), share(100, 120, 10));
+    try testing.expectEqual(@as(u64, 3), share(100, 130, 10));
+    try testing.expectEqual(@as(u64, 0), share(130, 100, 10));
+    try testing.expectEqual(@as(u64, 0), share(0, 500, 0));
+}
+
+test "parseStat: utime and stime after the last parenthesis" {
+    const p = parseStat("42 (a (b) c) S 1 42 42 0 -1 0 0 0 0 0 7 5 0 0 20 0 1 0\n").?;
+    try testing.expectEqual(@as(u64, 12), p.ticks);
+    try testing.expectEqualStrings("a (b) c", p.name);
+    try testing.expect(parseStat("42 (x) S 1") == null);
+    try testing.expect(parseStat("garbage") == null);
+}

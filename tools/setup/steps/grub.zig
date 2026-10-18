@@ -17,11 +17,21 @@ pub fn check(c: *step.Ctx) !bool {
     if (c.firmware == .bios or try c.read(script[1..]) == null) return true;
     const out = try c.run(&.{ "dpkg-statoverride", "--list", script });
     if (!out.ok) return false;
-    if (std.mem.eql(u8, std.mem.trimEnd(u8, out.stdout, "\n"), override)) return true;
+    if (isOurs(std.mem.trimEnd(u8, out.stdout, "\n"))) return true;
     return error.ForeignOverride;
 }
 
-const override = "root root 0644 " ++ script;
+/// True for the override of ST-07: `root root 644 /etc/grub.d/25_bli`, the mode compared as
+/// a number since dpkg prints it without a leading zero.
+fn isOurs(line: []const u8) bool {
+    var f = std.mem.tokenizeScalar(u8, line, ' ');
+    const user = f.next() orelse return false;
+    const group = f.next() orelse return false;
+    const mode = std.fmt.parseUnsigned(u32, f.next() orelse return false, 8) catch return false;
+    const path = f.next() orelse return false;
+    return f.next() == null and std.mem.eql(u8, user, "root") and
+        std.mem.eql(u8, group, "root") and mode == 0o644 and std.mem.eql(u8, path, script);
+}
 
 /// Adds the override, which also sets the mode, and regenerates the GRUB configuration.
 pub fn apply(c: *step.Ctx) !void {

@@ -16,13 +16,23 @@ over SSH running stage 2 again, which must change nothing, and the doctor, which
 
 | Cell | Firmware | CPUs, memory | Disk, network |
 |---|---|---|---|
-| `uefi-server-fresh` | UEFI, Secure Boot on | 2, 2 GiB | 16 GiB plain, DHCP |
+| `uefi-server-fresh` | UEFI, Secure Boot on | 8, 2 GiB | 16 GiB plain, DHCP |
 | `bios-desktop-fresh` | BIOS | 8, 8 GiB | 16 GiB plain, DHCP |
 
 The desktop cell also sees the greeter and the test user's session (IN-06 autologin) and
 saves both screens. `bios-server-fresh.expect` stays for the full matrix (D08.1).
 
-The server cell may run 900 s, the desktop cell 1800 s (`--timeout`); the runner verifies
+Both test images build at once, and each cell starts when its image is ready, so the two
+cells run side by side (09-testing sec. 3, speed). The cell disks live on `<cache>/run`,
+which must be a tmpfs; mount it once, as root, for example with this line in `/etc/fstab`
+(16 GiB holds both cells' disks; the guests' memory comes on top):
+
+```
+tmpfs  /store/zethro/cache/run  tmpfs  size=16g,mode=0700,uid=zethro,gid=zethro  0  0
+```
+
+`-Drun=<dir>` names another tmpfs directory for one check. The server cell may run 900 s,
+the desktop cell 1800 s (`--timeout`); the runner verifies
 the image against the `.sha256` file the builder writes beside it (`--sums`, SC-07). Without
 `-Dbase` and `-Dcache` the quick matrix is reported as not run and `check` fails
 (docs/PROCESS.md rule 11).
@@ -56,11 +66,13 @@ line, `#` starts a comment:
 
 | Item | Detail |
 |---|---|
-| Emulator | `qemu-system-x86_64 -machine q35`, KVM when the user may open `/dev/kvm`, otherwise TCG |
+| Emulator | `qemu-system-x86_64 -machine q35`; KVM with `-cpu host` when the user may open `/dev/kvm`, otherwise TCG with `-cpu max` |
+| Memory | A memfd on 2 MiB huge pages, preallocated, when `/proc/meminfo` shows enough free; otherwise ordinary memory |
 | Firmware | UEFI: `OVMF_CODE_4M.secboot.fd` with a private copy of `OVMF_VARS_4M.ms.fd` per run (Secure Boot on, Microsoft keys enrolled); BIOS: SeaBIOS |
-| Disk | A fresh qcow2 per run, made by `qemu-img`; it boots before the CD, so an install reboots into the installed system |
+| Disk | A fresh qcow2 per run, made by `qemu-img` in `<run>/<cell>/` (`--run`, an absolute path on a tmpfs, checked in `/proc/self/mountinfo`), opened `cache=unsafe,aio=io_uring,discard=unmap,detect-zeroes=unmap` on virtio-blk and removed with its directory when the run ends (09-testing MX-03); it boots before the CD, so an install reboots into the installed system |
+| Console | `-serial stdio`: a pipe the runner reads line by line until the console phase ends, then copies to `<cell>.raw` until the emulator ends |
 | Network | None, or QEMU's user network with `restrict=on` and SSH forwarded from a loopback port when the cell has the SSH options: the guest reaches nothing outside the host and gets no name server (IN-07) |
-| Output | `zig-out/test/<cell>.log` (escaped console, then the SSH output; written while the cell runs), `<cell>.raw`, `<cell>.qemu.txt`, `<cell>-NAME.png` |
+| Output | `zig-out/test/<cell>.log` (escaped console, then the SSH output; written while the cell runs), `<cell>.raw`, `<cell>.qemu.txt` (the emulator's standard error), `<cell>-NAME.png` |
 | QMP | `-qmp unix:<out>/<cell>.qmp,server=on,wait=off`; the runner sends `qmp_capabilities`, then `screendump` with the PNG format |
 | Exit status | 0 passed, 1 failed, 2 could not run; never reported as passed when not run |
 | Report | One line when passed; on failure the reason, the first unmet directive and the last 40 lines |

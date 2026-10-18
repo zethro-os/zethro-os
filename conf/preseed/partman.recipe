@@ -1,14 +1,15 @@
 # SPDX-License-Identifier: BSD-2-Clause
 # Partition recipe of 03-installer IN-01, in partman-auto's expert recipe format (V: the
 # recipes of partman-auto 177, recipes-amd64 and recipes-amd64-efi 30atomic). Sizes are MB of
-# 10^6 bytes, each the chapter's size rounded up: 537 MB >= 512 MiB, 1074 MB >= 1 GiB,
-# 2148 MB >= 2 GiB. tools/image.zig keeps the entries of one firmware (prefix uefi: or bios:)
-# and drops these comments; tools/partman.zig tests the layout on 16 GiB to 8 TiB disks.
+# 10^6 bytes, each the chapter's size rounded up: 1074 MB >= 1 GiB, 2148 MB >= 2 GiB; the ESP
+# asks 538 MB (513 MiB) because partman takes the first partition's 1 MiB alignment out of it
+# (E: 537 MB gave 511 MiB). tools/image.zig keeps the entries of one firmware (prefix uefi:
+# or bios:) and drops these comments; tools/partman.zig tests the layout, 16 GiB to 8 TiB.
 
 zethro ::
 
 # IN-01: EFI system partition, 512 MiB, UEFI only.
-uefi: 537 537 537 free
+uefi: 538 538 538 free
 	$iflabel{ gpt } $reusemethod{ } method{ efi } format{ } .
 
 # IN-01: BIOS boot partition for GRUB on a GPT disk, BIOS only.

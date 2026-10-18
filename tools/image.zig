@@ -132,10 +132,13 @@ pub fn main(init: std.process.Init) !u8 {
     return 0;
 }
 
+// The build sequence is reached only through `main`, which a test build does not analyse;
+// its recipe module is named here so that its tests run (IN-01).
 test {
     _ = args;
     _ = imagefiles;
     _ = build;
+    _ = @import("partman.zig");
 }
 
 const testing = std.testing;

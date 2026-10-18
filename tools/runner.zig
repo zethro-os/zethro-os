@@ -196,7 +196,8 @@ fn consolePhase(
 /// so it is a constant and never holds data (SC-05).
 pub fn remoteCommand(check: expect.Check) []const []const u8 {
     return switch (check) {
-        .doctor => &.{"zethro-doctor"},
+        // 09-testing sec. 5: stage 2 again, then the doctor, both through the test entry.
+        .doctor => &.{ "sudo", "-n", sbin_setup, "&&", "sudo", "-n", "/usr/sbin/zethro-doctor" },
         .stage => &stage_files,
         // IN-06: the one command the test sudoers entry allows; every word is fixed.
         .setup => &(stage_files ++ .{ "&&", "sudo", "-n", sbin_setup }),

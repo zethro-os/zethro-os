@@ -30,9 +30,33 @@ pub const Spec = struct {
 };
 
 pub fn spec(p: Package) Spec {
-    _ = p;
-    return .{ .files = &.{}, .enabled = &.{}, .depends = "", .description = "" };
+    return switch (p) {
+        .@"zethro-setup" => .{
+            .files = &.{.{
+                .from = "conf/systemd/zethro-setup.service",
+                .to = unit_dir ++ "/zethro-setup.service",
+                .mode = 0o644,
+            }},
+            .enabled = &.{"zethro-setup.service"},
+            .depends = "apt, dpkg",
+            .description = "Zethro OS stage 2\n Turns a Debian 13 system into Zethro OS " ++
+                "(03-installer sec. 3).",
+        },
+        .@"zethro-doctor" => .{
+            .files = &.{.{
+                .from = "conf/doctor/nft-list.conf",
+                .to = "usr/share/zethro/doctor/nft-list.conf",
+                .mode = 0o644,
+            }},
+            .enabled = &.{},
+            .depends = "nftables, iproute2, util-linux",
+            .description = "Zethro OS checker\n Verifies a running Zethro OS system, one line " ++
+                "per requirement (09-testing sec. 5).",
+        },
+    };
 }
+
+const unit_dir = "usr/lib/systemd/system";
 
 pub const Options = struct {
     name: Package,
@@ -46,29 +70,138 @@ pub const Options = struct {
     out: []const u8,
 };
 
+const Opt = enum { name, exe, root, version, out };
+
 pub fn parseArgs(argv: []const []const u8) args.Error!Options {
-    _ = argv;
-    return error.MissingOption;
+    const raw = try args.pairs(Opt, argv);
+    const version = try args.need(raw.get(.version));
+    if (!pkglist.validVersion(version)) return error.BadValue;
+    return .{
+        .name = try args.oneOf(Package, try args.need(raw.get(.name))),
+        .exe = try args.path(try args.need(raw.get(.exe))),
+        .root = try args.path(try args.need(raw.get(.root))),
+        .version = version,
+        .out = try args.path(try args.need(raw.get(.out))),
+    };
 }
 
 /// The `DEBIAN/control` of the package.
 pub fn control(w: *Io.Writer, p: Package, version: []const u8) Io.Writer.Error!void {
-    _ = w;
-    _ = p;
-    _ = version;
+    const s = spec(p);
+    try w.print(
+        \\Package: {t}
+        \\Version: {s}
+        \\Architecture: amd64
+        \\Maintainer: Zethro OS <zethro.nest@gmail.com>
+        \\Depends: {s}
+        \\Section: admin
+        \\Priority: optional
+        \\Description: {s}
+        \\
+    , .{ p, version, s.depends, s.description });
 }
 
 /// `<name>_<version>_amd64.deb`, allocated in `arena`.
 pub fn debName(arena: std.mem.Allocator, p: Package, version: []const u8) ![]const u8 {
-    _ = arena;
-    _ = p;
-    _ = version;
-    return error.NotImplemented;
+    return std.fmt.allocPrint(arena, "{t}_{s}_amd64.deb", .{ p, version });
+}
+
+/// Writes the tree under `<out>/<name>` and the package beside it; returns its path.
+fn build(gpa: std.mem.Allocator, arena: std.mem.Allocator, io: Io, o: Options) ![]const u8 {
+    const cwd = Io.Dir.cwd();
+    const s = spec(o.name);
+    const tree = try std.fmt.allocPrint(arena, "{s}/{t}", .{ o.out, o.name });
+    try cwd.deleteTree(io, tree);
+    var root = try cwd.createDirPathOpen(io, tree, .{ .open_options = .{ .iterate = true } });
+    defer root.close(io);
+    var src = try cwd.openDir(io, o.root, .{});
+    defer src.close(io);
+    try root.createDirPath(io, "DEBIAN");
+    try place(io, root, "DEBIAN/control", try controlText(arena, o), 0o644);
+    try copy(io, cwd, o.exe, root, try std.fmt.allocPrint(arena, "usr/sbin/{t}", .{o.name}), 0o755);
+    for (s.files) |f| try copy(io, src, f.from, root, f.to, f.mode);
+    for (s.enabled) |unit| {
+        // ST-08: enabled by the package itself, no maintainer script.
+        try root.createDirPath(io, unit_dir ++ "/multi-user.target.wants");
+        const wants = unit_dir ++ "/multi-user.target.wants/{s}";
+        const link = try std.fmt.allocPrint(arena, wants, .{unit});
+        try root.symLink(io, try std.fmt.allocPrint(arena, "../{s}", .{unit}), link, .{});
+    }
+    try fixDirModes(arena, io, root);
+    const name = try debName(arena, o.name, o.version);
+    const deb = try std.fmt.allocPrint(arena, "{s}/{s}", .{ o.out, name });
+    const part = try std.fmt.allocPrint(arena, "{s}.part", .{deb});
+    const res = try std.process.run(gpa, io, .{
+        .argv = &.{ "dpkg-deb", "--root-owner-group", "-Zxz", "--build", tree, part },
+        .stdout_limit = .limited(1 << 16),
+        .stderr_limit = .limited(1 << 16),
+    });
+    defer gpa.free(res.stdout);
+    defer gpa.free(res.stderr);
+    if (!res.term.success()) return error.DpkgDebFailed;
+    try Io.Dir.rename(cwd, part, cwd, deb, io);
+    return deb;
+}
+
+fn controlText(arena: std.mem.Allocator, o: Options) ![]const u8 {
+    var text: Io.Writer.Allocating = .init(arena);
+    try control(&text.writer, o.name, o.version);
+    return text.written();
+}
+
+/// Writes `data` at `path` below `root` with `mode`, set explicitly, not by the umask.
+fn place(io: Io, root: Io.Dir, path: []const u8, data: []const u8, mode: std.posix.mode_t) !void {
+    try root.writeFile(io, .{ .sub_path = path, .data = data });
+    const f = try root.openFile(io, path, .{});
+    defer f.close(io);
+    try f.setPermissions(io, .fromMode(mode));
+}
+
+fn copy(
+    io: Io,
+    from_dir: Io.Dir,
+    from: []const u8,
+    root: Io.Dir,
+    to: []const u8,
+    mode: std.posix.mode_t,
+) !void {
+    if (std.fs.path.dirname(to)) |d| try root.createDirPath(io, d);
+    try Io.Dir.copyFile(from_dir, from, root, to, io, .{ .permissions = .fromMode(mode) });
+}
+
+/// Every directory of the tree to 0755: root-owned and not group-writable in the package.
+fn fixDirModes(arena: std.mem.Allocator, io: Io, root: Io.Dir) !void {
+    try root.setPermissions(io, .fromMode(0o755));
+    var walker = try root.walk(arena);
+    defer walker.deinit();
+    while (try walker.next(io)) |e| {
+        if (e.kind != .directory) continue;
+        var dir = try root.openDir(io, e.path, .{ .iterate = true });
+        defer dir.close(io);
+        try dir.setPermissions(io, .fromMode(0o755));
+    }
 }
 
 pub fn main(init: std.process.Init) !u8 {
-    _ = init;
-    return 1;
+    const arena = init.arena.allocator();
+    var buf: [1024]u8 = undefined;
+    var stdout: Io.File.Writer = .init(.stdout(), init.io, &buf);
+    const w = &stdout.interface;
+    const argv = try init.minimal.args.toSlice(arena);
+    const o = parseArgs(argv[1..]) catch |err| {
+        try w.print("pkg: {t}\nusage: pkg --name PACKAGE --exe BIN --root DIR --version V " ++
+            "--out DIR\n", .{err});
+        try w.flush();
+        return 2;
+    };
+    const deb = build(init.gpa, arena, init.io, o) catch |err| {
+        try w.print("pkg: failed: {t}\n", .{err});
+        try w.flush();
+        return 1;
+    };
+    try w.print("pkg: {s}\n", .{deb});
+    try w.flush();
+    return 0;
 }
 
 const testing = std.testing;

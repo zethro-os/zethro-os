@@ -1,6 +1,6 @@
 # 06 Network
 
-Specification chapter 6. Revision 3, 2026-10-18. Depends on: 01-overview, 02-base.
+Specification chapter 6. Revision 4, 2026-10-18. Depends on: 01-overview, 02-base.
 
 Netplan is the one place the network is configured (D-06). The classic commands are present
 so nothing a person expects is missing.
@@ -22,7 +22,7 @@ Wi-Fi managed by NetworkManager on the desktop, nothing else.
 
 | # | Rule |
 |---|---|
-| NP-01 | Debian's own `/etc/network/interfaces` is left empty except `lo`; a system that had interfaces there is migrated by `zethro-setup` into the netplan file, with the original kept as `interfaces.zethro-backup`. |
+| NP-01 | Debian's own `/etc/network/interfaces` is left empty except `lo`; a system that had interfaces there is migrated by `zethro-setup` into the netplan file, with the original kept as `interfaces.zethro-backup`. The migration covers DHCP and static IPv4; bonds, bridges, VLANs and static IPv6 stop the step and leave the file untouched (decision of the project owner, D02.1; the rest in D06.1). |
 | NP-02 | `netplan try` is the documented way to change a configuration; the guides never tell a user to edit NetworkManager or networkd files. |
 | NP-03 | A file with a syntax error is rejected by `netplan generate` with the line number and the running configuration stays (R-NET-03); the doctor runs `netplan generate` as a check. |
 | NP-04 | Hostname from the installer; `/etc/hosts` with the hostname on `127.0.1.1` as Debian does; mDNS off on the server; on the desktop avahi serves it on the local network (07, Services). |
@@ -69,3 +69,4 @@ Wi-Fi managed by NetworkManager on the desktop, nothing else.
 | 1 | 2026-10-15 | First version |
 | 2 | 2026-10-18 | Documents review round 1 (`evidence/docs-review-1.md`). |
 | 3 | 2026-10-18 | LLMNR off (D02.1) |
+| 4 | 2026-10-18 | NP-01: the limit of the migration (D02.1) |

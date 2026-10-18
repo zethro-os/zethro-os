@@ -1,6 +1,6 @@
 # Zethro OS Execution Plan
 
-Revision 7, 2026-10-18. Location: `docs/execution_plan.md`.
+Revision 8, 2026-10-18. Location: `docs/execution_plan.md`.
 
 The order in which Zethro OS is built and how each piece is checked and accepted. The
 working rules, the secure coding checklist and the test method are those of the Zethro
@@ -248,6 +248,7 @@ answer).
 | 1 | Only the six questions; SSH key import validated; encryption path verified; the partition recipe test of `tools/partman.zig` extended to 16, 32, 120, 1024 and 8192 GiB (03-installer IN-01 then names these sizes). |
 | 2 | Installer identity: GRUB boot menu theme, installer banner, sidebar and GTK theme file, Plymouth first-boot theme, all generated from `design.zon` (04 sec. 2.1); screenshot cells at the language, disk and progress screens. |
 | 3 | Installation time measured on the reference box. |
+| 4 | The NP-01 migration of bonds, bridges, VLANs and static IPv6 into the netplan file (06-network NP-01; decision of the project owner, D02.1). |
 
 | Evidence |
 |---|
@@ -346,3 +347,4 @@ own plan exists.
 | 5 | 2026-10-18 | D02.1 task 6 and Files: Pool of IN-07, by decision of the project owner (D02.1) |
 | 6 | 2026-10-18 | D02.1 Files: step `grub` (ST-07, ST-08), `pkg` |
 | 7 | 2026-10-18 | D02.1 `review` |
+| 8 | 2026-10-18 | D06.1 task 4: the rest of the NP-01 migration |

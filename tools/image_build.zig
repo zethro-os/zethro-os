@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: BSD-2-Clause
-//! The build of one installer image (08-pipeline sec. 2, steps 1, 3 and 4): read and check
-//! the pin and the lists, verify the base image (SC-07), write the stage tree under the cache
-//! directory, validate every preseed with its consumer (IN-04), and write the image with
-//! `xorriso` to a temporary name that is renamed into place when complete (ZT-05).
+//! The build of one installer image (08-pipeline sec. 2, steps 1 to 4): read and check the
+//! pin and the lists, verify the base image (SC-07), write the stage tree under the cache
+//! directory with the pool of `image_pool.zig`, validate every preseed with its consumer
+//! (IN-04), and write the image with `xorriso` to a temporary name that is renamed into
+//! place when complete (ZT-05).
 //!
 //! Every tool runs by argument vector (ZT-03). Writes happen only under the cache directory
 //! (SC-11); for a test image (IN-06) the key pair is generated there and only the public half
@@ -15,7 +16,8 @@ const imagefiles = @import("imagefiles.zig");
 const pkglist = @import("pkglist.zig");
 const partman = @import("partman.zig");
 const base = @import("base.zig");
-const runner = @import("runner.zig");
+const sha256 = @import("sha256.zig");
+const image_pool = @import("image_pool.zig");
 
 const max_conf = 1 << 20;
 const max_tool_output = 64 << 20;
@@ -31,7 +33,7 @@ pub fn run(
     var root = try Io.Dir.cwd().openDir(io, o.root, .{});
     defer root.close(io);
     const pin = try base.parse(gpa, arena, try readZ(arena, io, root, "conf/base.zon"));
-    if (!try runner.verifyImage(gpa, io, o.base, o.sha256)) return error.BaseChecksumMismatch;
+    if (!try sha256.matches(gpa, io, .cwd(), o.base, o.sha256)) return error.BaseChecksumMismatch;
     try w.print("image: base {s}: SHA-256 verified\n", .{o.base});
 
     const stage = try std.fmt.allocPrint(
@@ -54,6 +56,7 @@ pub fn run(
     const pool = try image.poolNames(arena, listing);
     const pending = try writePreseeds(gpa, arena, io, root, stage, o, &pool, w);
     try writeFixed(arena, io, root, stage, o, pin, pending);
+    try stagePool(gpa, arena, io, w, root, stage, o, pin);
     if (o.variant == .testing) try testKey(gpa, arena, io, w, o.cache, stage);
 
     const out = try std.fmt.allocPrint(
@@ -75,10 +78,33 @@ pub fn run(
     try w.print("image: {s}\n", .{out});
 }
 
+/// The pool (03-installer IN-02, IN-07): `zethro-setup` on every image, the locked packages
+/// on a test image.
+fn stagePool(
+    gpa: std.mem.Allocator,
+    arena: std.mem.Allocator,
+    io: Io,
+    w: *Io.Writer,
+    root: Io.Dir,
+    stage: []const u8,
+    o: image.Options,
+    pin: base.Base,
+) !void {
+    const lock = if (o.variant == .testing) try image_pool.readLock(gpa, arena, io, root) else null;
+    defer if (lock) |l| l.deinit(gpa);
+    try image_pool.stage(gpa, arena, io, w, .{
+        .locked = if (lock) |l| l.entries else &.{},
+        .cache_pool = try join(arena, o.cache, "archive/pool"),
+        .mirror = pin.mirror,
+        .setup_deb = o.setup,
+        .out = try join(arena, stage, "zethro/pool"),
+    });
+}
+
 /// 08-pipeline sec. 2 step 6: `<image>.sha256` in sha256sum format beside the image, written
 /// to a temporary name and renamed (ZT-05); the matrix verifies the image against it (SC-07).
 fn writeSums(gpa: std.mem.Allocator, arena: std.mem.Allocator, io: Io, out: []const u8) !void {
-    const digest = try runner.sha256File(gpa, io, out);
+    const digest = try sha256.file(gpa, io, .cwd(), out);
     const name = std.fs.path.basename(out);
     const line = try std.fmt.allocPrint(arena, "{x}  {s}\n", .{ &digest, name });
     const sums = try std.fmt.allocPrint(arena, "{s}.sha256", .{out});
@@ -219,7 +245,8 @@ fn writeFixed(
     try put(io, try join(arena, stage, "zethro/pending.list"), text.written());
 }
 
-/// IN-06: a fresh key pair per build under `cache/test-key`; the public half goes to the image.
+/// IN-06: a fresh key pair per build under `cache/test-key`, whose public half goes to the
+/// image, and the test sudoers entry.
 fn testKey(
     gpa: std.mem.Allocator,
     arena: std.mem.Allocator,
@@ -248,6 +275,9 @@ fn testKey(
         .limited(4096),
     );
     try put(io, try join(arena, stage, "zethro/test_key.pub"), public);
+    var sudoers: Io.Writer.Allocating = .init(arena);
+    try imagefiles.testSudoers(&sudoers.writer);
+    try put(io, try join(arena, stage, "zethro/90-zethro-test"), sudoers.written());
 }
 
 /// Runs a tool and returns its standard output; a failure shows the tool's standard error,

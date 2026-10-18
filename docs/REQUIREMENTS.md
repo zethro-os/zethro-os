@@ -1,6 +1,6 @@
 # Zethro OS Requirements Specification
 
-Revision 4, 2026-10-18. Location: `docs/REQUIREMENTS.md`.
+Revision 5, 2026-10-18. Location: `docs/REQUIREMENTS.md`.
 
 Zethro OS is a Debian-based system for desktops and servers. It is minimal, secure by
 default, familiar to a mouse user, complete for a developer at first boot, with a
@@ -55,11 +55,11 @@ order it is built is in `docs/execution_plan.md`.
 | D-05 | Installation in two stages: stage 1 is the Debian installer (graphical mode) driven by a Zethro preseed, producing a minimal system; stage 2 is `zethro-setup`, run on first boot, which installs the Zethro set, applies the theme and the security baseline and verifies itself. A live image with a graphical installer is release 2.0. | S-04. The Debian installer is reliable and supported; the preseed gives the "few questions" feel; stage 2 is where Zethro lives and can be re-run on any Debian 13. | S-04 |
 | D-06 | Network: NetworkManager for the desktop with netplan as the configuration front end (netplan renders to NetworkManager); `net-tools`, `iproute2`, `bind9-dnsutils`, `traceroute`, `mtr`, `tcpdump`, `nmap`, `netcat`, `iperf3`, `ethtool`, `whois`, `curl`, `wget`, `openssh-client` and `openssh-server` installed. | S-05. Netplan is the one configuration file; the classic commands exist so nothing is missing. | S-05 |
 | D-07 | Security baseline on by default: nftables firewall closed inbound except SSH; SSH keys only, no root login; AppArmor enforced; unattended security updates; sudo with a timeout and logging; hardened kernel settings; no listening service besides SSH; Secure Boot works through Debian's signed shim; full-disk encryption offered by the installer. Lynis score and a CIS-style checklist are the measures. | S-08. FreeBSD's principle: ship closed, open deliberately, log what matters. | S-08 |
-| D-08 | Own code: Zig 0.17.0 for the Zethro tools (`zethro-setup`, `zethro-doctor`, `zethro-update`, the image builder, matrix, lint, theme generator), built for x86-64-v3 and linked dynamically against Debian's own C libraries where the Zig standard library is not yet mature (TLS, HTTP client, seccomp, nftables); those libraries are named per chapter, never vendored, never patched. POSIX shell only for the thin glue the Debian installer and first boot require; Python only for website generation. No other language, no C source of our own. | One toolchain, no runtime, C ABI without a foreign-function layer; Debian carries and patches the C underneath, as it carries the packages (D-01). The reason is consistency and safety, not speed: these tools have no hot path. | S-11 |
+| D-08 | Own code: Zig 0.17.0 for the Zethro tools (`zethro-setup`, `zethro-doctor`, `zethro-update`, the image builder, the QEMU matrix runner of 09-testing, lint, theme generator), built for x86-64-v3 and linked dynamically against Debian's own C libraries where the Zig standard library is not yet mature (TLS, HTTP client, seccomp, nftables); those libraries are named per chapter, never vendored, never patched. POSIX shell only for the thin glue the Debian installer and first boot require; Python only for website generation. No other language, no C source of our own. | One toolchain, no runtime, C ABI without a foreign-function layer; Debian carries and patches the C underneath, as it carries the packages (D-01). The reason is consistency and safety, not speed: these tools have no hot path. | S-11 |
 | D-09 | Pipeline: images are built from a locked package list by `zig build` on a build machine, reproducibly (same inputs, same bytes), boot-tested in QEMU in a matrix, signed, and published with checksums; an apt repository `zethro` holds the Zethro packages; releases follow Debian point releases within one week. | S-09. | S-09 |
 | D-10 | Editions: `desktop` (Xfce, full set) and `server` (no desktop, same tools and baseline). One build, two package lists. | Servers and the Core need the same base without a desktop. | S-10 |
 | D-11 | Releases: 0.1 to 0.9 build the system; 1.0 is the first public release with the website; 2.0 adds the live installer, the Core preinstalled and tuned kernel editions. | Reuses the Zethro release discipline. | S-11 |
-| D-12 | Repository of record on GitHub (organisation `zethro`, Team plan, private until 1.0, protected `main`); two identical agent hosts, Orbi offshore and Fury at home, continue the same work from the last push; a home mirror receives nightly bundles. | Two locations, one origin, never one copy. | S-09 |
+| D-12 | Repository of record on GitHub (organisation `zethro-os`, Team plan, private until 1.0, protected `main`); two identical agent hosts, Orbi offshore and Fury at home (described in `AGENTS.md`), continue the same work from the last push; a home mirror receives nightly bundles. | Two locations, one origin, never one copy. | S-09 |
 | D-13 | Name: Zethro OS. Editions are named by purpose, never by a hardware vendor. | Trademark hygiene. | - |
 
 ## 3. Releases
@@ -71,7 +71,7 @@ order it is built is in `docs/execution_plan.md`.
 | 0.3 | Desktop and look | Desktop edition: Xfce, theme, fonts, icons, wallpaper, boot and login screens; screenshots match the design; idle memory under 700 MiB. |
 | 0.4 | Developer set | GCC, Python, Zig, git, editors, Midnight Commander and the network suite installed and verified by `zethro-doctor`; a sample C, Python and Zig program build and run. |
 | 0.5 | Security baseline | Lynis hardening index at least 80; every item of the checklist in 07-security passes; firewall, SSH, AppArmor and updates verified in the emulator. |
-| 0.6 | Installer polish | The preseed asks only language, keyboard, disk, encryption, user; encryption and UEFI boot verified; installation time under 15 minutes on the reference box. |
+| 0.6 | Installer polish | The preseed asks only language, keyboard, disk, encryption, user; encryption and UEFI boot verified; installation time within R-INST-07. |
 | 0.7 | Update channel and apt repository | Zethro packages come from the signed `zethro` repository; `zethro-update` moves a system to the current release; a 0.6 system updates to 0.7 in the test. |
 | 0.8 | Test matrix and hardware | QEMU matrix (UEFI, BIOS, 2 and 8 CPUs, 2 and 8 GiB, with and without encryption, both editions) nightly; installed and verified on three physical machines. |
 | 0.9 | Website and documents | Website generated by the pipeline with downloads, checksums, signatures, install guide, screenshots; documents complete. |
@@ -101,6 +101,7 @@ order it is built is in `docs/execution_plan.md`.
 | R-INST-04 | Stage 2 runs on any Debian 13 system, not only on one installed by stage 1, and turns it into Zethro OS. | M | 0.2 | S-04 | T | O |
 | R-INST-05 | Full-disk encryption (LUKS2) is offered and verified. | M | 0.6 | S-08 | T | O |
 | R-INST-06 | A live image with a graphical installer (Calamares) and the Zethro desktop. | M | 2.0 | S-04 | T | O |
+| R-INST-07 | Stage 1 completes within 15 minutes and stage 2 within 10 on the reference box with the mirror on the local network. | S | 0.6 | S-02 | H | O |
 
 ### 4.3 DESK: desktop and look
 
@@ -159,6 +160,7 @@ order it is built is in `docs/execution_plan.md`.
 | R-PIPE-05 | `zethro-update` upgrades a system to the current release, reports what changed, and can be undone for the Zethro part. | M | 0.7 | S-09 | T | O |
 | R-PIPE-06 | A Debian point release is followed by a Zethro release within one week, built and tested by the pipeline without manual steps. | M | 1.0 | S-09 | I | O |
 | R-PIPE-07 | The website is generated by the pipeline from the repository: downloads, checksums, signatures, screenshots, install guide, changelog. It is static and carries no script. | M | 0.9 | S-09 | I | O |
+| R-PIPE-08 | An image builds within 30 minutes on the build machine. | S | 0.4 | S-09 | T | O |
 
 ### 4.8 DOC: documentation and process
 
@@ -219,3 +221,4 @@ order it is built is in `docs/execution_plan.md`.
 | 2 | 2026-10-18 | States after D01.1: R-BASE-01, R-SEC-09, R-DOC-04 done; R-BASE-02, R-DOC-01 in progress. No requirement text changed. |
 | 3 | 2026-10-18 | By the project owner: D-06 names `bind9-dnsutils` (`dnsutils` is not a package in Debian 13, 02-base V); R-DOC-01 binds code and configuration, other files carry the licence through `LICENSE`; R-DOC-01 done. |
 | 4 | 2026-10-18 | States after D01.2: R-PIPE-01 done; R-PIPE-03 in progress (nightly matrix in D08.1). No requirement text changed. |
+| 5 | 2026-10-18 | Documents review round 1 (`evidence/docs-review-1.md`). D-08, D-12, release 0.6; R-INST-07 and R-PIPE-08 added. |

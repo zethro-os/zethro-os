@@ -1,6 +1,6 @@
 # Zethro OS Execution Plan
 
-Revision 1, 2026-10-15. Location: `docs/execution_plan.md`.
+Revision 2, 2026-10-18. Location: `docs/execution_plan.md`.
 
 The order in which Zethro OS is built and how each piece is checked and accepted. The
 working rules, the secure coding checklist and the test method are those of the Zethro
@@ -34,8 +34,8 @@ kernel project, kept as they are; this document restates what the distribution n
 | D10.1 | 1.0 | Release: signing, mirror, point-release process | S | `planned` |
 | D20.x | 2.0 | Live installer; Core preinstalled; kernel editions | - | `planned` |
 
-Size: S about a third of M, L about twice M. The next increment is the first row not
-`accepted`.
+Size: S two hours, M one day, L three days of agent time (`AGENTS.md` rule 14). The next
+increment is the first row not `accepted`.
 
 ## 2. Working rules
 
@@ -145,7 +145,7 @@ answer).
 
 | # | Task |
 |---|---|
-| 1 | zsh configuration, Starship from upstream by checksum, aliases, history; shell start time measured. |
+| 1 | zsh configuration, the Starship release binary from upstream by checksum, aliases, history; shell start time measured. |
 | 2 | nftables ruleset with the local include; unattended-upgrades; reboot notice. |
 | 3 | Doctor with the check table keyed by requirement; the coverage check in `zig build check`. |
 
@@ -245,12 +245,12 @@ answer).
 | # | Task |
 |---|---|
 | 1 | Only the six questions; SSH key import validated; encryption path verified. |
-| 3 | Installer identity: GRUB boot menu theme, installer banner, sidebar and GTK theme file, Plymouth first-boot theme, all generated from `design.zon` (04 sec. 2.1); screenshot cells at the language, disk and progress screens. |
-| 2 | Installation time measured on the reference box. |
+| 2 | Installer identity: GRUB boot menu theme, installer banner, sidebar and GTK theme file, Plymouth first-boot theme, all generated from `design.zon` (04 sec. 2.1); screenshot cells at the language, disk and progress screens. |
+| 3 | Installation time measured on the reference box. |
 
 | Evidence |
 |---|
-| T: encrypted and plain cells, UEFI and BIOS; the question count is checked by the runner |
+| T: encrypted and plain cells, UEFI and BIOS; the runner counts the debconf questions shown in `/var/log/installer/syslog` of the installed system and fails above six |
 | H: installation under 15 minutes on the reference box |
 
 ### D07.1 Packages, repository, `zethro-update`, reproducible build
@@ -286,7 +286,7 @@ answer).
 | Evidence |
 |---|
 | T: one complete nightly report without failure |
-| H: the checklist on three machines, Secure Boot on |
+| H: the checklist on the three machines of the Test machines row in `AGENTS.md`, Secure Boot on |
 
 ### D09.1 Website and guides
 
@@ -333,3 +333,10 @@ own plan exists.
 | PIPE | 01: D01.2; 02: D07.1; 03: D01.2; 04: D07.1; 05: D07.1; 06: D10.1; 07: D09.1 |
 | DOC | 01: D01.1; 02: baseline; 03: D09.1; 04: D01.1 |
 | RT | 01: D10.1; 02: D20.x; 03: D20.x |
+
+## 6. Revisions
+
+| Rev | Date | Change |
+|---|---|---|
+| 1 | 2026-10-15 | First version; states and tasks changed with D01.1 and D01.2 without a revision of their own |
+| 2 | 2026-10-18 | Documents review round 1 (`evidence/docs-review-1.md`). Sizes; D02.2, D06.1, D08.1 wording |

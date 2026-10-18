@@ -1,9 +1,9 @@
 # 02 Base system and packages
 
-Specification chapter 2. Revision 3, 2026-10-18. Depends on: 01-overview.
+Specification chapter 2. Revision 4, 2026-10-18. Depends on: 01-overview.
 
 Debian 13 "trixie", released 2025-08-09, kernel 6.12 LTS, GCC 14.2, Python 3.13, Xfce 4.20,
-supported for five years (V, Debian release announcement).
+supported for five years (Debian release announcement).
 
 ## 1. Base
 
@@ -61,7 +61,8 @@ Desktop list adds:
 
 ## 3. Upstream extras
 
-`conf/upstream.zon` pins: name, version, URL, SHA-256, install path.
+`conf/upstream.zon` pins: name, version, URL, SHA-256 as 64 hexadecimal characters, install
+path.
 
 | Name | Version | Path | Why not Debian |
 |---|---|---|---|
@@ -71,6 +72,15 @@ Desktop list adds:
 
 | # | Rule |
 |---|---|
-| UP-01 | An archive is downloaded by `zethro-setup` over HTTPS, its SHA-256 compared with the pinned value, and unpacked only on a match. A mismatch stops the step. |
+| UP-01 | An archive is downloaded by `zethro-setup` over HTTPS with certificate verification against `ca-certificates`, its SHA-256 compared with the pinned value, and unpacked only on a match. A mismatch stops the step. |
 | UP-02 | Versions change only by a commit to `conf/upstream.zon` with the new checksum, through the normal review. |
 | UP-03 | `zethro-update` replaces an extra by installing the new version next to the old and switching the link; the old version is removed on the next successful boot. |
+
+## 4. Revisions
+
+| Rev | Date | Change |
+|---|---|---|
+| 1 | 2026-10-15 | First version |
+| 2 | 2026-10-18 | `bind9-dnsutils` for `dnsutils` (V); `fail2ban` in `server-only.list` (D01.1) |
+| 3 | 2026-10-18 | PK-05: the boot loader per firmware (D01.2) |
+| 4 | 2026-10-18 | Documents review round 1 (`evidence/docs-review-1.md`). |

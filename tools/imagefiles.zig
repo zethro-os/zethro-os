@@ -240,12 +240,16 @@ test "preseed: shared part, package include, late command; no test content by de
             "d-i passwd/root-login boolean false\n",
             .server,
             &[_][]const u8{ "curl", "nano" },
+            &[_][]const u8{ "grub-efi-amd64-signed", "shim-signed" },
             null,
         },
     );
     defer testing.allocator.free(p);
     try testing.expect(std.mem.startsWith(u8, p, "d-i passwd/root-login boolean false\n"));
-    try testing.expect(has(p, "d-i pkgsel/include string curl nano\n"));
+    // PK-05: the firmware's boot loader follows the edition's packages.
+    try testing.expect(
+        has(p, "d-i pkgsel/include string curl nano grub-efi-amd64-signed shim-signed\n"),
+    );
     try testing.expect(
         has(p, "d-i preseed/late_command string sh /cdrom/preseed/late.sh server\n"),
     );
@@ -255,7 +259,7 @@ test "preseed: shared part, package include, late command; no test content by de
 test "preseed with the test overlay installs the test key after late.sh" {
     const p = try render(
         preseed,
-        .{ "", .desktop, &[_][]const u8{"curl"}, "d-i passwd/username string tester\n" },
+        .{ "", .desktop, &[_][]const u8{"curl"}, &[_][]const u8{"grub-pc"}, "d-i passwd/username string tester\n" },
     );
     defer testing.allocator.free(p);
     try testing.expect(has(p, "d-i passwd/username string tester\n"));
@@ -276,7 +280,7 @@ test "grub menu: both editions, expert and rescue; the test entry only in test i
         std.mem.indexOf(u8, g, "'Install Zethro OS server'").? <
             std.mem.indexOf(u8, g, "'Install Zethro OS desktop'").?,
     );
-    try testing.expect(has(g, "preseed/file=/cdrom/preseed/zethro-server.cfg"));
+    try testing.expect(has(g, "preseed/file=/cdrom/preseed/zethro-server-uefi.cfg"));
     try testing.expect(
         has(g, "partman-auto/expert_recipe_file=/cdrom/preseed/partman-uefi.recipe"),
     );
@@ -286,7 +290,7 @@ test "grub menu: both editions, expert and rescue; the test entry only in test i
     defer testing.allocator.free(t);
     try testing.expect(has(t, "set timeout=3"));
     try testing.expect(has(t, "terminal_output serial console"));
-    try testing.expect(has(t, "preseed/file=/cdrom/preseed/zethro-server-test.cfg"));
+    try testing.expect(has(t, "preseed/file=/cdrom/preseed/zethro-server-uefi-test.cfg"));
     try testing.expect(has(t, "priority=critical"));
     try testing.expect(has(t, "--- console=ttyS0,115200n8"));
 }
@@ -306,7 +310,8 @@ test "isolinux menu: BIOS recipe; desktop image lists desktop first" {
     defer testing.allocator.free(t);
     try testing.expect(std.mem.startsWith(u8, t, "serial 0 115200\n"));
     try testing.expect(has(t, "timeout 30"));
-    try testing.expect(has(t, "preseed/file=/cdrom/preseed/zethro-desktop-test.cfg"));
+    try testing.expect(has(t, "preseed/file=/cdrom/preseed/zethro-desktop-bios-test.cfg"));
+    try testing.expect(has(t, "preseed/file=/cdrom/preseed/zethro-desktop-bios.cfg"));
 }
 
 test "sources name the live mirror and the security origin" {

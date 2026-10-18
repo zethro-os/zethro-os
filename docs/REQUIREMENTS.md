@@ -1,6 +1,6 @@
 # Zethro OS Requirements Specification
 
-Revision 3, 2026-10-18. Location: `docs/REQUIREMENTS.md`.
+Revision 4, 2026-10-18. Location: `docs/REQUIREMENTS.md`.
 
 Zethro OS is a Debian-based system for desktops and servers. It is minimal, secure by
 default, familiar to a mouse user, complete for a developer at first boot, with a
@@ -152,9 +152,9 @@ order it is built is in `docs/execution_plan.md`.
 
 | ID | Requirement | Pri | Rel | Src | Chk | St |
 |---|---|---|---|---|---|---|
-| R-PIPE-01 | `zig build image` builds the installer image for both editions from the locked package list and the preseed, with nothing but Zig, the Debian tools it drives and network access to the Debian mirror. | M | 0.1 | S-09 | T | O |
+| R-PIPE-01 | `zig build image` builds the installer image for both editions from the locked package list and the preseed, with nothing but Zig, the Debian tools it drives and network access to the Debian mirror. | M | 0.1 | S-09 | T | D |
 | R-PIPE-02 | Two builds from the same commit and the same Debian snapshot produce identical images. | M | 0.7 | S-09 | T | O |
-| R-PIPE-03 | Every image boots in QEMU and installs unattended before it is published; the matrix of 09-testing runs nightly. | M | 0.1 | S-09, S-11 | T | O |
+| R-PIPE-03 | Every image boots in QEMU and installs unattended before it is published; the matrix of 09-testing runs nightly. | M | 0.1 | S-09, S-11 | T | P |
 | R-PIPE-04 | Zethro packages (`zethro-setup`, `zethro-doctor`, `zethro-update`, `zethro-theme`, `zethro-examples`) are Debian packages in the signed `zethro` apt repository. | M | 0.7 | S-09 | T | O |
 | R-PIPE-05 | `zethro-update` upgrades a system to the current release, reports what changed, and can be undone for the Zethro part. | M | 0.7 | S-09 | T | O |
 | R-PIPE-06 | A Debian point release is followed by a Zethro release within one week, built and tested by the pipeline without manual steps. | M | 1.0 | S-09 | I | O |
@@ -218,3 +218,4 @@ order it is built is in `docs/execution_plan.md`.
 | 1 | 2026-10-15 | First version: Zethro OS as a Debian-based system; the kernel project becomes heritage. |
 | 2 | 2026-10-18 | States after D01.1: R-BASE-01, R-SEC-09, R-DOC-04 done; R-BASE-02, R-DOC-01 in progress. No requirement text changed. |
 | 3 | 2026-10-18 | By the project owner: D-06 names `bind9-dnsutils` (`dnsutils` is not a package in Debian 13, 02-base V); R-DOC-01 binds code and configuration, other files carry the licence through `LICENSE`; R-DOC-01 done. |
+| 4 | 2026-10-18 | States after D01.2: R-PIPE-01 done; R-PIPE-03 in progress (nightly matrix in D08.1). No requirement text changed. |

@@ -47,7 +47,7 @@ const testing = std.testing;
 var seen: std.atomic.Value(u32) = .init(0);
 
 fn record(sig: linux.SIG) void {
-    seen.store(@intFromEnum(sig), .release);
+    seen.store(@backingInt(sig), .release);
 }
 
 fn tempDir(buf: []u8) ![]const u8 {
@@ -90,7 +90,7 @@ test "a SIGTERM kills the emulator's group and removes the disk and the cell's d
     var waited: usize = 0;
     while (seen.load(.acquire) == 0 and waited < 200) : (waited += 1)
         try io.sleep(.fromMilliseconds(10), .awake);
-    try testing.expectEqual(@intFromEnum(linux.SIG.TERM), seen.load(.acquire));
+    try testing.expectEqual(@backingInt(linux.SIG.TERM), seen.load(.acquire));
     const term = try child.wait(io);
     try testing.expectEqual(std.process.Child.Term{ .signal = .KILL }, term);
     try testing.expect(gone(disk));
@@ -120,19 +120,32 @@ test "a path too long for the guard is refused" {
     try testing.expectError(error.NameTooLong, arm(1, &long, "/tmp"));
 }
 
-test "the emulator dies with the process that started it (setpriv --pdeathsig KILL)" {
-    const io = testing.io;
-    // A shell starts the wrapped sleep, prints its ID and ends; the sleep must end with it.
-    const script = "setpriv --pdeathsig KILL -- sleep 60 & echo $!; sleep 0.2";
-    const prefix = std.mem.join(testing.allocator, " ", &pdeathsig) catch unreachable;
-    defer testing.allocator.free(prefix);
-    try testing.expect(std.mem.startsWith(u8, script, prefix));
-    const res = try std.process.run(testing.allocator, io, .{ .argv = &.{ "sh", "-c", script } });
-    defer testing.allocator.free(res.stdout);
-    defer testing.allocator.free(res.stderr);
-    const pid = try std.fmt.parseInt(linux.pid_t, std.mem.trim(u8, res.stdout, "\n"), 10);
-    var waited: usize = 0;
-    while (linux.kill(pid, @enumFromInt(0)) == 0 and waited < 200) : (waited += 1)
-        try io.sleep(.fromMilliseconds(10), .awake);
-    try testing.expect(linux.errno(linux.kill(pid, @enumFromInt(0))) == .SRCH);
+fn startWrapped(out: *?std.process.Child) void {
+    out.* = std.process.spawn(testing.io, .{
+        .argv = &(pdeathsig ++ [_][]const u8{ "sleep", "60" }),
+        .stdin = .ignore,
+        .stdout = .ignore,
+        .stderr = .ignore,
+    }) catch null;
+    // The signal is set by setpriv before its exec: a parent that ends sooner leaves the
+    // child without it. Wait until the child runs `sleep`.
+    const pid = (out.* orelse return).id.?;
+    var path_buf: [32]u8 = undefined;
+    const path = std.fmt.bufPrint(&path_buf, "/proc/{d}/comm", .{pid}) catch return;
+    for (0..500) |_| {
+        var comm_buf: [32]u8 = undefined;
+        const comm = std.Io.Dir.cwd().readFile(testing.io, path, &comm_buf) catch return;
+        if (std.mem.eql(u8, comm, "sleep\n")) return;
+        testing.io.sleep(.fromMilliseconds(10), .awake) catch return;
+    }
+}
+
+test "the emulator dies with the thread that started it (setpriv --pdeathsig KILL)" {
+    // The parent-death signal follows the thread that forked: when it ends, so does the child.
+    var child: ?std.process.Child = null;
+    const t = try std.Thread.spawn(.{}, startWrapped, .{&child});
+    t.join();
+    try testing.expect(child != null);
+    const term = try child.?.wait(testing.io);
+    try testing.expectEqual(std.process.Child.Term{ .signal = .KILL }, term);
 }

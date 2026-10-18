@@ -12,8 +12,8 @@ $ git diff --name-only dev/D01.2 | grep -v '\.md$'
 $ zig build lint
 lint: 487 files, 0 findings
 $ zig build check -Dbase=/store/debian-13.0.0-amd64-DVD-1.iso -Dcache=/store/zethro/cache
-run exe matrix success 2m          (uefi-server-fresh)
-run exe matrix success 2m          (bios-server-fresh)
+run exe matrix success          (uefi-server-fresh)
+run exe matrix success          (bios-server-fresh)
 Build Summary: 20/20 steps succeeded
 ```
 

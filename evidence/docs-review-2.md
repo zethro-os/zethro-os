@@ -59,8 +59,8 @@ Result: `shim-signed` neither depends on nor recommends `grub-efi-amd64-signed`,
 `grub-efi-amd64` declares no Recommends; only `grub-efi-amd64-signed` recommends
 `shim-signed`. Nothing brings in the signed image, so `uefi.list` names it. The PK-05 sentence
 of 02-base said the signed image "comes as a Recommends"; that was wrong, and the
-explanation of finding 4 in `evidence/D01.2.md` (sec. 4) carries the same error. The fix of
-D01.2 stands; only its stated cause changes.
+explanation of finding 4 in `evidence/D01.2.md` (sec. 4) carried the same error, now
+replaced (sec. 4.5). The fix of D01.2 stands; only its stated cause changed.
 
 ## 3. Edits
 
@@ -117,7 +117,8 @@ No code, configuration or test changed. Pushed as `dev/docs-review-2`, not merge
 `docs/spec/01-overview.md` (rev 3), `02-base.md` (rev 6), `03-installer.md` (rev 8),
 `04-desktop.md` (rev 3), `05-shell-tools.md` (rev 3), `06-network.md` (rev 5),
 `07-security.md` (rev 3), `08-pipeline.md` (rev 7), `09-testing.md` (rev 8),
-`evidence/D01.2.md`, `evidence/D02.1.md`, and this file.
+`docs/STYLE.md` (rev 4), `evidence/D01.1.md`, `evidence/D01.2.md`, `evidence/D02.1.md`,
+`evidence/docs-review-1.md`, and this file.
 
 ### 4.3 Explanation
 
@@ -133,15 +134,15 @@ replaced. Edit 13 was written from the package relations in sec. 2.
 
 ### 4.5 Open items for the project owner
 
-1. Other places still name the party doing the work an agent: D-12 in REQUIREMENTS ("two
-   identical agent hosts"), `docs/STYLE.md` (A8 "second-agent security review", the section
-   "Output of an agent"), and the evidence of D01.1 and docs review round 1. Edit 33 covers
-   `AGENTS.md` only.
-2. `evidence/D01.1.md` and `evidence/docs-review-1.md` were not searched for duration
-   figures; edit 32 names D01.2 and D02.1.
-3. The Lite XL row of the 02-base upstream table still says "current release"; edit 11
-   covered Starship only.
-4. `evidence/D01.2.md` sec. 4, finding 4, gives the cause corrected in sec. 2 above.
+None. The four items of the first delivery were closed by instruction of the project owner
+in a second commit on this branch:
+
+| # | Item | Done |
+|---|---|---|
+| 1 | "Agent" for the party doing the work | D-12 "build hosts"; `docs/STYLE.md` A8 and its last section ("builder"); `evidence/D01.1.md` and `evidence/docs-review-1.md` name only the file `AGENTS.md`, which stays. A8 cites R-SEC-06, which is the Lynis requirement, not a second review |
+| 2 | Duration figures in `evidence/D01.1.md` and `evidence/docs-review-1.md` | The run times of the runner's report lines and of the two matrix lines removed; the limits of 3600 s and 600 s stay |
+| 3 | 02-base, Lite XL row | "version pinned in `conf/upstream.zon`" |
+| 4 | `evidence/D01.2.md` sec. 4, finding 4 | The cause replaced by the package relations of sec. 2 |
 
 ### 4.6 Requirements
 

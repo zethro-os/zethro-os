@@ -71,7 +71,7 @@ path.
 | Name | Version | Path | Why not Debian |
 |---|---|---|---|
 | Zig | 0.17.0 | `/opt/zig-0.17.0`, link `/opt/zig`, `/usr/local/bin/zig` | Debian ships an older Zig |
-| Lite XL | current release | `/opt/lite-xl`, desktop entry | Not packaged in Debian 13 |
+| Lite XL | version pinned in `conf/upstream.zon` | `/opt/lite-xl`, desktop entry | Not packaged in Debian 13 |
 | Starship | version pinned in `conf/upstream.zon` | `/opt/starship-<version>`, link `/opt/starship`, `/usr/local/bin/starship` | Not packaged in Debian 13 |
 
 | # | Rule |
@@ -89,4 +89,4 @@ path.
 | 3 | 2026-10-18 | PK-05: the boot loader per firmware (D01.2) |
 | 4 | 2026-10-18 | Documents review round 1 (`evidence/docs-review-1.md`). |
 | 5 | 2026-10-18 | PK-10 to PK-19: a rule per package group (D02.1 task 4) |
-| 6 | 2026-10-18 | Documents review round 2 (`evidence/docs-review-2.md`). D-06 note removed; lists of section 2; PK-05 package relations (V); Starship version and path |
+| 6 | 2026-10-18 | Documents review round 2 (`evidence/docs-review-2.md`). Lite XL version; D-06 note removed; lists of section 2; PK-05 package relations (V); Starship version and path |

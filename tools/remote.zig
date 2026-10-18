@@ -37,9 +37,14 @@ const session_wait = "for i in $(seq 48); do " ++
 const stage_files = [_][]const u8{ "cat", "/etc/zethro/edition", "/etc/zethro/stage" };
 const sbin_setup = "/usr/sbin/zethro-setup";
 
-/// 09-testing sec. 3: up to 60 s for LightDM's greeter beside the test user's session, the
-/// sign that light-locker has handed the screen to it.
-const locked_wait = "for i in $(seq 12); do " ++
+/// 09-testing sec. 3: the test user's binding of Super+L, then its command in that session,
+/// then up to 60 s for LightDM's greeter beside the session, the sign that light-locker has
+/// handed the screen to it.
+const locked_wait = "export DISPLAY=:0 XAUTHORITY=$HOME/.Xauthority " ++
+    "DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/$(id -u)/bus; " ++
+    "echo \"super-l: $(xfconf-query -c xfce4-keyboard-shortcuts " ++
+    "-p '/commands/custom/<Super>l')\"; " ++
+    "xflock4; for i in $(seq 12); do " ++
     "if loginctl list-sessions --no-legend | grep -q ' greeter ' && " ++
     "loginctl list-sessions --no-legend | grep -q ' tester seat0 '; then " ++
     "echo 'screen: locked'; exit 0; fi; sleep 5; done; exit 1";
@@ -78,7 +83,8 @@ test "command: the greeter and session waits are fixed text without sudo" {
 
 test "command: the lock shows the Super+L binding, runs xflock4, waits for the greeter" {
     const locked = command(.locked)[0];
-    try testing.expect(std.mem.indexOf(u8, locked, "xfconf-query -c xfce4-keyboard-shortcuts") != null);
+    const query = "xfconf-query -c xfce4-keyboard-shortcuts";
+    try testing.expect(std.mem.indexOf(u8, locked, query) != null);
     try testing.expect(std.mem.indexOf(u8, locked, "super-l: ") != null);
     try testing.expect(std.mem.indexOf(u8, locked, "xflock4") != null);
     try testing.expect(std.mem.indexOf(u8, locked, " greeter ") != null);

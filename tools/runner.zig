@@ -7,10 +7,11 @@
 //! (`qmp.zig`), and
 //! reports in the manner of kernel 04-build-test sec. 7.3.
 //!
-//! Invariants: the emulator is killed on every path out of a run, and the cell's directory
-//! on the run tmpfs removed after it; every line logged or shown passed through
-//! `expect.LineSplitter` (SC-04); files are written only under the plan's output directory
-//! and that run directory (SC-11), screenshots by QEMU at names the runner built.
+//! Invariants: the emulator's process group is killed on every path out of a run, signals
+//! included (`cleanup.zig`), and the cell's directory on the run tmpfs removed after it;
+//! every line logged or shown passed through `expect.LineSplitter` (SC-04); files are
+//! written only under the plan's output directory and that run directory (SC-11),
+//! screenshots by QEMU at names the runner built.
 
 const std = @import("std");
 const Io = std.Io;
@@ -20,6 +21,7 @@ const remote = @import("remote.zig");
 const sha256 = @import("sha256.zig");
 const serial = @import("serial.zig");
 const host = @import("host.zig");
+const cleanup = @import("cleanup.zig");
 
 pub const max_log = 64 * 1024 * 1024;
 const tail_lines = 40;
@@ -96,17 +98,22 @@ pub fn run(
     const qemu_out = Io.Dir.cwd().createFile(io, plan.qemu_txt, .{}) catch |err|
         return cannotRun(w, plan.name, "{s}: {t}", .{ plan.qemu_txt, err });
     defer qemu_out.close(io);
+    // 09-testing sec. 3: QEMU dies with the runner, in its own group, cleaned up on signals.
     var child = std.process.spawn(io, .{
-        .argv = plan.qemu,
+        .argv = try std.mem.concat(arena, []const u8, &.{ &cleanup.pdeathsig, plan.qemu }),
         .stdin = .ignore,
         .stdout = .pipe,
         .stderr = .{ .file = qemu_out },
+        .pgid = 0,
     }) catch |err| return cannotRun(w, plan.name, "{s}: {t}", .{ plan.qemu[0], err });
     // The console is the runner's to close: `kill` would close it under the drain.
     const console = child.stdout.?;
     child.stdout = null;
     defer console.close(io);
     defer child.kill(io);
+    cleanup.arm(child.id.?, plan.disk, plan.run_dir) catch |err|
+        return cannotRun(w, plan.name, "{s}: {t}", .{ plan.run_dir, err });
+    defer cleanup.disarm();
     return boot(gpa, arena, io, w, plan, &spec, &child, console);
 }
 

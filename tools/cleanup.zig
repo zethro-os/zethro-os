@@ -27,13 +27,50 @@ pub const max_path = 4096;
 /// Stores `pgid`, `disk` and `dir` and installs the handlers. Paths longer than
 /// `max_path` are refused.
 pub fn arm(pgid: linux.pid_t, disk: []const u8, dir: []const u8) error{NameTooLong}!void {
-    _ = pgid;
-    _ = disk;
-    _ = dir;
+    if (disk.len > max_path or dir.len > max_path) return error.NameTooLong;
+    guard.pgid = pgid;
+    @memcpy(guard.disk[0..disk.len], disk);
+    guard.disk[disk.len] = 0;
+    @memcpy(guard.dir[0..dir.len], dir);
+    guard.dir[dir.len] = 0;
+    armed.store(true, .release);
+    const act: linux.Sigaction = .{
+        .handler = .{ .handler = onSignal },
+        .mask = linux.sigemptyset(),
+        // Back to the default on entry, so the re-raised signal ends the process.
+        .flags = linux.SA.RESETHAND,
+    };
+    for (signals) |sig| _ = linux.sigaction(sig, &act, null);
 }
 
 /// Kills the group and removes the disk and the directory now; the handlers stay off after.
-pub fn disarm() void {}
+pub fn disarm() void {
+    const dfl: linux.Sigaction = .{
+        .handler = .{ .handler = linux.SIG.DFL },
+        .mask = linux.sigemptyset(),
+        .flags = 0,
+    };
+    for (signals) |sig| _ = linux.sigaction(sig, &dfl, null);
+    clean();
+}
+
+const signals = [_]linux.SIG{ .INT, .TERM, .HUP };
+
+var guard: Guard = .{ .pgid = 0, .disk = undefined, .dir = undefined };
+var armed: std.atomic.Value(bool) = .init(false);
+
+/// Once per arming, from the handler or from `disarm`, whichever comes first.
+fn clean() void {
+    if (!armed.swap(false, .acq_rel)) return;
+    if (guard.pgid > 0) _ = linux.kill(-guard.pgid, .KILL);
+    _ = linux.unlink(&guard.disk);
+    _ = linux.rmdir(&guard.dir);
+}
+
+fn onSignal(sig: linux.SIG) callconv(.c) void {
+    clean();
+    finish(sig);
+}
 
 /// How a handled signal ends the process; tests replace it.
 pub var finish: *const fn (linux.SIG) void = reraise;

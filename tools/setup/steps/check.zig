@@ -18,14 +18,44 @@ pub const step_def: step.Step = .{ .name = "check", .check = check, .apply = app
 
 /// Fails when the system is not one `zethro-setup` serves; true when the edition is known.
 pub fn check(c: *step.Ctx) !bool {
-    _ = c;
-    return error.NotImplemented;
+    const os = try c.read("etc/os-release") orelse return error.NotDebian13;
+    if (!hasLine(os, "ID=debian") or !hasLine(os, "VERSION_ID=\"13\"")) return error.NotDebian13;
+    const arch = try c.must(&.{ "dpkg", "--print-architecture" });
+    if (!std.mem.eql(u8, std.mem.trim(u8, arch.stdout, " \n"), "amd64")) return error.NotAmd64;
+    const df = try c.must(&.{ "df", "--output=avail", "-B1", c.root_path });
+    if (try lastNumber(df.stdout) < min_free) return error.NoSpace;
+    const text = try c.read(edition_path) orelse
+        return if (c.requested != null) false else error.NoEdition;
+    const edition = std.meta.stringToEnum(step.Edition, std.mem.trimEnd(u8, text, "\n")) orelse
+        return error.BadEdition;
+    if (c.requested) |r| if (r != edition) return error.EditionMismatch;
+    c.edition = edition;
+    return true;
+}
+
+pub const edition_path = "etc/zethro/edition";
+pub const stage_path = "etc/zethro/stage";
+
+fn hasLine(text: []const u8, want: []const u8) bool {
+    var it = std.mem.splitScalar(u8, text, '\n');
+    while (it.next()) |line| if (std.mem.eql(u8, line, want)) return true;
+    return false;
+}
+
+/// The number on the last line of `df --output=avail`.
+fn lastNumber(text: []const u8) !u64 {
+    const trimmed = std.mem.trim(u8, text, " \n");
+    const start = if (std.mem.lastIndexOfScalar(u8, trimmed, '\n')) |i| i + 1 else 0;
+    return std.fmt.parseUnsigned(u64, std.mem.trim(u8, trimmed[start..], " "), 10);
 }
 
 /// Writes the edition and stage files from `--edition`.
 pub fn apply(c: *step.Ctx) !void {
-    _ = c;
-    return error.NotImplemented;
+    const edition = c.requested orelse return error.NoEdition;
+    try step.writeAtomic(c, stage_path, "1\n", 0o644, null);
+    const text = if (edition == .server) "server\n" else "desktop\n";
+    try step.writeAtomic(c, edition_path, text, 0o644, null);
+    c.edition = edition;
 }
 
 const testing = std.testing;

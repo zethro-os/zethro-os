@@ -15,6 +15,7 @@
 const std = @import("std");
 const Io = std.Io;
 const step = @import("setup/step.zig");
+const args = @import("args.zig");
 
 pub const log_path = "var/log/zethro-setup.log";
 pub const marker = "var/lib/zethro/setup.done";
@@ -31,10 +32,13 @@ pub const steps = [_]step.Step{
 
 pub const Options = struct { edition: ?step.Edition = null };
 
+const usage = "usage: zethro-setup [--edition server|desktop]\n";
+
 /// Parses the arguments after the program name.
-pub fn parseArgs(args: []const []const u8) !Options {
-    _ = args;
-    return error.NotImplemented;
+pub fn parseArgs(argv: []const []const u8) args.Error!Options {
+    const raw = try args.pairs(enum { edition }, argv);
+    const edition = raw.get(.edition) orelse return .{};
+    return .{ .edition = try args.oneOf(step.Edition, edition) };
 }
 
 /// What a run did.
@@ -43,23 +47,123 @@ pub const Summary = struct { applied: usize };
 /// Runs `list` over `c`, one report line per step on `out`. Errors are the failing step's,
 /// after its line was written.
 pub fn runSteps(c: *step.Ctx, list: []const step.Step, out: *Io.Writer) !Summary {
-    _ = c;
-    _ = list;
-    _ = out;
-    return error.NotImplemented;
+    var applied: usize = 0;
+    for (list) |s| {
+        try c.log.print("== {s}\n", .{s.name});
+        const changed = runOne(c, s) catch |err| {
+            try c.log.print("== {s}: {t}\n", .{ s.name, err });
+            try c.log.flush();
+            try out.print("zethro-setup: {s}: FAIL {t}\n", .{ s.name, err });
+            try out.flush();
+            return err;
+        };
+        if (changed) applied += 1;
+        const what = if (changed) "applied" else "no change";
+        try out.print("zethro-setup: {s}: {s}\n", .{ s.name, what });
+        try out.flush();
+    }
+    return .{ .applied = applied };
+}
+
+/// ST-01: `apply` only when `check` is false, and `check` must hold after it.
+fn runOne(c: *step.Ctx, s: step.Step) !bool {
+    if (try s.check(c)) return false;
+    try s.apply(c);
+    if (!try s.check(c)) return error.NotSettled;
+    return true;
 }
 
 /// The last report line and the marker of a run that passed.
 pub fn finish(c: *step.Ctx, s: Summary, out: *Io.Writer) !void {
-    _ = c;
-    _ = s;
-    _ = out;
-    return error.NotImplemented;
+    try step.writeAtomic(c, marker, "", 0o644, null);
+    if (s.applied == 0) {
+        try out.writeAll("zethro-setup: no change\n");
+    } else try out.print(
+        "zethro-setup: done, {d} step{s} applied\n",
+        .{ s.applied, if (s.applied == 1) "" else "s" },
+    );
+    try out.flush();
 }
 
+/// The system's processes, with a fixed environment: the system path, `C.UTF-8` for
+/// services (02-base sec. 1), apt without a terminal, and no service restarts by
+/// needrestart while stage 2 installs (the reboot after stage 2 restarts them).
+const System = struct {
+    gpa: std.mem.Allocator,
+    io: Io,
+    env: *const std.process.Environ.Map,
+
+    fn run(
+        ptr: *anyopaque,
+        arena: std.mem.Allocator,
+        argv: []const []const u8,
+    ) anyerror!step.Output {
+        const s: *System = @ptrCast(@alignCast(ptr));
+        const res = try std.process.run(s.gpa, s.io, .{
+            .argv = argv,
+            .environ_map = s.env,
+            .stdout_limit = .limited(16 << 20),
+            .stderr_limit = .limited(16 << 20),
+        });
+        defer s.gpa.free(res.stdout);
+        defer s.gpa.free(res.stderr);
+        return .{
+            .ok = res.term.success(),
+            .stdout = try arena.dupe(u8, res.stdout),
+            .stderr = try arena.dupe(u8, res.stderr),
+        };
+    }
+};
+
 pub fn main(init: std.process.Init) !u8 {
-    _ = init;
-    return 1;
+    const io = init.io;
+    const arena = init.arena.allocator();
+    var out_buf: [1024]u8 = undefined;
+    var stdout: Io.File.Writer = .init(.stdout(), io, &out_buf);
+    const out = &stdout.interface;
+    const argv = try init.minimal.args.toSlice(arena);
+    const o = parseArgs(argv[1..]) catch |err| {
+        try out.print("zethro-setup: {t}\n{s}", .{ err, usage });
+        try out.flush();
+        return 2;
+    };
+    if (std.os.linux.geteuid() != 0) {
+        try out.writeAll("zethro-setup: must run as root\n");
+        try out.flush();
+        return 2;
+    }
+    var root = try Io.Dir.cwd().openDir(io, "/", .{});
+    defer root.close(io);
+    try root.createDirPath(io, std.fs.path.dirname(log_path).?);
+    const log_file = try root.createFile(io, log_path, .{ .truncate = false });
+    defer log_file.close(io);
+    try log_file.setPermissions(io, .fromMode(0o640));
+    var log_buf: [4096]u8 = undefined;
+    var log: Io.File.Writer = log_file.writer(io, &log_buf);
+    try log.seekTo((try log_file.stat(io)).size);
+
+    var env: std.process.Environ.Map = .init(arena);
+    try env.put("PATH", "/usr/sbin:/usr/bin:/sbin:/bin");
+    try env.put("LANG", "C.UTF-8");
+    try env.put("DEBIAN_FRONTEND", "noninteractive");
+    try env.put("NEEDRESTART_SUSPEND", "1");
+    var system: System = .{ .gpa = init.gpa, .io = io, .env = &env };
+    const efi = if (root.access(io, "sys/firmware/efi", .{})) true else |_| false;
+    var c: step.Ctx = .{
+        .arena = arena,
+        .io = io,
+        .root = root,
+        .root_path = "/",
+        .sys = .{ .ptr = &system, .runFn = System.run },
+        .log = &log.interface,
+        .edition = .server,
+        .firmware = if (efi) .uefi else .bios,
+        .requested = o.edition,
+    };
+    const summary = runSteps(&c, &steps, out) catch return 1;
+    try finish(&c, summary, out);
+    try log.interface.flush();
+    return 0;
 }
 
 const testing = std.testing;

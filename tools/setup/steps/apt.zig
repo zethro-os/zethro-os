@@ -17,6 +17,7 @@ const std = @import("std");
 const step = @import("../step.zig");
 const pkglist = @import("../../pkglist.zig");
 const poollock = @import("../../poollock.zig");
+const sha256 = @import("../../sha256.zig");
 
 pub const pool_dir = "var/lib/zethro/pool";
 pub const record = "var/lib/zethro/packages.list";
@@ -39,20 +40,147 @@ pub const step_def: step.Step = .{ .name = "apt", .check = check, .apply = apply
 /// The packages of the edition's lists and the firmware's boot loader list, in list order,
 /// without this repository's own packages.
 pub fn names(c: *step.Ctx) ![]const []const u8 {
-    _ = c;
-    return error.NotImplemented;
+    var out: std.ArrayList([]const u8) = .empty;
+    var files: std.ArrayList([]const u8) = .empty;
+    const edition = std.meta.stringToEnum(pkglist.Edition, @tagName(c.edition)).?;
+    try files.appendSlice(c.arena, pkglist.listsOf(edition));
+    try files.append(c.arena, if (c.firmware == .uefi) "uefi.list" else "bios.list");
+    var i: usize = 0;
+    while (i < files.items.len) : (i += 1) {
+        var line_no: usize = 0;
+        const list = try pkglist.parse(c.arena, try listText(files.items[i]), &line_no);
+        if (list.includes_server) try files.append(c.arena, "server.list");
+        for (list.entries) |e| {
+            if (!std.mem.startsWith(u8, e.name, "zethro-")) try out.append(c.arena, e.name);
+        }
+    }
+    return out.items;
+}
+
+/// The lists compiled in (ST-08), by their file names.
+const lists = [_]struct { []const u8, []const u8 }{
+    .{ "server.list", @embedFile("list_server") },
+    .{ "server-only.list", @embedFile("list_server_only") },
+    .{ "desktop.list", @embedFile("list_desktop") },
+    .{ "uefi.list", @embedFile("list_uefi") },
+    .{ "bios.list", @embedFile("list_bios") },
+};
+
+fn listText(name: []const u8) ![]const u8 {
+    for (lists) |l| if (std.mem.eql(u8, l[0], name)) return l[1];
+    return error.UnknownList;
+}
+
+/// Installed packages and their versions, from dpkg's database.
+fn installedPackages(c: *step.Ctx) !std.StringHashMapUnmanaged([]const u8) {
+    const fmt = "-f=${Package} ${Version} ${db:Status-Status}\\n";
+    const out = try c.must(&.{ "dpkg-query", "-W", fmt });
+    var have: std.StringHashMapUnmanaged([]const u8) = .empty;
+    var it = std.mem.splitScalar(u8, out.stdout, '\n');
+    while (it.next()) |line| {
+        var f = std.mem.splitScalar(u8, line, ' ');
+        const name = f.next() orelse continue;
+        const version = f.next() orelse continue;
+        const status = f.next() orelse continue;
+        if (std.mem.eql(u8, status, "installed")) try have.put(c.arena, name, version);
+    }
+    return have;
+}
+
+fn recordText(c: *step.Ctx, want: []const []const u8) ![]const u8 {
+    var out: std.Io.Writer.Allocating = .init(c.arena);
+    for (want) |n| try out.writer.print("{s}\n", .{n});
+    return out.written();
 }
 
 /// True when Recommends are off, every listed package is installed, the record matches the
 /// lists, and nothing is pending.
 pub fn check(c: *step.Ctx) !bool {
-    _ = c;
-    return error.NotImplemented;
+    if (!try step.current(c, recommends)) return false;
+    if (try c.read(pending) != null) return false;
+    const want = try names(c);
+    const have = try installedPackages(c);
+    for (want) |n| if (!have.contains(n)) return false;
+    const rec = try c.read(record) orelse return false;
+    return std.mem.eql(u8, rec, try recordText(c, want));
 }
 
 pub fn apply(c: *step.Ctx) !void {
-    _ = c;
-    return error.NotImplemented;
+    if (!try step.current(c, recommends)) try step.install(c, recommends);
+    const want = try names(c);
+    const have = try installedPackages(c);
+    const local = try poolFiles(c, &have);
+    const online = (try c.run(&.{ "apt-get", "update" })).ok;
+    var argv: std.ArrayList([]const u8) = .empty;
+    try argv.appendSlice(c.arena, &.{
+        "apt-get", "install",                         "-y", "--no-install-recommends",
+        "-o",      "Dpkg::Options::=--force-confold",
+    });
+    const fixed = argv.items.len;
+    var later: std.ArrayList([]const u8) = .empty;
+    for (want) |n| {
+        if (have.contains(n)) continue;
+        const list = if (online or local.names.contains(n)) &argv else &later;
+        try list.append(c.arena, n);
+    }
+    try argv.appendSlice(c.arena, local.debs);
+    if (argv.items.len > fixed) _ = try c.must(argv.items);
+    try purge(c, want, &have);
+    try step.writeAtomic(c, record, try recordText(c, want), 0o644, null);
+    if (later.items.len == 0) {
+        c.root.deleteFile(c.io, pending) catch |err| if (err != error.FileNotFound) return err;
+    } else try step.writeAtomic(c, pending, try recordText(c, later.items), 0o644, null);
+}
+
+const Pool = struct {
+    /// Packages the pool holds.
+    names: std.StringHashMapUnmanaged(void) = .empty,
+    /// Absolute paths of the pool files newer than what is installed.
+    debs: []const []const u8 = &.{},
+};
+
+/// The pool of IN-07 when present: every file checked against the lock first (SC-03), then
+/// the files apt should take: packages not installed, or installed at an older version.
+fn poolFiles(c: *step.Ctx, have: *const std.StringHashMapUnmanaged([]const u8)) !Pool {
+    const text = try c.read(pool_dir ++ "/pool.lock") orelse return .{};
+    var line_no: usize = 0;
+    const lock = try poollock.parse(c.arena, text, &line_no);
+    for (lock.entries) |e| {
+        const path = try std.fmt.allocPrint(c.arena, "{s}/{s}", .{ pool_dir, e.basename() });
+        if (!try sha256.matches(c.arena, c.io, c.root, path, e.sha256)) return error.PoolChecksum;
+    }
+    var p: Pool = .{};
+    var debs: std.ArrayList([]const u8) = .empty;
+    for (lock.entries) |e| {
+        try p.names.put(c.arena, e.package, {});
+        if (have.get(e.package)) |v| {
+            if (std.mem.eql(u8, v, e.version)) continue;
+            const older = try c.run(&.{ "dpkg", "--compare-versions", v, "lt", e.version });
+            if (!older.ok) continue;
+        }
+        const rel = try std.fmt.allocPrint(c.arena, "{s}/{s}", .{ pool_dir, e.basename() });
+        try debs.append(c.arena, try c.abs(rel));
+    }
+    p.debs = debs.items;
+    return p;
+}
+
+/// Purges what the previous run's record names, the lists no longer do, and is installed.
+fn purge(
+    c: *step.Ctx,
+    want: []const []const u8,
+    have: *const std.StringHashMapUnmanaged([]const u8),
+) !void {
+    const old = try c.read(record) orelse return;
+    var argv: std.ArrayList([]const u8) = .empty;
+    try argv.appendSlice(c.arena, &.{ "apt-get", "purge", "-y" });
+    var it = std.mem.splitScalar(u8, old, '\n');
+    outer: while (it.next()) |name| {
+        if (!pkglist.validName(name) or !have.contains(name)) continue;
+        for (want) |w| if (std.mem.eql(u8, w, name)) continue :outer;
+        try argv.append(c.arena, name);
+    }
+    if (argv.items.len > 3) _ = try c.must(argv.items);
 }
 
 const testing = std.testing;

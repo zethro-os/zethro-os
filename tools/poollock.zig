@@ -57,30 +57,138 @@ pub const ParseError = error{
 
 /// Parses `text`; on error `line_no` names the line (1-based) where it was found.
 pub fn parse(gpa: std.mem.Allocator, text: []const u8, line_no: *usize) ParseError!Lock {
-    _ = gpa;
-    _ = text;
+    var entries: std.ArrayList(Entry) = .empty;
+    errdefer entries.deinit(gpa);
+    var cur: Partial = .{};
+    var it = std.mem.splitScalar(u8, text, '\n');
     line_no.* = 0;
-    return error.BadLine;
+    while (it.next()) |line| {
+        line_no.* += 1;
+        if (line.len > 0 and line[0] == '#') continue;
+        if (line.len == 0) {
+            if (cur.any()) try add(gpa, &entries, try cur.finish());
+            cur = .{};
+            continue;
+        }
+        try cur.field(line);
+    }
+    if (cur.any()) try add(gpa, &entries, try cur.finish());
+    return .{ .entries = try entries.toOwnedSlice(gpa) };
 }
+
+fn add(gpa: std.mem.Allocator, entries: *std.ArrayList(Entry), e: Entry) ParseError!void {
+    for (entries.items) |o| if (std.mem.eql(u8, o.package, e.package)) return error.Duplicate;
+    if (entries.items.len == max_entries) return error.TooMany;
+    try entries.append(gpa, e);
+}
+
+const Field = enum { Package, Version, Filename, Size, SHA256 };
+
+/// A stanza being read: each field once, each checked as it arrives.
+const Partial = struct {
+    package: ?[]const u8 = null,
+    version: ?[]const u8 = null,
+    filename: ?[]const u8 = null,
+    size: ?u64 = null,
+    sha256: ?[32]u8 = null,
+
+    fn any(p: Partial) bool {
+        return p.package != null or p.version != null or p.filename != null or
+            p.size != null or p.sha256 != null;
+    }
+
+    fn field(p: *Partial, line: []const u8) ParseError!void {
+        const sep = std.mem.indexOf(u8, line, ": ") orelse return error.BadLine;
+        const name = std.meta.stringToEnum(Field, line[0..sep]) orelse return error.UnknownField;
+        const value = line[sep + 2 ..];
+        switch (name) {
+            .Package => {
+                if (p.package != null) return error.RepeatedField;
+                if (!pkglist.validName(value)) return error.BadPackage;
+                p.package = value;
+            },
+            .Version => {
+                if (p.version != null) return error.RepeatedField;
+                if (!pkglist.validVersion(value)) return error.BadVersion;
+                p.version = value;
+            },
+            .Filename => {
+                if (p.filename != null) return error.RepeatedField;
+                if (!validFilename(value, p.package orelse "")) return error.BadFilename;
+                p.filename = value;
+            },
+            .Size => {
+                if (p.size != null) return error.RepeatedField;
+                const n = std.fmt.parseUnsigned(u64, value, 10) catch return error.BadSize;
+                if (n == 0 or n > max_size) return error.BadSize;
+                p.size = n;
+            },
+            .SHA256 => {
+                if (p.sha256 != null) return error.RepeatedField;
+                p.sha256 = hex32(value) orelse return error.BadSha256;
+            },
+        }
+    }
+
+    fn finish(p: Partial) ParseError!Entry {
+        return .{
+            .package = p.package orelse return error.MissingField,
+            .version = p.version orelse return error.MissingField,
+            .filename = p.filename orelse return error.MissingField,
+            .size = p.size orelse return error.MissingField,
+            .sha256 = p.sha256 orelse return error.MissingField,
+        };
+    }
+};
+
+/// 64 lower-case hex digits as bytes, or null.
+fn hex32(s: []const u8) ?[32]u8 {
+    if (s.len != 64) return null;
+    for (s) |c| if (!std.ascii.isDigit(c) and (c < 'a' or c > 'f')) return null;
+    var out: [32]u8 = undefined;
+    _ = std.fmt.hexToBytes(&out, s) catch return null;
+    return out;
+}
+
+const components = [_][]const u8{ "main", "contrib", "non-free", "non-free-firmware" };
 
 /// True when `name` is a pool path of the archive for `package`: `pool/<component>/<dir>/
 /// <source>/<package>_<rest>.deb` in `[A-Za-z0-9+._~-]`, with no empty or dot-only part.
 pub fn validFilename(name: []const u8, package: []const u8) bool {
-    _ = name;
-    _ = package;
+    if (name.len > max_filename or !std.mem.endsWith(u8, name, ".deb")) return false;
+    var parts = std.mem.splitScalar(u8, name, '/');
+    var n: usize = 0;
+    var last: []const u8 = "";
+    while (parts.next()) |part| : (n += 1) {
+        if (part.len == 0 or std.mem.allEqual(u8, part, '.')) return false;
+        for (part) |c| if (!std.ascii.isAlphanumeric(c) and
+            std.mem.indexOfScalar(u8, "+._~-", c) == null) return false;
+        if (n == 0 and !std.mem.eql(u8, part, "pool")) return false;
+        if (n == 1 and !oneOf(part, &components)) return false;
+        last = part;
+    }
+    if (n != 5 or package.len == 0) return false;
+    return std.mem.startsWith(u8, last, package) and last.len > package.len and
+        last[package.len] == '_';
+}
+
+fn oneOf(s: []const u8, set: []const []const u8) bool {
+    for (set) |x| if (std.mem.eql(u8, s, x)) return true;
     return false;
 }
 
 /// The lock in its own format, for the copy on the image.
 pub fn write(w: *Io.Writer, entries: []const Entry) Io.Writer.Error!void {
-    _ = w;
-    _ = entries;
+    try w.writeAll("# Pool of 03-installer IN-07, as built into this image.\n");
+    for (entries) |e| try w.print(
+        "\nPackage: {s}\nVersion: {s}\nFilename: {s}\nSize: {d}\nSHA256: {x}\n",
+        .{ e.package, e.version, e.filename, e.size, &e.sha256 },
+    );
 }
 
 /// `SHA256SUMS` in the format of `sha256sum -c`, by flat file name, for `late.sh`.
 pub fn writeSums(w: *Io.Writer, entries: []const Entry) Io.Writer.Error!void {
-    _ = w;
-    _ = entries;
+    for (entries) |e| try w.print("{x}  {s}\n", .{ &e.sha256, e.basename() });
 }
 
 const testing = std.testing;
@@ -124,21 +232,21 @@ test "parse reads stanzas in order" {
 }
 
 test "parse refuses bad fields, missing fields and duplicates" {
-    const head = "Package: a\nVersion: 1\nFilename: pool/main/a/a/a_1_all.deb\nSize: 1\n";
+    const head = "Package: aa\nVersion: 1\nFilename: pool/main/a/aa/aa_1_all.deb\nSize: 1\n";
     try expectParseError(error.BadLine, 1, "Package a\n");
     try expectParseError(error.UnknownField, 1, "Origin: x\n");
-    try expectParseError(error.RepeatedField, 2, "Package: a\nPackage: b\n");
+    try expectParseError(error.RepeatedField, 2, "Package: aa\nPackage: bb\n");
     try expectParseError(error.MissingField, 5, head);
     try expectParseError(error.BadPackage, 1, "Package: A;rm\n");
-    try expectParseError(error.BadVersion, 2, "Package: a\nVersion: 1 2\n");
-    try expectParseError(error.BadFilename, 3, "Package: a\nVersion: 1\nFilename: ../a_1.deb\n");
-    try expectParseError(error.BadSize, 4, "Package: a\nVersion: 1\n" ++
-        "Filename: pool/main/a/a/a_1_all.deb\nSize: -1\n");
+    try expectParseError(error.BadVersion, 2, "Package: aa\nVersion: 1 2\n");
+    try expectParseError(error.BadFilename, 3, "Package: aa\nVersion: 1\nFilename: ../aa_1.deb\n");
+    try expectParseError(error.BadSize, 4, "Package: aa\nVersion: 1\n" ++
+        "Filename: pool/main/a/aa/aa_1_all.deb\nSize: -1\n");
     try expectParseError(error.BadSha256, 5, head ++ "SHA256: 00FF\n");
 }
 
 test "parse refuses a package twice" {
-    const one = "Package: a\nVersion: 1\nFilename: pool/main/a/a/a_1_all.deb\nSize: 1\n" ++
+    const one = "Package: aa\nVersion: 1\nFilename: pool/main/a/aa/aa_1_all.deb\nSize: 1\n" ++
         "SHA256: 00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff\n";
     try expectParseError(error.Duplicate, 12, one ++ "\n" ++ one);
 }

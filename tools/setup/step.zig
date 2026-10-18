@@ -50,32 +50,50 @@ pub const Ctx = struct {
 
     /// The absolute path of `rel` below the root.
     pub fn abs(c: *Ctx, rel: []const u8) ![]const u8 {
-        _ = c;
-        _ = rel;
-        return error.NotImplemented;
+        const sep = if (std.mem.endsWith(u8, c.root_path, "/")) "" else "/";
+        return std.fmt.allocPrint(c.arena, "{s}{s}{s}", .{ c.root_path, sep, rel });
     }
 
     /// The content of `rel`, or null when it does not exist.
     pub fn read(c: *Ctx, rel: []const u8) !?[]const u8 {
-        _ = c;
-        _ = rel;
-        return error.NotImplemented;
+        return c.root.readFileAlloc(c.io, rel, c.arena, .limited(max_file)) catch |err|
+            switch (err) {
+                error.FileNotFound => null,
+                else => err,
+            };
     }
 
     /// Runs `argv`, logging the command and its output escaped (SC-04).
     pub fn run(c: *Ctx, argv: []const []const u8) !Output {
-        _ = c;
-        _ = argv;
-        return error.NotImplemented;
+        try c.log.writeAll("$");
+        for (argv) |a| try c.log.print(" {s}", .{a});
+        try c.log.writeAll("\n");
+        const out = try c.sys.run(c.arena, argv);
+        try escaped(c.log, out.stdout);
+        try escaped(c.log, out.stderr);
+        if (!out.ok) try c.log.writeAll("(failed)\n");
+        try c.log.flush();
+        return out;
     }
 
     /// As `run`; a failed command is `error.CommandFailed`.
     pub fn must(c: *Ctx, argv: []const []const u8) !Output {
-        _ = c;
-        _ = argv;
-        return error.NotImplemented;
+        const out = try c.run(argv);
+        return if (out.ok) out else error.CommandFailed;
     }
 };
+
+/// Writes `bytes` with every byte outside printable ASCII and line feed as `\xNN` (SC-04),
+/// ending with a line feed.
+fn escaped(w: *Io.Writer, bytes: []const u8) Io.Writer.Error!void {
+    if (bytes.len == 0) return;
+    for (bytes) |b| {
+        if (b == '\n' or (b >= 0x20 and b < 0x7f)) {
+            try w.writeByte(b);
+        } else try w.print("\\x{x:0>2}", .{b});
+    }
+    if (bytes[bytes.len - 1] != '\n') try w.writeByte('\n');
+}
 
 /// One step of the table of 03 sec. 3: `apply` runs only when `check` is false (ST-01).
 pub const Step = struct {
@@ -100,36 +118,75 @@ pub const Managed = struct {
 
 /// The managed-file header of ST-03, naming the local file of the same name.
 pub fn header(w: *Io.Writer, m: Managed) Io.Writer.Error!void {
-    _ = w;
-    _ = m;
+    try w.print(
+        "# Managed by zethro-setup; rule {s}; edit /etc/zethro/local/{s} instead\n",
+        .{ m.rule, std.fs.path.basename(m.path) },
+    );
 }
 
 /// The full text of `m`: header, then body.
 pub fn text(arena: std.mem.Allocator, m: Managed) ![]const u8 {
-    _ = arena;
-    _ = m;
-    return error.NotImplemented;
+    var out: Io.Writer.Allocating = .init(arena);
+    try header(&out.writer, m);
+    try out.writer.writeAll(m.body);
+    return out.written();
 }
 
 /// A repository file without its SPDX line, which belongs to the repository, not the system.
 pub fn body(comptime file: []const u8) []const u8 {
-    _ = file;
-    return "";
+    const spdx = "# SPDX-License-Identifier: BSD-2-Clause\n";
+    comptime std.debug.assert(std.mem.startsWith(u8, file, spdx));
+    return file[spdx.len..];
 }
 
 /// True when `m` is in place with its text and mode.
 pub fn current(c: *Ctx, m: Managed) !bool {
-    _ = c;
-    _ = m;
-    return error.NotImplemented;
+    const have = try c.read(m.path) orelse return false;
+    if (!std.mem.eql(u8, have, try text(c.arena, m))) return false;
+    const st = try c.root.statFile(c.io, m.path, .{});
+    return st.permissions.toMode() & 0o7777 == m.mode;
 }
 
 /// Writes `m` beside its target, syncs, validates, renames (ST-02). A rejected candidate is
 /// removed and `error.Invalid` returned; the previous file stays.
 pub fn install(c: *Ctx, m: Managed) !void {
-    _ = c;
-    _ = m;
-    return error.NotImplemented;
+    try writeAtomic(c, m.path, try text(c.arena, m), m.mode, m.validate);
+}
+
+/// Writes `data` to `path` as `install` does: a candidate `.<name>.zethro-new` in the
+/// target's directory, synced, validated, renamed.
+pub fn writeAtomic(
+    c: *Ctx,
+    path: []const u8,
+    data: []const u8,
+    mode: std.posix.mode_t,
+    validate: ?Validator,
+) !void {
+    const dir = std.fs.path.dirname(path) orelse ".";
+    try c.root.createDirPath(c.io, dir);
+    const candidate = try std.fmt.allocPrint(
+        c.arena,
+        "{s}/.{s}.zethro-new",
+        .{ dir, std.fs.path.basename(path) },
+    );
+    {
+        const f = try c.root.createFile(c.io, candidate, .{ .permissions = .fromMode(mode) });
+        defer f.close(c.io);
+        try f.writeStreamingAll(c.io, data);
+        try f.setPermissions(c.io, .fromMode(mode));
+        try f.sync(c.io);
+    }
+    if (validate) |v| {
+        const out = c.run(try v(c, try c.abs(candidate))) catch |err| {
+            try c.root.deleteFile(c.io, candidate);
+            return err;
+        };
+        if (!out.ok) {
+            try c.root.deleteFile(c.io, candidate);
+            return error.Invalid;
+        }
+    }
+    try Io.Dir.rename(c.root, candidate, c.root, path, c.io);
 }
 
 /// The local file of ST-03: `etc/zethro/local/<name>`, placed beside the managed file as
@@ -143,17 +200,29 @@ pub const Local = struct {
 
 /// True when the target equals the local file, or both are absent.
 pub fn localCurrent(c: *Ctx, l: Local) !bool {
-    _ = c;
-    _ = l;
-    return error.NotImplemented;
+    const source = try c.read(try localSource(c, l));
+    const target = try c.read(try localTarget(c, l));
+    if (source == null or target == null) return source == null and target == null;
+    return std.mem.eql(u8, source.?, target.?);
+}
+
+fn localSource(c: *Ctx, l: Local) ![]const u8 {
+    return std.fmt.allocPrint(c.arena, "etc/zethro/local/{s}", .{l.name});
+}
+
+fn localTarget(c: *Ctx, l: Local) ![]const u8 {
+    return std.fmt.allocPrint(c.arena, "{s}/90-local-{s}", .{ l.dir, l.name });
 }
 
 /// Copies the local file into place, validated; removes the target when the local file is
 /// gone. The local file itself is never touched.
 pub fn localInstall(c: *Ctx, l: Local) !void {
-    _ = c;
-    _ = l;
-    return error.NotImplemented;
+    const target = try localTarget(c, l);
+    const source = try c.read(try localSource(c, l)) orelse {
+        c.root.deleteFile(c.io, target) catch |err| if (err != error.FileNotFound) return err;
+        return;
+    };
+    try writeAtomic(c, target, source, 0o600, l.validate);
 }
 
 const testing = std.testing;

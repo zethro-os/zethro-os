@@ -23,14 +23,67 @@ pub const step_def: step.Step = .{ .name = "ssh", .check = check, .apply = apply
 
 /// True when a member of `sudo` has a key in `~/.ssh/authorized_keys` (SS-02).
 pub fn adminHasKey(c: *step.Ctx) !bool {
-    _ = c;
-    return error.NotImplemented;
+    const group = try c.read("etc/group") orelse return false;
+    const passwd = try c.read("etc/passwd") orelse return false;
+    const members = field(group, "sudo", 3) orelse return false;
+    var it = std.mem.splitScalar(u8, members, ',');
+    while (it.next()) |user| {
+        if (user.len == 0) continue;
+        const home = field(passwd, user, 5) orelse continue;
+        if (home.len < 2 or home[0] != '/' or std.mem.indexOf(u8, home, "..") != null) continue;
+        const path = try std.fmt.allocPrint(c.arena, "{s}/.ssh/authorized_keys", .{home[1..]});
+        const keys = try c.read(path) orelse continue;
+        var lines = std.mem.splitScalar(u8, keys, '\n');
+        while (lines.next()) |raw| {
+            const line = std.mem.trim(u8, raw, " \t\r");
+            if (line.len > 0 and line[0] != '#') return true;
+        }
+    }
+    return false;
+}
+
+/// Field `index` (0-based, colon-separated) of the line of `text` whose first field is
+/// `name`, as in `/etc/group` and `/etc/passwd`.
+fn field(text: []const u8, name: []const u8, index: usize) ?[]const u8 {
+    var lines = std.mem.splitScalar(u8, text, '\n');
+    while (lines.next()) |line| {
+        var f = std.mem.splitScalar(u8, line, ':');
+        if (!std.mem.eql(u8, f.next() orelse continue, name)) continue;
+        var i: usize = 1;
+        while (f.next()) |v| : (i += 1) if (i == index) return v;
+        return null;
+    }
+    return null;
 }
 
 /// The server file: the repository's settings and the password line of SS-02.
 pub fn server(c: *step.Ctx) !step.Managed {
-    _ = c;
-    return error.NotImplemented;
+    const password = if (try adminHasKey(c)) "no" else "yes";
+    return .{
+        .path = server_path,
+        .rule = "SS-01",
+        .body = try std.fmt.allocPrint(
+            c.arena,
+            "{s}# SS-02: passwords off once an administrator has a key.\n" ++
+                "PasswordAuthentication {s}\n",
+            .{ server_body, password },
+        ),
+        .validate = sshdT,
+    };
+}
+
+/// ST-02: `sshd -t` over the whole configuration with the candidate read first, as the
+/// drop-in will be.
+fn sshdT(c: *step.Ctx, candidate: []const u8) anyerror![]const []const u8 {
+    const wrapper = check_dir ++ "/sshd-check.conf";
+    try c.root.createDirPath(c.io, check_dir);
+    const text = try std.fmt.allocPrint(
+        c.arena,
+        "Include {s}\nInclude {s}\n",
+        .{ candidate, try c.abs("etc/ssh/sshd_config") },
+    );
+    try c.root.writeFile(c.io, .{ .sub_path = wrapper, .data = text });
+    return c.arena.dupe([]const u8, &.{ "sshd", "-t", "-f", try c.abs(wrapper) });
 }
 
 pub const client: step.Managed = .{
@@ -45,13 +98,17 @@ fn sshG(c: *step.Ctx, candidate: []const u8) anyerror![]const []const u8 {
 }
 
 pub fn check(c: *step.Ctx) !bool {
-    _ = c;
-    return error.NotImplemented;
+    if (!try step.current(c, try server(c))) return false;
+    if (!try step.current(c, client)) return false;
+    return try c.read(rsa_key) == null and try c.read(rsa_key ++ ".pub") == null;
 }
 
 pub fn apply(c: *step.Ctx) !void {
-    _ = c;
-    return error.NotImplemented;
+    try step.install(c, try server(c));
+    try step.install(c, client);
+    for ([_][]const u8{ rsa_key, rsa_key ++ ".pub" }) |p|
+        c.root.deleteFile(c.io, p) catch |err| if (err != error.FileNotFound) return err;
+    _ = try c.must(&.{ "systemctl", "try-reload-or-restart", "ssh.service" });
 }
 
 const testing = std.testing;

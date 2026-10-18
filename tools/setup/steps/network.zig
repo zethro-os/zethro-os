@@ -27,10 +27,58 @@ pub const step_def: step.Step = .{ .name = "network", .check = check, .apply = a
 /// The netplan file of the edition (06 sec. 2): the repository's file with the renderer of
 /// 06 sec. 1, then the static interfaces NP-01 migrated.
 pub fn netplan(c: *step.Ctx, statics: []const interfaces.Static) !step.Managed {
-    _ = c;
-    _ = statics;
-    return error.NotImplemented;
+    var out: std.Io.Writer.Allocating = .init(c.arena);
+    const server_renderer = "  renderer: networkd\n";
+    const at = comptime std.mem.indexOf(u8, netplan_body, server_renderer).?;
+    try out.writer.writeAll(netplan_body[0..at]);
+    const desktop_renderer = "  renderer: NetworkManager\n";
+    try out.writer.writeAll(if (c.edition == .server) server_renderer else desktop_renderer);
+    try out.writer.writeAll(netplan_body[at + server_renderer.len ..]);
+    try interfaces.writeStatics(&out.writer, statics);
+    return .{
+        .path = netplan_path,
+        .rule = "R-NET-01",
+        .body = out.written(),
+        .mode = 0o600,
+        .validate = netplanGenerate,
+    };
 }
+
+const check_root = "run/zethro-setup/netplan";
+
+/// NP-03: `netplan generate` over a copy of `/etc/netplan` with the candidate in place of
+/// the file it replaces, so the whole configuration is checked as it will be.
+fn netplanGenerate(c: *step.Ctx, candidate: []const u8) anyerror![]const []const u8 {
+    const name = std.fs.path.basename(candidate);
+    const suffix = ".zethro-new";
+    if (name[0] != '.' or !std.mem.endsWith(u8, name, suffix)) return error.NotACandidate;
+    const target = name[1 .. name.len - suffix.len];
+    const dir = check_root ++ "/etc/netplan";
+    try c.root.deleteTree(c.io, check_root);
+    try c.root.createDirPath(c.io, dir);
+    var src = try c.root.openDir(c.io, "etc/netplan", .{ .iterate = true });
+    defer src.close(c.io);
+    var it = src.iterate();
+    while (try it.next(c.io)) |e| {
+        if (e.kind != .file or e.name[0] == '.' or !std.mem.endsWith(u8, e.name, ".yaml")) continue;
+        const to = try std.fmt.allocPrint(c.arena, "{s}/{s}", .{ dir, e.name });
+        try std.Io.Dir.copyFile(src, e.name, c.root, to, c.io, .{});
+    }
+    const to = try std.fmt.allocPrint(c.arena, "{s}/{s}", .{ dir, target });
+    try std.Io.Dir.copyFile(std.Io.Dir.cwd(), candidate, c.root, to, c.io, .{});
+    const argv = [_][]const u8{ "netplan", "generate", "--root-dir", try c.abs(check_root) };
+    return c.arena.dupe([]const u8, &argv);
+}
+
+const local_netplan: step.Local = .{
+    .name = "zethro.yaml",
+    .dir = "etc/netplan",
+    .validate = netplanGenerate,
+};
+const local_resolved: step.Local = .{
+    .name = "50-zethro-dns.conf",
+    .dir = "etc/systemd/resolved.conf.d",
+};
 
 pub const resolved: step.Managed = .{
     .path = resolved_path,
@@ -40,18 +88,81 @@ pub const resolved: step.Managed = .{
 
 /// The units of 06 sec. 1 and 3 for the edition.
 pub fn units(edition: step.Edition) []const []const u8 {
-    _ = edition;
-    return &.{};
+    const common = .{ "systemd-resolved.service", "systemd-timesyncd.service" };
+    return switch (edition) {
+        .server => &(.{"systemd-networkd.service"} ++ common),
+        .desktop => &(.{"NetworkManager.service"} ++ common),
+    };
+}
+
+/// The static interfaces to carry: from the interfaces file before the migration, from its
+/// backup after.
+fn carried(c: *step.Ctx, live: ?interfaces.Config) ![]const interfaces.Static {
+    if (live) |cfg| if (!cfg.empty()) return cfg.statics;
+    const backup = try c.read(backup_path) orelse return &.{};
+    return (try interfaces.parse(c.arena, backup)).statics;
+}
+
+fn stubLinked(c: *step.Ctx) !bool {
+    var buf: [256]u8 = undefined;
+    const n = c.root.readLink(c.io, stub_link, &buf) catch |err| switch (err) {
+        error.FileNotFound, error.NotLink => return false,
+        else => return err,
+    };
+    return std.mem.eql(u8, buf[0..n], stub_target);
 }
 
 pub fn check(c: *step.Ctx) !bool {
-    _ = c;
-    return error.NotImplemented;
+    const text = try c.read(interfaces_path);
+    const live = if (text) |x| interfaces.parse(c.arena, x) catch return false else null;
+    if (live) |cfg| if (!cfg.empty()) return false;
+    if (!try step.current(c, try netplan(c, try carried(c, live)))) return false;
+    if (!try step.current(c, resolved)) return false;
+    if (!try step.localCurrent(c, local_netplan)) return false;
+    if (!try step.localCurrent(c, local_resolved)) return false;
+    if (!try stubLinked(c)) return false;
+    for (units(c.edition)) |u| {
+        const out = try c.run(&.{ "systemctl", "is-enabled", u });
+        if (!std.mem.eql(u8, std.mem.trimEnd(u8, out.stdout, "\n"), "enabled")) return false;
+    }
+    return true;
 }
 
 pub fn apply(c: *step.Ctx) !void {
-    _ = c;
-    return error.NotImplemented;
+    const text = try c.read(interfaces_path);
+    const live = if (text) |x| try interfaces.parse(c.arena, x) else null;
+    const migrate = if (live) |cfg| !cfg.empty() else false;
+    if (migrate) try noIncludedFiles(c);
+    try step.install(c, try netplan(c, try carried(c, live)));
+    try step.localInstall(c, local_netplan);
+    try step.install(c, resolved);
+    try step.localInstall(c, local_resolved);
+    if (migrate) {
+        for (live.?.names) |n| _ = try c.must(&.{ "ifdown", "--force", n });
+        try step.writeAtomic(c, backup_path, text.?, 0o644, null);
+        try step.writeAtomic(c, interfaces_path, interfaces.loopback, 0o644, null);
+    }
+    if (!try stubLinked(c)) {
+        const tmp = "etc/.resolv.conf.zethro-new";
+        try c.root.createDirPath(c.io, "etc");
+        c.root.deleteFile(c.io, tmp) catch |err| if (err != error.FileNotFound) return err;
+        try c.root.symLink(c.io, stub_target, tmp, .{});
+        try std.Io.Dir.rename(c.root, tmp, c.root, stub_link, c.io);
+    }
+    for (units(c.edition)) |u| _ = try c.must(&.{ "systemctl", "enable", "--now", u });
+    _ = try c.must(&.{ "netplan", "apply" });
+}
+
+/// NP-01 covers the interfaces file alone; files its `source` line pulls in stop the step.
+fn noIncludedFiles(c: *step.Ctx) !void {
+    var dir = c.root.openDir(c.io, "etc/network/interfaces.d", .{ .iterate = true }) catch |err|
+        switch (err) {
+            error.FileNotFound => return,
+            else => return err,
+        };
+    defer dir.close(c.io);
+    var it = dir.iterate();
+    if (try it.next(c.io) != null) return error.Unmigratable;
 }
 
 const testing = std.testing;

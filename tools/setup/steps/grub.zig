@@ -14,14 +14,19 @@ pub const step_def: step.Step = .{ .name = "grub", .check = check, .apply = appl
 
 /// True on BIOS, without the script, or with the override in place.
 pub fn check(c: *step.Ctx) !bool {
-    _ = c;
-    return error.NotImplemented;
+    if (c.firmware == .bios or try c.read(script[1..]) == null) return true;
+    const out = try c.run(&.{ "dpkg-statoverride", "--list", script });
+    if (!out.ok) return false;
+    if (std.mem.eql(u8, std.mem.trimEnd(u8, out.stdout, "\n"), override)) return true;
+    return error.ForeignOverride;
 }
+
+const override = "root root 0644 " ++ script;
 
 /// Adds the override, which also sets the mode, and regenerates the GRUB configuration.
 pub fn apply(c: *step.Ctx) !void {
-    _ = c;
-    return error.NotImplemented;
+    _ = try c.must(&.{ "dpkg-statoverride", "--update", "--add", "root", "root", "0644", script });
+    _ = try c.must(&.{"update-grub"});
 }
 
 const testing = std.testing;

@@ -1,6 +1,6 @@
 # 05 Shell and developer tools
 
-Specification chapter 5. Revision 4, 2026-10-18. Depends on: 01-overview, 02-base.
+Specification chapter 5. Revision 5, 2026-10-18. Depends on: 01-overview, 02-base.
 
 ## 1. Shell
 

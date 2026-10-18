@@ -1,6 +1,6 @@
 # 09 Testing
 
-Specification chapter 9. Revision 9, 2026-10-18. Depends on: 01-overview, 03-installer,
+Specification chapter 9. Revision 10, 2026-10-18. Depends on: 01-overview, 03-installer,
 08-pipeline.
 
 ## 1. Kinds of test
@@ -37,10 +37,14 @@ static fresh. Full matrix nightly: every combination of the axes except (a) a de
 
 Known gaps, by decision of the project owner in D01.2: the quick matrix is UEFI server and
 BIOS server, plain disk, DHCP, fresh. Encrypted cells enter with D06.1, which verifies the
-encryption path (an encrypted disk asks its passphrase at every boot); desktop cells enter
-with D03.1, which builds the desktop edition. Until D02.2 brings `zethro-doctor`, the SSH
-phase of a cell reads the edition and stage files instead of running the doctor, and from
-D02.1 runs `zethro-setup` a second time (`ssh setup`), which must report no change.
+encryption path (an encrypted disk asks its passphrase at every boot). From D03.1 the BIOS
+cell is the desktop edition, `bios-desktop-fresh`, on DHCP: static cells enter with D06.1
+with the other network work; `bios-server-fresh` stays for the full matrix of D08.1. The
+idle budget of 04-desktop sec. 4 (2 CPUs, 4 GiB) is measured in the 8-CPU, 8 GiB cell: the
+matrix has no 4 GiB value, and memory in use does not grow with the memory given. Until
+D02.2 brings `zethro-doctor`, the SSH phase of a cell reads the edition and stage files
+instead of running the doctor, and from D02.1 runs `zethro-setup` a second time (`ssh
+setup`), which must report no change.
 
 ## 3. Expectation files
 
@@ -54,6 +58,13 @@ matches an exact line or a pattern. The five keywords:
 - `forbid TEXT`: a line containing TEXT fails the run (plain substring, no patterns).
 - `allow TEXT`: a line containing TEXT is exempt from every forbid; a comment gives the reason.
 - `timeout N`: seconds before the cell fails.
+
+After `end`, the SSH phases and screenshots, in the order written: `ssh CHECK` runs one fixed
+command over SSH, and the `expect` lines that follow match its output; `screendump NAME`
+saves the guest's screen over QMP as `zig-out/test/<cell>-NAME.png`. The fixed commands are
+`doctor` (stage 2 again, then the doctor), `setup` and `stage` (sec. 2), `greeter`, which
+waits until LightDM's greeter runs, and `session`, which waits until the test user's
+graphical session runs and then leaves it idle for 60 seconds (04 sec. 4).
 
  Built-in forbids: `error:`,
 `failed`, `Traceback`, `segfault`, `apparmor="DENIED"` outside `tests/apparmor-allowed.list`.
@@ -87,9 +98,13 @@ A requirement a running system cannot verify (an image build, a matrix property)
 the table as checked by the matrix or by the build, with the reason. The current release is
 the highest release of an increment in the status table of the plan that is not `planned`.
 The doctor reads root-only state (the loaded ruleset, sshd's effective configuration) and
-runs as root. A client socket of systemd-networkd's DHCP client (UDP 68, 546) is a client,
-not a listening service (R-SEC-05). In a cell, `ssh doctor` runs stage 2 again and then the
-doctor through the test sudoers entry; both must pass.
+runs as root. Resource use (R-BASE-03): memory in use (`MemTotal` less `MemAvailable`) and
+the disk used by the installed file systems, against the edition's limits; on the desktop,
+after a graphical session has been idle, also the CPU of every process over 10 seconds, at
+most 2 percent (04 sec. 4); without a session the desktop's idle figures are reported as not
+measured. A client socket of systemd-networkd's DHCP client (UDP 68, 546) is a client, not a
+listening service (R-SEC-05). In a cell, `ssh doctor` runs stage 2 again and then the doctor
+through the test sudoers entry; both must pass.
 
 ## 6. Revisions
 
@@ -104,3 +119,4 @@ doctor through the test sudoers entry; both must pass.
 | 7 | 2026-10-18 | `ssh setup` (D02.1) |
 | 8 | 2026-10-18 | Documents review round 2 (`evidence/docs-review-2.md`). Format defined here |
 | 9 | 2026-10-18 | Doctor coverage kinds, current release, root, DHCP client sockets, `ssh doctor` (D02.2) |
+| 10 | 2026-10-18 | Desktop quick cell; SSH phases, `screendump`, `greeter`, `session`; resource checks (D03.1) |

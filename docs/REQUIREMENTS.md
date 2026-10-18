@@ -1,6 +1,6 @@
 # Zethro OS Requirements Specification
 
-Revision 9, 2026-10-18. Location: `docs/REQUIREMENTS.md`.
+Revision 10, 2026-10-18. Location: `docs/REQUIREMENTS.md`.
 
 Zethro OS is a Debian-based system for desktops and servers. It is minimal, secure by
 default, familiar to a mouse user, complete for a developer at first boot, with a

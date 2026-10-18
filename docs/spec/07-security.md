@@ -1,6 +1,6 @@
 # 07 Security
 
-Specification chapter 7. Revision 4, 2026-10-18. Depends on: 01-overview, 02-base, 06-network.
+Specification chapter 7. Revision 5, 2026-10-18. Depends on: 01-overview, 02-base, 06-network.
 
 Principles, from FreeBSD's practice and the hardening guides of the security-oriented
 distributions: ship closed and open deliberately; one place for each setting; every setting

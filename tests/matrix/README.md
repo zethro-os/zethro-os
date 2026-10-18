@@ -6,23 +6,27 @@ The cells of 09-testing sec. 2, one expectation file each, run by `tools/matrix.
 
 | Command | Does |
 |---|---|
-| `zig build check -Dbase=<base image> -Dcache=<dir>` | Lint, unit tests, the server test image and the quick matrix |
+| `zig build check -Dbase=<base image> -Dcache=<dir>` | Lint, unit tests, the server and desktop test images and the quick matrix |
 | `zig-out/bin/matrix --cell ... ` | One cell by hand; the options are those `build.zig` passes |
 
-The quick matrix (09-testing sec. 2, as decided in D01.2) is two cells on the server test
-image (03-installer IN-06), each installing unattended on the serial console, rebooting into
+The quick matrix (09-testing sec. 2, from D03.1) is two cells, one on each test image
+(03-installer IN-06), each installing unattended on the serial console, rebooting into
 the installed system, running stage 2 on its first boot from the image's pool (IN-07), and
 over SSH running stage 2 again, which must change nothing, and the doctor, which must pass:
 
 | Cell | Firmware | CPUs, memory | Disk, network |
 |---|---|---|---|
 | `uefi-server-fresh` | UEFI, Secure Boot on | 2, 2 GiB | 16 GiB plain, DHCP |
-| `bios-server-fresh` | BIOS | 8, 8 GiB | 16 GiB plain, DHCP |
+| `bios-desktop-fresh` | BIOS | 8, 8 GiB | 16 GiB plain, DHCP |
 
-Each cell may run 900 s (`--timeout`); the runner verifies the image against the
-`.sha256` file the builder writes beside it (`--sums`, SC-07). Without `-Dbase` and
-`-Dcache` the quick matrix is reported as not run and `check` fails (docs/PROCESS.md rule 11).
-Encrypted and desktop cells are known gaps until D06.1 and D03.1.
+The desktop cell also sees the greeter and the test user's session (IN-06 autologin) and
+saves both screens. `bios-server-fresh.expect` stays for the full matrix (D08.1).
+
+The server cell may run 900 s, the desktop cell 1800 s (`--timeout`); the runner verifies
+the image against the `.sha256` file the builder writes beside it (`--sums`, SC-07). Without
+`-Dbase` and `-Dcache` the quick matrix is reported as not run and `check` fails
+(docs/PROCESS.md rule 11).
+Encrypted and static cells are known gaps until D06.1.
 
 ## Expectation files
 
@@ -36,7 +40,8 @@ line, `#` starts a comment:
 | `forbid TEXT` | No line may contain TEXT |
 | `allow TEXT` | A line containing TEXT is exempt from every `forbid`, built-in ones included |
 | `timeout N` | Seconds for the whole run, 1 to 3600; default 60 |
-| `ssh CHECK` | After `end`: the runner connects over SSH and runs the fixed command of CHECK, `doctor` (`sudo -n /usr/sbin/zethro-setup && sudo -n /usr/sbin/zethro-doctor`, through the test sudoers entry), `stage` (`cat /etc/zethro/edition /etc/zethro/stage`) or `setup` (the same, then `sudo -n /usr/sbin/zethro-setup`); the `expect` lines that follow match its output, and its exit status must be 0 |
+| `ssh CHECK` | After `end`, any number of times: the runner connects over SSH and runs the fixed command of CHECK, `doctor` (`sudo -n /usr/sbin/zethro-setup && sudo -n /usr/sbin/zethro-doctor`, through the test sudoers entry), `stage` (`cat /etc/zethro/edition /etc/zethro/stage`), `setup` (the same, then `sudo -n /usr/sbin/zethro-setup`), `greeter` (waits up to 240 s for LightDM's greeter session, then 5 s for it to draw) or `session` (waits up to 240 s for the test user's graphical session, then 60 s idle); the `expect` lines that follow match its output, and its exit status must be 0 |
+| `screendump NAME` | After `end`, between SSH phases: the screen saved over QMP as `<cell>-NAME.png`; NAME is 1 to 32 of `a-z`, `0-9`, `-` |
 
 | Rule | Detail |
 |---|---|
@@ -44,7 +49,7 @@ line, `#` starts a comment:
 | Lines | Split at LF; CR dropped; every byte outside 0x20 to 0x7E shown as `\xNN` before matching and in reports (SC-04); a line not yet ended that holds the awaited text is taken as a line, for prompts such as `login: ` |
 | Built-in forbids | `error:`, `failed`, `Traceback`, `segfault`, `apparmor="DENIED"` (09-testing sec. 3) |
 | Limits | File 64 KiB, 256 directives, TEXT 200 bytes, line 1024 bytes, log 64 MiB |
-| Differences from the kernel format | Timeout ceiling 3600 s instead of 600 s, for unattended installs; `ssh` added; `cmdline`, `loader`, `machine`, `display`, `screendump` not used |
+| Differences from the kernel format | Timeout ceiling 3600 s instead of 600 s, for unattended installs; `ssh` added; `cmdline`, `loader`, `machine`, `display` not used; `screendump` writes PNG |
 
 ## Runner
 
@@ -54,6 +59,7 @@ line, `#` starts a comment:
 | Firmware | UEFI: `OVMF_CODE_4M.secboot.fd` with a private copy of `OVMF_VARS_4M.ms.fd` per run (Secure Boot on, Microsoft keys enrolled); BIOS: SeaBIOS |
 | Disk | A fresh qcow2 per run, made by `qemu-img`; it boots before the CD, so an install reboots into the installed system |
 | Network | None, or QEMU's user network with `restrict=on` and SSH forwarded from a loopback port when the cell has the SSH options: the guest reaches nothing outside the host and gets no name server (IN-07) |
-| Output | `zig-out/test/<cell>.log` (escaped console, then the SSH output; written while the cell runs), `<cell>.raw`, `<cell>.qemu.txt` |
+| Output | `zig-out/test/<cell>.log` (escaped console, then the SSH output; written while the cell runs), `<cell>.raw`, `<cell>.qemu.txt`, `<cell>-NAME.png` |
+| QMP | `-qmp unix:<out>/<cell>.qmp,server=on,wait=off`; the runner sends `qmp_capabilities`, then `screendump` with the PNG format |
 | Exit status | 0 passed, 1 failed, 2 could not run; never reported as passed when not run |
 | Report | One line when passed; on failure the reason, the first unmet directive and the last 40 lines |

@@ -1,6 +1,6 @@
 # Zethro OS Standard
 
-Revision 6, 2026-10-18. Applies to every own file: Zig tools, shell glue, configuration
+Revision 7, 2026-10-18. Applies to every own file: Zig tools, shell glue, configuration
 files, preseed, packaging, website generator. The Zethro kernel standard is the parent;
 this file states what differs for a distribution repository.
 

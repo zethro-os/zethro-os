@@ -119,13 +119,21 @@ pub const Managed = struct {
     validate: ?Validator = null,
     /// The local file the header names, when it is not the managed file's own name.
     local: ?[]const u8 = null,
+    /// How the header is written: a `#` line, or an XML comment for XML files.
+    comment: Comment = .hash,
 };
+
+pub const Comment = enum { hash, xml };
 
 /// The managed-file header of ST-03, naming the local file of the same name.
 pub fn header(w: *Io.Writer, m: Managed) Io.Writer.Error!void {
+    const open, const close = switch (m.comment) {
+        .hash => .{ "# ", "" },
+        .xml => .{ "<!-- ", " -->" },
+    };
     try w.print(
-        "# Managed by zethro-setup; rule {s}; edit /etc/zethro/local/{s} instead\n",
-        .{ m.rule, m.local orelse std.fs.path.basename(m.path) },
+        "{s}Managed by zethro-setup; rule {s}; edit /etc/zethro/local/{s} instead{s}\n",
+        .{ open, m.rule, m.local orelse std.fs.path.basename(m.path), close },
     );
 }
 
@@ -137,11 +145,16 @@ pub fn text(arena: std.mem.Allocator, m: Managed) ![]const u8 {
     return out.written();
 }
 
-/// A repository file without its SPDX line, which belongs to the repository, not the system.
+/// A repository file without its SPDX line, which belongs to the repository, not the system;
+/// the line is a `#` comment, or an XML comment in an XML file.
 pub fn body(comptime file: []const u8) []const u8 {
-    const spdx = "# SPDX-License-Identifier: BSD-2-Clause\n";
-    comptime std.debug.assert(std.mem.startsWith(u8, file, spdx));
-    return file[spdx.len..];
+    inline for (.{
+        "# SPDX-License-Identifier: BSD-2-Clause\n",
+        "<!-- SPDX-License-Identifier: BSD-2-Clause -->\n",
+    }) |spdx| {
+        if (comptime std.mem.startsWith(u8, file, spdx)) return file[spdx.len..];
+    }
+    @compileError("a managed file starts with its SPDX line");
 }
 
 /// True when `m` is in place with its text and mode.

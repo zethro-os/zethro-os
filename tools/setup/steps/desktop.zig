@@ -48,12 +48,14 @@ fn shN(c: *step.Ctx, candidate: []const u8) anyerror![]const []const u8 {
 }
 
 pub fn check(c: *step.Ctx) !bool {
-    _ = c;
-    return false;
+    if (c.edition == .server) return true;
+    for (files) |m| if (!try step.current(c, m)) return false;
+    return true;
 }
 
 pub fn apply(c: *step.Ctx) !void {
-    _ = c;
+    if (c.edition == .server) return;
+    for (files) |m| if (!try step.current(c, m)) try step.install(c, m);
 }
 
 const testing = std.testing;
@@ -157,7 +159,8 @@ test "xfwm4: two workspaces, buttons at the right, previews, compositing and vsy
 test "shortcuts: Super the menu, Super+T a terminal, Super+L the lock" {
     const s = shortcuts.body;
     try testing.expect(has(s, "<property name=\"custom\" type=\"empty\">"));
-    try testing.expect(has(s, "name=\"Super_L\" type=\"string\" value=\"xfce4-popup-whiskermenu\""));
+    const menu = "name=\"Super_L\" type=\"string\" value=\"xfce4-popup-whiskermenu\"";
+    try testing.expect(has(s, menu));
     try testing.expect(has(s, "name=\"&lt;Super&gt;t\" type=\"string\" value=\"exo-open " ++
         "--launch TerminalEmulator\""));
     try testing.expect(has(s, "name=\"&lt;Super&gt;l\" type=\"string\" value=\"xflock4\""));

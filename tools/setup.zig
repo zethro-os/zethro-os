@@ -31,6 +31,7 @@ pub const steps = [_]step.Step{
     @import("setup/steps/network.zig").step_def,
     @import("setup/steps/ssh.zig").step_def,
     @import("setup/steps/security.zig").step_def,
+    @import("setup/steps/desktop.zig").step_def,
 };
 
 pub const Options = struct { edition: ?step.Edition = null };

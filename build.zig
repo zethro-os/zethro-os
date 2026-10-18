@@ -233,6 +233,7 @@ fn pkgRun(
         run.addArtifactArg(exe);
         run.addArgs(&.{ "--root", ".", "--version", manifest.version, "--out", "zig-out/pkg" });
         run.has_side_effects = true;
+        passes(run, b.fmt("pkg: zig-out/pkg/{s}_{s}_amd64.deb\n", .{ exe.name, manifest.version }));
         step.dependOn(&run.step);
     }
     return .{
@@ -279,6 +280,11 @@ fn imageRun(
         "--doctor",  pkg.doctor,
     });
     run.has_side_effects = true;
+    const suffix = if (std.mem.eql(u8, variant, "test")) "-test" else "";
+    passes(run, b.fmt(
+        "image: {s}/zethro-os-{s}-{t}-amd64{s}.iso\n",
+        .{ cache, version, e, suffix },
+    ));
     run.step.dependOn(pkg.step);
     return &run.step;
 }
@@ -320,10 +326,18 @@ fn quickMatrix(
             "--user",     "tester",       "--run",    run_dir,
         });
         run.has_side_effects = true;
+        passes(run, b.fmt("ok   {s} ", .{c.name}));
         run.step.dependOn(if (c.edition == .server) server else desktop);
         step.dependOn(&run.step);
     }
     return step;
+}
+
+/// 09-testing sec. 3, speed: a tool's output is captured, not inherited, since the build
+/// runner lets no other step run while a step holds the terminal. The step passes on exit
+/// status 0 and the tool's own success line; otherwise Zig prints the whole output.
+fn passes(run: *std.Build.Step.Run, line: []const u8) void {
+    run.expectStdOutMatch(line);
 }
 
 fn stub(b: *std.Build, name: []const u8, what: []const u8, increment: []const u8) void {

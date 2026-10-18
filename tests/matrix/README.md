@@ -31,7 +31,9 @@ which must be a tmpfs; mount it once, as root, for example with this line in `/e
 tmpfs  /store/zethro/cache/run  tmpfs  size=16g,mode=0700,uid=zethro,gid=zethro  0  0
 ```
 
-`-Drun=<dir>` names another tmpfs directory for one check. The server cell may run 900 s,
+`-Drun=<dir>` names another tmpfs directory for one check. `zig build check` captures each
+cell's report: a passed cell shows in the build summary only, a failed one prints its report
+there; the logs are in `zig-out/test/` either way. The server cell may run 900 s,
 the desktop cell 1800 s (`--timeout`); the runner verifies
 the image against the `.sha256` file the builder writes beside it (`--sums`, SC-07). Without
 `-Dbase` and `-Dcache` the quick matrix is reported as not run and `check` fails

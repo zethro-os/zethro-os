@@ -93,7 +93,7 @@ Speed, within MX-03 (runner speed task, decision of the project owner):
 | CPU | `-cpu host` under KVM; TCG with `-cpu max` only when `/dev/kvm` cannot be opened |
 | Memory | Guest memory from a memfd on huge pages, preallocated, when the host has enough of them free; ordinary memory otherwise |
 | Console | QEMU's standard output, a pipe: each line is matched as it arrives; after the console phase the runner copies the rest to `<cell>.raw`, so the guest never waits. The first SSH phase starts on the `end` line; a refused connection is retried each second |
-| Concurrency | Lint, unit tests, both test images and both quick cells start as soon as their inputs exist; nothing waits on a step it does not depend on. The per-cell time limit and the connection log (MX-02) stay |
+| Concurrency | Lint, unit tests, both test images and both quick cells start as soon as their inputs exist; nothing waits on a step it does not depend on. The build captures the output of `pkg`, `image` and `matrix` instead of passing them the terminal, since Zig's build runner starts no other step while one holds it; a step passes on exit status 0 and the tool's success line, and a failure prints the tool's whole output. The per-cell time limit and the connection log (MX-02) stay |
 
 ## 4. Hardware checklist
 

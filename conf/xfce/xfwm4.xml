@@ -1,0 +1,13 @@
+<!-- SPDX-License-Identifier: BSD-2-Clause -->
+<!-- 04-desktop sec. 1 Windows, Workspaces, Keyboard and sec. 4 (R-DESK-01; LY-01): two
+     workspaces; minimise, maximise and close at the right; Alt+Tab with previews;
+     compositing and vsync on. Merged by xfconf over Debian's defaults (LY-02). -->
+<channel name="xfwm4" version="1.0">
+  <property name="general" type="empty">
+    <property name="workspace_count" type="int" value="2"/>
+    <property name="button_layout" type="string" value="O|HMC"/>
+    <property name="cycle_preview" type="bool" value="true"/>
+    <property name="use_compositing" type="bool" value="true"/>
+    <property name="vblank_mode" type="string" value="auto"/>
+  </property>
+</channel>

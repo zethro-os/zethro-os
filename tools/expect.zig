@@ -5,8 +5,8 @@
 //! `end`, `forbid`, `allow`, `timeout`; plus `ssh CHECK`, which opens the second phase,
 //! matched against the output of one fixed command run over SSH: `doctor` runs
 //! `zethro-doctor`, `stage` reads the edition and stage files (09-testing sec. 2, until
-//! D02.2). Matching is a plain, case-sensitive substring test: no pattern engine to attack or
-//! to get wrong (SC-02).
+//! D02.2), `setup` reads them and runs stage 2 again (D02.1). Matching is a plain,
+//! case-sensitive substring test: no pattern engine to attack or to get wrong (SC-02).
 //!
 //! Invariants: a parsed `Spec` holds printable ASCII only; every log byte outside 0x20 to
 //! 0x7E is shown as `\xNN` before it is matched or reported (SC-04).
@@ -32,7 +32,7 @@ pub const builtin_forbids = [_][]const u8{
 const Directive = enum { expect, end, forbid, allow, timeout, ssh };
 
 /// The fixed commands an `ssh` directive may name (SC-02).
-pub const Check = enum { doctor, stage };
+pub const Check = enum { doctor, stage, setup };
 
 /// A parsed expectation file. Texts are slices of the source, which must outlive the Spec;
 /// the lists are owned and freed by `deinit`.

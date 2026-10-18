@@ -52,7 +52,7 @@ line, `#` starts a comment:
 | `forbid TEXT` | No line may contain TEXT |
 | `allow TEXT` | A line containing TEXT is exempt from every `forbid`, built-in ones included |
 | `timeout N` | Seconds for the whole run, 1 to 3600; default 60 |
-| `ssh CHECK` | After `end`, any number of times: the runner connects over SSH and runs the fixed command of CHECK, `doctor` (`sudo -n /usr/sbin/zethro-setup && sudo -n /usr/sbin/zethro-doctor`, through the test sudoers entry), `stage` (`cat /etc/zethro/edition /etc/zethro/stage`), `setup` (the same, then `sudo -n /usr/sbin/zethro-setup`), `greeter` (waits up to 240 s for LightDM's greeter session, then 5 s for it to draw) `session` (waits up to 240 s for the test user's graphical session, then 60 s idle) or `locked` (prints the test user's binding of Super+L, then waits up to 60 s for LightDM's greeter beside the test user's session on seat0, then 5 s for it to draw; the cell presses the key with `sendkey` first); the `expect` lines that follow match its output, and its exit status must be 0 |
+| `ssh CHECK` | After `end`, any number of times: the runner connects over SSH and runs the fixed command of CHECK, `doctor` (`sudo -n /usr/sbin/zethro-setup && sudo -n /usr/sbin/zethro-doctor`, through the test sudoers entry), `stage` (`cat /etc/zethro/edition /etc/zethro/stage`), `setup` (the same, then `sudo -n /usr/sbin/zethro-setup`), `greeter` (waits up to 240 s for LightDM's greeter session, looking each second, then 5 s for it to draw) `session` (waits up to 30 s, LightDM's autologin delay, for the test user's graphical session, looking each second, then 60 s idle) or `locked` (prints the test user's binding of Super+L, then waits up to 60 s for LightDM's greeter beside the test user's session on seat0, then 5 s for it to draw; the cell presses the key with `sendkey` first); the `expect` lines that follow match its output, and its exit status must be 0 |
 | `sendkey KEYS` | After `end`, between SSH phases: the keys pressed together over QMP (`send-key`), one to three QEMU key names of `a-z`, `0-9`, `_`, joined by `-` |
 | `screendump NAME` | After `end`, between SSH phases: the screen saved over QMP as `<cell>-NAME.png`; NAME is 1 to 32 of `a-z`, `0-9`, `-` |
 
@@ -69,7 +69,6 @@ line, `#` starts a comment:
 | Item | Detail |
 |---|---|
 | Emulator | `qemu-system-x86_64 -machine q35`; KVM with `-cpu host` when the user may open `/dev/kvm`, otherwise TCG with `-cpu max` |
-| Memory | A memfd on 2 MiB huge pages, preallocated, when `/proc/meminfo` shows enough free; otherwise ordinary memory |
 | Firmware | UEFI: `OVMF_CODE_4M.secboot.fd` with a private copy of `OVMF_VARS_4M.ms.fd` per run (Secure Boot on, Microsoft keys enrolled); BIOS: SeaBIOS |
 | Disk | A fresh qcow2 per run, made by `qemu-img` in `<run>/<cell>/` (`--run`, an absolute path on a tmpfs, checked in `/proc/self/mountinfo`), opened `cache=unsafe,aio=io_uring,discard=unmap,detect-zeroes=unmap` on virtio-blk and removed with its directory when the run ends (09-testing MX-03); it boots before the CD, so an install reboots into the installed system |
 | Console | `-serial stdio`: a pipe the runner reads line by line until the console phase ends, then copies to `<cell>.raw` until the emulator ends |

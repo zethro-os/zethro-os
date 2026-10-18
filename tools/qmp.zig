@@ -13,15 +13,56 @@ pub const Error = error{ BadPath, Refused, Closed, TooLong };
 
 /// `{"execute":"screendump",...}` with the PNG format, one line.
 pub fn screendumpCommand(w: *Io.Writer, path: []const u8) (Io.Writer.Error || Error)!void {
-    _ = w;
-    _ = path;
-    return error.BadPath;
+    if (!safePath(path)) return error.BadPath;
+    const args = "\"arguments\":{{\"filename\":\"{s}\",\"format\":\"png\"}}";
+    try w.print("{{\"execute\":\"screendump\"," ++ args ++ "}}\n", .{path});
 }
 
 /// `A-Za-z0-9`, `/`, `.`, `_`, `-`; no `..`; at most 255 bytes.
 pub fn safePath(path: []const u8) bool {
-    _ = path;
-    return false;
+    if (path.len == 0 or path.len > 255) return false;
+    if (std.mem.indexOf(u8, path, "..") != null) return false;
+    for (path) |c| {
+        if (!std.ascii.isAlphanumeric(c) and std.mem.indexOfScalar(u8, "/._-", c) == null)
+            return false;
+    }
+    return true;
+}
+
+/// Connects to the QMP socket at `socket`, leaves the greeting's negotiation mode and saves
+/// the screen to `path` as PNG. QEMU writes the file; the runner only names it.
+pub fn screendump(io: Io, socket: []const u8, path: []const u8) !void {
+    var cmd_buf: [512]u8 = undefined;
+    var cmd: Io.Writer = .fixed(&cmd_buf);
+    try screendumpCommand(&cmd, path);
+    const address: Io.net.UnixAddress = try .init(socket);
+    const stream = try address.connect(io);
+    defer stream.close(io);
+    var in_buf: [4096]u8 = undefined;
+    var out_buf: [512]u8 = undefined;
+    var in = stream.reader(io, &in_buf);
+    var out = stream.writer(io, &out_buf);
+    try out.interface.writeAll("{\"execute\":\"qmp_capabilities\"}\n");
+    try out.interface.flush();
+    try answer(&in.interface);
+    try out.interface.writeAll(cmd.buffered());
+    try out.interface.flush();
+    try answer(&in.interface);
+}
+
+/// Reads lines until the answer to the last command; an error answer is `error.Refused`.
+fn answer(r: *Io.Reader) !void {
+    while (true) {
+        const line = (r.takeDelimiter('\n') catch |err| switch (err) {
+            error.StreamTooLong => return error.TooLong,
+            else => return err,
+        }) orelse return error.Closed;
+        switch (reply(line)) {
+            .done => return,
+            .failed => return error.Refused,
+            .other => {},
+        }
+    }
 }
 
 pub const Reply = enum { done, failed, other };
@@ -29,7 +70,8 @@ pub const Reply = enum { done, failed, other };
 /// What one line from QEMU says: the answer to the last command, its error, or something
 /// else (the greeting, an event).
 pub fn reply(line: []const u8) Reply {
-    _ = line;
+    if (std.mem.startsWith(u8, line, "{\"return\"")) return .done;
+    if (std.mem.startsWith(u8, line, "{\"error\"")) return .failed;
     return .other;
 }
 

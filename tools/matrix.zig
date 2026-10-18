@@ -137,6 +137,8 @@ pub fn main(init: std.process.Init) !u8 {
         .raw = work.raw,
         .log = work.log,
         .qemu_txt = work.qemu_txt,
+        .qmp = work.qmp,
+        .screen_stem = work.screen_stem,
     });
     try w.flush();
     return status;
@@ -144,8 +146,10 @@ pub fn main(init: std.process.Init) !u8 {
 
 test {
     _ = runner;
+    _ = @import("remote.zig");
     _ = args;
     _ = qemu;
+    _ = @import("qmp.zig");
 }
 
 const testing = std.testing;

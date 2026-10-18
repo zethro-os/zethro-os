@@ -127,6 +127,7 @@ answer).
 | 2 | Steps `check`, `apt` (repository, list install, purge), `network` (netplan by edition, resolved, timesyncd), `ssh`. |
 | 3 | First-boot service; `zethro-setup` as a Debian package. |
 | 4 | Rule IDs for the package tables of 02-base (PK-10 onward), so every line of `conf/packages/*.list` cites a rule, not a requirement (D01.1 delivery note). |
+| 5 | ST-07: `/etc/grub.d/25_bli` to 0644 by `dpkg-statoverride` on UEFI, GRUB configuration regenerated; the UEFI cells then forbid the GRUB `bli` error again (D01.2). |
 
 | Evidence |
 |---|

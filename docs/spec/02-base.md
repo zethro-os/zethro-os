@@ -1,6 +1,6 @@
 # 02 Base system and packages
 
-Specification chapter 2. Revision 2, 2026-10-18. Depends on: 01-overview.
+Specification chapter 2. Revision 3, 2026-10-18. Depends on: 01-overview.
 
 Debian 13 "trixie", released 2025-08-09, kernel 6.12 LTS, GCC 14.2, Python 3.13, Xfce 4.20,
 supported for five years (V, Debian release announcement).
@@ -31,12 +31,14 @@ rule ID that put it there.
 | PK-02 | The lists are the contract: the installer and `zethro-setup` install exactly these plus their dependencies, and `zethro-doctor` fails on a package that is installed and neither listed nor a dependency. |
 | PK-03 | Recommends are off (`APT::Install-Recommends "false"`); what is needed is listed. |
 | PK-04 | A package removed from a list is purged by `zethro-update` on the next release, with a line in the changelog. |
+| PK-05 | The boot loader depends on the firmware and is installed by the installer's `grub-installer`, which purges the other firmware's GRUB: the UEFI packages are in `uefi.list`, the BIOS package in `bios.list`, and no edition list includes either. The doctor accepts the list of the running firmware (PK-02). V, D01.2: with both families in the server list, `grub-installer` failed on BIOS because `shim-signed` depends on `grub-efi-amd64-bin` and `grub-efi-amd64-signed` is protected. |
 
 Server list, by group (versions are Debian 13's unless pinned):
 
 | Group | Packages |
 |---|---|
-| System | `systemd`, `systemd-timesyncd`, `systemd-resolved`, `sudo`, `locales`, `tzdata`, `ca-certificates`, `apt-transport-https`, `gnupg`, `unattended-upgrades`, `needrestart`, `lvm2`, `cryptsetup`, `grub-efi-amd64-signed`, `shim-signed`, `grub-pc-bin`, `efibootmgr`, `plymouth` |
+| System | `systemd`, `systemd-timesyncd`, `systemd-resolved`, `sudo`, `locales`, `tzdata`, `ca-certificates`, `apt-transport-https`, `gnupg`, `unattended-upgrades`, `needrestart`, `lvm2`, `cryptsetup`, `plymouth` |
+| Boot loader (PK-05) | UEFI: `grub-efi-amd64`, `grub-efi-amd64-signed`, `shim-signed`, `efibootmgr`; BIOS: `grub-pc` |
 | Network | `netplan.io`, `systemd-networkd` (part of systemd), `openssh-server`, `openssh-client`, `net-tools`, `iproute2`, `bind9-dnsutils` (1), `traceroute`, `mtr-tiny`, `tcpdump`, `nmap`, `netcat-openbsd`, `iperf3`, `ethtool`, `whois`, `curl`, `wget`, `rsync`, `iputils-ping`, `iputils-tracepath`, `nftables` |
 | Security | `apparmor`, `apparmor-utils`, `apparmor-profiles`, `libpam-tmpdir`, `lynis`, `debsums`, `fail2ban` (server edition only: `server-only.list`, 06-network SS-06) |
 | Shell and tools | `zsh`, `zsh-autosuggestions`, `zsh-syntax-highlighting`, `fzf`, `bash-completion`, `nano`, `micro`, `mc`, `htop`, `tmux`, `tree`, `jq`, `ripgrep`, `fd-find`, `bat`, `unzip`, `zip`, `less`, `man-db`, `manpages`, `manpages-dev`, `file`, `lsof`, `strace`, `pciutils`, `usbutils`, `dmidecode`, `smartmontools` |

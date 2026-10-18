@@ -245,6 +245,31 @@ test "parse refuses bad fields, missing fields and duplicates" {
     try expectParseError(error.BadSha256, 5, head ++ "SHA256: 00FF\n");
 }
 
+test "an entry may name the one edition that needs it; the image takes its edition's" {
+    const one = "Package: aa\nVersion: 1\nFilename: pool/main/a/aa/aa_1_all.deb\nSize: 1\n" ++
+        "SHA256: 00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff\n";
+    var line_no: usize = 0;
+    const l = try parse(testing.allocator, one ++ "Edition: desktop\n\n" ++
+        "Package: bb\nVersion: 1\nFilename: pool/main/b/bb/bb_1_all.deb\nSize: 1\n" ++
+        "SHA256: 00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff\n" ++
+        "Edition: server\n\n" ++
+        "Package: cc\nVersion: 1\nFilename: pool/main/c/cc/cc_1_all.deb\nSize: 1\n" ++
+        "SHA256: 00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff\n", &line_no);
+    defer l.deinit(testing.allocator);
+    try testing.expectEqual(pkglist.Edition.desktop, l.entries[0].edition.?);
+    try testing.expect(l.entries[2].edition == null);
+    var a: std.heap.ArenaAllocator = .init(testing.allocator);
+    defer a.deinit();
+    const desk = try forEdition(a.allocator(), l.entries, .desktop);
+    try testing.expectEqual(@as(usize, 2), desk.len);
+    try testing.expectEqualStrings("aa", desk[0].package);
+    try testing.expectEqualStrings("cc", desk[1].package);
+    const serv = try forEdition(a.allocator(), l.entries, .server);
+    try testing.expectEqualStrings("bb", serv[0].package);
+    try expectParseError(error.BadEdition, 6, one ++ "Edition: laptop\n");
+    try expectParseError(error.RepeatedField, 7, one ++ "Edition: server\nEdition: server\n");
+}
+
 test "parse refuses a package twice" {
     const one = "Package: aa\nVersion: 1\nFilename: pool/main/a/aa/aa_1_all.deb\nSize: 1\n" ++
         "SHA256: 00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff\n";

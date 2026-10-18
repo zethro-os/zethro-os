@@ -259,6 +259,8 @@ test "apply installs the missing packages and the newer pool files, offline" {
     }
     const call = install.?;
     try testing.expect(std.mem.indexOf(u8, call, "--no-install-recommends") != null);
+    // ST-12: an install that would remove a package fails instead.
+    try testing.expect(std.mem.indexOf(u8, call, " --no-remove ") != null);
     try testing.expect(std.mem.indexOf(u8, call, " netplan.io ") != null);
     const deb = "/" ++ pool_dir ++ "/netplan.io_1.1.2-7_amd64.deb";
     try testing.expect(std.mem.indexOf(u8, call, deb) != null);
@@ -304,6 +306,29 @@ test "packages the record names and the lists no longer do are purged" {
     defer t.deinit();
     try installed(t, &.{});
     try t.write(record, "ifupdown\ncurl\n");
+    try t.fake.answer("apt-get -s purge", "Purg ifupdown [0.8]\n");
     try apply(&t.ctx);
+    try testing.expect(t.fake.called("apt-get -s purge ifupdown"));
     try testing.expect(t.fake.called("apt-get purge -y ifupdown"));
+}
+
+test "an install apt would only do by removing a package stops the step, nothing recorded" {
+    var t = try fake.Root.init();
+    defer t.deinit();
+    try installed(t, &.{"netplan.io"});
+    try pool(t);
+    try t.fake.on("apt-get update", .{ .ok = false, .stdout = "", .stderr = "offline" });
+    try t.fake.refuse("apt-get install", "E: Packages need to be removed but remove is disabled.");
+    try testing.expectError(error.CommandFailed, apply(&t.ctx));
+    try testing.expect(try t.ctx.read(record) == null);
+}
+
+test "a purge that would also remove a package it does not name stops before it runs (ST-12)" {
+    var t = try fake.Root.init();
+    defer t.deinit();
+    try installed(t, &.{});
+    try t.write(record, "ifupdown\n");
+    try t.fake.answer("apt-get -s purge", "Purg ifupdown [0.8]\nRemv ifupdown-extra [1]\n");
+    try testing.expectError(error.UnexpectedRemoval, apply(&t.ctx));
+    try testing.expect(!t.fake.called("apt-get purge -y"));
 }

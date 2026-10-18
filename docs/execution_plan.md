@@ -1,6 +1,6 @@
 # Zethro OS Execution Plan
 
-Revision 15, 2026-10-18. Location: `docs/execution_plan.md`.
+Revision 16, 2026-10-18. Location: `docs/execution_plan.md`.
 
 The order in which Zethro OS is built and how each piece is checked and accepted. The
 working rules, the secure coding checklist and the test method are those of the Zethro
@@ -281,13 +281,14 @@ answer).
 | Field | Content |
 |---|---|
 | Read | 09 |
-| Files | `tests/matrix/` (all cells), `tools/matrix.zig` (screenshots, nightly report), `tests/hardware.md` |
-| Closes | R-BASE-04, R-BASE-05, R-SEC-07; rule MX-01 of 09-testing |
+| Files | `tests/matrix/` (all cells), `tools/matrix.zig` (screenshots, nightly report), `tools/runner.zig` (connection log), `tests/hardware.md` |
+| Closes | R-BASE-04, R-BASE-05, R-SEC-07; rules MX-01 and MX-02 of 09-testing |
 | Security | SC-05 |
 
 | # | Task |
 |---|---|
 | 1 | The UEFI cells reboot after stage 2: the expectation format and the runner take an allow for the first boot and a forbid for the second, so the GRUB `bli` line of 03-installer ST-07 is allowed on the first boot and forbidden on the second; stage 1 stays Debian's (decision of the project owner, D02.1). |
+| 2 | The connection log becomes part of every cell: the runner watches the emulator's sockets while the cell runs, logs each one, and fails the cell when the emulator opens a socket on a non-loopback address (09-testing MX-02; decision of the project owner, D03.1, after a cell run by hand with a runner older than `restrict=on` reached the network). |
 
 | Evidence |
 |---|
@@ -359,3 +360,4 @@ own plan exists.
 | 13 | 2026-10-18 | D02.2 `review` |
 | 14 | 2026-10-18 | D02.2 files: the `nftables.service` drop-in (owner answers to D02.2) |
 | 15 | 2026-10-18 | D02.2 accepted (merged); D03.1 in progress and its files |
+| 16 | 2026-10-18 | D08.1 task 2, the connection log of every cell (decision of the project owner, D03.1) |

@@ -1,6 +1,6 @@
 # 09 Testing
 
-Specification chapter 9. Revision 10, 2026-10-18. Depends on: 01-overview, 03-installer,
+Specification chapter 9. Revision 11, 2026-10-18. Depends on: 01-overview, 03-installer,
 08-pipeline.
 
 ## 1. Kinds of test
@@ -34,6 +34,7 @@ static fresh. Full matrix nightly: every combination of the axes except (a) a de
 | # | Rule |
 |---|---|
 | MX-01 | The cell count stated here and the count `zig build matrix --list` prints agree; the lint checks it. The check arrives with D08.1. |
+| MX-02 | A cell never reaches the network (03-installer IN-07): the runner logs every socket the emulator opens while the cell runs, and a socket on a non-loopback address fails the cell. Until D08.1 brings it into the runner, the log is kept by hand beside the check and named in the evidence (decision of the project owner, D03.1). |
 
 Known gaps, by decision of the project owner in D01.2: the quick matrix is UEFI server and
 BIOS server, plain disk, DHCP, fresh. Encrypted cells enter with D06.1, which verifies the
@@ -120,3 +121,4 @@ through the test sudoers entry; both must pass.
 | 8 | 2026-10-18 | Documents review round 2 (`evidence/docs-review-2.md`). Format defined here |
 | 9 | 2026-10-18 | Doctor coverage kinds, current release, root, DHCP client sockets, `ssh doctor` (D02.2) |
 | 10 | 2026-10-18 | Desktop quick cell; SSH phases, `screendump`, `greeter`, `session`; resource checks (D03.1) |
+| 11 | 2026-10-18 | MX-02, the connection log (D03.1, by decision of the project owner; in the runner from D08.1) |

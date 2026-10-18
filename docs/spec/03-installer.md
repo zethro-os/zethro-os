@@ -1,6 +1,6 @@
 # 03 Installation
 
-Specification chapter 3. Revision 12, 2026-10-18. Depends on: 01-overview, 02-base.
+Specification chapter 3. Revision 13, 2026-10-18. Depends on: 01-overview, 02-base.
 
 Two stages. Stage 1 is Debian's installer, driven by a Zethro preseed, which produces a
 minimal system. Stage 2 is `zethro-setup`, started on first boot, which makes it Zethro OS.
@@ -93,6 +93,7 @@ time, and on any Debian 13 system (R-INST-04).
 | ST-09 | Managed files of steps 2 and 5, each with its validator (ST-02): `/etc/apt/apt.conf.d/50-zethro-recommends` (PK-03; `apt-config dump` on the file); `/etc/netplan/zethro.yaml` (06 sec. 2; `netplan generate` on a copy of the tree); `/etc/systemd/resolved.conf.d/50-zethro-dns.conf` (06 sec. 3; no validator, so a unit test parses it, STANDARD CF-02); `/etc/ssh/sshd_config.d/10-zethro.conf` (SS-01 to SS-05; `sshd -t`) and `/etc/ssh/ssh_config.d/10-zethro.conf` (SS-03; `ssh -G`). The local file of ST-03 sits beside the managed one as `90-local-<name>` and is read after it, so it wins; for sshd, which keeps the first value it reads (V, `sshd_config(5)`), the managed file includes `/etc/zethro/local/10-zethro.conf` before its own settings, with the same effect. |
 | ST-10 | Managed files and actions of step 4 and of the firewall and updates part of step 6 (D02.2), validators in brackets: `/etc/zsh/zethro.zsh` and `/etc/zsh/zshrc.d/zethro-*.zsh` (05 SH-01; `zsh -n`); `/etc/skel/.zshrc`, also written for each administrator that has none (SH-01; `zsh -n`); `/etc/zethro/starship.toml` (05 sec. 1); Starship under `/opt/starship-<version>` (02-base UP-01, UP-04); the `DSHELL` line of `/etc/adduser.conf`, edited in place (STANDARD CF-04 exception), and the login shell of each administrator set to zsh (05 sec. 1); `/etc/nftables.d/zethro.nft` (07 sec. 2; `nft -c -f`) and the drop-in `/etc/systemd/system/nftables.service.d/zethro.conf` that loads it (07 sec. 2; a unit test), with `nftables.service` enabled; `/etc/apt/apt.conf.d/52-zethro-unattended-upgrades` (07 sec. 3; `apt-config dump`), sorted after Debian's `50unattended-upgrades` so that its cleared origin list stands; `/etc/needrestart/conf.d/50-zethro.conf` (07 sec. 3; `perl -c`). An administrator is a member of `sudo` with a user ID from 1000. |
 | ST-11 | Managed files of step 7 for the layout (D03.1; 04 sec. 1.1), validators in brackets: `/etc/xdg/zethro/xfce4/panel/default.xml` and `/etc/xdg/zethro/xfce4/xfconf/xfce-perchannel-xml/{xfwm4,xfce4-keyboard-shortcuts,xfce4-desktop}.xml` (LY-01; a unit test: no XML checker is on the system); `/etc/X11/Xsession.d/56zethro-xdg` (LY-02; `sh -n`); `/etc/lightdm/lightdm.conf.d/50-zethro.conf` (LY-04; a unit test). On the server edition the step changes nothing. |
+| ST-12 | Stage 2 never removes a package silently. The `apt` step installs with `--no-remove`, so an install apt could only complete by removing a package fails the step and names the package in the log; a purge of packages the lists no longer name (02-base PK-04) is simulated first and runs only when it removes exactly those packages. A removal is a failure to surface, never a side effect (V, D03.1: the server pool, installed on the desktop, would have removed 112 packages, Xfce among them). |
 
 ## 4. Live image, release 2.0
 
@@ -115,3 +116,4 @@ defaults. Specified when its increment starts.
 | 10 | 2026-10-18 | IN-06 doctor in the test sudoers entry; IN-07 upstream archives; ST-10 (D02.2) |
 | 11 | 2026-10-18 | Owner answers to D02.2: ST-10 ruleset file and unit drop-in; the `DSHELL` exception |
 | 12 | 2026-10-18 | IN-06 test autologin on the desktop test image; step 7 paths; ST-11 (D03.1) |
+| 13 | 2026-10-18 | ST-12: no silent removal (D03.1, by decision of the project owner) |

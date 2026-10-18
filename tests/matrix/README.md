@@ -21,7 +21,7 @@ over SSH reading the stage files and running stage 2 again, which must change no
 
 Each cell may run 900 s (`--timeout`); the runner verifies the image against the
 `.sha256` file the builder writes beside it (`--sums`, SC-07). Without `-Dbase` and
-`-Dcache` the quick matrix is reported as not run and `check` fails (AGENTS.md rule 11).
+`-Dcache` the quick matrix is reported as not run and `check` fails (docs/PROCESS.md rule 11).
 Encrypted and desktop cells are known gaps until D06.1 and D03.1.
 
 ## Expectation files

@@ -1,6 +1,6 @@
 # Zethro OS Requirements Specification
 
-Revision 7, 2026-10-18. Location: `docs/REQUIREMENTS.md`.
+Revision 8, 2026-10-18. Location: `docs/REQUIREMENTS.md`.
 
 Zethro OS is a Debian-based system for desktops and servers. It is minimal, secure by
 default, familiar to a mouse user, complete for a developer at first boot, with a
@@ -60,7 +60,7 @@ order it is built is in `docs/execution_plan.md`.
 | D-09 | Pipeline: images are built from a locked package list by `zig build` on a build machine, reproducibly (same inputs, same bytes), boot-tested in QEMU in a matrix, signed, and published with checksums; an apt repository `zethro` holds the Zethro packages; releases follow Debian point releases within one week. | S-09. | S-09 |
 | D-10 | Editions: `desktop` (Xfce, full set) and `server` (no desktop, same tools and baseline). One build, two package lists. | Servers and the Core need the same base without a desktop. | S-10 |
 | D-11 | Releases: 0.1 to 0.9 build the system; 1.0 is the first public release with the website; 2.0 adds the live installer, the Core preinstalled and tuned kernel editions. | Reuses the Zethro release discipline. | S-11 |
-| D-12 | Repository of record on GitHub (organisation `zethro-os`, Team plan, private until 1.0, protected `main`); two identical build hosts, Orbi offshore and Fury at home (described in `AGENTS.md`), continue the same work from the last push; a home mirror receives nightly bundles. | Two locations, one origin, never one copy. | S-09 |
+| D-12 | Repository of record on GitHub (organisation `zethro-os`, Team plan, private until 1.0, protected `main`); two identical build hosts, Orbi offshore and Fury at home (described in `docs/PROCESS.md`), continue the same work from the last push; a home mirror receives nightly bundles. | Two locations, one origin, never one copy. | S-09 |
 | D-13 | Name: Zethro OS. Editions are named by purpose, never by a hardware vendor. | Trademark hygiene. | - |
 
 ## 3. Releases
@@ -213,7 +213,7 @@ order it is built is in `docs/execution_plan.md`.
 | `tests/` | QEMU matrix definitions, expectation files, hardware checklist |
 | `site/` | Website generator and content |
 | `docs/` | This specification, the plan, the standard, the specification chapters, the guides |
-| `AGENTS.md` | Working rules, machines, identities |
+| `docs/PROCESS.md` | Working rules, machines, identities |
 | `evidence/` | One file per increment: the commands run, their results, the delivery note |
 
 ## 8. Revision history
@@ -227,3 +227,4 @@ order it is built is in `docs/execution_plan.md`.
 | 5 | 2026-10-18 | Documents review round 1 (`evidence/docs-review-1.md`). D-08, D-12, release 0.6; R-INST-07 and R-PIPE-08 added. |
 | 6 | 2026-10-18 | States after D02.1: R-INST-02, R-INST-03, R-NET-05 done; R-INST-04, R-NET-01, R-NET-03, R-NET-04 in progress. No requirement text changed. |
 | 7 | 2026-10-18 | Documents review round 2 (`evidence/docs-review-2.md`). D-12 build hosts. R-PIPE-03, D-08, D-07 and R-SEC-05, R-INST-07 source, R-NET-02, conventions, Chk A, repository layout. |
+| 8 | 2026-10-18 | Repository hygiene 1 (`evidence/hygiene-1.md`). Repository layout: the process in `docs/`; citations follow |

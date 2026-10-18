@@ -1,6 +1,6 @@
 # 02 Base system and packages
 
-Specification chapter 2. Revision 6, 2026-10-18. Depends on: 01-overview.
+Specification chapter 2. Revision 7, 2026-10-18. Depends on: 01-overview.
 
 Debian 13 "trixie", released 2025-08-09, kernel 6.12 LTS, GCC 14.2, Python 3.13, Xfce 4.20,
 supported for five years (Debian release announcement).
@@ -24,7 +24,7 @@ supported for five years (Debian release announcement).
 The lists under `conf/packages/`: `server.list`, installed on both editions; `desktop.list`,
 which includes it; `server-only.list`, the packages of the server edition alone, which the
 image builder adds to the server preseed only and the desktop list never includes
-(HACKING PL-02); `uefi.list` and `bios.list`, the boot loader of each firmware (PK-05).
+(STANDARD PL-02); `uefi.list` and `bios.list`, the boot loader of each firmware (PK-05).
 Each line is a package name, optionally with a pinned version and the rule ID that put it
 there.
 
@@ -90,3 +90,4 @@ path.
 | 4 | 2026-10-18 | Documents review round 1 (`evidence/docs-review-1.md`). |
 | 5 | 2026-10-18 | PK-10 to PK-19: a rule per package group (D02.1 task 4) |
 | 6 | 2026-10-18 | Documents review round 2 (`evidence/docs-review-2.md`). Lite XL version; D-06 note removed; lists of section 2; PK-05 package relations (V); Starship version and path |
+| 7 | 2026-10-18 | Repository hygiene 1 (`evidence/hygiene-1.md`). Citations follow the new files |

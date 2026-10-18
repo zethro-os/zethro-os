@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: BSD-2-Clause
-# Boot loader on UEFI machines (02-base PK-05; HACKING PL-02): installed by the installer's
+# Boot loader on UEFI machines (02-base PK-05; STANDARD PL-02): installed by the installer's
 # grub-installer, not by the edition lists. V: the packages of the D01.2 UEFI install.
 
 grub-efi-amd64  # PK-05 GRUB for EFI

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: BSD-2-Clause
-//! The pipeline of 08-pipeline sec. 1; `zig build` is the only entry point (D-08, HACKING
+//! The pipeline of 08-pipeline sec. 1; `zig build` is the only entry point (D-08, STANDARD
 //! LG-04). Steps not yet built fail with the increment that brings them. Targets, options
 //! and links live here only (STYLE B19).
 
@@ -10,7 +10,7 @@ comptime {
     // LG-01: Zig 0.17.0 exactly; a version change is its own increment (LG-04).
     const required = std.SemanticVersion.parse("0.17.0") catch unreachable;
     if (builtin.zig_version.order(required) != .eq)
-        @compileError("Zethro OS builds with Zig 0.17.0 exactly (HACKING LG-01)");
+        @compileError("Zethro OS builds with Zig 0.17.0 exactly (STANDARD LG-01)");
 }
 
 /// The pinned base (02-base sec. 1, 03-installer sec. 1), validated by its type at compile
@@ -231,7 +231,7 @@ fn imageRun(
 }
 
 /// The quick matrix of 09-testing sec. 2: the server test image, then its two cells. Without
-/// -Dbase and -Dcache the step fails as not run (AGENTS.md rule 11).
+/// -Dbase and -Dcache the step fails as not run (docs/PROCESS.md rule 11).
 fn quickMatrix(
     b: *std.Build,
     matrix: *std.Build.Step.Compile,

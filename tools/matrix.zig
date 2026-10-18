@@ -4,7 +4,7 @@
 //! argument vectors and `runner.zig` runs them.
 //!
 //! The emulator, `qemu-img` and `ssh` are started by argument vector, never through a shell
-//! (HACKING ZT-03, SC-05). Every option is checked by allow-list before use (ZT-04); paths
+//! (STANDARD ZT-03, SC-05). Every option is checked by allow-list before use (ZT-04); paths
 //! are limited to `[A-Za-z0-9/._+-]`, so no comma reaches QEMU's option parser. The image is
 //! verified against its SHA-256 before it is booted (SC-07). The runner writes only under
 //! its output directory (SC-11).

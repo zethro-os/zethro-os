@@ -71,7 +71,7 @@ reason.
 |---|---|---|
 | 1 | REQUIREMENTS R-PIPE-03 | Applied; the 01-overview budget row keeps citing R-PIPE-03 |
 | 2 | REQUIREMENTS D-08 | Applied; no chapter lists the C libraries, so nothing else changed |
-| 3 | REQUIREMENTS sec. 7 | Adapted: `theme.zig` does not exist yet (`theme/render.py` until D03.2), so the row names it as coming with D03.2; the row also names `setup.zig`, `image.zig` and `matrix.zig`, `lint.zig`, `image_build.zig` as they exist; rows for `AGENTS.md` and `evidence/` added |
+| 3 | REQUIREMENTS sec. 7 | Adapted: `theme.zig` does not exist yet (`theme/render.py` until D03.2), so the row names it as coming with D03.2; the row also names `setup.zig`, `image.zig` and `matrix.zig`, `lint.zig`, `image_build.zig` as they exist; rows for `docs/PROCESS.md` and `evidence/` added |
 | 4 | REQUIREMENTS R-INST-07 | Applied |
 | 5 | REQUIREMENTS D-07 | Applied; the same statement in R-SEC-05 and in the threat table of 07-security follows |
 | 6 | REQUIREMENTS R-NET-02 | Applied |
@@ -99,9 +99,9 @@ reason.
 | 28 | 08-pipeline RP-01 | Applied by deleting the clause: no chapter requires exact Debian dependencies |
 | 29 | 09-testing sec. 3 | Applied |
 | 30 | 08-pipeline sec. 1 | Applied |
-| 31 | AGENTS rules 14 and 15 | Applied; the sentence on the commit-msg hook kept, narrowed to the trailer; the plan's restatement of the sizes also says working time |
+| 31 | PROCESS rules 14 and 15 | Applied; the sentence on the commit-msg hook kept, narrowed to the trailer; the plan's restatement of the sizes also says working time |
 | 32 | `evidence/D01.2.md`, `evidence/D02.1.md` | Applied: run times of the build output, the totals, the time column of the D01.2 cells and the budget line removed; the 900 s and 3600 s limits stay, being settings, not durations of work |
-| 33 | AGENTS.md | Applied: builder, build host |
+| 33 | docs/PROCESS.md | Applied: builder, build host |
 | 34 | 07-security SS-04 | Adapted: SS-04 is in 06-network; the wording of `evidence/D02.1.md` sec. 7 |
 
 ## 4. Delivery note
@@ -113,7 +113,7 @@ No code, configuration or test changed. Pushed as `dev/docs-review-2`, not merge
 
 ### 4.2 Files
 
-`AGENTS.md` (rev 4), `docs/REQUIREMENTS.md` (rev 7), `docs/execution_plan.md` (rev 10),
+`docs/PROCESS.md` (rev 4), `docs/REQUIREMENTS.md` (rev 7), `docs/execution_plan.md` (rev 10),
 `docs/spec/01-overview.md` (rev 3), `02-base.md` (rev 6), `03-installer.md` (rev 8),
 `04-desktop.md` (rev 3), `05-shell-tools.md` (rev 3), `06-network.md` (rev 5),
 `07-security.md` (rev 3), `08-pipeline.md` (rev 7), `09-testing.md` (rev 8),
@@ -139,7 +139,7 @@ in a second commit on this branch:
 
 | # | Item | Done |
 |---|---|---|
-| 1 | "Agent" for the party doing the work | D-12 "build hosts"; `docs/STYLE.md` A8 and its last section ("builder"); `evidence/D01.1.md` and `evidence/docs-review-1.md` name only the file `AGENTS.md`, which stays. A8 cited R-SEC-06, the second security review in the Core standard but the Lynis requirement here; no rule of this repository requires a second review, so the citation is removed and the sentence kept (STYLE rev 5) |
+| 1 | "Agent" for the party doing the work | D-12 "build hosts"; `docs/STYLE.md` A8 and its last section ("builder"); `evidence/D01.1.md` and `evidence/docs-review-1.md` name only the file `docs/PROCESS.md`, which stays. A8 cited R-SEC-06, the second security review in the Core standard but the Lynis requirement here; no rule of this repository requires a second review, so the citation is removed and the sentence kept (STYLE rev 5) |
 | 2 | Duration figures in `evidence/D01.1.md` and `evidence/docs-review-1.md` | The run times of the runner's report lines and of the two matrix lines removed; the limits of 3600 s and 600 s stay |
 | 3 | 02-base, Lite XL row | "version pinned in `conf/upstream.zon`" |
 | 4 | `evidence/D01.2.md` sec. 4, finding 4 | The cause replaced by the package relations of sec. 2 |

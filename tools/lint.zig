@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: BSD-2-Clause
-//! Repository lint, part of `zig build check` (HACKING checks marked L).
+//! Repository lint, part of `zig build check` (STANDARD checks marked L).
 //!
 //! Every file under the root is classified by an allow-list of kinds; a file of no known
-//! kind, or of a language HACKING LG-03 and LG-04 do not allow, is a finding. Per kind:
-//! ASCII and LF (AGENTS.md rule 9, CF-05); the column limit of CF-05 (rev 2); the SPDX
+//! kind, or of a language STANDARD LG-03 and LG-04 do not allow, is a finding. Per kind:
+//! ASCII and LF (docs/PROCESS.md rule 9, CF-05); the column limit of CF-05 (rev 2); the SPDX
 //! line (R-DOC-01); package lists through `pkglist.zig` with citations checked against
 //! the IDs the documents define (PL-01, PL-02); expectation files through `expect.zig`;
 //! `conf/base.zon` through `base.zig`; Zig sources for file and function length (CS-04),
 //! shell strings (ZT-03) and private names (CS-02); shell scripts through `shellcheck`
-//! when present (LG-02), reported as not run when absent (AGENTS.md rule 11).
+//! when present (LG-02), reported as not run when absent (docs/PROCESS.md rule 11).
 
 const std = @import("std");
 const lint_repo = @import("lint_repo.zig");
@@ -146,7 +146,7 @@ const printable = blk: {
 const shell_strings = [_][]const u8{
     "\"/bin/" ++ "sh\"", "\"sh\", " ++ "\"-c\"", "\"/bin/" ++ "bash\"", "\"bash\", " ++ "\"-c\"",
 };
-/// CS-02: the hosts of AGENTS.md sec. 4 and their account's home; a guest path is not one.
+/// CS-02: the hosts of docs/PROCESS.md sec. 4 and their account's home; a guest path is not one.
 pub const private_names = [_][]const u8{ "/ho" ++ "me/zethro", "Or" ++ "bi", "Fu" ++ "ry" };
 
 pub fn checkPatterns(
@@ -260,7 +260,7 @@ test "classify by exception, directory and suffix" {
         .{ "conf/systemd/zethro-setup.service", .config },
         .{ "conf/packages/pool.lock", .config },
         .{ ".gitignore", .config },
-        .{ "docs/HACKING.md", .markdown },
+        .{ "docs/STANDARD.md", .markdown },
         .{ "docs/brief/zethro-os-brief.html", .generated_html },
         .{ "theme/icons/src/web.svg", .artwork },
         .{ "theme/out/icons/dark/scalable/zethro-web.svg", .artwork },

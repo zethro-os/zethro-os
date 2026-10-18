@@ -18,8 +18,8 @@ Build Summary: 20/20 steps succeeded
 ```
 
 Every file touched has its revision line raised and a row in its revision table. The
-chapters, the plan and `AGENTS.md` had no table; each received one, which also records the
-earlier revisions of D01.1 and D01.2 that had raised the line without a row. `AGENTS.md`
+chapters, the plan and `docs/PROCESS.md` had no table; each received one, which also records the
+earlier revisions of D01.1 and D01.2 that had raised the line without a row. `docs/PROCESS.md`
 had no revision line; it received one (revision 2).
 
 ## 2. Edits
@@ -62,8 +62,8 @@ reason.
 | 31 | Plan, D06.1 task numbers | Applied: rows 1, 3, 2 renumbered 1, 2, 3 in their order |
 | 32 | Plan, D06.1 Evidence T | Applied |
 | 33 | Plan, D08.1 Evidence H | Applied |
-| 34 | HACKING ZT-04 | Applied |
-| 35 | AGENTS GitHub and Mirror rows | Applied |
+| 34 | STANDARD ZT-04 | Applied |
+| 35 | PROCESS GitHub and Mirror rows | Applied |
 
 ## 3. Delivery note
 
@@ -75,7 +75,7 @@ passes. Pushed as `dev/docs-review-1`, not merged.
 
 ### 3.2 Files
 
-`AGENTS.md` (rev 2), `docs/REQUIREMENTS.md` (rev 5), `docs/HACKING.md` (rev 4),
+`docs/PROCESS.md` (rev 2), `docs/REQUIREMENTS.md` (rev 5), `docs/STANDARD.md` (rev 4),
 `docs/execution_plan.md` (rev 2), `docs/spec/01-overview.md` (rev 2), `02-base.md` (rev 4),
 `03-installer.md` (rev 4), `04-desktop.md` (rev 2), `05-shell-tools.md` (rev 2),
 `06-network.md` (rev 2), `07-security.md` (rev 2), `08-pipeline.md` (rev 3),

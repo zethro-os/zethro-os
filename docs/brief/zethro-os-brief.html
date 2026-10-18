@@ -88,9 +88,9 @@ code { font-family: "DejaVu Sans Mono", monospace; font-size: 8.5pt; background:
   README.md          what it is, how to start
   LICENSE            BSD-2-Clause
   CONTRIBUTING.md    how a change arrives
-  AGENTS.md          rules for agents: order,
-                     commands, machines, blocks
   docs/
+    PROCESS.md       rules for builders: order,
+                     commands, machines, blocks
     REQUIREMENTS.md  sources, decisions,
                      releases, 52 requirements,
                      limits, risks, layout
@@ -110,15 +110,15 @@ code { font-family: "DejaVu Sans Mono", monospace; font-size: 8.5pt; background:
                      hardware, doctor
     execution_plan.md increments D01.1..D10.1,
                      coverage of every must
-    HACKING.md       Zig and shell rules,
+    STANDARD.md      Zig and shell rules,
                      commits</div>
   <div>
     <h2>How the files relate</h2>
     <p><b>REQUIREMENTS</b> says what must be true and why, and names the release that makes it true. It never says how.</p>
     <p><b>The spec chapters</b> say how, one subject each, as numbered rules in tables (PK, IN, ST, ID, LK, SH, NP, SS, FW, HD, PB, RP). Every rule can be cited and tested.</p>
     <p><b>The execution plan</b> cuts the work into increments. Each lists what to read, which files it touches, which requirements it closes, its security notes, its tasks and the evidence that proves it done. A checker enforces that every must requirement up to 1.0 is closed exactly once.</p>
-    <p><b>HACKING</b> is the code contract: Zig style, shell style, commit format, the lint that runs in <code>zig build check</code>.</p>
-    <p><b>AGENTS</b> is the first file an agent reads: reading order, eleven rules, the commands, the machines, and what to do when blocked.</p>
+    <p><b>STANDARD</b> is the code contract: Zig style, shell style, commit format, the lint that runs in <code>zig build check</code>.</p>
+    <p><b>PROCESS</b> is the first file a builder reads: reading order, eleven rules, the commands, the machines, and what to do when blocked.</p>
     <h2>Requirements by area</h2>
     <table>
       <tr><th>Group</th><th>Count</th><th>Group</th><th>Count</th></tr>
@@ -179,6 +179,6 @@ code { font-family: "DejaVu Sans Mono", monospace; font-size: 8.5pt; background:
     <tr><td class="k">1.0</td><td>Public release</td><td>Signed images, repository and site live, GitHub mirror</td><td>D10.1</td></tr>
     <tr><td class="k">2.0</td><td>Live, Core, kernels</td><td>Live installer, Core preinstalled, tuned kernel editions</td><td>D20.x</td></tr>
   </table>
-  <p class="small" style="margin-top:1mm"><b>How work runs.</b> One increment at a time on its own branch, built and tested by the agent on Orbi, reviewed from the repository of record, merged when its evidence is in. Security notes before tasks. Weekly review on Saturday. Documents are plain ASCII and change in the same commit as the behaviour they describe.</p>
+  <p class="small" style="margin-top:1mm"><b>How work runs.</b> One increment at a time on its own branch, built and tested by the builder on Orbi, reviewed from the repository of record, merged when its evidence is in. Security notes before tasks. Weekly review on Saturday. Documents are plain ASCII and change in the same commit as the behaviour they describe.</p>
 </section>
 </body></html>

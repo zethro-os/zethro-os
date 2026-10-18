@@ -171,7 +171,7 @@ fn checkZon(
 }
 
 /// LG-02: at most 50 lines and no `shellcheck` warning. Without `shellcheck` the script is
-/// reported as not run, never as passed (AGENTS.md rule 11).
+/// reported as not run, never as passed (docs/PROCESS.md rule 11).
 fn checkShell(
     gpa: std.mem.Allocator,
     io: Io,

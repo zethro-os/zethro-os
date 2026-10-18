@@ -1,7 +1,7 @@
 # Coding Manner
 
-Revision 5, 2026-10-18. The discipline behind the checkable rules of HACKING.md: the kernel
-development manner translated to Zig, and the Zig rules proper. HACKING.md wins on conflict.
+Revision 6, 2026-10-18. The discipline behind the checkable rules of STANDARD.md: the kernel
+development manner translated to Zig, and the Zig rules proper. STANDARD.md wins on conflict.
 
 ## Part A. Discipline
 
@@ -15,7 +15,7 @@ development manner translated to Zig, and the Zig rules proper. HACKING.md wins 
 | A6 | Concurrency is the minimum the design needs: processes and file descriptors before threads, threads before shared state, one lock before clever lockless code; lockless only with a measurement. |
 | A7 | Builds are ReleaseSafe; bounds, overflow and null checks stay on in production. No `unreachable` on a path input can reach; no `@ptrCast` without a comment proving soundness. |
 | A8 | Verification before review: `zig fmt --check`, `zig build check`, and for the Core the security review by a second builder. |
-| A9 | Upstream manner: one change per commit, subject `area: summary`, body with the why and the requirement IDs, trailers as AGENTS.md states. Written for a stranger in five years. |
+| A9 | Upstream manner: one change per commit, subject `area: summary`, body with the why and the requirement IDs, trailers as docs/PROCESS.md states. Written for a stranger in five years. |
 
 ## Part B. Zig
 
@@ -89,3 +89,4 @@ increment.
 | 3 | 2026-10-17 | Conciseness rules (part C) |
 | 4 | 2026-10-18 | Documents review round 2 (`evidence/docs-review-2.md`). Builder for the party doing the work (A8, last section) |
 | 5 | 2026-10-18 | A8: the R-SEC-06 citation, copied from the Core standard, removed; no rule of this repository requires a second review |
+| 6 | 2026-10-18 | Repository hygiene 1 (`evidence/hygiene-1.md`). Citations follow the new files |

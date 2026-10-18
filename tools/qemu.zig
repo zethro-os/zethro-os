@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BSD-2-Clause
 //! The emulator and SSH argument vectors of one matrix cell (09-testing sec. 3), and the
 //! files of its run. Every value in a cell passed `matrix.parseArgs`; the vectors are
-//! started by argument vector, never through a shell (HACKING ZT-03, SC-05).
+//! started by argument vector, never through a shell (STANDARD ZT-03, SC-05).
 
 const std = @import("std");
 

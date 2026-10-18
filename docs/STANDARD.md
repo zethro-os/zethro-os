@@ -1,6 +1,6 @@
 # Zethro OS Standard
 
-Revision 5, 2026-10-18. Applies to every own file: Zig tools, shell glue, configuration
+Revision 6, 2026-10-18. Applies to every own file: Zig tools, shell glue, configuration
 files, preseed, packaging, website generator. The Zethro kernel standard is the parent;
 this file states what differs for a distribution repository.
 
@@ -78,3 +78,4 @@ requirement IDs; one increment per branch `dev/<increment>`.
 | 3 | 2026-10-18 | PL-02: `uefi.list` and `bios.list` for the boot loader of each firmware (02-base PK-05). |
 | 4 | 2026-10-18 | Documents review round 1 (`evidence/docs-review-1.md`). ZT-04: exact host names. |
 | 5 | 2026-10-18 | PL-01: the group's rule first (D02.1 task 4). |
+| 6 | 2026-10-18 | Repository hygiene 1 (`evidence/hygiene-1.md`). The file is `docs/STANDARD.md` |

@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: BSD-2-Clause
-//! Package lists of 02-base sec. 2 (PK-01, PK-02) in the format of HACKING PL-01 and PL-02.
+//! Package lists of 02-base sec. 2 (PK-01, PK-02) in the format of STANDARD PL-01 and PL-02.
 //!
 //! A line is blank, a `#` comment, `include server.list`, or one package:
 //! `name[=version]  # CITATION [text]`. The citation is a requirement ID (`R-NET-02`) or a
 //! chapter rule ID (`SS-06`); whether the ID exists is checked by the lint against the
 //! documents. Names follow Debian policy 5.6.1, versions Debian policy 5.6.12; anything
-//! else is refused (HACKING ZT-04, SC-02).
+//! else is refused (STANDARD ZT-04, SC-02).
 //!
 //! Invariant: every name, version and citation in a parsed `List` passed its allow-list.
 

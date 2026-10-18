@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BSD-2-Clause
 //! The pinned base of 02-base sec. 1 as read from `conf/base.zon` (PB-01).
 //!
-//! Every field is checked by allow-list before any tool uses it (HACKING ZT-04): the suite
+//! Every field is checked by allow-list before any tool uses it (STANDARD ZT-04): the suite
 //! is Debian 13's, the components are Debian's four, mirrors are HTTPS on the Debian hosts
 //! the chapters name, the snapshot is a snapshot.debian.org timestamp, and the base image is
 //! a plain file name with its SHA-256 (03-installer sec. 1).

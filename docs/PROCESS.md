@@ -1,17 +1,18 @@
-# Working instructions
+# Process
 
-Revision 4, 2026-10-18.
+Revision 5, 2026-10-18.
 
-For whoever implements an increment of Zethro OS, person or automated builder. The repository
-is the only memory of the project.
+How an increment of Zethro OS is built and delivered, for the builder, whoever that is. The
+repository is the only memory of the project: what is not written here, in the plan or in
+the chapters does not bind.
 
 ## 1. Reading order
 
 | Order | Document | Read |
 |---|---|---|
-| 1 | `AGENTS.md` | All |
+| 1 | `docs/PROCESS.md` | All |
 | 2 | `docs/execution_plan.md` | Section 1 (status), 2, 3, and the increment's entry in 4 |
-| 3 | `docs/HACKING.md` and `docs/STYLE.md` | All |
+| 3 | `docs/STANDARD.md` and `docs/STYLE.md` | All |
 | 4 | `docs/spec/` | The chapters on the increment's **Read** line |
 | 5 | `docs/REQUIREMENTS.md` | The requirements on the **Closes** line and the decisions they cite |
 
@@ -21,9 +22,9 @@ The increment to work on is the first row of the status table that is not `accep
 
 | # | Rule |
 |---|---|
-| 1 | One increment at a time. Do what its task list names; report anything else as a deviation. |
+| 1 | One increment at a time. The builder does what its task list names and reports anything else as a deviation. |
 | 2 | Tests and expectation files are committed before the code they test. |
-| 3 | Own code is Zig 0.17.0; POSIX shell only where `docs/HACKING.md` LG-02 allows; no Makefile; `zig build` is the only entry point. |
+| 3 | Own code is Zig 0.17.0; POSIX shell only where `docs/STANDARD.md` LG-02 allows; no Makefile; `zig build` is the only entry point. |
 | 4 | No Debian package is modified. Zethro adds packages, files next to Debian's, and tools. |
 | 5 | A setting, a package or a file enters the system only after its chapter names it, with the rule ID in a comment. |
 | 6 | Requirements are not edited to fit the work; a requirement that cannot be met is reported with the reason. |
@@ -31,10 +32,10 @@ The increment to work on is the first row of the status table that is not `accep
 | 8 | A security setting is never weakened to make a test pass; the test or the chapter is corrected, with the reason. |
 | 9 | Plain ASCII in code, configuration and documents. |
 | 10 | `main` moves only by merging an accepted increment. Nothing is pushed to a public remote without the project owner's instruction. |
-| 11 | A test that cannot run on this machine (no QEMU, no hardware) is reported as not run, never as passed. |
-| 12 | Stop and report, rather than try again, when the same test has failed three times, when a security setting would have to be weakened, or when a requirement cannot be met as written. |
+| 11 | A test that cannot run on the builder's machine (no QEMU, no hardware) is reported as not run, never as passed. |
+| 12 | The builder stops and reports, rather than trying again, when the same test has failed three times, when a security setting would have to be weakened, or when a requirement cannot be met as written. |
 | 13 | Every increment ends with `evidence/<increment>.md`: the commands run, their output trimmed to the result lines, the matrix cells by identifier. No claim without its evidence line. |
-| 14 | Each increment has a budget from its size: S two hours, M one day, L three days of working time. Report at half; stop at the limit with what stands and what remains. The budget is a working rule, reported in the session only, never in evidence files. |
+| 14 | Each increment has a budget from its size: S two hours, M one day, L three days of working time. The builder reports at half and stops at the limit with what stands and what remains. The budget is a working rule, reported to the project owner while the work runs, never in evidence files. |
 | 15 | Every commit message ends with the trailer `Authored-By: Geo & team` and nothing else. No tool, model, assistant, budget, duration or effort figure appears in any committed file, commit message or pull request. A commit-msg hook enforces the trailer. |
 
 ## 3. Commands
@@ -57,6 +58,8 @@ The increment to work on is the first row of the status table that is not `accep
 | Mirror | A machine at home that receives a nightly `git bundle` of every repository from the host the owner worked on that day (Orbi abroad, Fury at home), plus the hosts' own local bundles. The repository of record is never the only copy. |
 | Grey | Local model serving tests on the Intel GPU path when it has one; otherwise CPU backend only. |
 | Test machines | Physical installs for the hardware checklist; never the repository's only copy of anything. |
+
+### 4.1 Twins
 
 Orbi and Fury are twins: the same installation, the same configuration, the same keys, the
 same tool versions, kept identical by the same setup script. Work continues on whichever
@@ -89,4 +92,5 @@ Commits are authored `Geo <zethro.nest@gmail.com>`; the trailer follows rule 15.
 | 1 | 2026-10-15 | First version, with later changes up to rules 12 to 14 before D01.1 |
 | 2 | 2026-10-18 | Documents review round 1 (`evidence/docs-review-1.md`). GitHub organisation, pull requests, mirror source |
 | 3 | 2026-10-18 | Rule 15, commit trailer; commit author |
-| 4 | 2026-10-18 | Documents review round 2 (`evidence/docs-review-2.md`). Rule 15 extended; rule 14 in working time, reported in the session; the party doing the work is the builder |
+| 4 | 2026-10-18 | Documents review round 2 (`evidence/docs-review-2.md`). Rule 15 extended; rule 14 in working time; the party doing the work is the builder |
+| 5 | 2026-10-18 | Repository hygiene 1 (`evidence/hygiene-1.md`): moved here from `AGENTS.md` at the repository root, written for a human reader; rule numbers kept; the standard is `docs/STANDARD.md` |

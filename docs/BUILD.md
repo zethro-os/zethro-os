@@ -1,11 +1,11 @@
 # Building Zethro OS
 
-Revision 3, 2026-10-18. How to build and test this repository on the build machine
-(08-pipeline sec. 1). `zig build` is the only entry point (HACKING LG-04).
+Revision 4, 2026-10-18. How to build and test this repository on the build machine
+(08-pipeline sec. 1). `zig build` is the only entry point (STANDARD LG-04).
 
 ## 1. Build machine
 
-Debian 13 amd64 with the packages below and Zig 0.17.0 (HACKING LG-01). Versions are those
+Debian 13 amd64 with the packages below and Zig 0.17.0 (STANDARD LG-01). Versions are those
 of the build machine on the date of this document (V, `dpkg -l`).
 
 | Need | Debian package | Used by |

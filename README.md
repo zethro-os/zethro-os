@@ -31,9 +31,9 @@ with signatures by the pipeline.
 | `docs/REQUIREMENTS.md` | What the system must be: sources, decisions, releases, requirements |
 | `docs/spec/` | The specification, chapters 01 to 09 |
 | `docs/execution_plan.md` | Increments with tasks, evidence and the requirements each closes |
-| `docs/HACKING.md` | Standard for scripts, configuration and Zig tools |
+| `docs/STANDARD.md` | Standard for scripts, configuration and Zig tools |
 | `CONTRIBUTING.md` | Change workflow |
-| `AGENTS.md` | Working instructions for implementing an increment |
+| `docs/PROCESS.md` | Working instructions for implementing an increment |
 
 ## Heritage
 

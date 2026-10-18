@@ -1,6 +1,6 @@
 # Zethro OS Execution Plan
 
-Revision 10, 2026-10-18. Location: `docs/execution_plan.md`.
+Revision 11, 2026-10-18. Location: `docs/execution_plan.md`.
 
 The order in which Zethro OS is built and how each piece is checked and accepted. The
 working rules, the secure coding checklist and the test method are those of the Zethro
@@ -34,7 +34,7 @@ kernel project, kept as they are; this document restates what the distribution n
 | D10.1 | 1.0 | Release: signing, mirror, point-release process | S | `planned` |
 | D20.x | 2.0 | Live installer; Core preinstalled; kernel editions | - | `planned` |
 
-Size: S two hours, M one day, L three days of working time (`AGENTS.md` rule 14). The next
+Size: S two hours, M one day, L three days of working time (`docs/PROCESS.md` rule 14). The next
 increment is the first row not `accepted`.
 
 ## 2. Working rules
@@ -75,7 +75,7 @@ answer).
 
 | Field | Content |
 |---|---|
-| Read | 01, 08, 09; HACKING |
+| Read | 01, 08, 09; STANDARD |
 | Files | `build.zig`, `build.zig.zon`, `conf/base.zon`, `conf/packages/server.list`, `conf/packages/desktop.list`, `tools/matrix.zig`, `tools/lint.zig`, `tests/matrix/README.md`, `docs/BUILD.md` |
 | Closes | R-BASE-01, R-BASE-02, R-SEC-09, R-DOC-01, R-DOC-04 |
 | Security | SC-02, SC-05, SC-11 |
@@ -292,7 +292,7 @@ answer).
 | Evidence |
 |---|
 | T: one complete nightly report without failure |
-| H: the checklist on the three machines of the Test machines row in `AGENTS.md`, Secure Boot on |
+| H: the checklist on the three machines of the Test machines row in `docs/PROCESS.md`, Secure Boot on |
 
 ### D09.1 Website and guides
 
@@ -354,3 +354,4 @@ own plan exists.
 | 8 | 2026-10-18 | D06.1 task 4: the rest of the NP-01 migration |
 | 9 | 2026-10-18 | D08.1 task 1: the second boot of the UEFI cells (ST-07) |
 | 10 | 2026-10-18 | Documents review round 2 (`evidence/docs-review-2.md`). Sizes in working time |
+| 11 | 2026-10-18 | Repository hygiene 1 (`evidence/hygiene-1.md`). Citations of the standard and the process follow their new files |

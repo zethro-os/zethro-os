@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-2-Clause
 //! Command-line options of the pipeline tools (`matrix`, `image`): `--name value` pairs and
-//! the allow-list checks every value passes before use (HACKING ZT-04, SC-02).
+//! the allow-list checks every value passes before use (STANDARD ZT-04, SC-02).
 //!
 //! Paths are limited to `[A-Za-z0-9/._+-]` and may not start with `-`, so no value can be read
 //! as an option by a tool it is passed to, nor as a separator by QEMU's comma syntax.

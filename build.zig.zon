@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-2-Clause
 // Package manifest of the pipeline (08-pipeline sec. 1). No dependencies: the Zig standard
-// library and the Debian tools of 08 are all the build uses (HACKING LG-01).
+// library and the Debian tools of 08 are all the build uses (STANDARD LG-01).
 .{
     .name = .zethro_os,
     .version = "0.1.0",

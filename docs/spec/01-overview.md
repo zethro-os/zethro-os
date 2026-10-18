@@ -1,6 +1,6 @@
 # 01 Overview
 
-Specification chapter 1. Revision 3, 2026-10-18.
+Specification chapter 1. Revision 4, 2026-10-18.
 
 What Zethro OS is made of, where each question is answered, the error policy, the budgets
 and the conventions every chapter follows.
@@ -32,7 +32,7 @@ edition without the desktop layer.
 | Firewall, AppArmor, updates, hardening, audit, checklist | 07-security |
 | Image build, reproducibility, packages, repository, update tool, website | 08-pipeline |
 | Test matrix, expectation files, hardware checklist, `zethro-doctor` | 09-testing |
-| Coding standard for scripts, configuration and Zig | `docs/HACKING.md` |
+| Coding standard for scripts, configuration and Zig | `docs/STANDARD.md` |
 
 ## 3. Error policy
 
@@ -58,9 +58,9 @@ edition without the desktop layer.
 | Full QEMU matrix | 3 h | R-PIPE-03 |
 | Lynis hardening index | 80 | R-SEC-06 |
 
-Reference box: a machine of the Orbi class in `AGENTS.md` (i7-14650HX, 32 GB, NVMe). A QEMU
+Reference box: a machine of the Orbi class in `docs/PROCESS.md` (i7-14650HX, 32 GB, NVMe). A QEMU
 cell is not the reference box; a budget marked H is measured on hardware. Build machine: Fury
-(`AGENTS.md`); the matrix budget is measured there.
+(`docs/PROCESS.md`); the matrix budget is measured there.
 
 ## 5. Conventions
 
@@ -79,3 +79,4 @@ cell is not the reference box; a budget marked H is measured on hardware. Build 
 | 1 | 2026-10-15 | First version |
 | 2 | 2026-10-18 | Documents review round 1 (`evidence/docs-review-1.md`). |
 | 3 | 2026-10-18 | Documents review round 2 (`evidence/docs-review-2.md`). Build machine |
+| 4 | 2026-10-18 | Repository hygiene 1 (`evidence/hygiene-1.md`). Citations follow the new files |

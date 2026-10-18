@@ -193,6 +193,8 @@ fn consolePhase(
         offset += n;
         if (offset > max_log) return "log reached 64 MiB";
         try splitter.feed(buf[0..n], sink);
+        // The log on disk follows the console while the cell runs, for whoever watches it.
+        if (n > 0) try sink.log.flush();
         if (sink.forbidden != null) return "forbidden line";
         if (spec.ends and sink.matcher.done()) return null;
         if (n > 0) continue;

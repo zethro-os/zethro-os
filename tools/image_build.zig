@@ -79,7 +79,8 @@ pub fn run(
 /// to a temporary name and renamed (ZT-05); the matrix verifies the image against it (SC-07).
 fn writeSums(gpa: std.mem.Allocator, arena: std.mem.Allocator, io: Io, out: []const u8) !void {
     const digest = try runner.sha256File(gpa, io, out);
-    const line = try std.fmt.allocPrint(arena, "{x}  {s}\n", .{ &digest, std.fs.path.basename(out) });
+    const name = std.fs.path.basename(out);
+    const line = try std.fmt.allocPrint(arena, "{x}  {s}\n", .{ &digest, name });
     const sums = try std.fmt.allocPrint(arena, "{s}.sha256", .{out});
     const tmp = try std.fmt.allocPrint(arena, "{s}.part", .{sums});
     try put(io, tmp, line);

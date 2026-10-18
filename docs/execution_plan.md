@@ -1,6 +1,6 @@
 # Zethro OS Execution Plan
 
-Revision 8, 2026-10-18. Location: `docs/execution_plan.md`.
+Revision 9, 2026-10-18. Location: `docs/execution_plan.md`.
 
 The order in which Zethro OS is built and how each piece is checked and accepted. The
 working rules, the secure coding checklist and the test method are those of the Zethro
@@ -285,6 +285,10 @@ answer).
 | Closes | R-BASE-04, R-BASE-05, R-SEC-07; rule MX-01 of 09-testing |
 | Security | SC-05 |
 
+| # | Task |
+|---|---|
+| 1 | The UEFI cells reboot after stage 2: the expectation format and the runner take an allow for the first boot and a forbid for the second, so the GRUB `bli` line of 03-installer ST-07 is allowed on the first boot and forbidden on the second; stage 1 stays Debian's (decision of the project owner, D02.1). |
+
 | Evidence |
 |---|
 | T: one complete nightly report without failure |
@@ -348,3 +352,4 @@ own plan exists.
 | 6 | 2026-10-18 | D02.1 Files: step `grub` (ST-07, ST-08), `pkg` |
 | 7 | 2026-10-18 | D02.1 `review` |
 | 8 | 2026-10-18 | D06.1 task 4: the rest of the NP-01 migration |
+| 9 | 2026-10-18 | D08.1 task 1: the second boot of the UEFI cells (ST-07) |

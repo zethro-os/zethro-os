@@ -58,7 +58,7 @@ Preset values:
 | IN-03 | Stage 1 writes `/etc/zethro/edition` (`desktop` or `server`) and `/etc/zethro/stage` (`1`); stage 2 reads them. |
 | IN-04 | The preseed file is ASCII, commented line by line with the chapter rule it implements, and validated by `debconf-set-selections --checkonly` in `zig build check`. |
 | IN-05 | The installer reads packages from the image only; no network mirror is used during stage 1, so an install is repeatable and offline. `late.sh` writes the edition and stage files and installs the sources file naming `deb.debian.org` for the installed system. |
-| IN-06 | Test images only (SC-10, built with `-Dtest`): a boot entry that installs unattended on the serial console, presetting the six questions with a test user whose password is locked, the test SSH public key generated per build, plain disk; never in a published image. |
+| IN-06 | Test images only (SC-10, built with `-Dtest`): a boot entry that installs unattended on the serial console, presetting the six questions with a test user whose password is locked, the test SSH public key generated per build, plain disk, and the installed system's kernel console on the first serial port through the GRUB package's own question `grub2/linux_cmdline` (V: that package is installed from the firmware's list before `grub-installer`, so the options after `---` do not reach it); never in a published image. |
 
 ## 3. Stage 2: `zethro-setup`
 

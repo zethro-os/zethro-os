@@ -11,7 +11,8 @@ The cells of 09-testing sec. 2, one expectation file each, run by `tools/matrix.
 
 The quick matrix (09-testing sec. 2, as decided in D01.2) is two cells on the server test
 image (03-installer IN-06), each installing unattended on the serial console, rebooting into
-the installed system, and reading the stage files over SSH:
+the installed system, running stage 2 on its first boot from the image's pool (IN-07), and
+over SSH reading the stage files and running stage 2 again, which must change nothing:
 
 | Cell | Firmware | CPUs, memory | Disk, network |
 |---|---|---|---|
@@ -35,7 +36,7 @@ line, `#` starts a comment:
 | `forbid TEXT` | No line may contain TEXT |
 | `allow TEXT` | A line containing TEXT is exempt from every `forbid`, built-in ones included |
 | `timeout N` | Seconds for the whole run, 1 to 3600; default 60 |
-| `ssh CHECK` | After `end`: the runner connects over SSH and runs the fixed command of CHECK, `doctor` (`zethro-doctor`) or `stage` (`cat /etc/zethro/edition /etc/zethro/stage`); the `expect` lines that follow match its output, and its exit status must be 0 |
+| `ssh CHECK` | After `end`: the runner connects over SSH and runs the fixed command of CHECK, `doctor` (`zethro-doctor`), `stage` (`cat /etc/zethro/edition /etc/zethro/stage`) or `setup` (the same, then `sudo -n /usr/sbin/zethro-setup` through the test sudoers entry); the `expect` lines that follow match its output, and its exit status must be 0 |
 
 | Rule | Detail |
 |---|---|
@@ -52,7 +53,7 @@ line, `#` starts a comment:
 | Emulator | `qemu-system-x86_64 -machine q35`, KVM when the user may open `/dev/kvm`, otherwise TCG |
 | Firmware | UEFI: `OVMF_CODE_4M.secboot.fd` with a private copy of `OVMF_VARS_4M.ms.fd` per run (Secure Boot on, Microsoft keys enrolled); BIOS: SeaBIOS |
 | Disk | A fresh qcow2 per run, made by `qemu-img`; it boots before the CD, so an install reboots into the installed system |
-| Network | None, or user networking with SSH forwarded from a loopback port when the cell has the SSH options |
+| Network | None, or QEMU's user network with `restrict=on` and SSH forwarded from a loopback port when the cell has the SSH options: the guest reaches nothing outside the host and gets no name server (IN-07) |
 | Output | `zig-out/test/<cell>.log` (escaped console, then the SSH output; written while the cell runs), `<cell>.raw`, `<cell>.qemu.txt` |
 | Exit status | 0 passed, 1 failed, 2 could not run; never reported as passed when not run |
 | Report | One line when passed; on failure the reason, the first unmet directive and the last 40 lines |

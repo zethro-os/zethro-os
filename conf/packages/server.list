@@ -1,108 +1,109 @@
 # SPDX-License-Identifier: BSD-2-Clause
 # Server list, 02-base sec. 2 (PK-01 to PK-03): installed on both editions; desktop.list
-# includes it (PL-02). Versions are Debian 13's unless pinned. V: names checked against the
-# trixie archive, 2026-10-18. fail2ban is in server-only.list (06-network SS-06); the boot
-# loader is in uefi.list and bios.list (02-base PK-05).
+# includes it (PL-02). Each line cites its group's rule first, PK-10 to PK-16 (PL-01).
+# Versions are Debian 13's unless pinned. V: names checked against the trixie archive,
+# 2026-10-18. fail2ban is in server-only.list (06-network SS-06); the boot loader is in
+# uefi.list and bios.list (02-base PK-05).
 
-# Kernel and firmware, 02-base sec. 1
-linux-image-amd64  # R-BASE-01 02-base sec. 1 Kernel
-firmware-linux  # R-BASE-05 02-base sec. 1 Firmware
-firmware-iwlwifi  # R-BASE-05 02-base sec. 1 Firmware
-firmware-realtek  # R-BASE-05 02-base sec. 1 Firmware
-firmware-amd-graphics  # R-BASE-05 02-base sec. 1 Firmware
-intel-microcode  # R-BASE-05 02-base sec. 1 Firmware
-amd64-microcode  # R-BASE-05 02-base sec. 1 Firmware
+# Kernel and firmware, PK-10, 02-base sec. 1
+linux-image-amd64  # PK-10 R-BASE-01 02-base sec. 1 Kernel
+firmware-linux  # PK-10 R-BASE-05 02-base sec. 1 Firmware
+firmware-iwlwifi  # PK-10 R-BASE-05 02-base sec. 1 Firmware
+firmware-realtek  # PK-10 R-BASE-05 02-base sec. 1 Firmware
+firmware-amd-graphics  # PK-10 R-BASE-05 02-base sec. 1 Firmware
+intel-microcode  # PK-10 R-BASE-05 02-base sec. 1 Firmware
+amd64-microcode  # PK-10 R-BASE-05 02-base sec. 1 Firmware
 
-# System, 02-base sec. 2
-systemd  # R-BASE-01 02-base sec. 1 Init; ships systemd-networkd
-systemd-timesyncd  # R-NET-05
-systemd-resolved  # R-NET-05
-sudo  # R-SEC-04 07-security sec. 4 sudo
-locales  # R-BASE-01 02-base sec. 1 Locale
-tzdata  # R-BASE-01 02-base sec. 1 Time
-ca-certificates  # R-SEC-08 verified HTTPS sources
-apt-transport-https  # R-SEC-08 verified HTTPS sources
-gnupg  # R-SEC-08 signature verification
-unattended-upgrades  # R-SEC-03
-needrestart  # R-SEC-03 07-security sec. 3 list mode
-lvm2  # R-INST-05 02-base sec. 1 File system, ext4 on LVM
-cryptsetup  # R-INST-05
-plymouth  # R-DESK-06 first-boot screen
+# System, PK-11, 02-base sec. 2
+systemd  # PK-11 R-BASE-01 02-base sec. 1 Init; ships systemd-networkd
+systemd-timesyncd  # PK-11 R-NET-05
+systemd-resolved  # PK-11 R-NET-05
+sudo  # PK-11 R-SEC-04 07-security sec. 4 sudo
+locales  # PK-11 R-BASE-01 02-base sec. 1 Locale
+tzdata  # PK-11 R-BASE-01 02-base sec. 1 Time
+ca-certificates  # PK-11 R-SEC-08 verified HTTPS sources
+apt-transport-https  # PK-11 R-SEC-08 verified HTTPS sources
+gnupg  # PK-11 R-SEC-08 signature verification
+unattended-upgrades  # PK-11 R-SEC-03
+needrestart  # PK-11 R-SEC-03 07-security sec. 3 list mode
+lvm2  # PK-11 R-INST-05 02-base sec. 1 File system, ext4 on LVM
+cryptsetup  # PK-11 R-INST-05
+plymouth  # PK-11 R-DESK-06 first-boot screen
 
-# Network, 02-base sec. 2
-netplan.io  # R-NET-01
-openssh-server  # R-NET-04
-openssh-client  # R-NET-04
-net-tools  # R-NET-02 ifconfig, route, netstat
-iproute2  # R-NET-02 ip, ss
-bind9-dnsutils  # R-NET-02 dig, nslookup; pulls bind9-host for host
-traceroute  # R-NET-02
-mtr-tiny  # R-NET-02
-tcpdump  # R-NET-02
-nmap  # R-NET-02
-netcat-openbsd  # R-NET-02 nc
-iperf3  # R-NET-02
-ethtool  # R-NET-02
-whois  # R-NET-02
-curl  # R-NET-02
-wget  # R-NET-02
-rsync  # R-TOOL-02
-iputils-ping  # R-NET-02 ping
-iputils-tracepath  # R-NET-02
-nftables  # R-SEC-01
+# Network, PK-12, 02-base sec. 2
+netplan.io  # PK-12 R-NET-01
+openssh-server  # PK-12 R-NET-04
+openssh-client  # PK-12 R-NET-04
+net-tools  # PK-12 R-NET-02 ifconfig, route, netstat
+iproute2  # PK-12 R-NET-02 ip, ss
+bind9-dnsutils  # PK-12 R-NET-02 dig, nslookup; pulls bind9-host for host
+traceroute  # PK-12 R-NET-02
+mtr-tiny  # PK-12 R-NET-02
+tcpdump  # PK-12 R-NET-02
+nmap  # PK-12 R-NET-02
+netcat-openbsd  # PK-12 R-NET-02 nc
+iperf3  # PK-12 R-NET-02
+ethtool  # PK-12 R-NET-02
+whois  # PK-12 R-NET-02
+curl  # PK-12 R-NET-02
+wget  # PK-12 R-NET-02
+rsync  # PK-12 R-TOOL-02
+iputils-ping  # PK-12 R-NET-02 ping
+iputils-tracepath  # PK-12 R-NET-02
+nftables  # PK-12 R-SEC-01
 
-# Security, 02-base sec. 2
-apparmor  # R-SEC-02
-apparmor-utils  # R-SEC-02
-apparmor-profiles  # R-SEC-02
-libpam-tmpdir  # R-SEC-04 07-security sec. 4 Login
-lynis  # R-SEC-06
-debsums  # R-SEC-06 package integrity audit
+# Security, PK-13, 02-base sec. 2
+apparmor  # PK-13 R-SEC-02
+apparmor-utils  # PK-13 R-SEC-02
+apparmor-profiles  # PK-13 R-SEC-02
+libpam-tmpdir  # PK-13 R-SEC-04 07-security sec. 4 Login
+lynis  # PK-13 R-SEC-06
+debsums  # PK-13 R-SEC-06 package integrity audit
 
-# Shell and tools, 02-base sec. 2
-zsh  # R-TOOL-01
-zsh-autosuggestions  # R-TOOL-01
-zsh-syntax-highlighting  # R-TOOL-01
-fzf  # R-TOOL-01
-bash-completion  # R-TOOL-01 bash remains for scripts
-nano  # R-TOOL-02
-micro  # R-TOOL-02
-mc  # R-TOOL-02
-htop  # R-TOOL-02
-tmux  # R-TOOL-02
-tree  # R-TOOL-02
-jq  # R-TOOL-02
-ripgrep  # R-TOOL-02
-fd-find  # R-TOOL-02
-bat  # R-TOOL-02
-unzip  # R-TOOL-02
-zip  # R-TOOL-02 companion of unzip
-less  # R-TOOL-05 pager of man
-man-db  # R-TOOL-05
-manpages  # R-TOOL-05
-manpages-dev  # R-TOOL-05
-file  # R-TOOL-02 05-shell-tools sec. 2
-lsof  # R-TOOL-02 05-shell-tools sec. 2
-strace  # R-TOOL-02 05-shell-tools sec. 2
-pciutils  # R-BASE-05 hardware checklist, 09-testing sec. 4
-usbutils  # R-BASE-05 hardware checklist, 09-testing sec. 4
-dmidecode  # R-BASE-05 hardware checklist, 09-testing sec. 4
-smartmontools  # R-BASE-05 hardware checklist, 09-testing sec. 4
+# Shell and tools, PK-14, 02-base sec. 2
+zsh  # PK-14 R-TOOL-01
+zsh-autosuggestions  # PK-14 R-TOOL-01
+zsh-syntax-highlighting  # PK-14 R-TOOL-01
+fzf  # PK-14 R-TOOL-01
+bash-completion  # PK-14 R-TOOL-01 bash remains for scripts
+nano  # PK-14 R-TOOL-02
+micro  # PK-14 R-TOOL-02
+mc  # PK-14 R-TOOL-02
+htop  # PK-14 R-TOOL-02
+tmux  # PK-14 R-TOOL-02
+tree  # PK-14 R-TOOL-02
+jq  # PK-14 R-TOOL-02
+ripgrep  # PK-14 R-TOOL-02
+fd-find  # PK-14 R-TOOL-02
+bat  # PK-14 R-TOOL-02
+unzip  # PK-14 R-TOOL-02
+zip  # PK-14 R-TOOL-02 companion of unzip
+less  # PK-14 R-TOOL-05 pager of man
+man-db  # PK-14 R-TOOL-05
+manpages  # PK-14 R-TOOL-05
+manpages-dev  # PK-14 R-TOOL-05
+file  # PK-14 R-TOOL-02 05-shell-tools sec. 2
+lsof  # PK-14 R-TOOL-02 05-shell-tools sec. 2
+strace  # PK-14 R-TOOL-02 05-shell-tools sec. 2
+pciutils  # PK-14 R-BASE-05 hardware checklist, 09-testing sec. 4
+usbutils  # PK-14 R-BASE-05 hardware checklist, 09-testing sec. 4
+dmidecode  # PK-14 R-BASE-05 hardware checklist, 09-testing sec. 4
+smartmontools  # PK-14 R-BASE-05 hardware checklist, 09-testing sec. 4
 
-# Development, 02-base sec. 2
-build-essential  # R-TOOL-02 GCC 14, make
-gdb  # R-TOOL-02
-pkg-config  # R-TOOL-02
-git  # R-TOOL-02
-python3  # R-TOOL-02
-python3-pip  # R-TOOL-02
-python3-venv  # R-TOOL-02
-python3-dev  # R-TOOL-02 05-shell-tools sec. 2
-cmake  # R-TOOL-02 05-shell-tools sec. 2
-ninja-build  # R-TOOL-02 05-shell-tools sec. 2
+# Development, PK-15, 02-base sec. 2
+build-essential  # PK-15 R-TOOL-02 GCC 14, make
+gdb  # PK-15 R-TOOL-02
+pkg-config  # PK-15 R-TOOL-02
+git  # PK-15 R-TOOL-02
+python3  # PK-15 R-TOOL-02
+python3-pip  # PK-15 R-TOOL-02
+python3-venv  # PK-15 R-TOOL-02
+python3-dev  # PK-15 R-TOOL-02 05-shell-tools sec. 2
+cmake  # PK-15 R-TOOL-02 05-shell-tools sec. 2
+ninja-build  # PK-15 R-TOOL-02 05-shell-tools sec. 2
 
-# Zethro, 02-base sec. 2; built by this repository (R-PIPE-04)
-zethro-setup  # R-INST-02
-zethro-doctor  # R-BASE-06
-zethro-update  # R-PIPE-05
-zethro-examples  # R-TOOL-04
+# Zethro, PK-16, 02-base sec. 2; built by this repository (R-PIPE-04)
+zethro-setup  # PK-16 R-INST-02
+zethro-doctor  # PK-16 R-BASE-06
+zethro-update  # PK-16 R-PIPE-05
+zethro-examples  # PK-16 R-TOOL-04

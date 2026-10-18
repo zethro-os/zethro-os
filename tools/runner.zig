@@ -11,6 +11,7 @@
 const std = @import("std");
 const Io = std.Io;
 const expect = @import("expect.zig");
+const sha256 = @import("sha256.zig");
 
 pub const max_log = 64 * 1024 * 1024;
 const tail_lines = 40;
@@ -59,7 +60,7 @@ pub fn run(
             "{s} has an SSH phase but the cell has no SSH options",
             .{plan.expect},
         );
-    const same = verifyImage(gpa, io, plan.image, plan.sha256) catch |err|
+    const same = sha256.matches(gpa, io, .cwd(), plan.image, plan.sha256) catch |err|
         return cannotRun(w, plan.name, "{s}: {t}", .{ plan.image, err });
     if (!same) return cannotRun(
         w,
@@ -129,31 +130,6 @@ pub fn limitSeconds(file_s: u32, cell_s: ?u32) u32 {
     return if (cell_s) |c| @min(file_s, c) else file_s;
 }
 
-/// True when the SHA-256 of the file at `path` equals `want` (SC-07).
-pub fn verifyImage(gpa: std.mem.Allocator, io: Io, path: []const u8, want: [32]u8) !bool {
-    const got = try sha256File(gpa, io, path);
-    return std.mem.eql(u8, &got, &want);
-}
-
-/// The SHA-256 of the file at `path`, read in 1 MiB blocks.
-pub fn sha256File(gpa: std.mem.Allocator, io: Io, path: []const u8) ![32]u8 {
-    const file = try Io.Dir.cwd().openFile(io, path, .{});
-    defer file.close(io);
-    const buf = try gpa.alloc(u8, 1 << 20);
-    defer gpa.free(buf);
-    var hash: std.crypto.hash.sha2.Sha256 = .init(.{});
-    var offset: u64 = 0;
-    while (true) {
-        const n = try file.readPositional(io, &.{buf}, offset);
-        if (n == 0) break;
-        hash.update(buf[0..n]);
-        offset += n;
-    }
-    var got: [32]u8 = undefined;
-    hash.final(&got);
-    return got;
-}
-
 /// Removes the files of an earlier run, copies the firmware variables so runs do not affect
 /// each other, and creates a fresh disk.
 fn prepare(gpa: std.mem.Allocator, io: Io, plan: Plan) !void {
@@ -221,9 +197,14 @@ fn consolePhase(
 pub fn remoteCommand(check: expect.Check) []const []const u8 {
     return switch (check) {
         .doctor => &.{"zethro-doctor"},
-        .stage => &.{ "cat", "/etc/zethro/edition", "/etc/zethro/stage" },
+        .stage => &stage_files,
+        // IN-06: the one command the test sudoers entry allows; every word is fixed.
+        .setup => &(stage_files ++ .{ "&&", "sudo", "-n", sbin_setup }),
     };
 }
+
+const stage_files = [_][]const u8{ "cat", "/etc/zethro/edition", "/etc/zethro/stage" };
+const sbin_setup = "/usr/sbin/zethro-setup";
 
 /// Runs the check over SSH, retrying while the guest does not accept the connection (ssh exit
 /// status 255), then matches its output. Returns the reason of a failure, or null.
@@ -368,25 +349,12 @@ test "tail keeps the last 40 lines in order" {
 test "remoteCommand: fixed commands per check" {
     try testing.expectEqualSlices([]const u8, &.{"zethro-doctor"}, remoteCommand(.doctor));
     const stage = remoteCommand(.stage);
-    try testing.expectEqual(@as(usize, 3), stage.len);
-    try testing.expectEqualStrings("cat", stage[0]);
-    try testing.expectEqualStrings("/etc/zethro/edition", stage[1]);
-    try testing.expectEqualStrings("/etc/zethro/stage", stage[2]);
-}
-
-test "sha256File hashes a file" {
-    var tmp = testing.tmpDir(.{});
-    defer tmp.cleanup();
-    try tmp.dir.writeFile(testing.io, .{ .sub_path = "f", .data = "abc" });
-    var path_buf: [4096]u8 = undefined;
-    const n = try tmp.dir.realPathFile(testing.io, "f", &path_buf);
-    const got = try sha256File(testing.allocator, testing.io, path_buf[0..n]);
-    var want: [32]u8 = undefined;
-    _ = try std.fmt.hexToBytes(
-        &want,
-        "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
-    );
-    try testing.expectEqualSlices(u8, &want, &got);
+    const files = [_][]const u8{ "cat", "/etc/zethro/edition", "/etc/zethro/stage" };
+    try testing.expectEqualSlices([]const u8, &files, stage);
+    // 09-testing sec. 2: the stage files, then stage 2 again through the test sudoers entry.
+    const setup = remoteCommand(.setup);
+    try testing.expectEqualSlices([]const u8, stage, setup[0..3]);
+    try testing.expectEqualSlices([]const u8, &.{ "&&", "sudo", "-n", sbin_setup }, setup[3..]);
 }
 
 test "limitSeconds takes the shorter of the file's and the cell's limit" {

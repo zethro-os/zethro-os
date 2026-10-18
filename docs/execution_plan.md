@@ -1,6 +1,6 @@
 # Zethro OS Execution Plan
 
-Revision 3, 2026-10-18. Location: `docs/execution_plan.md`.
+Revision 9, 2026-10-18. Location: `docs/execution_plan.md`.
 
 The order in which Zethro OS is built and how each piece is checked and accepted. The
 working rules, the secure coding checklist and the test method are those of the Zethro
@@ -20,8 +20,8 @@ kernel project, kept as they are; this document restates what the distribution n
 | Increment | Release | Title | Size | State |
 |---|---|---|---|---|
 | D01.1 | 0.1 | Repository, build and QEMU runner | M | `accepted` |
-| D01.2 | 0.1 | Installer image with the preseed | L | `review` |
-| D02.1 | 0.2 | `zethro-setup` core: steps, idempotence, apt, network, SSH | L | `planned` |
+| D01.2 | 0.1 | Installer image with the preseed | L | `accepted` |
+| D02.1 | 0.2 | `zethro-setup` core: steps, idempotence, apt, network, SSH | L | `review` |
 | D02.2 | 0.2 | Shell, firewall, updates, `zethro-doctor` | M | `planned` |
 | D03.1 | 0.3 | Desktop edition: Xfce and layout | M | `planned` |
 | D03.2 | 0.3 | Theme: design sheet, GTK, icons, fonts, wallpaper, boot and login | L | `planned` |
@@ -117,7 +117,7 @@ answer).
 | Field | Content |
 |---|---|
 | Read | 03 sec. 3; 06 sec. 1 to 3 and 5; 02 sec. 2 |
-| Files | `tools/setup/main.zig`, `tools/setup/steps/{check,apt,network,ssh}.zig`, `conf/netplan/zethro.yaml`, `conf/ssh/10-zethro.conf`, `conf/resolved.conf`, `pkg/zethro-setup/`, `tests/matrix/*.expect` (updated) |
+| Files | `tools/setup/main.zig`, `tools/setup/steps/{check,apt,grub,network,ssh}.zig`, `build.zig` (`pkg`), `conf/netplan/zethro.yaml`, `conf/ssh/10-zethro.conf`, `conf/resolved.conf`, `pkg/zethro-setup/`, `conf/packages/pool.lock`, `tools/image*.zig`, `tools/qemu.zig`, `conf/preseed/late.sh`, `tests/matrix/*.expect` (updated) |
 | Closes | R-INST-02, R-INST-03, R-INST-04, R-NET-01, R-NET-03, R-NET-04, R-NET-05 |
 | Security | SC-01, SC-02, SC-05, SC-08, SC-13 |
 
@@ -128,6 +128,7 @@ answer).
 | 3 | First-boot service; `zethro-setup` as a Debian package. |
 | 4 | Rule IDs for the package tables of 02-base (PK-10 onward), so every line of `conf/packages/*.list` cites a rule, not a requirement (D01.1 delivery note). |
 | 5 | ST-07: `/etc/grub.d/25_bli` to 0644 by `dpkg-statoverride` on UEFI, GRUB configuration regenerated; the UEFI cells then forbid the GRUB `bli` error again (D01.2). |
+| 6 | The pool of 03-installer IN-07: `conf/packages/pool.lock`, fetched once into the cache, pooled on the test image, copied by `late.sh`; cells offline (decision of the project owner, D02.1). |
 
 | Evidence |
 |---|
@@ -247,6 +248,7 @@ answer).
 | 1 | Only the six questions; SSH key import validated; encryption path verified; the partition recipe test of `tools/partman.zig` extended to 16, 32, 120, 1024 and 8192 GiB (03-installer IN-01 then names these sizes). |
 | 2 | Installer identity: GRUB boot menu theme, installer banner, sidebar and GTK theme file, Plymouth first-boot theme, all generated from `design.zon` (04 sec. 2.1); screenshot cells at the language, disk and progress screens. |
 | 3 | Installation time measured on the reference box. |
+| 4 | The NP-01 migration of bonds, bridges, VLANs and static IPv6 into the netplan file (06-network NP-01; decision of the project owner, D02.1). |
 
 | Evidence |
 |---|
@@ -282,6 +284,10 @@ answer).
 | Files | `tests/matrix/` (all cells), `tools/matrix.zig` (screenshots, nightly report), `tests/hardware.md` |
 | Closes | R-BASE-04, R-BASE-05, R-SEC-07; rule MX-01 of 09-testing |
 | Security | SC-05 |
+
+| # | Task |
+|---|---|
+| 1 | The UEFI cells reboot after stage 2: the expectation format and the runner take an allow for the first boot and a forbid for the second, so the GRUB `bli` line of 03-installer ST-07 is allowed on the first boot and forbidden on the second; stage 1 stays Debian's (decision of the project owner, D02.1). |
 
 | Evidence |
 |---|
@@ -341,3 +347,9 @@ own plan exists.
 | 1 | 2026-10-15 | First version; states and tasks changed with D01.1 and D01.2 without a revision of their own |
 | 2 | 2026-10-18 | Documents review round 1 (`evidence/docs-review-1.md`). Sizes; D02.2, D06.1, D08.1 wording |
 | 3 | 2026-10-18 | Owner answers to review round 1 (`evidence/docs-review-1.md` sec. 4). D06.1 task 1, D08.1 Closes |
+| 4 | 2026-10-18 | D01.2 accepted (merged); D02.1 in progress |
+| 5 | 2026-10-18 | D02.1 task 6 and Files: Pool of IN-07, by decision of the project owner (D02.1) |
+| 6 | 2026-10-18 | D02.1 Files: step `grub` (ST-07, ST-08), `pkg` |
+| 7 | 2026-10-18 | D02.1 `review` |
+| 8 | 2026-10-18 | D06.1 task 4: the rest of the NP-01 migration |
+| 9 | 2026-10-18 | D08.1 task 1: the second boot of the UEFI cells (ST-07) |

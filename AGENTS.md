@@ -1,6 +1,6 @@
 # Working instructions
 
-Revision 2, 2026-10-18.
+Revision 3, 2026-10-18.
 
 For whoever implements an increment of Zethro OS, person or automated agent. The repository
 is the only memory of the project.
@@ -35,6 +35,7 @@ The increment to work on is the first row of the status table that is not `accep
 | 12 | Stop and report, rather than try again, when the same test has failed three times, when a security setting would have to be weakened, or when a requirement cannot be met as written. |
 | 13 | Every increment ends with `evidence/<increment>.md`: the commands run, their output trimmed to the result lines, the matrix cells by identifier. No claim without its evidence line. |
 | 14 | Each increment has a budget from its size: S two hours, M one day, L three days of agent time. Report at half; stop at the limit with what stands and what remains. |
+| 15 | Every commit message ends with the trailer `Authored-By: Geo & team` and nothing else; no tool, model or assistant is named in any commit, document, comment or pull request. A commit-msg hook enforces it. |
 
 ## 3. Commands
 
@@ -70,7 +71,7 @@ exists on one host that is not on GitHub or in a bundle by the end of the day.
 | `zethro.nest@gmail.com` | The public identity: commit author, GitHub organisation, licence contact, website |
 | `zethro.project@gmail.com` | Internal: notifications, service sign-ups, alerts; never on a commit or a public page |
 
-Commits are authored `Zethro <zethro.nest@gmail.com>`; an agent adds its own trailer.
+Commits are authored `Geo <zethro.nest@gmail.com>`; the trailer follows rule 15.
 
 ## 6. When blocked
 
@@ -87,3 +88,4 @@ Commits are authored `Zethro <zethro.nest@gmail.com>`; an agent adds its own tra
 |---|---|---|
 | 1 | 2026-10-15 | First version, with later changes up to rules 12 to 14 before D01.1 |
 | 2 | 2026-10-18 | Documents review round 1 (`evidence/docs-review-1.md`). GitHub organisation, pull requests, mirror source |
+| 3 | 2026-10-18 | Rule 15, commit trailer; commit author |

@@ -23,7 +23,7 @@ pub const Kind = enum {
     list,
     expect,
     shell,
-    /// Line-oriented configuration: TOML, preseed, conf, YAML, recipes, .gitignore.
+    /// Line-oriented configuration: TOML, preseed, conf, YAML, recipes, units, locks, .gitignore.
     config,
     markdown,
     /// Generated HTML of `docs/brief/`: ASCII only (CF-05 rev 2).
@@ -63,7 +63,8 @@ pub fn classify(path: []const u8) Kind {
         .{ ".cfg", .config },     .{ ".conf", .config }, .{ ".yaml", .config },
         .{ ".recipe", .config },  .{ ".md", .markdown }, .{ ".svg", .artwork },
         .{ ".theme", .keyvalue }, .{ ".png", .binary },  .{ ".pdf", .binary },
-        .{ ".ico", .binary },     .{ ".yml", .config },
+        .{ ".ico", .binary },     .{ ".yml", .config },  .{ ".service", .config },
+        .{ ".lock", .config },
     };
     for (suffixes) |s| if (std.mem.eql(u8, ext, s[0])) return s[1];
     return .forbidden;
@@ -256,6 +257,8 @@ test "classify by exception, directory and suffix" {
         .{ "conf/preseed/zethro.cfg", .config },
         .{ "conf/preseed/partman.recipe", .config },
         .{ ".github/workflows/check.yml", .config },
+        .{ "conf/systemd/zethro-setup.service", .config },
+        .{ "conf/packages/pool.lock", .config },
         .{ ".gitignore", .config },
         .{ "docs/HACKING.md", .markdown },
         .{ "docs/brief/zethro-os-brief.html", .generated_html },

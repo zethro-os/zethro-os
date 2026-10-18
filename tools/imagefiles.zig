@@ -57,7 +57,7 @@ pub fn select(
 
 /// One edition's preseed for one firmware: the shared file, then the package include with
 /// the firmware's boot loader last (02-base PK-05) and the late command; with
-/// `test_overlay`, the overlay and the test key installation follow (IN-06).
+/// `test_overlay`, the overlay, the test key and the test sudoers entry follow (IN-06).
 pub fn preseed(
     w: *Io.Writer,
     common: []const u8,
@@ -78,7 +78,10 @@ pub fn preseed(
     if (test_overlay != null) try w.writeAll(" && mkdir -p /target/home/tester/.ssh" ++
         " && cp /cdrom/zethro/test_key.pub /target/home/tester/.ssh/authorized_keys" ++
         " && in-target chown -R tester:tester /home/tester/.ssh" ++
-        " && in-target chmod 700 /home/tester/.ssh");
+        " && in-target chmod 700 /home/tester/.ssh" ++
+        " && cp /cdrom/zethro/90-zethro-test /target/etc/sudoers.d/90-zethro-test" ++
+        " && chmod 0440 /target/etc/sudoers.d/90-zethro-test" ++
+        " && in-target visudo -cf /etc/sudoers.d/90-zethro-test");
     try w.writeAll("\n");
 }
 
@@ -191,6 +194,12 @@ pub fn sources(w: *Io.Writer, b: base.Base) !void {
     }
 }
 
+/// IN-06: `/etc/sudoers.d/90-zethro-test` of a test image.
+pub fn testSudoers(w: *Io.Writer) Io.Writer.Error!void {
+    try w.writeAll("# Test images only (03-installer IN-06; SC-10): stage 2 may be run again.\n" ++
+        "tester ALL=(root) NOPASSWD: /usr/sbin/zethro-setup\n");
+}
+
 /// The packages left for stage 2, one per line.
 pub fn pendingList(w: *Io.Writer, pending: []const []const u8) !void {
     try w.writeAll("# List packages not on the base image; stage 2 installs them (IN-02).\n");
@@ -278,6 +287,18 @@ test "preseed with the test overlay installs the test key after late.sh" {
     try testing.expect(
         has(p, "/cdrom/zethro/test_key.pub /target/home/tester/.ssh/authorized_keys"),
     );
+    // IN-06: the test user may run zethro-setup alone; the file is checked by visudo.
+    try testing.expect(has(p, " && cp /cdrom/zethro/90-zethro-test /target/etc/sudoers.d/"));
+    try testing.expect(has(p, " && in-target visudo -cf /etc/sudoers.d/90-zethro-test"));
+}
+
+test "test sudoers entry: one command, no password, test images only" {
+    const s = try render(testSudoers, .{});
+    defer testing.allocator.free(s);
+    try testing.expect(std.mem.startsWith(u8, s, "# "));
+    const line = "\ntester ALL=(root) NOPASSWD: /usr/sbin/zethro-setup\n";
+    try testing.expect(std.mem.endsWith(u8, s, line));
+    try testing.expectEqual(@as(usize, 1), std.mem.count(u8, s, "NOPASSWD"));
 }
 
 test "grub menu: both editions, expert and rescue; the test entry only in test images" {

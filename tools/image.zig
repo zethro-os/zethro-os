@@ -26,20 +26,22 @@ pub const Options = struct {
     variant: Variant,
     /// The repository root, where `conf/` is read.
     root: []const u8,
+    /// The `zethro-setup` package for the pool (03-installer IN-02).
+    setup: []const u8,
 };
 
 pub const ArgError = args.Error;
 
-const Opt = enum { base, sha256, cache, edition, version, variant, root };
+const Opt = enum { base, sha256, cache, edition, version, variant, root, setup };
 
 const usage =
     \\usage: image --base ISO --sha256 HEX --cache DIR --edition server|desktop
-    \\             --version MAJOR.MINOR --variant product|test --root DIR
+    \\             --version MAJOR.MINOR --variant product|test --root DIR --setup DEB
     \\
 ;
 
 /// Parses `--name value` pairs: base, sha256, cache, edition (server|desktop), version
-/// (`MAJOR.MINOR`), variant (product|test), root.
+/// (`MAJOR.MINOR`), variant (product|test), root, setup.
 pub fn parseArgs(argv: []const []const u8) ArgError!Options {
     const raw = try args.pairs(Opt, argv);
     const variant = try args.need(raw.get(.variant));
@@ -56,6 +58,7 @@ pub fn parseArgs(argv: []const []const u8) ArgError!Options {
         else
             return error.BadValue,
         .root = try args.path(try args.need(raw.get(.root))),
+        .setup = try args.path(try args.need(raw.get(.setup))),
     };
 }
 
@@ -139,6 +142,7 @@ test {
     _ = imagefiles;
     _ = build;
     _ = @import("partman.zig");
+    _ = @import("image_pool.zig");
 }
 
 const testing = std.testing;
@@ -151,6 +155,7 @@ const good_args = [_][]const u8{
     "--version", "0.1",
     "--variant", "product",
     "--root",    ".",
+    "--setup",   "zig-out/pkg/zethro-setup_0.1.0_amd64.deb",
 };
 
 fn withArg(name: []const u8, value: []const u8) [good_args.len][]const u8 {

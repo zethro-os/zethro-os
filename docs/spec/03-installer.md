@@ -1,6 +1,6 @@
 # 03 Installation
 
-Specification chapter 3. Revision 5, 2026-10-18. Depends on: 01-overview, 02-base.
+Specification chapter 3. Revision 7, 2026-10-18. Depends on: 01-overview, 02-base.
 
 Two stages. Stage 1 is Debian's installer, driven by a Zethro preseed, which produces a
 minimal system. Stage 2 is `zethro-setup`, started on first boot, which makes it Zethro OS.
@@ -16,7 +16,8 @@ and the edition choice.
 Until D07.1 the base is the Debian 13.0.0 DVD-1 image kept on the build machine, verified
 by its SHA-256 (`conf/base.zon`), by decision of the project owner; the netinst of the
 current point release replaces it when the build machine has a mirror path (D07.1). Nothing
-is downloaded to build the image. Derived files are cached outside the repository.
+but the pool of IN-07 is downloaded to build the image, and that only once. Derived files are
+cached outside the repository.
 
 | Boot entry | Effect |
 |---|---|
@@ -44,7 +45,7 @@ Preset values:
 |---|---|---|
 | Mirror | None during the install: packages come from the image only (IN-05); the installed system's sources name `deb.debian.org` and the suite of 02-base | IN-05 |
 | Partitioning | GPT; EFI system partition 512 MiB on UEFI, BIOS boot partition 1 MiB on BIOS; `/boot` 1 GiB ext4; LVM with `/` ext4 and swap of 2 GiB (no hibernation; the size does not follow RAM or disk) (encrypted together with `/` when chosen) | IN-01 |
-| Packages | The server list, through the `pkgsel` include, plus `zethro-setup` from the local pool; until D07.1 only the list packages present on the base image, the rest recorded on the image as pending for the `apt` step of stage 2; the boot loader of the firmware from that firmware's list, the preseed chosen by the boot entry (02-base PK-05) | IN-02 |
+| Packages | The server list, through the `pkgsel` include, plus `zethro-setup` from the local pool; until D07.1 only the list packages present on the base image; the rest, with their dependencies, from the pool of IN-07 in the `apt` step of stage 2 on a test image, recorded as pending on a product image; the boot loader of the firmware from that firmware's list, the preseed chosen by the boot entry (02-base PK-05) | IN-02 |
 | Root | Locked; the user is in `sudo` | - |
 | Time | UTC hardware clock; zone from the language, changeable | - |
 | Boot loader | GRUB on the EFI system partition, or the MBR of the install disk on BIOS machines | - |
@@ -58,7 +59,8 @@ Preset values:
 | IN-03 | Stage 1 writes `/etc/zethro/edition` (`desktop` or `server`) and `/etc/zethro/stage` (`1`); stage 2 reads them. |
 | IN-04 | The preseed file is ASCII, commented line by line with the chapter rule it implements, and validated by `debconf-set-selections --checkonly` in `zig build check`. |
 | IN-05 | The installer reads packages from the image only; no network mirror is used during stage 1, so an install is repeatable and offline. `late.sh` writes the edition and stage files and installs the sources file naming `deb.debian.org` for the installed system. |
-| IN-06 | Test images only (SC-10, built with `-Dtest`): a boot entry that installs unattended on the serial console, presetting the six questions with a test user whose password is locked, the test SSH public key generated per build, plain disk, and the installed system's kernel console on the first serial port through the GRUB package's own question `grub2/linux_cmdline` (V: that package is installed from the firmware's list before `grub-installer`, so the options after `---` do not reach it); never in a published image. |
+| IN-06 | Test images only (SC-10, built with `-Dtest`): a boot entry that installs unattended on the serial console, presetting the six questions with a test user whose password is locked, the test SSH public key generated per build, plain disk, a sudoers file `/etc/sudoers.d/90-zethro-test` that lets the test user run `/usr/sbin/zethro-setup` alone without a password (so a cell can run stage 2 again, R-INST-03), and the installed system's kernel console on the first serial port through the GRUB package's own question `grub2/linux_cmdline` (V: that package is installed from the firmware's list before `grub-installer`, so the options after `---` do not reach it); never in a published image. |
+| IN-07 | The packages of the edition lists that the base image lacks, with the dependencies they need on a stage-1 system, are fetched once on the build machine from `deb.debian.org`, each pinned by version and SHA-256 in `conf/packages/pool.lock` (08-pipeline PB-01), kept in the cache, and placed on the test image as a pool. `late.sh` copies the pool to `/var/lib/zethro/pool`; stage 2 installs from it after checking each file against the lock. A cell never downloads (09-testing sec. 3). V, D02.1: the archive is at 13.7 and the base at 13.0, so the pool also carries the newer versions of base packages that the missing ones require exactly (`systemd-resolved` 257.13 needs `systemd` 257.13). |
 
 ## 3. Stage 2: `zethro-setup`
 
@@ -87,6 +89,8 @@ time, and on any Debian 13 system (R-INST-04).
 | ST-05 | Network access is needed for steps 2 and 3. Without it the tool installs what the local pool holds, marks the rest pending, and finishes on the next run. |
 | ST-06 | Logs contain no secrets: passphrases and keys are never echoed. |
 | ST-07 | On UEFI, stage 2 sets `/etc/grub.d/25_bli` to mode 0644 with `dpkg-statoverride` and regenerates the GRUB configuration, so GRUB no longer asks for the `bli` module. Debian's signed GRUB 2.12-9 (13.0 to 13.7) does not contain `bli`, and under Secure Boot it refuses the unsigned `bli.mod`, printing `error: prohibited by secure boot policy.` at every boot (V, D01.2). `dpkg-statoverride` changes the mode without editing the package (CF-04). The rule is withdrawn when Debian's signed GRUB carries `bli`. |
+| ST-08 | The tool is `/usr/sbin/zethro-setup` in the package `zethro-setup`, with the unit `zethro-setup.service`. The unit runs on boot before the login prompts (console, serial and display manager) while `/etc/zethro/edition` exists and `/var/lib/zethro/setup.done` does not; the tool writes that marker when every step passed, so stage 2 runs once and a person reruns it by hand. The log is `/var/log/zethro-setup.log`, mode 0640. On a system without an edition file, `zethro-setup --edition server` (or `desktop`) writes it first (R-INST-04). The edition lists are compiled into the tool (02-base PK-02); the `apt` step records what it installed in `/var/lib/zethro/packages.list`, which the next run's purge compares with the lists. ST-07 is the step `grub`, after `apt`. |
+| ST-09 | Managed files of steps 2 and 5, each with its validator (ST-02): `/etc/apt/apt.conf.d/50-zethro-recommends` (PK-03; `apt-config dump` on the file); `/etc/netplan/zethro.yaml` (06 sec. 2; `netplan generate` on a copy of the tree); `/etc/systemd/resolved.conf.d/50-zethro-dns.conf` (06 sec. 3; no validator, so a unit test parses it, HACKING CF-02); `/etc/ssh/sshd_config.d/10-zethro.conf` (SS-01 to SS-05; `sshd -t`) and `/etc/ssh/ssh_config.d/10-zethro.conf` (SS-03; `ssh -G`). The local file of ST-03 sits beside the managed one as `90-local-<name>` and is read after it, so it wins; for sshd, which keeps the first value it reads (V, `sshd_config(5)`), the managed file includes `/etc/zethro/local/10-zethro.conf` before its own settings, with the same effect. |
 
 ## 4. Live image, release 2.0
 
@@ -102,3 +106,5 @@ defaults. Specified when its increment starts.
 | 3 | 2026-10-18 | Boot loader per firmware; ST-07; serial console of test installs (D01.2) |
 | 4 | 2026-10-18 | Documents review round 1 (`evidence/docs-review-1.md`). |
 | 5 | 2026-10-18 | Owner answers to review round 1 (`evidence/docs-review-1.md` sec. 4). IN-01 sizes |
+| 6 | 2026-10-18 | Pool of IN-07, by decision of the project owner (D02.1); Packages row |
+| 7 | 2026-10-18 | ST-08, ST-09: paths, unit, managed files of D02.1; IN-06 test sudoers entry |

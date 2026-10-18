@@ -92,8 +92,11 @@ pub fn qemuArgv(arena: std.mem.Allocator, cell: Cell, work: Work) ![]const []con
         "-drive",  try fmt(arena, "if=pflash,format=raw,unit=1,file={s}", .{work.vars}),
     });
     if (cell.ssh) |ssh| try argv.appendSlice(arena, &.{
-        "-netdev", try fmt(arena, "user,id=n0,hostfwd=tcp:127.0.0.1:{d}-:22", .{ssh.port}),
-        "-device", "virtio-net-pci,netdev=n0",
+        // 03-installer IN-07: the guest reaches the forwarded port and nothing outside.
+        "-netdev",
+        try fmt(arena, "user,id=n0,restrict=on,hostfwd=tcp:127.0.0.1:{d}-:22", .{ssh.port}),
+        "-device",
+        "virtio-net-pci,netdev=n0",
     }) else try argv.appendSlice(arena, &.{ "-nic", "none" });
     return argv.items;
 }
@@ -182,7 +185,8 @@ test "qemuArgv for BIOS has no flash; SSH forwards a loopback port only" {
     c.ssh = .{ .key = "zig-out/test/key", .port = 10022, .user = "tester" };
     const argv = try qemuArgv(arena.allocator(), c, try Work.init(arena.allocator(), c));
     for (argv) |a| try testing.expect(std.mem.indexOf(u8, a, "pflash") == null);
-    try testing.expect(contains(argv, "user,id=n0,hostfwd=tcp:127.0.0.1:10022-:22"));
+    // IN-07: the guest reaches the forwarded port and nothing outside the host.
+    try testing.expect(contains(argv, "user,id=n0,restrict=on,hostfwd=tcp:127.0.0.1:10022-:22"));
 }
 
 test "sshArgv: batch mode, no host key store, target last" {

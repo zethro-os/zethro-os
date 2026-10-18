@@ -2,4 +2,4 @@
 # Packages of the server edition alone (HACKING PL-02 rev 2); the server edition installs
 # this list with server.list, and desktop.list never includes it.
 
-fail2ban  # SS-06 06-network: sshd jail, server edition only
+fail2ban  # PK-13 SS-06 06-network: sshd jail, server edition only

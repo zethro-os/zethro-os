@@ -109,7 +109,7 @@ fn checkFile(
 }
 
 /// PL-01 and PK-01 on one list: it parses, every citation is an ID some document defines,
-/// and only `desktop.list` includes `server.list`.
+/// the group's rule comes first, and only `desktop.list` includes `server.list`.
 pub fn checkList(
     gpa: std.mem.Allocator,
     r: *lint.Report,
@@ -123,8 +123,13 @@ pub fn checkList(
         else => return r.add(path, line_no, "PL-01", "{t}", .{err}),
     };
     defer list.deinit(gpa);
-    for (list.entries) |e| if (!ids.contains(e.citation))
-        try r.add(path, e.line, "PK-01", "citation {s} is defined in no document", .{e.citation});
+    for (list.entries) |e| {
+        if (!ids.contains(e.citation))
+            try r.add(path, e.line, "PK-01", "citation {s} is defined nowhere", .{e.citation});
+        // 02-base PK-10 to PK-19: the group's rule comes before any requirement.
+        if (std.mem.startsWith(u8, e.citation, "R-"))
+            try r.add(path, e.line, "PL-01", "cites {s} before its group's rule", .{e.citation});
+    }
     const is_desktop = std.mem.eql(u8, std.fs.path.basename(path), "desktop.list");
     if (list.includes_server != is_desktop)
         try r.add(
@@ -328,18 +333,16 @@ test "run: a clean tree, then one finding per bad file" {
     const io = testing.io;
     try tmp.dir.createDirPath(io, "docs");
     try tmp.dir.createDirPath(io, "conf/packages");
-    try tmp.dir.writeFile(
-        io,
-        .{ .sub_path = "docs/R.md", .data = "| R-NET-02 | Tools. |\n| SS-06 | Server. |\n" },
-    );
+    const ids_md = "| R-NET-02 | T |\n| SS-06 | S |\n| PK-12 | N |\n| PK-13 | S |\n";
+    try tmp.dir.writeFile(io, .{ .sub_path = "docs/R.md", .data = ids_md });
     const sp = "# SPDX-License-Identifier: BSD-2-Clause\n";
     try tmp.dir.writeFile(
         io,
-        .{ .sub_path = "conf/packages/server.list", .data = sp ++ "curl  # R-NET-02\n" },
+        .{ .sub_path = "conf/packages/server.list", .data = sp ++ "curl  # PK-12 R-NET-02\n" },
     );
     try tmp.dir.writeFile(
         io,
-        .{ .sub_path = "conf/packages/server-only.list", .data = sp ++ "fail2ban  # SS-06\n" },
+        .{ .sub_path = "conf/packages/server-only.list", .data = sp ++ "fail2ban  # PK-13\n" },
     );
     try tmp.dir.writeFile(
         io,
@@ -355,7 +358,7 @@ test "run: a clean tree, then one finding per bad file" {
         io,
         .{
             .sub_path = "conf/packages/desktop.list",
-            .data = sp ++ "include server.list\ncurl  # R-NET-02\n",
+            .data = sp ++ "include server.list\ncurl  # PK-12 R-NET-02\n",
         },
     );
     try tmp.dir.writeFile(io, .{ .sub_path = "Makefile", .data = "all:\n" });

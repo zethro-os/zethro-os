@@ -1,5 +1,7 @@
 # Working instructions
 
+Revision 2, 2026-10-18.
+
 For whoever implements an increment of Zethro OS, person or automated agent. The repository
 is the only memory of the project.
 
@@ -50,8 +52,8 @@ The increment to work on is the first row of the status table that is not `accep
 |---|---|
 | Orbi | Agent host offshore (Geneva). NiPoGi H2, i7-14650HX, 32 GB. |
 | Fury | Agent host at home (Bucharest). HP ZBook Fury 16 G10, i7-13850HX, 64 GB. Also runs the nightly full matrix. |
-| GitHub | Repository of record: organisation `zethro`, private until 1.0, `main` protected so that only the project owner merges; increments arrive as `dev/<increment>`. Lint and unit tests run in Actions on every push; the matrix runs on the hosts. |
-| Mirror | A machine at home that receives a nightly `git bundle` of every repository from whichever host is active, plus the hosts' own local bundles. The repository of record is never the only copy. |
+| GitHub | Repository of record: organisation `zethro-os`, private until 1.0, `main` protected so that only the project owner merges; increments arrive as `dev/<increment>`. Lint and unit tests run in Actions on every push; the matrix runs on the hosts. The agent pushes `dev/<increment>` and opens a pull request; only the project owner merges. |
+| Mirror | A machine at home that receives a nightly `git bundle` of every repository from the host the owner worked on that day (Orbi abroad, Fury at home), plus the hosts' own local bundles. The repository of record is never the only copy. |
 | Grey | Local model serving tests on the Intel GPU path when it has one; otherwise CPU backend only. |
 | Test machines | Physical installs for the hardware checklist; never the repository's only copy of anything. |
 
@@ -78,3 +80,10 @@ Commits are authored `Zethro <zethro.nest@gmail.com>`; an agent adds its own tra
 | The chapter and the plan disagree | Stop; report both texts |
 | A hardening setting breaks a required function | Report; propose the relax instruction; do not drop the setting silently |
 | The increment is larger than its size | Deliver the part that stands alone and passes; say what remains |
+
+## 7. Revisions
+
+| Rev | Date | Change |
+|---|---|---|
+| 1 | 2026-10-15 | First version, with later changes up to rules 12 to 14 before D01.1 |
+| 2 | 2026-10-18 | Documents review round 1 (`evidence/docs-review-1.md`). GitHub organisation, pull requests, mirror source |

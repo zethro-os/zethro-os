@@ -1,6 +1,6 @@
 # 07 Security
 
-Specification chapter 7. Revision 1, 2026-10-15. Depends on: 01-overview, 02-base, 06-network.
+Specification chapter 7. Revision 2, 2026-10-18. Depends on: 01-overview, 02-base, 06-network.
 
 Principles, from FreeBSD's practice and the hardening guides of the security-oriented
 distributions: ship closed and open deliberately; one place for each setting; every setting
@@ -28,7 +28,7 @@ nftables, `/etc/nftables.conf` written by `zethro-setup`, validated with `nft -c
 
 | Chain | Policy | Rules |
 |---|---|---|
-| input | drop | accept established and related; accept loopback; accept ICMP and ICMPv6 essentials (echo, destination unreachable, time exceeded, neighbour discovery) rate-limited; accept TCP 22; log dropped at 5 per minute with the prefix `zethro-drop`; everything else dropped |
+| input | drop | accept established and related; accept loopback; accept ICMP and ICMPv6 essentials (echo, destination unreachable, time exceeded, neighbour discovery) rate-limited to 10 per second per type; accept TCP 22; log dropped at 5 per minute with the prefix `zethro-drop`; everything else dropped |
 | forward | drop | - |
 | output | accept | - |
 
@@ -36,7 +36,7 @@ nftables, `/etc/nftables.conf` written by `zethro-setup`, validated with `nft -c
 |---|---|
 | FW-01 | Opening a port is one line in `/etc/zethro/local/nftables.conf`, included by the managed file; the administrator guide shows the pattern for a web server. |
 | FW-02 | The desktop edition keeps the same rules; applications that need inbound ports (file sharing, games) are documented with their one line. |
-| FW-03 | The doctor checks that the ruleset loaded equals the managed file plus the local file, and that no other firewall tool (ufw, firewalld, iptables rules) is active. |
+| FW-03 | The doctor checks that the ruleset loaded equals the managed file plus the local file, and that no other firewall tool (ufw, firewalld, iptables rules) is active; the doctor checks that `ufw` and `firewalld` are not installed. |
 
 ## 3. Updates
 
@@ -53,10 +53,10 @@ without touching the others; verified by the doctor and by Lynis.
 | Area | Setting | File |
 |---|---|---|
 | Kernel | `kernel.kptr_restrict=2`, `kernel.dmesg_restrict=1`, `kernel.yama.ptrace_scope=1`, `kernel.unprivileged_bpf_disabled=1`, `net.core.bpf_jit_harden=2`, `kernel.kexec_load_disabled=1`, `kernel.sysrq=4`, `fs.protected_hardlinks=1`, `fs.protected_symlinks=1`, `fs.protected_fifos=2`, `fs.protected_regular=2`, `fs.suid_dumpable=0`, `kernel.randomize_va_space=2` | `/etc/sysctl.d/50-zethro-kernel.conf` |
-| Network | `net.ipv4.conf.all.rp_filter=1`, `accept_redirects=0`, `send_redirects=0`, `accept_source_route=0`, `log_martians=1`; `net.ipv4.tcp_syncookies=1`; IPv6 `accept_ra=1` on the desktop, `0` on the server with a fixed address; `accept_redirects=0` | `/etc/sysctl.d/50-zethro-net.conf` |
+| Network | `net.ipv4.conf.all.rp_filter=1`, `net.ipv4.conf.all.accept_redirects=0`, `send_redirects=0`, `accept_source_route=0`, `log_martians=1`; `net.ipv4.tcp_syncookies=1`; IPv6 `accept_ra=1` on the desktop, `0` on the server with a fixed address; `net.ipv6.conf.all.accept_redirects=0` | `/etc/sysctl.d/50-zethro-net.conf` |
 | Modules | Blacklist of unused network protocols (dccp, sctp, rds, tipc) and rare file systems (cramfs, freevxfs, jffs2, hfs, hfsplus, udf); `install <module> /bin/false` | `/etc/modprobe.d/zethro-blacklist.conf` |
 | Core dumps | `Storage=none` in `coredump.conf`; `* hard core 0` in `limits.d` | `/etc/systemd/coredump.conf.d/zethro.conf` |
-| Mounts | `/tmp` as tmpfs with `nosuid,nodev,noexec`; `/dev/shm` `nosuid,nodev,noexec`; `/proc` with `hidepid=2` and a `proc` group for the administrator | `/etc/fstab.d` handled by systemd mount units under `/etc/systemd/system/` |
+| Mounts | `/tmp` as tmpfs with `nosuid,nodev,noexec`; `/dev/shm` `nosuid,nodev,noexec`; `/proc` with `hidepid=2` on both editions and a `proc` group for the administrator | `/etc/fstab.d` handled by systemd mount units under `/etc/systemd/system/` |
 | sudo | `Defaults timestamp_timeout=5, use_pty, logfile=/var/log/sudo.log, passwd_tries=3`; `%sudo ALL=(ALL:ALL) ALL` | `/etc/sudoers.d/10-zethro` |
 | Login | `pam_pwquality` minimum 12 characters; `pam_faillock` 5 attempts, 10 minutes; umask 027; `libpam-tmpdir` | `/etc/security/`, `/etc/pam.d/` through Debian's `pam-auth-update` profiles |
 | AppArmor | Enforced; all Debian profiles loaded; Firefox profile enforced on the desktop | `/etc/apparmor.d/` as Debian ships, plus `zethro-doctor` verification |
@@ -84,3 +84,10 @@ configuration generator and Zig tool. The classes that occur here:
 | Preseed and shell glue | Fixed strings only; the one user-supplied value (the SSH key) is validated as an OpenSSH public key before it is written |
 | Website generator | Static output; every text from the repository passes one HTML encoder; a Content-Security-Policy that forbids script on every page |
 | Packaging | Maintainer scripts do only what `zethro-setup` steps do, through the same functions |
+
+## 6. Revisions
+
+| Rev | Date | Change |
+|---|---|---|
+| 1 | 2026-10-15 | First version |
+| 2 | 2026-10-18 | Documents review round 1 (`evidence/docs-review-1.md`). |

@@ -1,6 +1,6 @@
 # 01 Overview
 
-Specification chapter 1. Revision 1, 2026-10-15.
+Specification chapter 1. Revision 2, 2026-10-18.
 
 What Zethro OS is made of, where each question is answered, the error policy, the budgets
 and the conventions every chapter follows.
@@ -52,11 +52,14 @@ edition without the desktop layer.
 | Server edition on disk, idle memory | 2 GiB, 300 MiB | R-BASE-03 |
 | Desktop edition on disk, idle memory | 6 GiB, 700 MiB | R-BASE-03 |
 | Boot to login, reference box | 20 s | R-BASE-04 |
-| Stage 1 installation, reference box | 15 min | R-INST-01 |
-| Stage 2 (`zethro-setup`), reference box, mirror on the local network | 10 min | - |
-| Image build, build machine | 30 min | - |
+| Stage 1 installation, reference box | 15 min | R-INST-07 |
+| Stage 2 (`zethro-setup`), reference box, mirror on the local network | 10 min | R-INST-07 |
+| Image build, build machine | 30 min | R-PIPE-08 |
 | Full QEMU matrix | 3 h | R-PIPE-03 |
 | Lynis hardening index | 80 | R-SEC-06 |
+
+Reference box: a machine of the Orbi class in `AGENTS.md` (i7-14650HX, 32 GB, NVMe). A QEMU
+cell is not the reference box; a budget marked H is measured on hardware.
 
 ## 5. Conventions
 
@@ -67,3 +70,10 @@ edition without the desktop layer.
 | Rule IDs | Chapters number their rules with a prefix (PK-01, FW-03); code and configuration cite them in comments |
 | Marks | V: verified in the named Debian or upstream document on the date of the chapter; E: observed in the emulator; K: from working knowledge, to be confirmed by the increment that first depends on it |
 | Text | Plain ASCII in documents, configuration and code |
+
+## 6. Revisions
+
+| Rev | Date | Change |
+|---|---|---|
+| 1 | 2026-10-15 | First version |
+| 2 | 2026-10-18 | Documents review round 1 (`evidence/docs-review-1.md`). |

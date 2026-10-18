@@ -3,8 +3,10 @@
 //! Recommends off, then the edition's lists and the running firmware's boot loader list
 //! installed, from the pool of IN-07 checked against its lock and from the configured
 //! sources when they answer; packages a previous run recorded and the lists no longer name
-//! are purged. Without the network, what neither the system nor the pool holds is recorded
-//! in `/var/lib/zethro/pending.list` and the next run tries again (ST-05).
+//! are purged. Nothing is removed silently (ST-12): installs run with `--no-remove`, and a
+//! purge runs only when its simulation removes exactly the packages it names. Without the
+//! network, what neither the system nor the pool holds is recorded in
+//! `/var/lib/zethro/pending.list` and the next run tries again (ST-05).
 //!
 //! The `zethro` repository and its key arrive with D07.1 (decision of D02.1); packages this
 //! repository builds are skipped until their increments, as the image builder skips them.
@@ -113,8 +115,9 @@ pub fn apply(c: *step.Ctx) !void {
     const online = (try c.run(&.{ "apt-get", "update" })).ok;
     var argv: std.ArrayList([]const u8) = .empty;
     try argv.appendSlice(c.arena, &.{
-        "apt-get", "install",                         "-y", "--no-install-recommends",
-        "-o",      "Dpkg::Options::=--force-confold",
+        "apt-get",     "install", "-y",                              "--no-install-recommends",
+        // ST-12: an install apt could only complete by removing a package fails instead.
+        "--no-remove", "-o",      "Dpkg::Options::=--force-confold",
     });
     const fixed = argv.items.len;
     var later: std.ArrayList([]const u8) = .empty;
@@ -165,7 +168,8 @@ fn poolFiles(c: *step.Ctx, have: *const std.StringHashMapUnmanaged([]const u8)) 
     return p;
 }
 
-/// Purges what the previous run's record names, the lists no longer do, and is installed.
+/// Purges what the previous run's record names, the lists no longer do, and is installed;
+/// a simulation first, and nothing purged when apt would remove a package not named (ST-12).
 fn purge(
     c: *step.Ctx,
     want: []const []const u8,
@@ -180,7 +184,22 @@ fn purge(
         for (want) |w| if (std.mem.eql(u8, w, name)) continue :outer;
         try argv.append(c.arena, name);
     }
-    if (argv.items.len > 3) _ = try c.must(argv.items);
+    if (argv.items.len == 3) return;
+    const named = argv.items[3..];
+    const sim = try c.must(try std.mem.concat(c.arena, []const u8, &.{
+        &.{ "apt-get", "-s", "purge" }, named,
+    }));
+    var lines = std.mem.splitScalar(u8, sim.stdout, '\n');
+    while (lines.next()) |line| {
+        const purg = std.mem.startsWith(u8, line, "Purg ");
+        if (!purg and !std.mem.startsWith(u8, line, "Remv ")) continue;
+        var f = std.mem.tokenizeScalar(u8, line[5..], ' ');
+        const name = f.next() orelse continue;
+        for (named) |n| {
+            if (std.mem.eql(u8, n, name)) break;
+        } else return error.UnexpectedRemoval;
+    }
+    _ = try c.must(argv.items);
 }
 
 const testing = std.testing;

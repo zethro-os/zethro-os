@@ -118,11 +118,11 @@ const testing = std.testing;
 
 const starship: Archive = .{
     .name = "starship",
-    .version = "1.26.0",
-    .url_dir = "https://github.com/starship/starship/releases/download/v1.26.0",
+    .version = "1.27.0",
+    .url_dir = "https://github.com/starship/starship/releases/download/v1.27.0",
     .asset = "starship-x86_64-unknown-linux-musl.tar.gz",
-    .sha256 = "b7c232b0e8249d8e55a40beb79c5c43a7d370f3f9408bd215deb0170daeaadf3",
-    .file = "starship-1.26.0-x86_64-unknown-linux-musl.tar.gz",
+    .sha256 = "10c8eb4cb3b761d9bf59ea828444c2dab36c900b7d69a69e08814b286969df89",
+    .file = "starship-1.27.0-x86_64-unknown-linux-musl.tar.gz",
     .path = "/opt/starship",
 };
 
@@ -141,11 +141,11 @@ fn with(comptime field: []const u8, comptime value: []const u8) Upstream {
 
 test "validate accepts the pinned Starship" {
     try validate(good);
-    try testing.expectEqualStrings("1.26.0", find(good, "starship").?.version);
+    try testing.expectEqualStrings("1.27.0", find(good, "starship").?.version);
     var a: std.heap.ArenaAllocator = .init(testing.allocator);
     defer a.deinit();
     try testing.expectEqualStrings(
-        "https://github.com/starship/starship/releases/download/v1.26.0/" ++
+        "https://github.com/starship/starship/releases/download/v1.27.0/" ++
             "starship-x86_64-unknown-linux-musl.tar.gz",
         try url(a.allocator(), starship),
     );
@@ -168,7 +168,7 @@ test "validate refuses each bad field" {
     try testing.expectError(error.BadUrl, validate(with("url_dir", "https://github.com/a/../b")));
     try testing.expectError(error.BadFile, validate(with("asset", "x/../y.tar.gz")));
     try testing.expectError(error.BadName, validate(with("name", "Star;ship")));
-    try testing.expectError(error.BadVersion, validate(with("version", "1.26 0")));
+    try testing.expectError(error.BadVersion, validate(with("version", "1.27 0")));
     try testing.expectError(error.BadSha256, validate(with("sha256", "B7C2")));
     try testing.expectError(error.BadFile, validate(with("file", "../starship.tar.gz")));
     try testing.expectError(error.BadFile, validate(with("file", "starship.zip")));

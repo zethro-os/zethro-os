@@ -194,6 +194,16 @@ test "steps in the order of 03-installer sec. 3: shell before network, security 
     for (want, 0..) |w, i| try testing.expectEqualStrings(w, steps[i].name);
 }
 
+test "the compiled pin: Starship 1.27.0, the current release at pin time (02-base UP-02)" {
+    var a: std.heap.ArenaAllocator = .init(testing.allocator);
+    defer a.deinit();
+    const u = try upstream.parse(testing.allocator, a.allocator(), @embedFile("conf_upstream"));
+    const s = upstream.find(u, "starship").?;
+    try testing.expectEqualStrings("1.27.0", s.version);
+    const sum = "10c8eb4cb3b761d9bf59ea828444c2dab36c900b7d69a69e08814b286969df89";
+    try testing.expectEqualStrings(sum, s.sha256);
+}
+
 test "parseArgs: no option, or one edition; nothing else" {
     try testing.expect((try parseArgs(&.{})).edition == null);
     const o = try parseArgs(&.{ "--edition", "server" });

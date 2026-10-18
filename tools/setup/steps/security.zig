@@ -77,6 +77,8 @@ test "ruleset: one table, policies, SSH, ICMP limits, local chain before the log
         "policy drop;",
         "ct state established,related accept",
         "iif \"lo\" accept",
+        "icmpv6 type packet-too-big limit rate 10/second accept",
+        "ip6 saddr fe80::/10 udp sport 547 udp dport 546 accept",
         "tcp dport 22 accept",
         "limit rate 10/second",
         "jump local",
@@ -92,6 +94,45 @@ test "ruleset: one table, policies, SSH, ICMP limits, local chain before the log
     try testing.expect(std.mem.indexOf(u8, r, "jump local").? <
         std.mem.indexOf(u8, r, "log prefix").?);
     try testing.expectEqual(@as(std.posix.mode_t, 0o644), nftables.mode);
+    try testing.expectEqualStrings("etc/nftables.d/zethro.nft", nftables.path);
+    // FW-01: the header points at the local file the ruleset includes.
+    const full = try step.text(testing.allocator, nftables);
+    defer testing.allocator.free(full);
+    try testing.expect(has(full, "edit /etc/zethro/local/nftables.conf instead"));
+}
+
+test "drop-in: Debian's ExecStart and ExecReload cleared, both load the Zethro ruleset" {
+    // CF-02: no validator for a unit drop-in; this test parses it.
+    const d = unit_dropin.body;
+    try testing.expectEqualStrings("etc/systemd/system/nftables.service.d/zethro.conf", unit_dropin.path);
+    var section: []const u8 = "";
+    var cleared = [_]bool{ false, false };
+    var set = [_]bool{ false, false };
+    var lines = std.mem.splitScalar(u8, d, '\n');
+    while (lines.next()) |line| {
+        if (line.len == 0 or line[0] == '#') continue;
+        if (line[0] == '[') {
+            section = line;
+            continue;
+        }
+        try testing.expectEqualStrings("[Service]", section);
+        const eq = std.mem.indexOfScalar(u8, line, '=') orelse return error.NoAssignment;
+        const key, const value = .{ line[0..eq], line[eq + 1 ..] };
+        const i: usize = if (std.mem.eql(u8, key, "ExecStart")) 0 else if (std.mem.eql(
+            u8,
+            key,
+            "ExecReload",
+        )) 1 else return error.UnknownKey;
+        if (value.len == 0) {
+            try testing.expect(!set[i]);
+            cleared[i] = true;
+        } else {
+            try testing.expect(cleared[i]);
+            try testing.expectEqualStrings("/usr/sbin/nft -f /etc/nftables.d/zethro.nft", value);
+            set[i] = true;
+        }
+    }
+    try testing.expect(cleared[0] and cleared[1] and set[0] and set[1]);
 }
 
 test "unattended-upgrades: the security origin alone, daily, unused dependencies, no reboot" {
@@ -114,6 +155,10 @@ test "apply: each file checked by its consumer, then nftables enabled and loaded
     try testing.expect(t.fake.called("nft -c -f "));
     try testing.expect(t.fake.called("apt-config -c "));
     try testing.expect(t.fake.called("perl -c "));
+    try testing.expect(try t.ctx.read(unit_dropin.path) != null);
+    // CF-04: Debian's /etc/nftables.conf is not written.
+    try testing.expect(try t.ctx.read("etc/nftables.conf") == null);
+    try testing.expect(t.fake.called("systemctl daemon-reload"));
     try testing.expect(t.fake.called("systemctl enable nftables.service"));
     try testing.expect(t.fake.called("systemctl reload-or-restart nftables.service"));
     try t.fake.answer("systemctl is-enabled nftables.service", "enabled\n");
@@ -124,9 +169,9 @@ test "apply: each file checked by its consumer, then nftables enabled and loaded
 test "a ruleset nft rejects leaves the old file and the loaded rules" {
     var t = try fake.Root.init();
     defer t.deinit();
-    try t.write("etc/nftables.conf", "old\n");
+    try t.write("etc/nftables.d/zethro.nft", "old\n");
     try t.fake.refuse("nft -c", "Error: syntax error");
     try testing.expectError(error.Invalid, apply(&t.ctx));
-    try testing.expectEqualStrings("old\n", (try t.ctx.read("etc/nftables.conf")).?);
+    try testing.expectEqualStrings("old\n", (try t.ctx.read("etc/nftables.d/zethro.nft")).?);
     try testing.expect(!t.fake.called("systemctl reload-or-restart"));
 }

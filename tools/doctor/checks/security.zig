@@ -78,6 +78,7 @@ test "firewall: loaded equals the file, no ufw or firewalld; a difference fails"
     var t = try fake.Root.init();
     defer t.deinit();
     try step.install(&t.ctx, sec_step.nftables);
+    try step.install(&t.ctx, sec_step.unit_dropin);
     try t.fake.answer("nft -s list ruleset", ruleset);
     try t.fake.answer("unshare --net /usr/sbin/zethro-doctor --list-managed-ruleset", ruleset);
     try t.fake.refuse("dpkg-query", "no packages found");
@@ -93,6 +94,11 @@ test "firewall: loaded equals the file, no ufw or firewalld; a difference fails"
     var u = report(t);
     try firewall(&t.ctx, &u);
     try testing.expectEqual(@as(usize, 1), u.count(.fail));
+    try t.fake.refuse("dpkg-query", "no packages found");
+    try t.ctx.root.deleteFile(t.ctx.io, sec_step.unit_dropin.path);
+    var d = report(t);
+    try firewall(&t.ctx, &d);
+    try testing.expectEqual(@as(usize, 1), d.count(.fail));
 }
 
 test "updates: the managed files and the timer; a disabled timer fails" {

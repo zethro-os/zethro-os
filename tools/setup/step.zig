@@ -312,6 +312,23 @@ test "a rejected candidate leaves the old file and no temporary file" {
     try testing.expectEqual(@as(usize, 1), n);
 }
 
+test "header: the local file of the same name, or the one the managed file names" {
+    var a: std.heap.ArenaAllocator = .init(testing.allocator);
+    defer a.deinit();
+    const plain: Managed = .{ .path = "etc/a/f.conf", .rule = "SS-01", .body = "x\n" };
+    try testing.expectEqualStrings(
+        "# Managed by zethro-setup; rule SS-01; edit /etc/zethro/local/f.conf instead\nx\n",
+        try text(a.allocator(), plain),
+    );
+    var named = plain;
+    named.local = "g.conf";
+    try testing.expect(std.mem.startsWith(
+        u8,
+        try text(a.allocator(), named),
+        "# Managed by zethro-setup; rule SS-01; edit /etc/zethro/local/g.conf instead\n",
+    ));
+}
+
 test "read: null for a missing file" {
     var t = try fake.Root.init();
     defer t.deinit();

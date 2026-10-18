@@ -242,16 +242,16 @@ test "upstreamSums: one sha256sum line per archive, by its file name" {
     defer out.deinit();
     try upstreamSums(&out.writer, &.{.{
         .name = "starship",
-        .version = "1.26.0",
-        .url_dir = "https://github.com/starship/starship/releases/download/v1.26.0",
+        .version = "1.27.0",
+        .url_dir = "https://github.com/starship/starship/releases/download/v1.27.0",
         .asset = "starship-x86_64-unknown-linux-musl.tar.gz",
-        .sha256 = "b7c232b0e8249d8e55a40beb79c5c43a7d370f3f9408bd215deb0170daeaadf3",
-        .file = "starship-1.26.0-x86_64-unknown-linux-musl.tar.gz",
+        .sha256 = "10c8eb4cb3b761d9bf59ea828444c2dab36c900b7d69a69e08814b286969df89",
+        .file = "starship-1.27.0-x86_64-unknown-linux-musl.tar.gz",
         .path = "/opt/starship",
     }});
     try testing.expectEqualStrings(
-        "b7c232b0e8249d8e55a40beb79c5c43a7d370f3f9408bd215deb0170daeaadf3" ++
-            "  starship-1.26.0-x86_64-unknown-linux-musl.tar.gz\n",
+        "10c8eb4cb3b761d9bf59ea828444c2dab36c900b7d69a69e08814b286969df89" ++
+            "  starship-1.27.0-x86_64-unknown-linux-musl.tar.gz\n",
         out.written(),
     );
 }

@@ -212,16 +212,16 @@ const test_pin: upstream.Upstream = .{
     .hosts = &.{"github.com"},
     .archives = &.{.{
         .name = "starship",
-        .version = "1.26.0",
-        .url_dir = "https://github.com/starship/starship/releases/download/v1.26.0",
+        .version = "1.27.0",
+        .url_dir = "https://github.com/starship/starship/releases/download/v1.27.0",
         .asset = "starship-x86_64-unknown-linux-musl.tar.gz",
         .sha256 = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
-        .file = "starship-1.26.0-x86_64-unknown-linux-musl.tar.gz",
+        .file = "starship-1.27.0-x86_64-unknown-linux-musl.tar.gz",
         .path = "/opt/starship",
     }},
 };
 
-const archive = "starship-1.26.0-x86_64-unknown-linux-musl.tar.gz";
+const archive = "starship-1.27.0-x86_64-unknown-linux-musl.tar.gz";
 const passwd_bash = "root:x:0:0:root:/root:/bin/bash\n" ++
     "tester:x:1000:1000:Test User:/home/tester:/bin/bash\n";
 const passwd_zsh = "root:x:0:0:root:/root:/bin/bash\n" ++
@@ -236,7 +236,7 @@ fn stage1(t: *fake.Root) !void {
     try t.write(adduser_conf, "# /etc/adduser.conf\nDSHELL=/bin/bash\nDHOME=/home\n");
     try t.write("var/lib/zethro/pool/" ++ archive, "abc");
     try t.fake.onCreating("tar ", .{ .ok = true, .stdout = "", .stderr = "" }, .{
-        .path = "opt/.starship-1.26.0.new/starship",
+        .path = "opt/.starship-1.27.0.new/starship",
         .data = "binary",
     });
     const done: step.Output = .{ .ok = true, .stdout = "", .stderr = "" };
@@ -275,7 +275,7 @@ test "apply on a stage-1 system: files, shells, adduser, Starship from the pool;
     try testing.expect(std.mem.indexOf(u8, rc, "source /etc/zsh/zethro.zsh") != null);
     var buf: [256]u8 = undefined;
     const n = try t.ctx.root.readLink(t.ctx.io, "opt/starship", &buf);
-    try testing.expectEqualStrings("starship-1.26.0", buf[0..n]);
+    try testing.expectEqualStrings("starship-1.27.0", buf[0..n]);
     const m = try t.ctx.root.readLink(t.ctx.io, "usr/local/bin/starship", &buf);
     try testing.expectEqualStrings("/opt/starship/starship", buf[0..m]);
     try testing.expect(try check(&t.ctx));

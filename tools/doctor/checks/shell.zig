@@ -92,11 +92,11 @@ fn report(t: *fake.Root) Report {
 fn finished(t: *fake.Root, cpus: []const u8) !void {
     t.ctx.upstream = .{ .hosts = &.{"github.com"}, .archives = &.{.{
         .name = "starship",
-        .version = "1.26.0",
-        .url_dir = "https://github.com/starship/starship/releases/download/v1.26.0",
+        .version = "1.27.0",
+        .url_dir = "https://github.com/starship/starship/releases/download/v1.27.0",
         .asset = "starship-x86_64-unknown-linux-musl.tar.gz",
         .sha256 = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
-        .file = "starship-1.26.0-x86_64-unknown-linux-musl.tar.gz",
+        .file = "starship-1.27.0-x86_64-unknown-linux-musl.tar.gz",
         .path = "/opt/starship",
     }} };
     for (shell_step.managed) |m| try step.install(&t.ctx, m);
@@ -105,9 +105,9 @@ fn finished(t: *fake.Root, cpus: []const u8) !void {
     try t.write("etc/passwd", "tester:x:1000:1000::/home/tester:/usr/bin/zsh\n");
     try t.write("etc/adduser.conf", "DSHELL=/usr/bin/zsh\n");
     for (plugins) |p| try t.write(p, "");
-    try t.write("opt/starship-1.26.0/starship", "");
-    try t.ctx.root.symLink(t.ctx.io, "starship-1.26.0", "opt/starship", .{});
-    try t.fake.answer("/usr/local/bin/starship --version", "starship 1.26.0\n");
+    try t.write("opt/starship-1.27.0/starship", "");
+    try t.ctx.root.symLink(t.ctx.io, "starship-1.27.0", "opt/starship", .{});
+    try t.fake.answer("/usr/local/bin/starship --version", "starship 1.27.0\n");
     try t.fake.answer("nproc", cpus);
 }
 

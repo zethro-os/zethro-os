@@ -61,7 +61,8 @@ test "UEFI: the override is added and GRUB regenerated; then check holds" {
     try testing.expect(t.fake.called("update-grub"));
     try t.fake.on("dpkg-statoverride --list", .{
         .ok = true,
-        .stdout = "root root 0644 /etc/grub.d/25_bli\n",
+        // V, dpkg 1.22: the database keeps the mode in plain octal, without a leading zero.
+        .stdout = "root root 644 /etc/grub.d/25_bli\n",
         .stderr = "",
     });
     try testing.expect(try check(&t.ctx));
@@ -74,7 +75,7 @@ test "UEFI: an override with another mode is not taken as done" {
     try t.write("etc/grub.d/25_bli", "#!/bin/sh\n");
     try t.fake.on("dpkg-statoverride --list", .{
         .ok = true,
-        .stdout = "root root 0755 /etc/grub.d/25_bli\n",
+        .stdout = "root root 755 /etc/grub.d/25_bli\n",
         .stderr = "",
     });
     try testing.expectError(error.ForeignOverride, check(&t.ctx));

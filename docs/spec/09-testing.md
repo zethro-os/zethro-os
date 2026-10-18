@@ -1,6 +1,6 @@
 # 09 Testing
 
-Specification chapter 9. Revision 16, 2026-10-19. Depends on: 01-overview, 03-installer,
+Specification chapter 9. Revision 17, 2026-10-19. Depends on: 01-overview, 03-installer,
 08-pipeline.
 
 ## 1. Kinds of test

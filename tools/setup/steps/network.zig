@@ -231,6 +231,8 @@ test "apply on a stage-1 system: netplan in place, interfaces migrated, units on
     try testing.expect(t.fake.called("systemctl enable --now systemd-resolved.service"));
     try testing.expect(t.fake.called("systemctl enable --now systemd-timesyncd.service"));
     try testing.expect(t.fake.called("netplan apply"));
+    // A resolved already running reads the drop-in only when restarted.
+    try testing.expect(t.fake.called("systemctl try-restart systemd-resolved.service"));
     try testing.expectEqualStrings(installer_file, (try t.ctx.read(backup_path)).?);
     try testing.expectEqualStrings(interfaces.loopback, (try t.ctx.read(interfaces_path)).?);
     var buf: [256]u8 = undefined;

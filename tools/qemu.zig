@@ -35,8 +35,8 @@ pub const Cell = struct {
     ssh: ?Ssh,
 };
 
-/// What the runner found on the host: KVM it may open, and huge pages enough for the guest.
-pub const Host = struct { kvm: bool, hugepages: bool };
+/// What the runner found on the host: KVM it may open.
+pub const Host = struct { kvm: bool };
 
 /// Files of one run under `out`, named after the cell.
 pub const Work = struct {
@@ -121,8 +121,8 @@ pub fn qemuArgv(arena: std.mem.Allocator, cell: Cell, work: Work, host: Host) ![
     return argv.items;
 }
 
-/// Machine, accelerator, CPU and memory. Huge pages are preallocated, so a host that runs
-/// short makes QEMU fail at start instead of the guest at run time.
+/// Machine, accelerator, CPU and memory; guest memory is ordinary memory (no huge pages, by
+/// decision of the project owner).
 fn appendMachine(
     arena: std.mem.Allocator,
     argv: *std.ArrayList([]const u8),
@@ -130,26 +130,12 @@ fn appendMachine(
     host: Host,
 ) !void {
     const fmt = std.fmt.allocPrint;
-    const machine = if (cell.firmware == .uefi) "q35,smm=on" else "q35";
     try argv.appendSlice(arena, &.{
-        "-machine",
-        if (host.hugepages) try fmt(arena, "{s},memory-backend=ram", .{machine}) else machine,
-        "-accel",
-        if (host.kvm) "kvm" else "tcg",
-        "-cpu",
-        if (host.kvm) "host" else "max",
-        "-smp",
-        try fmt(arena, "{d}", .{cell.cpus}),
-        "-m",
-        try fmt(arena, "{d}", .{cell.memory_mib}),
-    });
-    if (host.hugepages) try argv.appendSlice(arena, &.{
-        "-object",
-        try fmt(
-            arena,
-            "memory-backend-memfd,id=ram,size={d}M,hugetlb=on,hugetlbsize=2M,prealloc=on",
-            .{cell.memory_mib},
-        ),
+        "-machine", if (cell.firmware == .uefi) "q35,smm=on" else "q35",
+        "-accel",   if (host.kvm) "kvm" else "tcg",
+        "-cpu",     if (host.kvm) "host" else "max",
+        "-smp",     try fmt(arena, "{d}", .{cell.cpus}),
+        "-m",       try fmt(arena, "{d}", .{cell.memory_mib}),
     });
 }
 

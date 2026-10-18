@@ -82,9 +82,10 @@ pub fn build(b: *std.Build) void {
     const edition = b.option(Edition, "edition", "Edition of the image; both without it");
     const with_test = b.option(bool, "test", "Also build the test image (IN-06)") orelse false;
 
-    const lint = addTool(b, "lint", target, optimize);
-    const matrix = addTool(b, "matrix", target, optimize);
-    const image = addTool(b, "image", target, optimize);
+    const tool_target = buildMachine(b);
+    const lint = addTool(b, "lint", tool_target, optimize);
+    const matrix = addTool(b, "matrix", tool_target, optimize);
+    const image = addTool(b, "image", tool_target, optimize);
     // 03-installer ST-08: the tool and its package (08-pipeline sec. 3).
     const setup = b.addExecutable(.{
         .name = "zethro-setup",
@@ -126,6 +127,17 @@ pub fn build(b: *std.Build) void {
     stub(b, "matrix", "The full QEMU matrix", "D08.1");
     stub(b, "site", "The website", "D09.1");
     stub(b, "release", "Everything, signed", "D10.1");
+}
+
+/// LG-01 exception: the build-machine tools `image`, `matrix` and `lint` on x86-64-v3 with
+/// the `sha` feature, so an image's SHA-256 runs on the CPU's instructions. They never ship.
+fn buildMachine(b: *std.Build) std.Build.ResolvedTarget {
+    return b.resolveTargetQuery(.{
+        .cpu_arch = .x86_64,
+        .os_tag = .linux,
+        .cpu_model = .{ .explicit = &std.Target.x86.cpu.x86_64_v3 },
+        .cpu_features_add = std.Target.x86.featureSet(&.{.sha}),
+    });
 }
 
 /// `zig build lint`: the repository lint, `zig fmt --check`, and the preseed files through

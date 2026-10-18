@@ -21,18 +21,19 @@ pub fn command(check: expect.Check) []const []const u8 {
     };
 }
 
-/// 09-testing sec. 3: up to 240 s for LightDM's greeter session, then 5 s to draw it.
-const greeter_wait = "for i in $(seq 48); do " ++
+/// 09-testing sec. 3: up to 240 s for LightDM's greeter session, looked for each second, then
+/// 5 s to draw it.
+const greeter_wait = "for i in $(seq 240); do " ++
     "if loginctl list-sessions --no-legend | grep -q ' greeter '; then " ++
-    "sleep 5; echo 'greeter: up'; exit 0; fi; sleep 5; done; exit 1";
+    "sleep 5; echo 'greeter: up'; exit 0; fi; sleep 1; done; exit 1";
 
-/// 09-testing sec. 3: up to 240 s for the test user's graphical session on seat0, then 60 s
-/// idle (04-desktop sec. 4).
-const session_wait = "for i in $(seq 48); do " ++
+/// 09-testing sec. 3: up to 30 s, LightDM's autologin delay (03-installer IN-06), for the test
+/// user's graphical session on seat0, looked for each second, then 60 s idle (04 sec. 4).
+const session_wait = "for i in $(seq 30); do " ++
     "for s in $(loginctl list-sessions --no-legend | awk '$3 == \"tester\" && $4 == \"seat0\" " ++
     "{ print $1 }'); do t=$(loginctl show-session $s -p Type --value); " ++
     "if [ \"$t\" = x11 ]; then sleep 60; echo \"session: $t tester\"; exit 0; fi; done; " ++
-    "sleep 5; done; exit 1";
+    "sleep 1; done; exit 1";
 
 const stage_files = [_][]const u8{ "cat", "/etc/zethro/edition", "/etc/zethro/stage" };
 const sbin_setup = "/usr/sbin/zethro-setup";

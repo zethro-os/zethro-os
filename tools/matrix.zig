@@ -132,7 +132,7 @@ pub fn main(init: std.process.Init) !u8 {
         },
     };
     const work = try qemu.Work.init(arena, cell);
-    const machine = host.probe(init.io, init.gpa, cell.memory_mib);
+    const machine = host.probe(init.io);
     const status = try runner.run(init.gpa, arena, init.io, w, .{
         .name = cell.name,
         .expect = cell.expect,

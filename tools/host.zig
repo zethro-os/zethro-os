@@ -1,29 +1,22 @@
 // SPDX-License-Identifier: BSD-2-Clause
 //! What the matrix runner reads about the machine it runs on (09-testing sec. 3): whether a
 //! directory is on a tmpfs, so a cell's throwaway disk never lands on a durable file system,
-//! and how many huge pages are free for guest memory.
+//! and whether KVM may be used.
 //!
-//! Invariants: the functions read text the kernel wrote (`/proc/self/mountinfo`,
-//! `/proc/meminfo`) and never fail on a line they do not understand: such a line counts as
-//! absent, so the answer errs towards no tmpfs and no huge pages.
+//! Invariants: `fsTypeOf` reads text the kernel wrote (`/proc/self/mountinfo`) and never fails
+//! on a line it does not understand: such a line counts as absent, so the answer errs towards
+//! no tmpfs.
 
 const std = @import("std");
 const Io = std.Io;
 const qemu = @import("qemu.zig");
 
-/// KVM when `/dev/kvm` opens for reading and writing; huge pages when enough are free for a
-/// guest of `memory_mib`.
-pub fn probe(io: Io, gpa: std.mem.Allocator, memory_mib: u32) qemu.Host {
-    // An empty slice frees as nothing.
-    const meminfo: []u8 = readProc(io, gpa, "/proc/meminfo") catch &.{};
-    defer gpa.free(meminfo);
-    return .{
-        .kvm = if (Io.Dir.cwd().openFile(io, "/dev/kvm", .{ .mode = .read_write })) |f| blk: {
-            f.close(io);
-            break :blk true;
-        } else |_| false,
-        .hugepages = hugepagesFreeKib(meminfo) >= @as(u64, memory_mib) * 1024,
-    };
+/// KVM when `/dev/kvm` opens for reading and writing.
+pub fn probe(io: Io) qemu.Host {
+    const kvm = Io.Dir.cwd().openFile(io, "/dev/kvm", .{ .mode = .read_write }) catch
+        return .{ .kvm = false };
+    kvm.close(io);
+    return .{ .kvm = true };
 }
 
 /// Whether the absolute path `path` is on a tmpfs, by `/proc/self/mountinfo`.
@@ -70,25 +63,6 @@ fn below(path: []const u8, point: []const u8) bool {
     if (std.mem.eql(u8, point, "/")) return true;
     if (!std.mem.startsWith(u8, path, point)) return false;
     return path.len == point.len or path[point.len] == '/';
-}
-
-/// Free huge pages in KiB, from the text of `/proc/meminfo`: `HugePages_Free` times
-/// `Hugepagesize`; 0 when either is missing.
-pub fn hugepagesFreeKib(meminfo: []const u8) u64 {
-    const free = field(meminfo, "HugePages_Free:") orelse return 0;
-    const size = field(meminfo, "Hugepagesize:") orelse return 0;
-    return std.math.mul(u64, free, size) catch 0;
-}
-
-/// The first number after `name` at the start of a line, or null.
-fn field(text: []const u8, name: []const u8) ?u64 {
-    var lines = std.mem.splitScalar(u8, text, '\n');
-    while (lines.next()) |line| {
-        if (!std.mem.startsWith(u8, line, name)) continue;
-        var it = std.mem.tokenizeScalar(u8, line[name.len..], ' ');
-        return std.fmt.parseInt(u64, it.next() orelse return null, 10) catch null;
-    }
-    return null;
 }
 
 const testing = std.testing;

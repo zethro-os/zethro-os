@@ -17,6 +17,7 @@ xfce4-screenshooter  # PK-17 R-DESK-03 04-desktop sec. 3 Screenshots
 thunar-archive-plugin  # PK-17 R-DESK-03 04-desktop sec. 3 Files
 lightdm  # PK-17 R-DESK-01 04-desktop sec. 1 Login
 lightdm-gtk-greeter  # PK-17 R-DESK-01 04-desktop sec. 1 Login
+light-locker  # PK-17 R-DESK-01 04-desktop sec. 1 Keyboard (Super+L locks through LightDM)
 xorg  # PK-17 R-DESK-01 04-desktop sec. 1
 network-manager  # PK-17 R-DESK-04 06-network sec. 1 Desktop
 network-manager-gnome  # PK-17 R-DESK-04 06-network sec. 1 (applet)

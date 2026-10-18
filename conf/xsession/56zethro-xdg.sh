@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: BSD-2-Clause
-# 04-desktop LY-02: sourced by Debian's /etc/X11/Xsession; puts /etc/xdg/zethro before the
+# 04-desktop LY-02 (STANDARD LG-02 exception): sourced by Debian's /etc/X11/Xsession; puts /etc/xdg/zethro before the
 # other configuration directories, for the session and for the D-Bus services it starts
 # (xfconfd), as Debian's 55xfce4-session does for XDG_DATA_DIRS. Fixed strings only.
 # Installed without the .sh suffix: run-parts takes no name with a dot.

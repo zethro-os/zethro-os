@@ -5,6 +5,9 @@
 timeout 3600
 # E: the empty disk boots first by design (bootindex 1); OVMF reports it before the CD.
 allow BdsDxe: failed to load Boot0002 "UEFI Misc Device"
+# V: Debian's 25_bli asks for the bli module, which Debian's signed GRUB lacks; Secure Boot
+# refuses bli.mod and GRUB boots on. Removed when stage 2 applies 03-installer ST-07 (D02.1).
+allow error: prohibited by secure boot policy.
 expect BdsDxe: starting Boot
 expect Linux version
 expect reboot: Restarting system

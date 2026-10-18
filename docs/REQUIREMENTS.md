@@ -1,6 +1,6 @@
 # Zethro OS Requirements Specification
 
-Revision 12, 2026-10-18. Location: `docs/REQUIREMENTS.md`.
+Revision 13, 2026-10-18. Location: `docs/REQUIREMENTS.md`.
 
 Zethro OS is a Debian-based system for desktops and servers. It is minimal, secure by
 default, familiar to a mouse user, complete for a developer at first boot, with a
@@ -87,7 +87,7 @@ order it is built is in `docs/execution_plan.md`.
 |---|---|---|---|---|---|---|
 | R-BASE-01 | The system is Debian 13 stable, amd64; every package but Zethro's own comes unmodified from Debian's repositories. | M | 0.1 | S-01 | I | D |
 | R-BASE-02 | The installed package set is a locked list per edition kept in the repository; nothing outside the list is installed by the images. | M | 0.1 | S-01 | U, T | P |
-| R-BASE-03 | The server edition installs in under 2 GiB of disk and idles under 384 MiB of memory; the desktop edition under 6 GiB and 800 MiB. Memory is `MemTotal` less `MemAvailable`, the figure `free` reports as used, idle on the 2 GiB matrix cell 60 seconds after boot, measured by `zethro-doctor` with its own process excluded. Note: the earlier limits, 300 and 700 MiB, assumed process memory only; the kernel's unreclaimable share on a 2 GiB guest is about 150 MiB (E, D03.1). | M | 0.3 | S-01, S-03 | T | D |
+| R-BASE-03 | The server edition installs in under 2 GiB of disk and idles under 384 MiB of memory; the desktop edition under 6 GiB and 800 MiB. Memory is `MemTotal` less `MemAvailable`, the figure `free` reports as used, idle on the smallest matrix cell of the edition 60 seconds after boot, measured by `zethro-doctor` with its own process excluded. Note: the earlier limits, 300 and 700 MiB, assumed process memory only; the kernel's unreclaimable share on a 2 GiB guest is about 150 MiB (E, D03.1). | M | 0.3 | S-01, S-03 | T | D |
 | R-BASE-04 | Boot to login in under 20 seconds on the reference box, with no service that waits for the network. | S | 0.3 | S-03 | H | O |
 | R-BASE-05 | The system runs under QEMU, VirtualBox, on UEFI and BIOS machines, with Secure Boot on. | M | 0.8 | S-01 | T, H | O |
 | R-BASE-06 | `zethro-doctor` verifies every requirement marked T or H of releases up to 1.0 that a running system can check, and prints one line per check. | M | 0.2 | S-11 | T | P |
@@ -232,3 +232,4 @@ order it is built is in `docs/execution_plan.md`.
 | 10 | 2026-10-18 | Owner answers to D02.2: D-07, client sockets are not listeners. |
 | 11 | 2026-10-18 | By decision of the project owner (D03.1): R-BASE-03 limits 384 and 800 MiB, the measure and its note. |
 | 12 | 2026-10-18 | States after D03.1: R-BASE-03 done; R-DESK-01, R-DESK-03 in progress (inspection of the screenshots). No requirement text changed. |
+| 13 | 2026-10-18 | By decision of the project owner (D03.1 answers): R-BASE-03 measured on the smallest matrix cell of the edition. |

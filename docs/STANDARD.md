@@ -1,6 +1,6 @@
 # Zethro OS Standard
 
-Revision 7, 2026-10-18. Applies to every own file: Zig tools, shell glue, configuration
+Revision 8, 2026-10-18. Applies to every own file: Zig tools, shell glue, configuration
 files, preseed, packaging, website generator. The Zethro kernel standard is the parent;
 this file states what differs for a distribution repository.
 
@@ -16,7 +16,7 @@ this file states what differs for a distribution repository.
 | ID | Rule | Check |
 |---|---|---|
 | LG-01 | Zig 0.17.0 exactly, installed under `/opt/zig` by checksum, for every tool. Binaries target x86-64-v3 (`-Dcpu=x86_64_v3`). Dependencies outside the Zig standard library are only Debian 13 C libraries, linked dynamically, each named in the chapter that uses it with the package and the reason; no vendored C, no patched C, no C source in this repository beyond what `@cImport` translates. | L |
-| LG-02 | POSIX shell (`#!/bin/sh`, dash-compatible) only where Debian expects a script: the preseed `late` command, `DEBIAN/postinst`, systemd `ExecStart` lines. Each such script is under 50 lines, calls a Zig tool for anything beyond moving files, and passes `shellcheck` with no warnings. | L |
+| LG-02 | POSIX shell (`#!/bin/sh`, dash-compatible) only where Debian expects a script: the preseed `late` command, `DEBIAN/postinst`, systemd `ExecStart` lines. Each such script is under 50 lines, calls a Zig tool for anything beyond moving files, and passes `shellcheck` with no warnings. One exception: a session fragment Debian reads only as shell (`/etc/X11/Xsession.d`) may be shell, kept in `conf/xsession/`, under 30 lines, `shellcheck` clean (decision of the project owner, D03.1). | L |
 | LG-03 | Python only in `site/` for generation if Zig is impractical there; never on the installed system's path as a Zethro dependency. | R |
 | LG-04 | No other language. No Makefile. `zig build` is the only entry point. A Zig version change or a new C library is its own increment with the matrix green before and after. | L |
 
@@ -80,3 +80,4 @@ requirement IDs; one increment per branch `dev/<increment>`.
 | 5 | 2026-10-18 | PL-01: the group's rule first (D02.1 task 4). |
 | 6 | 2026-10-18 | Repository hygiene. The file is `docs/STANDARD.md` |
 | 7 | 2026-10-18 | Owner answers to D02.2: CF-03 sort number by effect; CF-04 the `DSHELL` exception. |
+| 8 | 2026-10-18 | LG-02: session fragments of `/etc/X11/Xsession.d` (D03.1 answers). |

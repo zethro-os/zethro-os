@@ -1,6 +1,6 @@
 # 09 Testing
 
-Specification chapter 9. Revision 12, 2026-10-18. Depends on: 01-overview, 03-installer,
+Specification chapter 9. Revision 13, 2026-10-18. Depends on: 01-overview, 03-installer,
 08-pipeline.
 
 ## 1. Kinds of test
@@ -41,10 +41,10 @@ BIOS server, plain disk, DHCP, fresh. Encrypted cells enter with D06.1, which ve
 encryption path (an encrypted disk asks its passphrase at every boot). From D03.1 the BIOS
 cell is the desktop edition, `bios-desktop-fresh`, on DHCP: static cells enter with D06.1
 with the other network work; `bios-server-fresh` stays for the full matrix of D08.1.
-R-BASE-03 names the 2 GiB cell; the matrix has no desktop cell at 2 GiB, so the desktop's
-figures come from its 8 GiB quick cell. Until D02.2 brings `zethro-doctor`, the SSH phase of
-a cell reads the edition and stage files instead of running the doctor, and from D02.1 runs
-`zethro-setup` a second time (`ssh setup`), which must report no change.
+R-BASE-03 is measured on the smallest matrix cell of the edition: 2 GiB for the server, 8
+GiB for the desktop, which has no 2 GiB cell. Until D02.2 brings `zethro-doctor`, the SSH
+phase of a cell reads the edition and stage files instead of running the doctor, and from
+D02.1 runs `zethro-setup` a second time (`ssh setup`), which must report no change.
 
 ## 3. Expectation files
 
@@ -64,7 +64,10 @@ command over SSH, and the `expect` lines that follow match its output; `screendu
 saves the guest's screen over QMP as `zig-out/test/<cell>-NAME.png`. The fixed commands are
 `doctor` (stage 2 again, then the doctor), `setup` and `stage` (sec. 2), `greeter`, which
 waits until LightDM's greeter runs, and `session`, which waits until the test user's
-graphical session runs and then leaves it idle for 60 seconds (04 sec. 4).
+graphical session runs and then leaves it idle for 60 seconds (04 sec. 4), and `locked`, which
+waits until LightDM's greeter runs again beside that session, the sign of a locked screen.
+`sendkey KEYS` presses keys over QMP: one to three QEMU key names joined by `-`, such as
+`meta_l-l` for Super+L.
 
  Built-in forbids: `error:`,
 `failed`, `Traceback`, `segfault`, `apparmor="DENIED"` outside `tests/apparmor-allowed.list`.
@@ -124,3 +127,4 @@ pass.
 | 10 | 2026-10-18 | Desktop quick cell; SSH phases, `screendump`, `greeter`, `session`; resource checks (D03.1) |
 | 11 | 2026-10-18 | MX-02, the connection log (D03.1, by decision of the project owner; in the runner from D08.1) |
 | 12 | 2026-10-18 | Resource use measured as R-BASE-03 now states (D03.1, by decision of the project owner) |
+| 13 | 2026-10-18 | R-BASE-03 on the smallest cell of the edition; `sendkey` and `locked` (D03.1 answers) |

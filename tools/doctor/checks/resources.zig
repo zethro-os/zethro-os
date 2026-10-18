@@ -32,8 +32,12 @@ const ticks_per_s = 100;
 const installed_fs = [_][]const u8{ "ext4", "ext3", "ext2", "vfat", "xfs", "btrfs" };
 
 pub fn resources(c: *step.Ctx, r: *Report) !void {
-    _ = c;
-    _ = r;
+    const lim = limits(c.edition);
+    try disk(c, r, lim);
+    if (c.edition == .desktop and !try graphicalSession(c))
+        return r.add(.skip, id, "idle use not measured: no graphical session", .{});
+    try memory(c, r, lim);
+    if (c.edition == .desktop) try cpu(c, r);
 }
 
 fn memory(c: *step.Ctx, r: *Report, lim: Limits) !void {
@@ -86,7 +90,9 @@ fn graphicalSession(c: *step.Ctx) !bool {
         var f = std.mem.tokenizeScalar(u8, line, ' ');
         const session = f.next() orelse continue;
         if (session.len > 16 or std.mem.indexOfNone(u8, session, "0123456789c") != null) continue;
-        const show = try c.run(&.{ "loginctl", "show-session", session, "-p", "Type", "-p", "Class" });
+        const show = try c.run(&.{
+            "loginctl", "show-session", session, "-p", "Type", "-p", "Class",
+        });
         if (!show.ok) continue;
         const graphical = std.mem.indexOf(u8, show.stdout, "Type=x11\n") != null or
             std.mem.indexOf(u8, show.stdout, "Type=wayland\n") != null;

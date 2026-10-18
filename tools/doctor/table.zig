@@ -9,6 +9,7 @@ pub const Entry = struct { id: []const u8, kind: Kind, note: []const u8 };
 
 pub const entries = [_]Entry{
     .{ .id = "R-BASE-02", .kind = .runtime, .note = "every listed package installed" },
+    .{ .id = "R-BASE-03", .kind = .runtime, .note = "memory, disk and idle CPU (04 sec. 4)" },
     .{ .id = "R-BASE-06", .kind = .build, .note = "this table and the coverage rule of the lint" },
     .{ .id = "R-INST-02", .kind = .runtime, .note = "stage files and SSH" },
     .{ .id = "R-INST-03", .kind = .runtime, .note = "the marker of a passed stage 2" },

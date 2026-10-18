@@ -1,6 +1,6 @@
 # 06 Network
 
-Specification chapter 6. Revision 2, 2026-10-18. Depends on: 01-overview, 02-base.
+Specification chapter 6. Revision 3, 2026-10-18. Depends on: 01-overview, 02-base.
 
 Netplan is the one place the network is configured (D-06). The classic commands are present
 so nothing a person expects is missing.
@@ -31,7 +31,7 @@ Wi-Fi managed by NetworkManager on the desktop, nothing else.
 
 | Item | Setting |
 |---|---|
-| Resolver | systemd-resolved; `/etc/resolv.conf` is the stub link; DNS over TLS opportunistic; DNSSEC allow-downgrade |
+| Resolver | systemd-resolved; `/etc/resolv.conf` is the stub link; DNS over TLS opportunistic; DNSSEC allow-downgrade; LLMNR off, since resolved would otherwise listen on port 5355 of every address (07-security: nothing listens but SSH; E, D02.1) |
 | Time | systemd-timesyncd against Debian's NTP pool; the hardware clock in UTC |
 
 ## 4. Tools present on both editions
@@ -68,3 +68,4 @@ Wi-Fi managed by NetworkManager on the desktop, nothing else.
 |---|---|---|
 | 1 | 2026-10-15 | First version |
 | 2 | 2026-10-18 | Documents review round 1 (`evidence/docs-review-1.md`). |
+| 3 | 2026-10-18 | LLMNR off (D02.1) |

@@ -47,14 +47,14 @@ const Cell = struct {
     timeout: []const u8,
 };
 
-/// 09-testing sec. 2 from D03.1: UEFI server, 2 CPUs, 2 GiB; BIOS desktop, 8 CPUs, 8 GiB,
-/// which installs and settles longer; SSH on two loopback ports.
+/// 09-testing sec. 2 from D03.1: UEFI server, 2 GiB; BIOS desktop, 8 GiB, which installs and
+/// settles longer; 8 CPUs each from the runner speed task; SSH on two loopback ports.
 const quick_cells = [_]Cell{
     .{
         .name = "uefi-server-fresh",
         .edition = .server,
         .firmware = "uefi",
-        .cpus = "2",
+        .cpus = "8",
         .memory = "2048",
         .port = "10022",
         .timeout = "900",
@@ -78,10 +78,7 @@ pub fn build(b: *std.Build) void {
         .cpu_model = .{ .explicit = &std.Target.x86.cpu.x86_64_v3 },
     } });
     const optimize: std.builtin.OptimizeMode = .ReleaseSafe;
-    const paths: Paths = .{
-        .base = b.option([]const u8, "base", "The base image of conf/base.zon (a local file)"),
-        .cache = b.option([]const u8, "cache", "Directory for derived files and images"),
-    };
+    const paths: Paths = .options(b);
     const edition = b.option(Edition, "edition", "Edition of the image; both without it");
     const with_test = b.option(bool, "test", "Also build the test image (IN-06)") orelse false;
 
@@ -246,7 +243,19 @@ fn pkgRun(
 }
 
 /// Local paths given with -D: never in the repository (CS-02).
-const Paths = struct { base: ?[]const u8, cache: ?[]const u8 };
+const Paths = struct {
+    base: ?[]const u8,
+    cache: ?[]const u8,
+    run: ?[]const u8,
+
+    fn options(b: *std.Build) Paths {
+        return .{
+            .base = b.option([]const u8, "base", "The base image of conf/base.zon (a local file)"),
+            .cache = b.option([]const u8, "cache", "Directory for derived files and images"),
+            .run = b.option([]const u8, "run", "Tmpfs of the cells' disks; default <cache>/run"),
+        };
+    }
+};
 
 /// One run of the image builder; fails as not run without -Dbase and -Dcache.
 fn imageRun(
@@ -274,8 +283,9 @@ fn imageRun(
     return &run.step;
 }
 
-/// The quick matrix of 09-testing sec. 2: the server test image, then its two cells. Without
-/// -Dbase and -Dcache the step fails as not run (docs/PROCESS.md rule 11).
+/// The quick matrix of 09-testing sec. 2: both test images at once, each cell as soon as its
+/// image is built (sec. 3, speed). Without -Dbase and -Dcache the step fails as not run
+/// (docs/PROCESS.md rule 11).
 fn quickMatrix(
     b: *std.Build,
     matrix: *std.Build.Step.Compile,
@@ -288,10 +298,12 @@ fn quickMatrix(
     ).step;
     if (paths.base == null)
         return &b.addFail("quick matrix not run: give -Dbase=<base image>").step;
-    // One test image per edition, one after the other: both fill the same pool cache.
+    // One test image per edition, side by side: each fetch into the shared pool cache writes
+    // its own part file (image_pool.partPath), and each image has its own stage tree and key.
     const server = imageRun(b, image, paths, .server, "test", pkg);
     const desktop = imageRun(b, image, paths, .desktop, "test", pkg);
-    desktop.dependOn(server);
+    // 09-testing MX-03: the cells' disks on a tmpfs.
+    const run_dir = paths.run orelse b.fmt("{s}/run", .{cache});
     const step = b.step("quick-matrix", "The quick matrix cells");
     for (quick_cells) |c| {
         const iso = b.fmt("{s}/zethro-os-{s}-{t}-amd64-test.iso", .{ cache, version, c.edition });
@@ -305,7 +317,7 @@ fn quickMatrix(
             "--memory",   c.memory,       "--disk",   "16",
             "--out",      "zig-out/test", "--key",    key,
             "--timeout",  c.timeout,      "--port",   c.port,
-            "--user",     "tester",
+            "--user",     "tester",       "--run",    run_dir,
         });
         run.has_side_effects = true;
         run.step.dependOn(if (c.edition == .server) server else desktop);

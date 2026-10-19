@@ -47,14 +47,14 @@ const Cell = struct {
     timeout: []const u8,
 };
 
-/// 09-testing sec. 2 from D03.1: UEFI server, 2 CPUs, 2 GiB; BIOS desktop, 8 CPUs, 8 GiB,
-/// which installs and settles longer; SSH on two loopback ports.
+/// 09-testing sec. 2 from D03.1: UEFI server, 2 GiB; BIOS desktop, 8 GiB, which installs and
+/// settles longer; 8 CPUs each from the runner speed task; SSH on two loopback ports.
 const quick_cells = [_]Cell{
     .{
         .name = "uefi-server-fresh",
         .edition = .server,
         .firmware = "uefi",
-        .cpus = "2",
+        .cpus = "8",
         .memory = "2048",
         .port = "10022",
         .timeout = "900",
@@ -78,16 +78,14 @@ pub fn build(b: *std.Build) void {
         .cpu_model = .{ .explicit = &std.Target.x86.cpu.x86_64_v3 },
     } });
     const optimize: std.builtin.OptimizeMode = .ReleaseSafe;
-    const paths: Paths = .{
-        .base = b.option([]const u8, "base", "The base image of conf/base.zon (a local file)"),
-        .cache = b.option([]const u8, "cache", "Directory for derived files and images"),
-    };
+    const paths: Paths = .options(b);
     const edition = b.option(Edition, "edition", "Edition of the image; both without it");
     const with_test = b.option(bool, "test", "Also build the test image (IN-06)") orelse false;
 
-    const lint = addTool(b, "lint", target, optimize);
-    const matrix = addTool(b, "matrix", target, optimize);
-    const image = addTool(b, "image", target, optimize);
+    const tool_target = buildMachine(b);
+    const lint = addTool(b, "lint", tool_target, optimize);
+    const matrix = addTool(b, "matrix", tool_target, optimize);
+    const image = addTool(b, "image", tool_target, optimize);
     // 03-installer ST-08: the tool and its package (08-pipeline sec. 3).
     const setup = b.addExecutable(.{
         .name = "zethro-setup",
@@ -129,6 +127,17 @@ pub fn build(b: *std.Build) void {
     stub(b, "matrix", "The full QEMU matrix", "D08.1");
     stub(b, "site", "The website", "D09.1");
     stub(b, "release", "Everything, signed", "D10.1");
+}
+
+/// LG-01 exception: the build-machine tools `image`, `matrix` and `lint` on x86-64-v3 with
+/// the `sha` feature, so an image's SHA-256 runs on the CPU's instructions. They never ship.
+fn buildMachine(b: *std.Build) std.Build.ResolvedTarget {
+    return b.resolveTargetQuery(.{
+        .cpu_arch = .x86_64,
+        .os_tag = .linux,
+        .cpu_model = .{ .explicit = &std.Target.x86.cpu.x86_64_v3 },
+        .cpu_features_add = std.Target.x86.featureSet(&.{.sha}),
+    });
 }
 
 /// `zig build lint`: the repository lint, `zig fmt --check`, and the preseed files through
@@ -236,6 +245,7 @@ fn pkgRun(
         run.addArtifactArg(exe);
         run.addArgs(&.{ "--root", ".", "--version", manifest.version, "--out", "zig-out/pkg" });
         run.has_side_effects = true;
+        passes(run, b.fmt("pkg: zig-out/pkg/{s}_{s}_amd64.deb\n", .{ exe.name, manifest.version }));
         step.dependOn(&run.step);
     }
     return .{
@@ -246,7 +256,19 @@ fn pkgRun(
 }
 
 /// Local paths given with -D: never in the repository (CS-02).
-const Paths = struct { base: ?[]const u8, cache: ?[]const u8 };
+const Paths = struct {
+    base: ?[]const u8,
+    cache: ?[]const u8,
+    run: ?[]const u8,
+
+    fn options(b: *std.Build) Paths {
+        return .{
+            .base = b.option([]const u8, "base", "The base image of conf/base.zon (a local file)"),
+            .cache = b.option([]const u8, "cache", "Directory for derived files and images"),
+            .run = b.option([]const u8, "run", "Tmpfs of the cells' disks; default <cache>/run"),
+        };
+    }
+};
 
 /// One run of the image builder; fails as not run without -Dbase and -Dcache.
 fn imageRun(
@@ -270,12 +292,18 @@ fn imageRun(
         "--doctor",  pkg.doctor,
     });
     run.has_side_effects = true;
+    const suffix = if (std.mem.eql(u8, variant, "test")) "-test" else "";
+    passes(run, b.fmt(
+        "image: {s}/zethro-os-{s}-{t}-amd64{s}.iso\n",
+        .{ cache, version, e, suffix },
+    ));
     run.step.dependOn(pkg.step);
     return &run.step;
 }
 
-/// The quick matrix of 09-testing sec. 2: the server test image, then its two cells. Without
-/// -Dbase and -Dcache the step fails as not run (docs/PROCESS.md rule 11).
+/// The quick matrix of 09-testing sec. 2: both test images at once, each cell as soon as its
+/// image is built (sec. 3, speed). Without -Dbase and -Dcache the step fails as not run
+/// (docs/PROCESS.md rule 11).
 fn quickMatrix(
     b: *std.Build,
     matrix: *std.Build.Step.Compile,
@@ -288,10 +316,12 @@ fn quickMatrix(
     ).step;
     if (paths.base == null)
         return &b.addFail("quick matrix not run: give -Dbase=<base image>").step;
-    // One test image per edition, one after the other: both fill the same pool cache.
+    // One test image per edition, side by side: each fetch into the shared pool cache writes
+    // its own part file (image_pool.partPath), and each image has its own stage tree and key.
     const server = imageRun(b, image, paths, .server, "test", pkg);
     const desktop = imageRun(b, image, paths, .desktop, "test", pkg);
-    desktop.dependOn(server);
+    // 09-testing MX-03: the cells' disks on a tmpfs.
+    const run_dir = paths.run orelse b.fmt("{s}/run", .{cache});
     const step = b.step("quick-matrix", "The quick matrix cells");
     for (quick_cells) |c| {
         const iso = b.fmt("{s}/zethro-os-{s}-{t}-amd64-test.iso", .{ cache, version, c.edition });
@@ -305,13 +335,21 @@ fn quickMatrix(
             "--memory",   c.memory,       "--disk",   "16",
             "--out",      "zig-out/test", "--key",    key,
             "--timeout",  c.timeout,      "--port",   c.port,
-            "--user",     "tester",
+            "--user",     "tester",       "--run",    run_dir,
         });
         run.has_side_effects = true;
+        passes(run, b.fmt("ok   {s} ", .{c.name}));
         run.step.dependOn(if (c.edition == .server) server else desktop);
         step.dependOn(&run.step);
     }
     return step;
+}
+
+/// 09-testing sec. 3, speed: a tool's output is captured, not inherited, since the build
+/// runner lets no other step run while a step holds the terminal. The step passes on exit
+/// status 0 and the tool's own success line; otherwise Zig prints the whole output.
+fn passes(run: *std.Build.Step.Run, line: []const u8) void {
+    run.expectStdOutMatch(line);
 }
 
 fn stub(b: *std.Build, name: []const u8, what: []const u8, increment: []const u8) void {

@@ -16,13 +16,25 @@ over SSH running stage 2 again, which must change nothing, and the doctor, which
 
 | Cell | Firmware | CPUs, memory | Disk, network |
 |---|---|---|---|
-| `uefi-server-fresh` | UEFI, Secure Boot on | 2, 2 GiB | 16 GiB plain, DHCP |
+| `uefi-server-fresh` | UEFI, Secure Boot on | 8, 2 GiB | 16 GiB plain, DHCP |
 | `bios-desktop-fresh` | BIOS | 8, 8 GiB | 16 GiB plain, DHCP |
 
 The desktop cell also sees the greeter and the test user's session (IN-06 autologin) and
 saves both screens. `bios-server-fresh.expect` stays for the full matrix (D08.1).
 
-The server cell may run 900 s, the desktop cell 1800 s (`--timeout`); the runner verifies
+Both test images build at once, and each cell starts when its image is ready, so the two
+cells run side by side (09-testing sec. 3, speed). The cell disks live on `<cache>/run`,
+which must be a tmpfs; mount it once, as root, for example with this line in `/etc/fstab`
+(16 GiB holds both cells' disks; the guests' memory comes on top):
+
+```
+tmpfs  /store/zethro/cache/run  tmpfs  size=16g,mode=0700,uid=zethro,gid=zethro  0  0
+```
+
+`-Drun=<dir>` names another tmpfs directory for one check. `zig build check` captures each
+cell's report: a passed cell shows in the build summary only, a failed one prints its report
+there; the logs are in `zig-out/test/` either way. The server cell may run 900 s,
+the desktop cell 1800 s (`--timeout`); the runner verifies
 the image against the `.sha256` file the builder writes beside it (`--sums`, SC-07). Without
 `-Dbase` and `-Dcache` the quick matrix is reported as not run and `check` fails
 (docs/PROCESS.md rule 11).
@@ -40,7 +52,7 @@ line, `#` starts a comment:
 | `forbid TEXT` | No line may contain TEXT |
 | `allow TEXT` | A line containing TEXT is exempt from every `forbid`, built-in ones included |
 | `timeout N` | Seconds for the whole run, 1 to 3600; default 60 |
-| `ssh CHECK` | After `end`, any number of times: the runner connects over SSH and runs the fixed command of CHECK, `doctor` (`sudo -n /usr/sbin/zethro-setup && sudo -n /usr/sbin/zethro-doctor`, through the test sudoers entry), `stage` (`cat /etc/zethro/edition /etc/zethro/stage`), `setup` (the same, then `sudo -n /usr/sbin/zethro-setup`), `greeter` (waits up to 240 s for LightDM's greeter session, then 5 s for it to draw) `session` (waits up to 240 s for the test user's graphical session, then 60 s idle) or `locked` (prints the test user's binding of Super+L, then waits up to 60 s for LightDM's greeter beside the test user's session on seat0, then 5 s for it to draw; the cell presses the key with `sendkey` first); the `expect` lines that follow match its output, and its exit status must be 0 |
+| `ssh CHECK` | After `end`, any number of times: the runner connects over SSH and runs the fixed command of CHECK, `doctor` (`sudo -n /usr/sbin/zethro-setup && sudo -n /usr/sbin/zethro-doctor`, through the test sudoers entry), `stage` (`cat /etc/zethro/edition /etc/zethro/stage`), `setup` (the same, then `sudo -n /usr/sbin/zethro-setup`), `greeter` (waits up to 240 s for LightDM's greeter session, looking each second, then 5 s for it to draw) `session` (waits up to 30 s, LightDM's autologin delay, for the test user's graphical session, looking each second, then 60 s idle) or `locked` (prints the test user's binding of Super+L, then waits up to 60 s for LightDM's greeter beside the test user's session on seat0, then 5 s for it to draw; the cell presses the key with `sendkey` first); the `expect` lines that follow match its output, and its exit status must be 0 |
 | `sendkey KEYS` | After `end`, between SSH phases: the keys pressed together over QMP (`send-key`), one to three QEMU key names of `a-z`, `0-9`, `_`, joined by `-` |
 | `screendump NAME` | After `end`, between SSH phases: the screen saved over QMP as `<cell>-NAME.png`; NAME is 1 to 32 of `a-z`, `0-9`, `-` |
 
@@ -56,11 +68,13 @@ line, `#` starts a comment:
 
 | Item | Detail |
 |---|---|
-| Emulator | `qemu-system-x86_64 -machine q35`, KVM when the user may open `/dev/kvm`, otherwise TCG |
+| Emulator | `qemu-system-x86_64 -machine q35`; KVM with `-cpu host` when the user may open `/dev/kvm`, otherwise TCG with `-cpu max` |
 | Firmware | UEFI: `OVMF_CODE_4M.secboot.fd` with a private copy of `OVMF_VARS_4M.ms.fd` per run (Secure Boot on, Microsoft keys enrolled); BIOS: SeaBIOS |
-| Disk | A fresh qcow2 per run, made by `qemu-img`; it boots before the CD, so an install reboots into the installed system |
+| Disk | A fresh qcow2 per run, made by `qemu-img` in `<run>/<cell>/` (`--run`, an absolute path on a tmpfs, checked in `/proc/self/mountinfo`), opened `cache=unsafe,aio=io_uring,discard=unmap,detect-zeroes=unmap` on virtio-blk and removed with its directory when the run ends (09-testing MX-03); it boots before the CD, so an install reboots into the installed system |
+| Console | `-serial stdio`: a pipe the runner reads line by line until the console phase ends, then copies to `<cell>.raw` until the emulator ends |
 | Network | None, or QEMU's user network with `restrict=on` and SSH forwarded from a loopback port when the cell has the SSH options: the guest reaches nothing outside the host and gets no name server (IN-07) |
-| Output | `zig-out/test/<cell>.log` (escaped console, then the SSH output; written while the cell runs), `<cell>.raw`, `<cell>.qemu.txt`, `<cell>-NAME.png` |
+| Output | `zig-out/test/<cell>.log` (escaped console, then the SSH output; written while the cell runs), `<cell>.raw`, `<cell>.qemu.txt` (the emulator's standard error), `<cell>-NAME.png` |
 | QMP | `-qmp unix:<out>/<cell>.qmp,server=on,wait=off`; the runner sends `qmp_capabilities`, then `screendump` with the PNG format |
+| Process | QEMU runs as `setpriv --pdeathsig KILL -- qemu-system-x86_64 ...` in its own process group: it dies with the runner. On SIGINT, SIGTERM or SIGHUP the runner kills the group, removes the disk and the cell's directory on the run tmpfs, then ends by the same signal; on every other way out it does the same before it returns |
 | Exit status | 0 passed, 1 failed, 2 could not run; never reported as passed when not run |
 | Report | One line when passed; on failure the reason, the first unmet directive and the last 40 lines |

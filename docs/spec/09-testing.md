@@ -1,6 +1,6 @@
 # 09 Testing
 
-Specification chapter 9. Revision 15, 2026-10-19. Depends on: 01-overview, 03-installer,
+Specification chapter 9. Revision 18, 2026-10-19. Depends on: 01-overview, 03-installer,
 08-pipeline.
 
 ## 1. Kinds of test
@@ -35,6 +35,7 @@ static fresh. Full matrix nightly: every combination of the axes except (a) a de
 |---|---|
 | MX-01 | The cell count stated here and the count `zig build matrix --list` prints agree; the lint checks it. The check arrives with D08.1. |
 | MX-02 | A cell never reaches the network (03-installer IN-07): the runner logs every socket the emulator opens while the cell runs, and a socket on a non-loopback address fails the cell. Until D08.1 brings it into the runner, the log is kept by hand beside the check and named in the evidence (decision of the project owner, D03.1). |
+| MX-03 | A setting that trades durability for speed applies only to files the runner creates and deletes within one run: the cell's disk. Images, the pool, the cache and the repository are written with a flush, as before; a host crash during a run costs one rerun and nothing else (decision of the project owner, runner speed task). |
 
 Known gaps, by decision of the project owner in D01.2: the quick matrix is UEFI server and
 BIOS server, plain disk, DHCP, fresh. Encrypted cells enter with D06.1, which verifies the
@@ -44,7 +45,9 @@ with the other network work; `bios-server-fresh` stays for the full matrix of D0
 R-BASE-03 is measured on the smallest matrix cell of the edition: 2 GiB for the server, 8
 GiB for the desktop, which has no 2 GiB cell. Until D02.2 brings `zethro-doctor`, the SSH
 phase of a cell reads the edition and stage files instead of running the doctor, and from
-D02.1 runs `zethro-setup` a second time (`ssh setup`), which must report no change.
+D02.1 runs `zethro-setup` a second time (`ssh setup`), which must report no change. From the
+runner speed task both quick cells have 8 CPUs; the server cell keeps 2 GiB, its edition's
+smallest (decision of the project owner).
 
 ## 3. Expectation files
 
@@ -63,8 +66,9 @@ After `end`, the SSH phases and screenshots, in the order written: `ssh CHECK` r
 fixed command over SSH, and the `expect` lines that follow match its output; `screendump
 NAME` saves the guest's screen over QMP as `zig-out/test/<cell>-NAME.png`. The fixed
 commands are `doctor` (stage 2 again, then the doctor), `setup` and `stage` (sec. 2),
-`greeter`, which waits until LightDM's greeter runs, and `session`, which waits until the
-test user's graphical session runs and then leaves it idle for 60 seconds (04 sec. 4), and
+`greeter`, which waits until LightDM's greeter runs, and `session`, which waits at most 30
+seconds, LightDM's autologin delay of 03 IN-06, until the test user's graphical session runs
+and then leaves it idle for 60 seconds (04 sec. 4), both looking each second, and
 `locked`, which shows the test user's binding of Super+L (`xfconf-query`) and waits until
 LightDM's greeter runs again beside that session, the sign of a locked screen; the cell
 presses the key itself with `sendkey` before it. `sendkey KEYS` presses keys over QMP: one
@@ -74,12 +78,26 @@ to three QEMU key names joined by `-`, such as `meta_l-l` for Super+L.
 `failed`, `Traceback`, `segfault`, `apparmor="DENIED"` outside `tests/apparmor-allowed.list`.
 
 The runner is `tools/matrix.zig`: starts QEMU with an argument vector, a private copy of the
-firmware variables, a fresh disk, the image on a virtual CD, serial to a file, and QEMU's user
+firmware variables, a fresh disk, the image on a virtual CD, the serial console on a pipe, and
+QEMU's user
 network with `restrict=on`, so the guest reaches the forwarded SSH port and nothing outside
 the host (03-installer IN-07: a cell never downloads); answers nothing (the preseed does);
 connects over SSH with a test key: the image builder generates the key per build; it exists
 only in test images; never committed (03-installer IN-06). It runs the doctor; takes
-screenshots over QMP when the cell asks; writes `zig-out/test/<cell>.log`.
+screenshots over QMP when the cell asks; writes `zig-out/test/<cell>.log`. QEMU starts in its
+own process group with the parent-death signal set to SIGKILL (`setpriv --pdeathsig KILL`,
+which calls `prctl(PR_SET_PDEATHSIG)`), so it never outlives the runner; on every way out,
+SIGINT, SIGTERM and SIGHUP included, the runner kills that group and removes the cell's
+directory on the run tmpfs (decision of the project owner, runner speed task).
+
+Speed, within MX-03 (runner speed task, decision of the project owner):
+
+| Part | Setting |
+|---|---|
+| Cell disk | A qcow2 on virtio-blk in `<cache>/run/<cell>/`, opened `cache=unsafe,aio=io_uring,discard=unmap,detect-zeroes=unmap`. `<cache>/run` is a tmpfs (host memory) the machine's owner mounts once; the runner checks that it is one, creates the cell's directory in it and removes it when the run ends, passed or failed. Without the tmpfs the cell cannot run |
+| CPU | `-cpu host` under KVM; TCG with `-cpu max` only when `/dev/kvm` cannot be opened |
+| Console | QEMU's standard output, a pipe: each line is matched as it arrives; after the console phase the runner copies the rest to `<cell>.raw`, so the guest never waits. The first SSH phase starts on the `end` line; a refused connection is retried each second |
+| Concurrency | Lint, unit tests, both test images and both quick cells start as soon as their inputs exist; nothing waits on a step it does not depend on. The build captures the output of `pkg`, `image` and `matrix` instead of passing them the terminal, since Zig's build runner starts no other step while one holds it; a step passes on exit status 0 and the tool's success line, and a failure prints the tool's whole output. The per-cell time limit and the connection log (MX-02) stay |
 
 ## 4. Hardware checklist
 
@@ -131,3 +149,6 @@ pass.
 | 13 | 2026-10-18 | R-BASE-03 on the smallest cell of the edition; `sendkey` and `locked` (D03.1 answers) |
 | 14 | 2026-10-18 | `locked` by the binding and `xflock4`; the Super+L key press on the hardware checklist (D03.1, by decision of the project owner) |
 | 15 | 2026-10-19 | `locked` by the binding and the key over QMP; revision 14 withdrawn: its premise, a QMP key without effect, came from a wait that matched `loginctl` rows by spacing (E, D03.1) |
+| 16 | 2026-10-19 | MX-03 and the runner's speed settings; 8 CPUs in both quick cells (runner speed task, by decision of the project owner) |
+| 17 | 2026-10-19 | Runner answers: the session waited for, at most 30 s, looked for each second; no huge pages (decision of the project owner) |
+| 18 | 2026-10-19 | QEMU never outlives the runner: parent-death signal, own process group, cleanup on signals (decision of the project owner) |

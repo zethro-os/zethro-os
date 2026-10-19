@@ -30,14 +30,21 @@ pub const Cell = struct {
     /// Seconds the cell may run; null leaves the expectation file's limit.
     timeout_s: ?u32,
     out: []const u8,
+    /// The tmpfs directory of the cell's throwaway disk (09-testing MX-03).
+    run: []const u8,
     ssh: ?Ssh,
 };
+
+/// What the runner found on the host: KVM it may open.
+pub const Host = struct { kvm: bool };
 
 /// Files of one run under `out`, named after the cell.
 pub const Work = struct {
     raw: []const u8,
     log: []const u8,
     vars: []const u8,
+    /// `<run>/<cell>`, made and removed by the runner; it holds the disk only.
+    run_dir: []const u8,
     disk: []const u8,
     qemu_txt: []const u8,
     /// The QMP socket, for screenshots (09-testing sec. 3).
@@ -48,11 +55,13 @@ pub const Work = struct {
     pub fn init(arena: std.mem.Allocator, cell: Cell) !Work {
         const stem = try std.fmt.allocPrint(arena, "{s}/{s}.", .{ cell.out, cell.name });
         const cat = std.mem.concat;
+        const run_dir = try std.fmt.allocPrint(arena, "{s}/{s}", .{ cell.run, cell.name });
         return .{
             .raw = try cat(arena, u8, &.{ stem, "raw" }),
             .log = try cat(arena, u8, &.{ stem, "log" }),
             .vars = try cat(arena, u8, &.{ stem, "vars.fd" }),
-            .disk = try cat(arena, u8, &.{ stem, "qcow2" }),
+            .run_dir = run_dir,
+            .disk = try cat(arena, u8, &.{ run_dir, "/disk.qcow2" }),
             .qemu_txt = try cat(arena, u8, &.{ stem, "qemu.txt" }),
             .qmp = try cat(arena, u8, &.{ stem, "qmp" }),
             .screen_stem = try std.fmt.allocPrint(arena, "{s}/{s}-", .{ cell.out, cell.name }),
@@ -65,16 +74,19 @@ pub const Work = struct {
     }
 };
 
-/// The emulator's argument vector; allocated in `arena`. KVM is tried first and QEMU falls
-/// back to TCG when `/dev/kvm` cannot be opened. The disk boots before the CD, so a cell that
+/// The emulator's argument vector; allocated in `arena`. Under KVM the guest gets the host's
+/// CPU; without it, TCG and QEMU's own model. The disk boots before the CD, so a cell that
 /// installs reboots into the installed system; an empty disk falls through to the CD.
-pub fn qemuArgv(arena: std.mem.Allocator, cell: Cell, work: Work) ![]const []const u8 {
+pub fn qemuArgv(arena: std.mem.Allocator, cell: Cell, work: Work, host: Host) ![]const []const u8 {
     const fmt = std.fmt.allocPrint;
     const uefi = cell.firmware == .uefi;
-    const cpus = try fmt(arena, "{d}", .{cell.cpus});
-    const memory = try fmt(arena, "{d}", .{cell.memory_mib});
-    const serial = try fmt(arena, "file:{s}", .{work.raw});
-    const disk = try fmt(arena, "if=none,id=disk0,format=qcow2,file={s}", .{work.disk});
+    // 09-testing MX-03: speed settings on the throwaway disk only.
+    const disk = try fmt(
+        arena,
+        "if=none,id=disk0,format=qcow2,file={s},cache=unsafe,aio=io_uring,discard=unmap," ++
+            "detect-zeroes=unmap",
+        .{work.disk},
+    );
     const cdrom = try fmt(
         arena,
         "if=none,id=cd0,media=cdrom,readonly=on,format=raw,file={s}",
@@ -82,17 +94,13 @@ pub fn qemuArgv(arena: std.mem.Allocator, cell: Cell, work: Work) ![]const []con
     );
     var argv: std.ArrayList([]const u8) = .empty;
     try argv.append(arena, "qemu-system-x86_64");
+    try appendMachine(arena, &argv, cell, host);
     try argv.appendSlice(arena, &.{
-        "-machine", if (uefi) "q35,smm=on" else "q35",
-        "-accel",   "kvm",
-        "-accel",   "tcg",
-        "-cpu",     "max",
-        "-smp",     cpus,
-        "-m",       memory,
         "-display", "none",
         "-monitor", "none",
         "-qmp",     try fmt(arena, "unix:{s},server=on,wait=off", .{work.qmp}),
-        "-serial",  serial,
+        // serial.zig: the console on standard output, a pipe.
+        "-serial",  "stdio",
         "-drive",   disk,
         "-device",  "virtio-blk-pci,drive=disk0,bootindex=1",
         "-drive",   cdrom,
@@ -111,6 +119,24 @@ pub fn qemuArgv(arena: std.mem.Allocator, cell: Cell, work: Work) ![]const []con
         "virtio-net-pci,netdev=n0",
     }) else try argv.appendSlice(arena, &.{ "-nic", "none" });
     return argv.items;
+}
+
+/// Machine, accelerator, CPU and memory; guest memory is ordinary memory (no huge pages, by
+/// decision of the project owner).
+fn appendMachine(
+    arena: std.mem.Allocator,
+    argv: *std.ArrayList([]const u8),
+    cell: Cell,
+    host: Host,
+) !void {
+    const fmt = std.fmt.allocPrint;
+    try argv.appendSlice(arena, &.{
+        "-machine", if (cell.firmware == .uefi) "q35,smm=on" else "q35",
+        "-accel",   if (host.kvm) "kvm" else "tcg",
+        "-cpu",     if (host.kvm) "host" else "max",
+        "-smp",     try fmt(arena, "{d}", .{cell.cpus}),
+        "-m",       try fmt(arena, "{d}", .{cell.memory_mib}),
+    });
 }
 
 /// The SSH argument vector up to the target; the runner appends the fixed command of the
@@ -149,8 +175,11 @@ const test_cell: Cell = .{
     .disk_gib = 16,
     .timeout_s = null,
     .out = "zig-out/test",
+    .run = "/store/zethro/cache/run",
     .ssh = null,
 };
+
+const kvm: Host = .{ .kvm = true };
 
 fn contains(argv: []const []const u8, arg: []const u8) bool {
     for (argv) |a| {
@@ -165,7 +194,7 @@ test "qemuArgv for UEFI: Secure Boot firmware, private variables, serial to file
     const c = test_cell;
     const w = try Work.init(arena.allocator(), c);
     try testing.expectEqualStrings("zig-out/test/stock-uefi.vars.fd", w.vars);
-    const argv = try qemuArgv(arena.allocator(), c, w);
+    const argv = try qemuArgv(arena.allocator(), c, w, kvm);
     try testing.expectEqualStrings("qemu-system-x86_64", argv[0]);
     try testing.expect(contains(argv, "q35,smm=on"));
     try testing.expect(contains(argv, "driver=cfi.pflash01,property=secure,value=on"));
@@ -175,12 +204,11 @@ test "qemuArgv for UEFI: Secure Boot firmware, private variables, serial to file
     try testing.expect(
         contains(argv, "if=pflash,format=raw,unit=1,file=zig-out/test/stock-uefi.vars.fd"),
     );
-    try testing.expect(contains(argv, "file:zig-out/test/stock-uefi.raw"));
+    // The console through a pipe on standard output (serial.zig).
+    try testing.expect(contains(argv, "stdio"));
+    for (argv) |a| try testing.expect(std.mem.indexOf(u8, a, "file:") == null);
     const cdrom = "if=none,id=cd0,media=cdrom,readonly=on,format=raw,file=/srv/images/stock.iso";
     try testing.expect(contains(argv, cdrom));
-    try testing.expect(
-        contains(argv, "if=none,id=disk0,format=qcow2,file=zig-out/test/stock-uefi.qcow2"),
-    );
     // The installer reboots into the installed system: the disk boots first once it can.
     try testing.expect(contains(argv, "virtio-blk-pci,drive=disk0,bootindex=1"));
     try testing.expect(contains(argv, "ide-cd,drive=cd0,bus=ide.0,bootindex=2"));
@@ -195,7 +223,7 @@ test "qemuArgv for BIOS has no flash; SSH forwards a loopback port only" {
     var c = test_cell;
     c.firmware = .bios;
     c.ssh = .{ .key = "zig-out/test/key", .port = 10022, .user = "tester" };
-    const argv = try qemuArgv(arena.allocator(), c, try Work.init(arena.allocator(), c));
+    const argv = try qemuArgv(arena.allocator(), c, try Work.init(arena.allocator(), c), kvm);
     for (argv) |a| try testing.expect(std.mem.indexOf(u8, a, "pflash") == null);
     // IN-07: the guest reaches the forwarded port and nothing outside the host.
     try testing.expect(contains(argv, "user,id=n0,restrict=on,hostfwd=tcp:127.0.0.1:10022-:22"));
@@ -207,7 +235,7 @@ test "qemuArgv: a QMP socket beside the cell's files, for screenshots (09-testin
     const c = test_cell;
     const w = try Work.init(arena.allocator(), c);
     try testing.expectEqualStrings("zig-out/test/stock-uefi.qmp", w.qmp);
-    const argv = try qemuArgv(arena.allocator(), c, w);
+    const argv = try qemuArgv(arena.allocator(), c, w, kvm);
     try testing.expect(contains(argv, "-qmp"));
     try testing.expect(contains(argv, "unix:zig-out/test/stock-uefi.qmp,server=on,wait=off"));
     const png = try w.screen(arena.allocator(), "login");
@@ -223,4 +251,47 @@ test "sshArgv: batch mode, no host key store, target last" {
     try testing.expect(contains(argv, "UserKnownHostsFile=/dev/null"));
     try testing.expect(contains(argv, "zethro@127.0.0.1"));
     try testing.expectEqualStrings("zethro@127.0.0.1", argv[argv.len - 1]);
+}
+
+test "qemuArgv: the disk on the run directory, opened for speed; it is thrown away" {
+    var arena: std.heap.ArenaAllocator = .init(testing.allocator);
+    defer arena.deinit();
+    const c = test_cell;
+    const w = try Work.init(arena.allocator(), c);
+    try testing.expectEqualStrings("/store/zethro/cache/run/stock-uefi", w.run_dir);
+    try testing.expectEqualStrings("/store/zethro/cache/run/stock-uefi/disk.qcow2", w.disk);
+    const argv = try qemuArgv(arena.allocator(), c, w, kvm);
+    try testing.expect(contains(argv, "if=none,id=disk0,format=qcow2," ++
+        "file=/store/zethro/cache/run/stock-uefi/disk.qcow2," ++
+        "cache=unsafe,aio=io_uring,discard=unmap,detect-zeroes=unmap"));
+    try testing.expect(contains(argv, "virtio-blk-pci,drive=disk0,bootindex=1"));
+    // The image is read only and opened as before.
+    const cdrom = "if=none,id=cd0,media=cdrom,readonly=on,format=raw,file=/srv/images/stock.iso";
+    try testing.expect(contains(argv, cdrom));
+}
+
+test "qemuArgv: the host's CPU under KVM; the emulator's model and TCG without it" {
+    var arena: std.heap.ArenaAllocator = .init(testing.allocator);
+    defer arena.deinit();
+    const c = test_cell;
+    const w = try Work.init(arena.allocator(), c);
+    const with = try qemuArgv(arena.allocator(), c, w, kvm);
+    try testing.expect(contains(with, "host"));
+    try testing.expect(contains(with, "kvm"));
+    try testing.expect(!contains(with, "tcg"));
+    try testing.expect(!contains(with, "max"));
+    const without = try qemuArgv(arena.allocator(), c, w, .{ .kvm = false });
+    try testing.expect(contains(without, "max"));
+    try testing.expect(contains(without, "tcg"));
+    try testing.expect(!contains(without, "kvm"));
+    try testing.expect(!contains(without, "host"));
+}
+
+test "qemuArgv: ordinary guest memory, no huge pages (decision of the project owner)" {
+    var arena: std.heap.ArenaAllocator = .init(testing.allocator);
+    defer arena.deinit();
+    const c = test_cell;
+    const argv = try qemuArgv(arena.allocator(), c, try Work.init(arena.allocator(), c), kvm);
+    for (argv) |a| try testing.expect(std.mem.indexOf(u8, a, "memory-backend") == null);
+    try testing.expect(contains(argv, "q35,smm=on"));
 }

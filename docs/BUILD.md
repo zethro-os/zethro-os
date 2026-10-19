@@ -1,6 +1,6 @@
 # Building Zethro OS
 
-Revision 5, 2026-10-18. How to build and test this repository on the build machine
+Revision 6, 2026-10-19. How to build and test this repository on the build machine
 (08-pipeline sec. 1). `zig build` is the only entry point (STANDARD LG-04).
 
 ## 1. Build machine
@@ -14,6 +14,7 @@ of the build machine on the date of this document (V, `dpkg -l`).
 | Disk images | `qemu-utils` (same version) | `tools/runner.zig`, `qemu-img create` |
 | UEFI firmware with Secure Boot | `ovmf` (2025.02-8+deb13u1) | `OVMF_CODE_4M.secboot.fd`, `OVMF_VARS_4M.ms.fd` |
 | SSH into the guest | `openssh-client` | Doctor phase of a cell |
+| Parent-death signal for QEMU | `util-linux` (`setpriv`, 2.41.5-0+deb13u1) | `tools/runner.zig`: QEMU never outlives the runner (09-testing sec. 3) |
 | Shell script check | `shellcheck` (0.10.0-1), optional | `tools/lint.zig` (LG-02); without it, scripts are reported as not run |
 | Signature checks by hand | `gpgv`, `debian-keyring` | Verifying a stock image (evidence of D01.1) |
 | Image tree | `xorriso` | `tools/image.zig`: pool listing and the image rebuild |
@@ -32,8 +33,10 @@ Zig 0.17.0 is installed from the official archive, verified before unpacking (SC
 
 `build.zig` refuses any other Zig version at compile time.
 
-KVM is used when the user may open `/dev/kvm` (group `kvm`); otherwise QEMU falls back to
-TCG, which is slower but gives the same verdicts.
+KVM is used when the user may open `/dev/kvm` (group `kvm`), with `-cpu host`; otherwise QEMU
+runs TCG, which is slower but gives the same verdicts. The cells' disks need a tmpfs at
+`<cache>/run`, mounted once by root (`tests/matrix/README.md`; 09-testing MX-03), or another
+tmpfs directory given with `-Drun`.
 
 ## 2. Commands
 
@@ -45,7 +48,7 @@ TCG, which is slower but gives the same verdicts.
 | `zig build test` | Unit tests of every file under `tools/` | Works |
 | `zig build lint` | Lint of the whole tree and `zig fmt --check` | Works |
 | `zig build image -Dbase=<base image> -Dcache=<dir> [-Dedition=server] [-Dtest=true]` | The installer image of one edition, both without `-Dedition`; with `-Dtest` also the test image (IN-06) | Works |
-| `zig build check -Dbase=<base image> -Dcache=<dir>` | `lint`, `test`, the server test image and the quick matrix | Works; without the two options it fails as not run |
+| `zig build check -Dbase=<base image> -Dcache=<dir> [-Drun=<tmpfs dir>]` | `lint`, `test`, both test images and the quick matrix, each step as soon as its inputs exist | Works; without the two options it fails as not run |
 | `zig build repo`, `matrix`, `site`, `release` | 08-pipeline sec. 1 | Fail, naming the increment that brings them |
 
 Binaries target x86-64-v3 and are built ReleaseSafe (LG-01, STYLE A7).
@@ -74,6 +77,7 @@ stage trees and the test key pair are written under `-Dcache`, outside the repos
 | `<cache>/stage-<edition>-<variant>/`, `<cache>/test-key-<edition>/` | Stage trees; the test key pair of each test image (IN-06) |
 | `zig-out/test/<cell>.log` | Escaped console of a cell, then the SSH output |
 | `zig-out/test/<cell>.raw`, `.qemu.txt` | Raw serial bytes; the emulator's own messages |
-| `zig-out/test/<cell>.qcow2`, `.vars.fd` | The cell's private disk and firmware variables |
+| `<cache>/run/<cell>/disk.qcow2` | The cell's disk, on a tmpfs, removed when the run ends (MX-03) |
+| `zig-out/test/<cell>.vars.fd` | The cell's private firmware variables |
 
 `zig-out/` and `.zig-cache/` are build output and are never committed.

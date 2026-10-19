@@ -131,17 +131,20 @@ test "command: the lock shows the Super+L binding and waits for the greeter by f
 }
 
 test "command: the screens of 04 sec. 2 open one application at a time, then the light variant" {
-    const opens = [_]struct { expect.Check, []const u8, []const u8 }{
-        .{ .terminal, "xfce4-terminal", "terminal: open" },
-        .{ .files, "thunar", "files: open" },
-        .{ .settings, "xfce4-settings-manager", "settings: open" },
+    const opens = [_]struct { expect.Check, []const u8, []const u8, []const u8 }{
+        .{ .terminal, "xfce4-terminal", "pgrep -u tester -ix xfce4-terminal", "terminal: open" },
+        .{ .files, "thunar", "pgrep -u tester -ix thunar", "files: open" },
+        .{ .settings, "xfce4-settings-manager", "pgrep -u tester -ix xfce4-settings-", "settings: open" },
     };
     inline for (opens) |o| {
         const c = command(o[0])[0];
         try testing.expect(std.mem.indexOf(u8, c, "setsid " ++ o[1]) != null);
         try testing.expect(std.mem.indexOf(u8, c, o[2]) != null);
-        // The one before is closed, so the screenshot shows this one.
-        try testing.expect(std.mem.indexOf(u8, c, "pkill -u tester -f xfce4-terminal") != null);
+        try testing.expect(std.mem.indexOf(u8, c, o[3]) != null);
+        // The one before is closed, so the screenshot shows this one; by process name, since a
+        // pattern on the command line also matches the shell that runs this command (E, D03.2).
+        try testing.expect(std.mem.indexOf(u8, c, "pkill -u tester -ix xfce4-terminal;") != null);
+        try testing.expect(std.mem.indexOf(u8, c, " -f ") == null);
         try testing.expect(std.mem.indexOf(u8, c, "sudo") == null);
         try testing.expect(std.mem.endsWith(u8, c, "exit 1"));
     }

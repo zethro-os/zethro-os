@@ -192,11 +192,27 @@ test "lightdm: the user list shown and the Xfce session, in the seat section" {
 
 test "the session fragment puts /etc/xdg/zethro first, once, and tells D-Bus" {
     const x = xsession.body;
-    try testing.expect(has(x, "XDG_CONFIG_DIRS=/etc/xdg/zethro:${XDG_CONFIG_DIRS:-/etc/xdg}"));
+    // TH-01: the theme's defaults after the layout, before Debian's.
+    const dirs = "XDG_CONFIG_DIRS=/etc/xdg/zethro:/usr/share/zethro/theme/xdg:${XDG_CONFIG_DIRS:-";
+    try testing.expect(has(x, dirs));
     try testing.expect(has(x, "*:/etc/xdg/zethro:*) ;;"));
     try testing.expect(has(x, "dbus-update-activation-environment --systemd XDG_CONFIG_DIRS"));
     // run-parts takes no name with a dot (V, Debian's Xsession).
     try testing.expect(std.mem.indexOfScalar(u8, std.fs.path.basename(xsession.path), '.') == null);
+}
+
+test "the wallpaper fragment: set 1 at the output's size, only without user settings" {
+    const p = wallpaper.body;
+    try testing.expectEqualStrings("etc/X11/Xsession.d/57zethro-wallpaper", wallpaper.path);
+    try testing.expect(has(p, "if [ ! -e \"$HOME/.config/xfce4/xfconf/xfce-perchannel-xml/" ++
+        "xfce4-desktop.xml\" ]"));
+    try testing.expect(has(p, "/backdrop/screen0/monitor$out/workspace0"));
+    try testing.expect(has(p, "/usr/share/backgrounds/zethro/1/zethro-1-$size.png"));
+    try testing.expect(has(p, "for s in 1366x768 1920x1080 2560x1440; do"));
+    try testing.expect(has(p, "size=3840x2160"));
+    try testing.expect(std.mem.indexOfScalar(u8, std.fs.path.basename(wallpaper.path), '.') == null);
+    // After 56zethro-xdg, which hands XDG_CONFIG_DIRS to D-Bus first.
+    try testing.expect(std.mem.order(u8, xsession.path, wallpaper.path) == .lt);
 }
 
 test "server: in place, nothing written" {

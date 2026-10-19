@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: BSD-2-Clause
 //! Step 7 `desktop` of 03-installer sec. 3, layout part (04-desktop sec. 1 and 1.1,
 //! R-DESK-01; ST-11): the Xfce defaults under `/etc/xdg/zethro/xfce4/`, the session fragment
-//! that puts that directory first in `XDG_CONFIG_DIRS`, and the LightDM drop-in. Debian's
+//! that puts that directory first in `XDG_CONFIG_DIRS`, the one that sets the wallpaper of a new
+//! user (TH-03), and the LightDM drop-in. Debian's
 //! own files stay as shipped (STANDARD CF-04). The server edition has no desktop: there the
-//! step is always in place and changes nothing. The theme arrives with D03.2.
+//! step is always in place and changes nothing. The look itself is the package `zethro-theme`.
 //!
 //! Invariants: every file reaches its place by the validated rename of ST-02; the session
 //! fragment is checked by `sh -n`, the XML files and the LightDM drop-in, which have no
@@ -30,6 +31,13 @@ pub const xsession: step.Managed = .{
     .body = step.body(@embedFile("conf_xfce_xsession")),
     .validate = shN,
 };
+/// TH-03: sourced after `56zethro-xdg`.
+pub const wallpaper: step.Managed = .{
+    .path = "etc/X11/Xsession.d/57zethro-wallpaper",
+    .rule = "TH-03",
+    .body = step.body(@embedFile("conf_xsession_wallpaper")),
+    .validate = shN,
+};
 /// LY-04.
 pub const lightdm: step.Managed = .{
     .path = "etc/lightdm/lightdm.conf.d/50-zethro.conf",
@@ -37,7 +45,7 @@ pub const lightdm: step.Managed = .{
     .body = step.body(@embedFile("conf_lightdm")),
 };
 
-pub const files = [_]step.Managed{ panel, xfwm4, shortcuts, desktop, xsession, lightdm };
+pub const files = [_]step.Managed{ panel, xfwm4, shortcuts, desktop, xsession, wallpaper, lightdm };
 
 fn xml(comptime path: []const u8, comptime file: []const u8) step.Managed {
     return .{ .path = path, .rule = "LY-01", .body = step.body(file), .comment = .xml };
@@ -210,7 +218,8 @@ test "the wallpaper fragment: set 1 at the output's size, only without user sett
     try testing.expect(has(p, "/usr/share/backgrounds/zethro/1/zethro-1-$size.png"));
     try testing.expect(has(p, "for s in 1366x768 1920x1080 2560x1440; do"));
     try testing.expect(has(p, "size=3840x2160"));
-    try testing.expect(std.mem.indexOfScalar(u8, std.fs.path.basename(wallpaper.path), '.') == null);
+    const base = std.fs.path.basename(wallpaper.path);
+    try testing.expect(std.mem.indexOfScalar(u8, base, '.') == null);
     // After 56zethro-xdg, which hands XDG_CONFIG_DIRS to D-Bus first.
     try testing.expect(std.mem.order(u8, xsession.path, wallpaper.path) == .lt);
 }

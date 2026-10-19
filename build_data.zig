@@ -33,6 +33,7 @@ pub const files = [_][2][]const u8{
     .{ "conf_xfce_shortcuts", "conf/xfce/xfce4-keyboard-shortcuts.xml" },
     .{ "conf_xfce_desktop", "conf/xfce/xfce4-desktop.xml" },
     .{ "conf_xfce_xsession", "conf/xsession/56zethro-xdg.sh" },
+    .{ "conf_xsession_wallpaper", "conf/xsession/57zethro-wallpaper.sh" },
     .{ "conf_lightdm", "conf/lightdm/50-zethro.conf" },
     .{ "theme_design", "theme/design.zon" },
     .{ "theme_terminal", "theme/terminal.zon" },

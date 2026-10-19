@@ -104,3 +104,30 @@ test "command: the lock shows the Super+L binding and waits for the greeter by f
     try testing.expect(std.mem.indexOf(u8, locked, "sleep 5; echo 'screen: locked'") != null);
     try testing.expect(std.mem.indexOf(u8, locked, "sudo") == null);
 }
+
+test "command: the screens of 04 sec. 2 open one application at a time, then the light variant" {
+    const opens = [_]struct { expect.Check, []const u8, []const u8 }{
+        .{ .terminal, "xfce4-terminal", "terminal: open" },
+        .{ .files, "thunar", "files: open" },
+        .{ .settings, "xfce4-settings-manager", "settings: open" },
+    };
+    for (opens) |o| {
+        const c = command(o[0])[0];
+        try testing.expect(std.mem.indexOf(u8, c, "setsid " ++ o[1]) != null);
+        try testing.expect(std.mem.indexOf(u8, c, o[2]) != null);
+        // The one before is closed, so the screenshot shows this one.
+        try testing.expect(std.mem.indexOf(u8, c, "pkill -u tester -f xfce4-terminal") != null);
+        try testing.expect(std.mem.indexOf(u8, c, "sudo") == null);
+        try testing.expect(std.mem.endsWith(u8, c, "exit 1"));
+    }
+    // The dark default is shown before the first application opens.
+    const t = command(.terminal)[0];
+    const dark = "echo \"theme: $(xfconf-query -c xsettings -p /Net/ThemeName)\"";
+    try testing.expect(std.mem.indexOf(u8, t, dark) != null);
+    // LK-05: the light variant by the one setting, the open window restyled in place.
+    const l = command(.light)[0];
+    const set = "xfconf-query -c xsettings -p /Net/ThemeName -s Zethro-Light";
+    try testing.expect(std.mem.indexOf(u8, l, set) != null);
+    try testing.expect(std.mem.indexOf(u8, l, dark) != null);
+    try testing.expect(std.mem.indexOf(u8, l, "pkill") == null);
+}

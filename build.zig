@@ -32,7 +32,9 @@ const version = manifest.version[0..std.mem.lastIndexOfScalar(u8, manifest.versi
 
 /// Test roots; between them they reach every file under tools/, whose test blocks run
 /// with the root that imports them.
-const test_roots = [_][]const u8{ "lint", "matrix", "image", "setup", "pkg", "doctor", "coverage" };
+const test_roots = [_][]const u8{
+    "lint", "matrix", "image", "setup", "pkg", "doctor", "coverage", "theme_gen",
+};
 
 const Edition = enum { server, desktop };
 
@@ -190,6 +192,8 @@ const embedded = [_][2][]const u8{
     .{ "conf_xfce_desktop", "conf/xfce/xfce4-desktop.xml" },
     .{ "conf_xfce_xsession", "conf/xsession/56zethro-xdg.sh" },
     .{ "conf_lightdm", "conf/lightdm/50-zethro.conf" },
+    .{ "theme_design", "theme/design.zon" },
+    .{ "theme_terminal", "theme/terminal.zon" },
 };
 
 fn module(

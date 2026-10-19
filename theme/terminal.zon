@@ -1,0 +1,14 @@
+// SPDX-License-Identifier: BSD-2-Clause
+// The terminal scheme of 04-desktop LK-02: the 16 colours desaturated toward the palette of
+// `design.zon`, the background and text of the dark variant, the cursor teal, the selection
+// the accent at 20 percent over the background.
+.{
+    .background = "#15121F",
+    .foreground = "#ECE8F4",
+    .cursor = "#6FC3D6",
+    .selection = "#292144",
+    .palette = .{
+        "#262033", "#E27C86", "#7FCB9A", "#E8B86D", "#6D8FE8", "#A58BE6", "#6FC3D6", "#C9C3D6",
+        "#4A4260", "#EDA0A8", "#A3DDB6", "#F2CF96", "#95AEF0", "#C3AEF0", "#9AD6E4", "#ECE8F4",
+    },
+}

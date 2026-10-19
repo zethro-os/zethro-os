@@ -19,6 +19,7 @@ const base = @import("doctor/checks/base.zig");
 const network = @import("doctor/checks/network.zig");
 const shell = @import("doctor/checks/shell.zig");
 const security = @import("doctor/checks/security.zig");
+const resources = @import("doctor/checks/resources.zig");
 const sec_step = @import("setup/steps/security.zig");
 
 /// What a run does: the checks, or, inside the empty network namespace the firewall check
@@ -49,6 +50,7 @@ pub const Check = *const fn (c: *step.Ctx, r: *report.Report) anyerror!void;
 /// The check of each runtime entry, by requirement ID.
 pub const checks = [_]struct { []const u8, Check }{
     .{ "R-BASE-02", base.packages },
+    .{ "R-BASE-03", resources.resources },
     .{ "R-INST-02", base.stage },
     .{ "R-INST-03", base.marker },
     .{ "R-TOOL-01", shell.shell },
@@ -171,6 +173,7 @@ test {
     _ = @import("doctor/checks/network.zig");
     _ = @import("doctor/checks/shell.zig");
     _ = @import("doctor/checks/security.zig");
+    _ = @import("doctor/checks/resources.zig");
     _ = @import("setup/users.zig");
 }
 

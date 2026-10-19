@@ -1,6 +1,6 @@
 # Zethro OS Execution Plan
 
-Revision 13, 2026-10-18. Location: `docs/execution_plan.md`.
+Revision 20, 2026-10-19. Location: `docs/execution_plan.md`.
 
 The order in which Zethro OS is built and how each piece is checked and accepted. The
 working rules, the secure coding checklist and the test method are those of the Zethro
@@ -22,8 +22,8 @@ kernel project, kept as they are; this document restates what the distribution n
 | D01.1 | 0.1 | Repository, build and QEMU runner | M | `accepted` |
 | D01.2 | 0.1 | Installer image with the preseed | L | `accepted` |
 | D02.1 | 0.2 | `zethro-setup` core: steps, idempotence, apt, network, SSH | L | `accepted` |
-| D02.2 | 0.2 | Shell, firewall, updates, `zethro-doctor` | M | `review` |
-| D03.1 | 0.3 | Desktop edition: Xfce and layout | M | `planned` |
+| D02.2 | 0.2 | Shell, firewall, updates, `zethro-doctor` | M | `accepted` |
+| D03.1 | 0.3 | Desktop edition: Xfce and layout | M | `review` |
 | D03.2 | 0.3 | Theme: design sheet, GTK, icons, fonts, wallpaper, boot and login | L | `planned` |
 | D04.1 | 0.4 | Developer set, upstream extras, examples | M | `planned` |
 | D05.1 | 0.5 | Hardening settings, AppArmor, Lynis | L | `planned` |
@@ -160,7 +160,7 @@ answer).
 | Field | Content |
 |---|---|
 | Read | 04 sec. 1, 3, 4; 02 sec. 2 desktop list |
-| Files | `conf/packages/desktop.list` (filled), `tools/setup/steps/desktop.zig`, `conf/xfce/` (panel, keyboard, defaults), `conf/lightdm/`, `tests/matrix/*desktop*.expect` |
+| Files | `conf/packages/desktop.list` (filled), `tools/setup/steps/desktop.zig`, `conf/xfce/` (panel, keyboard, defaults), `conf/lightdm/`, `tests/matrix/*desktop*.expect`, `tools/doctor/checks/resources.zig`, `tools/expect.zig`, `tools/runner.zig`, `tools/qemu.zig`, `tools/qmp.zig`, `tools/image*.zig`, `build.zig` |
 | Closes | R-DESK-01, R-DESK-03, R-DESK-04, R-BASE-03 |
 | Security | SC-10 |
 
@@ -228,6 +228,7 @@ answer).
 | 1 | Every setting of 07 sec. 4 as its own file with a read-back check in the doctor. |
 | 2 | AppArmor enforce verification; service masks by edition. |
 | 3 | Lynis in the matrix; accepted list with reasons; index at least 80. |
+| 4 | The desktop panel's reboot notice of 07 sec. 3 (moved from D03.1): proposal, a generic-monitor plugin in the top bar (`xfce4-genmon-plugin`, to be named in 02-base PK-17) running a fixed command that prints a line only when a newer kernel than the running one is in `/boot`, the test of the shell's login notice, so the bar is empty until a reboot is due. |
 
 | Evidence |
 |---|
@@ -281,13 +282,14 @@ answer).
 | Field | Content |
 |---|---|
 | Read | 09 |
-| Files | `tests/matrix/` (all cells), `tools/matrix.zig` (screenshots, nightly report), `tests/hardware.md` |
-| Closes | R-BASE-04, R-BASE-05, R-SEC-07; rule MX-01 of 09-testing |
+| Files | `tests/matrix/` (all cells), `tools/matrix.zig` (screenshots, nightly report), `tools/runner.zig` (connection log), `tests/hardware.md` |
+| Closes | R-BASE-04, R-BASE-05, R-SEC-07; rules MX-01 and MX-02 of 09-testing |
 | Security | SC-05 |
 
 | # | Task |
 |---|---|
 | 1 | The UEFI cells reboot after stage 2: the expectation format and the runner take an allow for the first boot and a forbid for the second, so the GRUB `bli` line of 03-installer ST-07 is allowed on the first boot and forbidden on the second; stage 1 stays Debian's (decision of the project owner, D02.1). |
+| 2 | The connection log becomes part of every cell: the runner watches the emulator's sockets while the cell runs, logs each one, and fails the cell when the emulator opens a socket on a non-loopback address (09-testing MX-02; decision of the project owner, D03.1, after a cell run by hand with a runner older than `restrict=on` reached the network). |
 
 | Evidence |
 |---|
@@ -358,3 +360,9 @@ own plan exists.
 | 12 | 2026-10-18 | D02.1 accepted (merged); D02.2 in progress and its files |
 | 13 | 2026-10-18 | D02.2 `review` |
 | 14 | 2026-10-18 | D02.2 files: the `nftables.service` drop-in (owner answers to D02.2) |
+| 15 | 2026-10-18 | D02.2 accepted (merged); D03.1 in progress and its files |
+| 16 | 2026-10-18 | D08.1 task 2, the connection log of every cell (decision of the project owner, D03.1) |
+| 17 | 2026-10-18 | D05.1 task 4, the desktop reboot notice (decision of the project owner, D03.1) |
+| 18 | 2026-10-18 | D03.1 `review`; its files |
+| 19 | 2026-10-18 | D08.1 task 3, Super+L on the hardware checklist (decision of the project owner, D03.1) |
+| 20 | 2026-10-19 | D08.1 task 3 withdrawn: the quick desktop cell presses Super+L over QMP and sees the lock (E, D03.1) |

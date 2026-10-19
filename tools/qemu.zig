@@ -40,6 +40,10 @@ pub const Work = struct {
     vars: []const u8,
     disk: []const u8,
     qemu_txt: []const u8,
+    /// The QMP socket, for screenshots (09-testing sec. 3).
+    qmp: []const u8,
+    /// `<out>/<cell>-`, the start of a screenshot's name.
+    screen_stem: []const u8,
 
     pub fn init(arena: std.mem.Allocator, cell: Cell) !Work {
         const stem = try std.fmt.allocPrint(arena, "{s}/{s}.", .{ cell.out, cell.name });
@@ -50,7 +54,14 @@ pub const Work = struct {
             .vars = try cat(arena, u8, &.{ stem, "vars.fd" }),
             .disk = try cat(arena, u8, &.{ stem, "qcow2" }),
             .qemu_txt = try cat(arena, u8, &.{ stem, "qemu.txt" }),
+            .qmp = try cat(arena, u8, &.{ stem, "qmp" }),
+            .screen_stem = try std.fmt.allocPrint(arena, "{s}/{s}-", .{ cell.out, cell.name }),
         };
+    }
+
+    /// The PNG file of the screenshot `name`.
+    pub fn screen(w: Work, arena: std.mem.Allocator, name: []const u8) ![]const u8 {
+        return std.mem.concat(arena, u8, &.{ w.screen_stem, name, ".png" });
     }
 };
 
@@ -80,6 +91,7 @@ pub fn qemuArgv(arena: std.mem.Allocator, cell: Cell, work: Work) ![]const []con
         "-m",       memory,
         "-display", "none",
         "-monitor", "none",
+        "-qmp",     try fmt(arena, "unix:{s},server=on,wait=off", .{work.qmp}),
         "-serial",  serial,
         "-drive",   disk,
         "-device",  "virtio-blk-pci,drive=disk0,bootindex=1",
@@ -187,6 +199,19 @@ test "qemuArgv for BIOS has no flash; SSH forwards a loopback port only" {
     for (argv) |a| try testing.expect(std.mem.indexOf(u8, a, "pflash") == null);
     // IN-07: the guest reaches the forwarded port and nothing outside the host.
     try testing.expect(contains(argv, "user,id=n0,restrict=on,hostfwd=tcp:127.0.0.1:10022-:22"));
+}
+
+test "qemuArgv: a QMP socket beside the cell's files, for screenshots (09-testing sec. 3)" {
+    var arena: std.heap.ArenaAllocator = .init(testing.allocator);
+    defer arena.deinit();
+    const c = test_cell;
+    const w = try Work.init(arena.allocator(), c);
+    try testing.expectEqualStrings("zig-out/test/stock-uefi.qmp", w.qmp);
+    const argv = try qemuArgv(arena.allocator(), c, w);
+    try testing.expect(contains(argv, "-qmp"));
+    try testing.expect(contains(argv, "unix:zig-out/test/stock-uefi.qmp,server=on,wait=off"));
+    const png = try w.screen(arena.allocator(), "login");
+    try testing.expectEqualStrings("zig-out/test/stock-uefi-login.png", png);
 }
 
 test "sshArgv: batch mode, no host key store, target last" {

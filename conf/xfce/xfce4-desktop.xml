@@ -1,0 +1,8 @@
+<!-- SPDX-License-Identifier: BSD-2-Clause -->
+<!-- 04-desktop sec. 1 Desktop (R-DESK-01; LY-01): no icons on the desktop; a right click
+     gives the application menu, as xfdesktop does by default. -->
+<channel name="xfce4-desktop" version="1.0">
+  <property name="desktop-icons" type="empty">
+    <property name="style" type="int" value="0"/>
+  </property>
+</channel>

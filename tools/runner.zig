@@ -1,16 +1,20 @@
 // SPDX-License-Identifier: BSD-2-Clause
 //! Runs one matrix cell (09-testing sec. 3): verifies the image against its SHA-256 (SC-07),
 //! prepares a private copy of the firmware variables and a fresh disk, starts the emulator,
-//! follows its serial log through the expectation file, runs the file's fixed check over SSH
-//! when it asks, and reports in the manner of kernel 04-build-test sec. 7.3.
+//! follows its serial log through the expectation file, then runs the file's phases in order,
+//! each fixed command over SSH (`remote.zig`) and each screenshot or key press over QMP
+//! (`qmp.zig`), and
+//! reports in the manner of kernel 04-build-test sec. 7.3.
 //!
 //! Invariants: the emulator is killed on every path out of a run; every line logged or
 //! shown passed through `expect.LineSplitter` (SC-04); files are written only under the
-//! plan's output directory (SC-11).
+//! plan's output directory (SC-11), screenshots by QEMU at names the runner built.
 
 const std = @import("std");
 const Io = std.Io;
 const expect = @import("expect.zig");
+const qmp = @import("qmp.zig");
+const remote = @import("remote.zig");
 const sha256 = @import("sha256.zig");
 
 pub const max_log = 64 * 1024 * 1024;
@@ -35,6 +39,9 @@ pub const Plan = struct {
     raw: []const u8,
     log: []const u8,
     qemu_txt: []const u8,
+    /// The QMP socket and the start of each screenshot's file name (09-testing sec. 3).
+    qmp: []const u8,
+    screen_stem: []const u8,
 };
 
 /// Runs `plan` and writes the report to `w`. Returns the exit status: 0 passed, 1 failed,
@@ -53,7 +60,7 @@ pub fn run(
     const spec = expect.parse(gpa, text, &line_no) catch |err|
         return cannotRun(w, plan.name, "{s}:{d}: {t}", .{ plan.expect, line_no, err });
     defer spec.deinit(gpa);
-    if (spec.ssh != null and plan.ssh == null)
+    if (spec.hasSsh() and plan.ssh == null)
         return cannotRun(
             w,
             plan.name,
@@ -102,10 +109,14 @@ fn boot(
     const start = Io.Timestamp.now(io, .awake);
     const deadline = start.addDuration(.fromSeconds(limitSeconds(spec.timeout_s, plan.timeout_s)));
     var failure = try consolePhase(io, child, plan.raw, spec, &sink, deadline);
-    if (failure == null) if (spec.ssh) |check| {
-        const argv = try std.mem.concat(arena, []const u8, &.{ plan.ssh.?, remoteCommand(check) });
-        failure = try remotePhase(gpa, arena, io, argv, spec, &sink, deadline);
-    };
+    for (spec.phases) |phase| {
+        if (failure != null) break;
+        failure = switch (phase) {
+            .ssh => |s| try remotePhase(gpa, arena, io, plan, s, spec, &sink, deadline),
+            .screendump => |name| try screenshot(arena, io, plan, name, &sink),
+            .sendkey => |keys| try press(arena, io, plan, keys, &sink),
+        };
+    }
     try log.interface.flush();
     if (failure) |reason| {
         try w.print("FAIL {s}: {s}\n", .{ plan.name, reason });
@@ -135,7 +146,7 @@ pub fn limitSeconds(file_s: u32, cell_s: ?u32) u32 {
 fn prepare(gpa: std.mem.Allocator, io: Io, plan: Plan) !void {
     const cwd = Io.Dir.cwd();
     try cwd.createDirPath(io, plan.out);
-    for ([_][]const u8{ plan.raw, plan.log, plan.disk }) |p| {
+    for ([_][]const u8{ plan.raw, plan.log, plan.disk, plan.qmp }) |p| {
         cwd.deleteFile(io, p) catch |err| switch (err) {
             error.FileNotFound => {},
             else => return err,
@@ -192,34 +203,22 @@ fn consolePhase(
     }
 }
 
-/// The fixed remote command of a check. ssh joins it into one string for the guest's shell,
-/// so it is a constant and never holds data (SC-05).
-pub fn remoteCommand(check: expect.Check) []const []const u8 {
-    return switch (check) {
-        // 09-testing sec. 5: stage 2 again, then the doctor, both through the test entry.
-        .doctor => &.{ "sudo", "-n", sbin_setup, "&&", "sudo", "-n", "/usr/sbin/zethro-doctor" },
-        .stage => &stage_files,
-        // IN-06: the one command the test sudoers entry allows; every word is fixed.
-        .setup => &(stage_files ++ .{ "&&", "sudo", "-n", sbin_setup }),
-    };
-}
-
-const stage_files = [_][]const u8{ "cat", "/etc/zethro/edition", "/etc/zethro/stage" };
-const sbin_setup = "/usr/sbin/zethro-setup";
-
 /// Runs the check over SSH, retrying while the guest does not accept the connection (ssh exit
 /// status 255), then matches its output. Returns the reason of a failure, or null.
 fn remotePhase(
     gpa: std.mem.Allocator,
     arena: std.mem.Allocator,
     io: Io,
-    argv: []const []const u8,
+    plan: Plan,
+    phase: @FieldType(expect.Phase, "ssh"),
     spec: *const expect.Spec,
     sink: *Sink,
     deadline: Io.Timestamp,
 ) !?[]const u8 {
-    sink.matcher = .remote(spec);
-    try sink.log.print("--- over SSH: {s}\n", .{argv[argv.len - 1]});
+    const command = remote.command(phase.check);
+    const argv = try std.mem.concat(arena, []const u8, &.{ plan.ssh.?, command });
+    sink.matcher = .phase(spec, phase.expects);
+    try sink.log.print("--- over SSH: {t}\n", .{phase.check});
     while (true) {
         const res = std.process.run(gpa, io, .{
             .argv = argv,
@@ -248,6 +247,29 @@ fn remotePhase(
         if (pastDeadline(io, deadline)) return "time limit: SSH did not connect";
         try io.sleep(ssh_retry, .awake);
     }
+}
+
+/// Saves the screen as `<cell>-<name>.png` over QMP. Returns the reason of a failure, or null.
+fn screenshot(
+    arena: std.mem.Allocator,
+    io: Io,
+    plan: Plan,
+    name: []const u8,
+    sink: *Sink,
+) !?[]const u8 {
+    const path = try std.mem.concat(arena, u8, &.{ plan.screen_stem, name, ".png" });
+    try sink.log.print("--- screendump: {s}\n", .{path});
+    qmp.screendump(io, plan.qmp, path) catch |err|
+        return try std.fmt.allocPrint(arena, "screendump {s}: {t}", .{ name, err });
+    return null;
+}
+
+/// Presses `keys` over QMP. Returns the reason of a failure, or null.
+fn press(arena: std.mem.Allocator, io: Io, plan: Plan, keys: []const u8, sink: *Sink) !?[]const u8 {
+    try sink.log.print("--- sendkey: {s}\n", .{keys});
+    qmp.sendKey(io, plan.qmp, keys) catch |err|
+        return try std.fmt.allocPrint(arena, "sendkey {s}: {t}", .{ keys, err });
+    return null;
 }
 
 fn openWhenCreated(
@@ -345,21 +367,6 @@ test "tail keeps the last 40 lines in order" {
     try t.write(&w);
     try testing.expect(std.mem.startsWith(u8, w.buffered(), "    l5\n    l6\n"));
     try testing.expect(std.mem.endsWith(u8, w.buffered(), "    l44\n"));
-}
-
-test "remoteCommand: fixed commands per check" {
-    // 09-testing sec. 5: stage 2 again, then the doctor, both as root through the test entry.
-    const doctor = [_][]const u8{
-        "sudo", "-n", "/usr/sbin/zethro-setup", "&&", "sudo", "-n", "/usr/sbin/zethro-doctor",
-    };
-    try testing.expectEqualSlices([]const u8, &doctor, remoteCommand(.doctor));
-    const stage = remoteCommand(.stage);
-    const files = [_][]const u8{ "cat", "/etc/zethro/edition", "/etc/zethro/stage" };
-    try testing.expectEqualSlices([]const u8, &files, stage);
-    // 09-testing sec. 2: the stage files, then stage 2 again through the test sudoers entry.
-    const setup = remoteCommand(.setup);
-    try testing.expectEqualSlices([]const u8, stage, setup[0..3]);
-    try testing.expectEqualSlices([]const u8, &.{ "&&", "sudo", "-n", sbin_setup }, setup[3..]);
 }
 
 test "limitSeconds takes the shorter of the file's and the cell's limit" {

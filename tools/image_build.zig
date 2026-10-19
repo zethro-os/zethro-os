@@ -13,11 +13,13 @@ const std = @import("std");
 const Io = std.Io;
 const image = @import("image.zig");
 const imagefiles = @import("imagefiles.zig");
+const testimage = @import("testimage.zig");
 const pkglist = @import("pkglist.zig");
 const partman = @import("partman.zig");
 const base = @import("base.zig");
 const sha256 = @import("sha256.zig");
 const image_pool = @import("image_pool.zig");
+const poollock = @import("poollock.zig");
 const upstream = @import("upstream.zig");
 
 const max_conf = 1 << 20;
@@ -58,7 +60,7 @@ pub fn run(
     const pending = try writePreseeds(gpa, arena, io, root, stage, o, &pool, w);
     try writeFixed(arena, io, root, stage, o, pin, pending);
     try stagePool(gpa, arena, io, w, root, stage, o, pin);
-    if (o.variant == .testing) try testKey(gpa, arena, io, w, o.cache, stage);
+    if (o.variant == .testing) try testKey(gpa, arena, io, w, o, stage);
 
     const out = try std.fmt.allocPrint(
         arena,
@@ -100,7 +102,8 @@ fn stagePool(
     else
         &.{};
     try image_pool.stage(gpa, arena, io, w, .{
-        .locked = if (lock) |l| l.entries else &.{},
+        // IN-07: the entries of the image's edition, so stage 2 installs no other's.
+        .locked = if (lock) |l| try poollock.forEdition(arena, l.entries, o.edition) else &.{},
         .cache_pool = try join(arena, o.cache, "archive/pool"),
         .mirror = pin.mirror,
         .debs = &.{ o.setup, o.doctor },
@@ -254,17 +257,18 @@ fn writeFixed(
     try put(io, try join(arena, stage, "zethro/pending.list"), text.written());
 }
 
-/// IN-06: a fresh key pair per build under `cache/test-key`, whose public half goes to the
+/// IN-06: a fresh key pair per build under `cache/test-key-<edition>`, so the two test images
+/// of one build keep their own pairs, whose public half goes to the
 /// image, and the test sudoers entry.
 fn testKey(
     gpa: std.mem.Allocator,
     arena: std.mem.Allocator,
     io: Io,
     w: *Io.Writer,
-    cache: []const u8,
+    o: image.Options,
     stage: []const u8,
 ) !void {
-    const dir = try join(arena, cache, "test-key");
+    const dir = try std.fmt.allocPrint(arena, "{s}/test-key-{t}", .{ o.cache, o.edition });
     const key = try join(arena, dir, "id_ed25519");
     const cwd = Io.Dir.cwd();
     try cwd.createDirPath(io, dir);
@@ -284,9 +288,9 @@ fn testKey(
         .limited(4096),
     );
     try put(io, try join(arena, stage, "zethro/test_key.pub"), public);
-    var sudoers: Io.Writer.Allocating = .init(arena);
-    try imagefiles.testSudoers(&sudoers.writer);
-    try put(io, try join(arena, stage, "zethro/90-zethro-test"), sudoers.written());
+    try put(io, try join(arena, stage, "zethro/90-zethro-test"), testimage.sudoers);
+    if (o.edition == .desktop)
+        try put(io, try join(arena, stage, "zethro/90-zethro-test.conf"), testimage.autologin);
 }
 
 /// Runs a tool and returns its standard output; a failure shows the tool's standard error,

@@ -1,6 +1,6 @@
 # 04 Desktop and look
 
-Specification chapter 4. Revision 3, 2026-10-18. Depends on: 01-overview, 02-base, 09-testing.
+Specification chapter 4. Revision 6, 2026-10-18. Depends on: 01-overview, 02-base, 09-testing.
 
 Xfce 4.20 (D-02), themed as Zethro (D-03). The goal: a mouse user is at home in one minute,
 and the screen looks like it was designed this decade.
@@ -17,6 +17,17 @@ and the screen looks like it was designed this decade.
 | Login | LightDM with the GTK greeter in the Zethro theme: wallpaper, centred user card, session selector hidden unless several sessions exist |
 | Boot | Plymouth and GRUB per section 2.1, 3 s menu timeout |
 | Display | Fractional scaling available in the settings; the greeter follows the chosen scale |
+
+### 1.1 Where the layout lives
+
+| # | Rule |
+|---|---|
+| LY-01 | The Xfce defaults are files under `/etc/xdg/zethro/xfce4/`, written by `zethro-setup` step `desktop`: `panel/default.xml` (the two panels), and in `xfconf/xfce-perchannel-xml/`: `xfwm4.xml` (two workspaces, the buttons at the right, Alt+Tab with previews, compositing and vsync on), `xfce4-keyboard-shortcuts.xml` (Super, Super+T, Super+L, which locks with `light-locker` through LightDM) and `xfce4-desktop.xml` (no icons). Debian's files under `/etc/xdg/xfce4/` stay as shipped (STANDARD CF-04). |
+| LY-02 | `/etc/X11/Xsession.d/56zethro-xdg`, a sourced fragment of Debian's session script (STANDARD LG-02 exception), puts `/etc/xdg/zethro` before the other directories of `XDG_CONFIG_DIRS` for the session and its D-Bus services, as Debian's `55xfce4-session` does for `XDG_DATA_DIRS`. xfconf merges the system files of a channel in the order of `XDG_CONFIG_DIRS`, so a Zethro file holds only the values it changes; the panel takes the first `panel/default.xml` it finds whole. |
+| LY-03 | The defaults shape a user's first session; a user's own settings, once saved, win (xfconf). |
+| LY-04 | LightDM: `/etc/lightdm/lightdm.conf.d/50-zethro.conf` shows the user list, so the greeter offers the user card (Debian's `01_debian.conf` hides it), and names the `xfce` session. |
+| LY-05 | The top bar: the workspace switcher with names at the left (it shows both workspaces; Xfce has no switcher that hides itself while one is in use); the motto in the centre as the fixed text of a clock plugin; sound and battery plugins at the right. The bottom panel: Whisker menu, window buttons (icons only, grouped), the tray and the clock. The network applet is a tray icon, so wired and wireless show in the bottom tray: a screen has one tray (V, the X system tray protocol gives the selection to one owner). |
+| LY-06 | D03.1 sets the layout: sizes, positions, plugins, keys, workspaces, the login and session defaults. Colours, translucency, fonts, corners, shadows, the greeter's look, the Zethro mark in the menu and the motto from `design.zon` arrive with the theme (D03.2). |
 
 ## 2. Design sheet
 
@@ -102,9 +113,9 @@ apt in one line, which the user guide gives.
 
 ## 4. Resource budget
 
-Idle after login, desktop edition, 2 CPUs, 4 GiB: at most 700 MiB used, no process above 2
-percent CPU, measured by the matrix (R-BASE-03). Compositing on; vsync on; no animation
-longer than 150 ms.
+Idle after login, desktop edition: at most 800 MiB used, as R-BASE-03 measures it, and no
+process above 2 percent CPU, measured by the doctor in the desktop matrix cell. Compositing
+on; vsync on; no animation longer than 150 ms.
 
 ## 5. Revisions
 
@@ -113,3 +124,6 @@ longer than 150 ms.
 | 1 | 2026-10-15 | First version |
 | 2 | 2026-10-18 | Documents review round 1 (`evidence/docs-review-1.md`). |
 | 3 | 2026-10-18 | Documents review round 2 (`evidence/docs-review-2.md`). Panel without duplicates; GRUB font |
+| 4 | 2026-10-18 | Section 1.1, where the layout lives (D03.1) |
+| 5 | 2026-10-18 | Sec. 4 follows R-BASE-03 as decided by the project owner (D03.1) |
+| 6 | 2026-10-18 | LY-01 Super+L with `light-locker`; LY-02 cites the LG-02 exception (D03.1 answers) |

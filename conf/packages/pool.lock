@@ -1,6 +1,11 @@
 # SPDX-License-Identifier: BSD-2-Clause
-# Pool of 03-installer IN-07 (08-pipeline PB-01): the server list packages DVD-1 lacks, with
-# the dependencies they need on a stage-1 system, as Debian 13.7 ships them. V, D02.1:
+# Pool of 03-installer IN-07 (08-pipeline PB-01): the list packages DVD-1 lacks, with the
+# dependencies they need on a stage-1 system, as Debian 13.7 ships them. V, D03.1: the desktop's
+# pending list resolved by apt-get -s against the dpkg status of an installed desktop stage-1
+# system and the same signed index adds galculator and libpam-systemd, which the desktop has
+# and the systemd upgrade below must carry along; nothing is removed. An entry only one
+# edition's resolution needs names it in `Edition`; the image carries its edition's entries
+# and those of both (IN-07). V, D02.1:
 # resolved by apt-get -s against the dpkg status of an installed quick-matrix cell and the
 # trixie index of deb.debian.org (InRelease 2026-09-12, signature checked with
 # debian-archive-keyring); each file fetched once and checked against its SHA-256.
@@ -40,30 +45,35 @@ Version: 1.16.2-2
 Filename: pool/main/d/dbus/dbus_1.16.2-2_amd64.deb
 Size: 71632
 SHA256: f5c47639614324dac9a4c0baf5081676f698f815dd846060952b1d2e6e50f274
+Edition: server
 
 Package: dbus-bin
 Version: 1.16.2-2
 Filename: pool/main/d/dbus/dbus-bin_1.16.2-2_amd64.deb
 Size: 80004
 SHA256: a7c0785f89d3763bb83e2912237135a7d1c610e06f487c39b1d6408e88d46fb5
+Edition: server
 
 Package: dbus-daemon
 Version: 1.16.2-2
 Filename: pool/main/d/dbus/dbus-daemon_1.16.2-2_amd64.deb
 Size: 158660
 SHA256: c91558cbd019bd5ec3e9fde0084976d5f61977f4ef0a9ed1ff48fe3a129b91d4
+Edition: server
 
 Package: dbus-session-bus-common
 Version: 1.16.2-2
 Filename: pool/main/d/dbus/dbus-session-bus-common_1.16.2-2_all.deb
 Size: 52264
 SHA256: 98bd27836c7170839ed9c84b00daad9ed7155bd3d42e3f0ec3faf497aafa5f5f
+Edition: server
 
 Package: dbus-system-bus-common
 Version: 1.16.2-2
 Filename: pool/main/d/dbus/dbus-system-bus-common_1.16.2-2_all.deb
 Size: 53540
 SHA256: 262e9ec8aae4e38bfa341648f9498b29280a81458601e1c265a36a24771d120a
+Edition: server
 
 Package: debsums
 Version: 3.0.2.3
@@ -82,6 +92,7 @@ Version: 1.1.0-8
 Filename: pool/main/f/fail2ban/fail2ban_1.1.0-8_all.deb
 Size: 466424
 SHA256: ac35080546f1a1581163b2ebcb9796b08eb4abca3d3643082b76dce505cbd6d8
+Edition: server
 
 Package: fd-find
 Version: 10.2.0-1+b5
@@ -119,6 +130,13 @@ Filename: pool/main/f/fzf/fzf_0.60.3-1+b2_amd64.deb
 Size: 1473536
 SHA256: 51624b9176ab3f5cebbca7329efd74240bfa8a079b9d24953dee8d4cd352b3f5
 
+Package: galculator
+Version: 2.1.4-2
+Filename: pool/main/g/galculator/galculator_2.1.4-2_amd64.deb
+Size: 170720
+SHA256: bd80f82dd1f505c23efb2be6e8810e5b4e2791d71a1dbd758a87ef7ab0fa9122
+Edition: desktop
+
 Package: iperf3
 Version: 3.18-2+deb13u2
 Filename: pool/main/i/iperf3/iperf3_3.18-2+deb13u2_amd64.deb
@@ -136,6 +154,7 @@ Version: 3.7.4-4+deb13u1
 Filename: pool/main/liba/libarchive/libarchive13t64_3.7.4-4+deb13u1_amd64.deb
 Size: 350192
 SHA256: 12e06195a899e8db371803ed70111fc7302573d3ed84e967d3d48ef2d543ace8
+Edition: server
 
 Package: libblas3
 Version: 3.12.1-6
@@ -148,6 +167,7 @@ Version: 1.16.2-2
 Filename: pool/main/d/dbus/libdbus-1-3_1.16.2-2_amd64.deb
 Size: 177904
 SHA256: bbcb711daff7e104b5f80f9b05475b6142674bfe65518a36a56e96a91068a3f5
+Edition: server
 
 Package: libevent-core-2.1-7t64
 Version: 2.1.12-stable-10+b1
@@ -202,6 +222,7 @@ Version: 5.4.7-1+b2
 Filename: pool/main/l/lua5.4/liblua5.4-0_5.4.7-1+b2_amd64.deb
 Size: 146640
 SHA256: 3456e23667f21a5bea4f2182ec878621bf4c47fbc9819fdaad8835d6d1ee6247
+Edition: server
 
 Package: libmbedcrypto16
 Version: 3.6.6-0.1~deb13u1
@@ -232,12 +253,20 @@ Version: 6.5+20250216-2
 Filename: pool/main/n/ncurses/libncurses6_6.5+20250216-2_amd64.deb
 Size: 105036
 SHA256: e00cbcc8c0826993f881f492c05f33ba8d79b5375dc5a2ab59c82e0c7b9179a9
+Edition: server
 
 Package: libnetplan1
 Version: 1.1.2-7
 Filename: pool/main/n/netplan.io/libnetplan1_1.1.2-7_amd64.deb
 Size: 127152
 SHA256: 007b5541494d01127d367385cff32caf976c3cf3e4300554d34b1579d5461180
+
+Package: libpam-systemd
+Version: 257.13-1~deb13u1
+Filename: pool/main/s/systemd/libpam-systemd_257.13-1~deb13u1_amd64.deb
+Size: 297256
+SHA256: fcf4ee7d09e14ac9e52d8a9adb8f609ba06cc6a3ecbccc205e2c9a1ba1c39d16
+Edition: desktop
 
 Package: libpam-tmpdir
 Version: 0.11
@@ -328,12 +357,14 @@ Version: 1.8.1-0.1
 Filename: pool/main/libu/libunwind/libunwind8_1.8.1-0.1_amd64.deb
 Size: 56252
 SHA256: db21a86dd05c93413f0ef36282a9c64d32410d240f332273a53be1408bec1f62
+Edition: server
 
 Package: libyaml-0-2
 Version: 0.2.5-2
 Filename: pool/main/liby/libyaml/libyaml-0-2_0.2.5-2_amd64.deb
 Size: 52524
 SHA256: 8a5475402801de445a17887bb72d03613565a6a84b216b4b606d1462c613eeb2
+Edition: server
 
 Package: lsb-release
 Version: 12.1-1
@@ -430,6 +461,7 @@ Version: 1.4.0-1
 Filename: pool/main/d/dbus-python/python3-dbus_1.4.0-1_amd64.deb
 Size: 98424
 SHA256: 62d05b99e55dfd06f3cf8a8bd4912d572bd1dfa82bdc9dec5d1e23bdad7c8e46
+Edition: server
 
 Package: python3-distro-info
 Version: 1.13
@@ -466,6 +498,7 @@ Version: 235-1+b6
 Filename: pool/main/p/python-systemd/python3-systemd_235-1+b6_amd64.deb
 Size: 40816
 SHA256: 6907472cad15b1e73d640b53ee0f5a09b7738d0f1393ddd7167bb074e93134f3
+Edition: server
 
 Package: python3-venv
 Version: 3.13.5-1

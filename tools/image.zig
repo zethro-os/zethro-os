@@ -147,6 +147,7 @@ test {
     _ = build;
     _ = @import("partman.zig");
     _ = @import("image_pool.zig");
+    _ = @import("testimage.zig");
 }
 
 const testing = std.testing;

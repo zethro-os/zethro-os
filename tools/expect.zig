@@ -2,16 +2,21 @@
 //! Expectation files and the log matcher of the QEMU matrix (09-testing sec. 3).
 //!
 //! The format is the Zethro kernel project's (kernel 04-build-test sec. 7.2): `expect`,
-//! `end`, `forbid`, `allow`, `timeout`; plus `ssh CHECK`, which opens the second phase,
-//! matched against the output of one fixed command run over SSH: `doctor` runs
-//! `zethro-doctor`, `stage` reads the edition and stage files (09-testing sec. 2, until
-//! D02.2), `setup` reads them and runs stage 2 again (D02.1). Matching is a plain,
+//! `end`, `forbid`, `allow`, `timeout`, `screendump`; plus `ssh CHECK`. After `end` come
+//! the phases in the order written: each `ssh` runs one fixed command over SSH and its
+//! `expect` lines match that output (`doctor`, `stage`, `setup`, `greeter`, `session`;
+//! 09-testing sec. 3); each `screendump NAME` saves the screen. Matching is a plain,
 //! case-sensitive substring test: no pattern engine to attack or to get wrong (SC-02).
 //!
 //! Invariants: a parsed `Spec` holds printable ASCII only; every log byte outside 0x20 to
 //! 0x7E is shown as `\xNN` before it is matched or reported (SC-04).
 
 const std = @import("std");
+const lines = @import("lines.zig");
+const qmp = @import("qmp.zig");
+
+/// The splitter of `lines.zig`, kept here for the runner.
+pub const LineSplitter = lines.LineSplitter;
 
 /// Limits of kernel 04-build-test sec. 7.2. The timeout ceiling is raised from 600 s to
 /// 3600 s: an unattended install in the emulator takes the 15 minutes of R-INST-01, and
@@ -22,17 +27,26 @@ pub const max_text = 200;
 pub const max_timeout_s = 3600;
 pub const default_timeout_s = 60;
 /// An escaped line longer than this is cut and continues on the next line.
-pub const max_line = 1024;
+pub const max_line = lines.max_line;
 
-/// Built-in forbids of 09-testing sec. 3; a line containing an `allow` text is exempt.
-pub const builtin_forbids = [_][]const u8{
-    "error:", "failed", "Traceback", "segfault", "apparmor=\"DENIED\"",
-};
+/// The built-in forbids of 09-testing sec. 3, in `lines.zig`.
+pub const builtin_forbids = lines.builtin_forbids;
 
-const Directive = enum { expect, end, forbid, allow, timeout, ssh };
+const Directive = enum { expect, end, forbid, allow, timeout, ssh, screendump, sendkey };
 
 /// The fixed commands an `ssh` directive may name (SC-02).
-pub const Check = enum { doctor, stage, setup };
+pub const Check = enum { doctor, stage, setup, greeter, session, locked };
+
+/// One step after the console phase: a command over SSH with its expectations, or a
+/// screenshot by name (`a-z`, `0-9`, `-`, at most 32).
+pub const Phase = union(enum) {
+    ssh: struct { check: Check, expects: []const []const u8 },
+    screendump: []const u8,
+    /// Keys pressed together over QMP, as `qmp.validKeys` takes them.
+    sendkey: []const u8,
+};
+
+pub const max_name = 32;
 
 /// A parsed expectation file. Texts are slices of the source, which must outlive the Spec;
 /// the lists are owned and freed by `deinit`.
@@ -40,21 +54,29 @@ pub const Spec = struct {
     /// Console expectations in order; when `ends`, the last one is the `end` text.
     console: []const []const u8,
     ends: bool,
-    /// The command of the SSH phase; null without an `ssh` directive.
-    ssh: ?Check,
-    /// Expectations of the SSH phase, in order.
-    remote: []const []const u8,
+    /// The phases after `end`, in order.
+    phases: []const Phase,
     forbids: []const []const u8,
     allows: []const []const u8,
     timeout_s: u32,
 
     pub fn deinit(s: Spec, gpa: std.mem.Allocator) void {
         gpa.free(s.console);
-        gpa.free(s.remote);
+        freePhases(gpa, s.phases);
         gpa.free(s.forbids);
         gpa.free(s.allows);
     }
+
+    pub fn hasSsh(s: Spec) bool {
+        for (s.phases) |p| if (p == .ssh) return true;
+        return false;
+    }
 };
+
+fn freePhases(gpa: std.mem.Allocator, phases: []const Phase) void {
+    for (phases) |p| if (p == .ssh) gpa.free(p.ssh.expects);
+    gpa.free(phases);
+}
 
 pub const ParseError = error{
     OutOfMemory,
@@ -65,11 +87,12 @@ pub const ParseError = error{
     BadTimeout,
     Misplaced,
     UnknownCheck,
+    BadName,
 };
 
 /// Parses an expectation file. On error `line_no` holds the line at fault. Unknown
-/// directives, non-printable text, `end` twice, `expect` after `end` outside the SSH phase,
-/// `ssh` without a preceding `end` or twice, and an unknown check are refused.
+/// directives, non-printable text, `end` twice, `expect` after `end` outside an SSH phase,
+/// `ssh` or `screendump` before `end`, an unknown check and a bad name are refused.
 pub fn parse(gpa: std.mem.Allocator, text: []const u8, line_no: *usize) ParseError!Spec {
     line_no.* = 0;
     if (text.len > max_file_bytes) return error.TooLarge;
@@ -77,6 +100,9 @@ pub fn parse(gpa: std.mem.Allocator, text: []const u8, line_no: *usize) ParseErr
     defer for (&lists) |*l| l.deinit(gpa);
     const console, const remote = .{ &lists[0], &lists[1] };
     const forbids, const allows = .{ &lists[2], &lists[3] };
+    var phases: std.ArrayList(Phase) = .empty;
+    errdefer phases.deinit(gpa);
+    errdefer for (phases.items) |p| if (p == .ssh) gpa.free(p.ssh.expects);
     var timeout_s: u32 = default_timeout_s;
     var ends = false;
     var check: ?Check = null;
@@ -105,22 +131,60 @@ pub fn parse(gpa: std.mem.Allocator, text: []const u8, line_no: *usize) ParseErr
             .forbid => try forbids.append(gpa, try checkText(arg)),
             .allow => try allows.append(gpa, try checkText(arg)),
             .timeout => timeout_s = try checkTimeout(arg),
-            .ssh => {
-                if (!ends or check != null) return error.Misplaced;
-                check = std.meta.stringToEnum(Check, arg) orelse return error.UnknownCheck;
+            .ssh, .screendump, .sendkey => {
+                if (!ends) return error.Misplaced;
+                try close(gpa, &phases, check, remote);
+                check = try open(gpa, &phases, directive, arg);
             },
         }
     }
+    try close(gpa, &phases, check, remote);
     line_no.* = 0;
     return .{
         .console = try console.toOwnedSlice(gpa),
         .ends = ends,
-        .ssh = check,
-        .remote = try remote.toOwnedSlice(gpa),
+        .phases = try phases.toOwnedSlice(gpa),
         .forbids = try forbids.toOwnedSlice(gpa),
         .allows = try allows.toOwnedSlice(gpa),
         .timeout_s = timeout_s,
     };
+}
+
+/// Ends the open SSH phase, if any, with the expectations gathered for it.
+fn close(
+    gpa: std.mem.Allocator,
+    phases: *std.ArrayList(Phase),
+    check: ?Check,
+    remote: *std.ArrayList([]const u8),
+) error{OutOfMemory}!void {
+    const c = check orelse return;
+    try phases.ensureUnusedCapacity(gpa, 1);
+    const expects = try remote.toOwnedSlice(gpa);
+    phases.appendAssumeCapacity(.{ .ssh = .{ .check = c, .expects = expects } });
+}
+
+/// Starts the phase of `directive`: an SSH phase returns its check, which gathers the
+/// `expect` lines that follow; a screenshot or a key press is a phase of its own.
+fn open(
+    gpa: std.mem.Allocator,
+    phases: *std.ArrayList(Phase),
+    directive: Directive,
+    arg: []const u8,
+) ParseError!?Check {
+    switch (directive) {
+        .ssh => return std.meta.stringToEnum(Check, arg) orelse error.UnknownCheck,
+        .sendkey => {
+            if (!qmp.validKeys(arg)) return error.BadName;
+            try phases.append(gpa, .{ .sendkey = arg });
+        },
+        else => {
+            if (arg.len == 0 or arg.len > max_name) return error.BadName;
+            for (arg) |c| if (!std.ascii.isLower(c) and !std.ascii.isDigit(c) and c != '-')
+                return error.BadName;
+            try phases.append(gpa, .{ .screendump = arg });
+        },
+    }
+    return null;
 }
 
 fn checkText(arg: []const u8) error{BadText}![]const u8 {
@@ -135,94 +199,14 @@ fn checkTimeout(arg: []const u8) error{BadTimeout}!u32 {
     return n;
 }
 
-/// Ordered matching of one phase. Borrows the lists of a Spec.
-pub const Matcher = struct {
-    expects: []const []const u8,
-    forbids: []const []const u8,
-    allows: []const []const u8,
-    next: usize = 0,
-
-    pub fn console(s: *const Spec) Matcher {
-        return .{ .expects = s.console, .forbids = s.forbids, .allows = s.allows };
-    }
-
-    pub fn remote(s: *const Spec) Matcher {
-        return .{ .expects = s.remote, .forbids = s.forbids, .allows = s.allows };
-    }
-
-    /// Matches one escaped line. Returns the forbid text the line breaks, or null. A line
-    /// satisfies at most one expectation.
-    pub fn feed(m: *Matcher, line: []const u8) ?[]const u8 {
-        for (m.allows) |a| if (contains(line, a)) return m.advance(line);
-        for (builtin_forbids) |f| if (contains(line, f)) return f;
-        for (m.forbids) |f| if (contains(line, f)) return f;
-        return m.advance(line);
-    }
-
-    fn advance(m: *Matcher, line: []const u8) ?[]const u8 {
-        if (m.pending()) |want| {
-            if (contains(line, want)) m.next += 1;
-        }
-        return null;
-    }
-
-    pub fn done(m: Matcher) bool {
-        return m.next == m.expects.len;
-    }
-
-    /// The first unsatisfied expectation, for the report.
-    pub fn pending(m: Matcher) ?[]const u8 {
-        return if (m.done()) null else m.expects[m.next];
-    }
-};
-
-/// Splits a byte stream into escaped lines: LF ends a line, CR is dropped, every other
-/// byte outside 0x20 to 0x7E becomes `\xNN`.
-pub const LineSplitter = struct {
-    buf: [max_line]u8 = undefined,
-    len: usize = 0,
-
-    /// Calls `sink.line(text)` for every completed line; `text` is valid during the call.
-    pub fn feed(s: *LineSplitter, bytes: []const u8, sink: anytype) !void {
-        const hex = "0123456789ABCDEF";
-        for (bytes) |b| switch (b) {
-            '\n' => try s.emit(sink),
-            '\r' => {},
-            0x20...0x7e => try s.put(&.{b}, sink),
-            else => try s.put(&.{ '\\', 'x', hex[b >> 4], hex[b & 15] }, sink),
-        };
-    }
-
-    /// Emits the partial last line, if any.
-    pub fn finish(s: *LineSplitter, sink: anytype) !void {
-        if (s.len > 0) try s.emit(sink);
-    }
-
-    /// Emits the partial line if it holds `text`: a prompt such as `login: ` ends without a
-    /// line feed and would otherwise never complete. Returns whether it emitted.
-    pub fn flushIfContains(s: *LineSplitter, text: []const u8, sink: anytype) !bool {
-        if (s.len == 0 or !contains(s.buf[0..s.len], text)) return false;
-        try s.emit(sink);
-        return true;
-    }
-
-    fn put(s: *LineSplitter, bytes: []const u8, sink: anytype) !void {
-        if (s.len + bytes.len > max_line) try s.emit(sink);
-        @memcpy(s.buf[s.len..][0..bytes.len], bytes);
-        s.len += bytes.len;
-    }
-
-    fn emit(s: *LineSplitter, sink: anytype) !void {
-        try sink.line(s.buf[0..s.len]);
-        s.len = 0;
-    }
-};
-
-fn contains(line: []const u8, text: []const u8) bool {
-    return std.mem.indexOf(u8, line, text) != null;
-}
+/// The matcher of `lines.zig`.
+pub const Matcher = lines.Matcher;
 
 const testing = std.testing;
+
+test {
+    _ = lines;
+}
 
 /// Comptime text repetition for test inputs (the `**` operator is gone in Zig 0.17).
 fn repeat(comptime s: []const u8, comptime n: usize) *const [s.len * n]u8 {
@@ -264,8 +248,9 @@ test "parse reads every directive in order" {
     try testing.expectEqual(@as(usize, 2), s.console.len);
     try testing.expectEqualStrings("BdsDxe: loading Boot", s.console[0]);
     try testing.expectEqualStrings("login:", s.console[1]);
-    try testing.expectEqual(Check.doctor, s.ssh.?);
-    try testing.expectEqualStrings("ok  R-NET-02", s.remote[0]);
+    try testing.expectEqual(@as(usize, 1), s.phases.len);
+    try testing.expectEqual(Check.doctor, s.phases[0].ssh.check);
+    try testing.expectEqualStrings("ok  R-NET-02", s.phases[0].ssh.expects[0]);
     try testing.expectEqualStrings("Kernel panic", s.forbids[0]);
     try testing.expectEqualStrings("failed to load optional", s.allows[0]);
 }
@@ -275,8 +260,8 @@ test "parse defaults: 60 s, no end, no SSH phase" {
     defer s.deinit(testing.allocator);
     try testing.expectEqual(@as(u32, default_timeout_s), s.timeout_s);
     try testing.expect(!s.ends);
-    try testing.expect(s.ssh == null);
-    try testing.expectEqual(@as(usize, 0), s.remote.len);
+    try testing.expect(!s.hasSsh());
+    try testing.expectEqual(@as(usize, 0), s.phases.len);
 }
 
 test "parse refuses what the format does not allow" {
@@ -290,7 +275,14 @@ test "parse refuses what the format does not allow" {
     try expectParseError(error.Misplaced, 2, "end a\nend b\n");
     try expectParseError(error.Misplaced, 2, "end a\nexpect b\n");
     try expectParseError(error.Misplaced, 1, "ssh doctor\n");
-    try expectParseError(error.Misplaced, 3, "end a\nssh doctor\nssh stage\n");
+    try expectParseError(error.Misplaced, 1, "screendump login\n");
+    try expectParseError(error.Misplaced, 3, "end a\nscreendump x\nexpect b\n");
+    try expectParseError(error.BadName, 2, "end a\nscreendump ../x\n");
+    try expectParseError(error.BadName, 2, "end a\nscreendump Login\n");
+    try expectParseError(error.BadName, 2, "end a\nscreendump\n");
+    try expectParseError(error.BadName, 2, "end a\nsendkey meta_l-l-x-y\n");
+    try expectParseError(error.Misplaced, 1, "sendkey ret\n");
+    try expectParseError(error.BadName, 2, "end a\nscreendump " ++ repeat("a", 33) ++ "\n");
     try expectParseError(error.UnknownCheck, 2, "end a\nssh rm -rf /\n");
     try expectParseError(error.UnknownCheck, 2, "end a\nssh\n");
 }
@@ -328,70 +320,45 @@ test "matcher applies built-in and file forbids, and allow exempts" {
     try testing.expect(m.feed("Error: capitalised is not the built-in") == null);
 }
 
-test "parse reads the setup check" {
+test "parse reads the setup and stage checks" {
     const s = try parseOk("end login:\nssh setup\nexpect zethro-setup: no change\n");
     defer s.deinit(testing.allocator);
-    try testing.expectEqual(Check.setup, s.ssh.?);
+    try testing.expectEqual(Check.setup, s.phases[0].ssh.check);
+    const t = try parseOk("end login:\nssh stage\nexpect server\n");
+    defer t.deinit(testing.allocator);
+    try testing.expectEqual(Check.stage, t.phases[0].ssh.check);
 }
 
-test "parse reads the stage check" {
-    const s = try parseOk("end login:\nssh stage\nexpect server\n");
+test "parse reads SSH phases and screenshots in the order written (09-testing sec. 3)" {
+    const s = try parseOk(
+        \\end login:
+        \\ssh greeter
+        \\expect greeter: up
+        \\screendump login
+        \\ssh session
+        \\expect session: x11 tester
+        \\screendump desktop-1
+        \\sendkey meta_l-l
+        \\ssh doctor
+        \\expect ok   R-BASE-03
+        \\expect zethro-doctor:
+    );
     defer s.deinit(testing.allocator);
-    try testing.expectEqual(Check.stage, s.ssh.?);
+    try testing.expect(s.hasSsh());
+    try testing.expectEqual(@as(usize, 6), s.phases.len);
+    try testing.expectEqualStrings("meta_l-l", s.phases[4].sendkey);
+    try testing.expectEqual(Check.greeter, s.phases[0].ssh.check);
+    try testing.expectEqualStrings("greeter: up", s.phases[0].ssh.expects[0]);
+    try testing.expectEqualStrings("login", s.phases[1].screendump);
+    try testing.expectEqual(Check.session, s.phases[2].ssh.check);
+    try testing.expectEqualStrings("desktop-1", s.phases[3].screendump);
+    try testing.expectEqual(@as(usize, 2), s.phases[5].ssh.expects.len);
 }
 
 test "matcher SSH phase uses its own expectations" {
     const s = try parseOk("end login:\nssh doctor\nexpect ok  R-SEC-05\n");
     defer s.deinit(testing.allocator);
-    var m = Matcher.remote(&s);
+    var m = Matcher.phase(&s, s.phases[0].ssh.expects);
     try testing.expect(m.feed("ok  R-SEC-05 listeners: ssh") == null);
     try testing.expect(m.done());
-}
-
-const Collect = struct {
-    lines: std.ArrayList([]u8) = .empty,
-
-    fn line(c: *Collect, text: []const u8) !void {
-        try c.lines.append(testing.allocator, try testing.allocator.dupe(u8, text));
-    }
-
-    fn deinit(c: *Collect) void {
-        for (c.lines.items) |l| testing.allocator.free(l);
-        c.lines.deinit(testing.allocator);
-    }
-};
-
-test "splitter drops CR, escapes control bytes, joins chunks" {
-    var c: Collect = .{};
-    defer c.deinit();
-    var s: LineSplitter = .{};
-    try s.feed("Boot\x1b[2J ok\r\nsec", &c);
-    try s.feed("ond\n\xff", &c);
-    try s.finish(&c);
-    try testing.expectEqual(@as(usize, 3), c.lines.items.len);
-    try testing.expectEqualStrings("Boot\\x1B[2J ok", c.lines.items[0]);
-    try testing.expectEqualStrings("second", c.lines.items[1]);
-    try testing.expectEqualStrings("\\xFF", c.lines.items[2]);
-}
-
-test "splitter cuts an over-long line" {
-    var c: Collect = .{};
-    defer c.deinit();
-    var s: LineSplitter = .{};
-    try s.feed(repeat("y", max_line + 3) ++ "\n", &c);
-    try testing.expectEqual(@as(usize, 2), c.lines.items.len);
-    try testing.expectEqual(@as(usize, max_line), c.lines.items[0].len);
-    try testing.expectEqualStrings("yyy", c.lines.items[1]);
-}
-
-test "splitter emits a prompt without a newline when it holds the awaited text" {
-    var c: Collect = .{};
-    defer c.deinit();
-    var s: LineSplitter = .{};
-    try s.feed("Debian GNU/Linux 13 zethro ttyS0\n\nzethro login: ", &c);
-    try testing.expectEqual(@as(usize, 2), c.lines.items.len);
-    try testing.expect(!try s.flushIfContains("Password:", &c));
-    try testing.expect(try s.flushIfContains("login:", &c));
-    try testing.expectEqualStrings("zethro login: ", c.lines.items[2]);
-    try testing.expect(!try s.flushIfContains("login:", &c));
 }

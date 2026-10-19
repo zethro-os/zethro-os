@@ -1,6 +1,6 @@
 # 09 Testing
 
-Specification chapter 9. Revision 9, 2026-10-18. Depends on: 01-overview, 03-installer,
+Specification chapter 9. Revision 15, 2026-10-19. Depends on: 01-overview, 03-installer,
 08-pipeline.
 
 ## 1. Kinds of test
@@ -34,11 +34,15 @@ static fresh. Full matrix nightly: every combination of the axes except (a) a de
 | # | Rule |
 |---|---|
 | MX-01 | The cell count stated here and the count `zig build matrix --list` prints agree; the lint checks it. The check arrives with D08.1. |
+| MX-02 | A cell never reaches the network (03-installer IN-07): the runner logs every socket the emulator opens while the cell runs, and a socket on a non-loopback address fails the cell. Until D08.1 brings it into the runner, the log is kept by hand beside the check and named in the evidence (decision of the project owner, D03.1). |
 
 Known gaps, by decision of the project owner in D01.2: the quick matrix is UEFI server and
 BIOS server, plain disk, DHCP, fresh. Encrypted cells enter with D06.1, which verifies the
-encryption path (an encrypted disk asks its passphrase at every boot); desktop cells enter
-with D03.1, which builds the desktop edition. Until D02.2 brings `zethro-doctor`, the SSH
+encryption path (an encrypted disk asks its passphrase at every boot). From D03.1 the BIOS
+cell is the desktop edition, `bios-desktop-fresh`, on DHCP: static cells enter with D06.1
+with the other network work; `bios-server-fresh` stays for the full matrix of D08.1.
+R-BASE-03 is measured on the smallest matrix cell of the edition: 2 GiB for the server, 8
+GiB for the desktop, which has no 2 GiB cell. Until D02.2 brings `zethro-doctor`, the SSH
 phase of a cell reads the edition and stage files instead of running the doctor, and from
 D02.1 runs `zethro-setup` a second time (`ssh setup`), which must report no change.
 
@@ -54,6 +58,17 @@ matches an exact line or a pattern. The five keywords:
 - `forbid TEXT`: a line containing TEXT fails the run (plain substring, no patterns).
 - `allow TEXT`: a line containing TEXT is exempt from every forbid; a comment gives the reason.
 - `timeout N`: seconds before the cell fails.
+
+After `end`, the SSH phases and screenshots, in the order written: `ssh CHECK` runs one
+fixed command over SSH, and the `expect` lines that follow match its output; `screendump
+NAME` saves the guest's screen over QMP as `zig-out/test/<cell>-NAME.png`. The fixed
+commands are `doctor` (stage 2 again, then the doctor), `setup` and `stage` (sec. 2),
+`greeter`, which waits until LightDM's greeter runs, and `session`, which waits until the
+test user's graphical session runs and then leaves it idle for 60 seconds (04 sec. 4), and
+`locked`, which shows the test user's binding of Super+L (`xfconf-query`) and waits until
+LightDM's greeter runs again beside that session, the sign of a locked screen; the cell
+presses the key itself with `sendkey` before it. `sendkey KEYS` presses keys over QMP: one
+to three QEMU key names joined by `-`, such as `meta_l-l` for Super+L.
 
  Built-in forbids: `error:`,
 `failed`, `Traceback`, `segfault`, `apparmor="DENIED"` outside `tests/apparmor-allowed.list`.
@@ -87,9 +102,15 @@ A requirement a running system cannot verify (an image build, a matrix property)
 the table as checked by the matrix or by the build, with the reason. The current release is
 the highest release of an increment in the status table of the plan that is not `planned`.
 The doctor reads root-only state (the loaded ruleset, sshd's effective configuration) and
-runs as root. A client socket of systemd-networkd's DHCP client (UDP 68, 546) is a client,
-not a listening service (R-SEC-05). In a cell, `ssh doctor` runs stage 2 again and then the
-doctor through the test sudoers entry; both must pass.
+runs as root. Resource use (R-BASE-03): memory in use (`MemTotal` less `MemAvailable`, as
+`free` reports it) less the doctor's own resident memory, taken at least 60 seconds after
+boot (the doctor waits for it), and the disk used by the installed file systems, against the
+edition's limits; on the desktop, after a graphical session has been idle, also the CPU of
+every other process over 10 seconds, at most 2 percent (04 sec. 4); without a session the
+desktop's idle figures are reported as not measured. A client socket of systemd-networkd's
+DHCP client (UDP 68, 546) is a client, not a listening service (R-SEC-05). In a cell, `ssh
+doctor` runs stage 2 again and then the doctor through the test sudoers entry; both must
+pass.
 
 ## 6. Revisions
 
@@ -104,3 +125,9 @@ doctor through the test sudoers entry; both must pass.
 | 7 | 2026-10-18 | `ssh setup` (D02.1) |
 | 8 | 2026-10-18 | Documents review round 2 (`evidence/docs-review-2.md`). Format defined here |
 | 9 | 2026-10-18 | Doctor coverage kinds, current release, root, DHCP client sockets, `ssh doctor` (D02.2) |
+| 10 | 2026-10-18 | Desktop quick cell; SSH phases, `screendump`, `greeter`, `session`; resource checks (D03.1) |
+| 11 | 2026-10-18 | MX-02, the connection log (D03.1, by decision of the project owner; in the runner from D08.1) |
+| 12 | 2026-10-18 | Resource use measured as R-BASE-03 now states (D03.1, by decision of the project owner) |
+| 13 | 2026-10-18 | R-BASE-03 on the smallest cell of the edition; `sendkey` and `locked` (D03.1 answers) |
+| 14 | 2026-10-18 | `locked` by the binding and `xflock4`; the Super+L key press on the hardware checklist (D03.1, by decision of the project owner) |
+| 15 | 2026-10-19 | `locked` by the binding and the key over QMP; revision 14 withdrawn: its premise, a QMP key without effect, came from a wait that matched `loginctl` rows by spacing (E, D03.1) |

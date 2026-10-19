@@ -28,8 +28,10 @@ expect zethro-setup: shell: no change
 expect zethro-setup: network: no change
 expect zethro-setup: ssh: no change
 expect zethro-setup: security: no change
+expect zethro-setup: desktop: no change
 expect zethro-setup: no change
 expect ok   R-BASE-02
+expect ok   R-BASE-03
 expect ok   R-INST-02
 expect ok   R-INST-03
 expect ok   R-TOOL-01
@@ -43,4 +45,6 @@ expect ok   R-SEC-03
 expect ok   R-SEC-05
 expect zethro-doctor:
 forbid FAIL R-
+# A stage 2 step that fails ends the cell at once instead of at the time limit.
+forbid : FAIL
 forbid warn R-

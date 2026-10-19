@@ -71,7 +71,7 @@ stage trees and the test key pair are written under `-Dcache`, outside the repos
 | `zig-out/pkg/` | The Zethro packages and their trees |
 | `<cache>/archive/pool/`, `<cache>/archive/upstream/` | The locked packages of IN-07; the upstream archives of UP-04 |
 | `<cache>/zethro-os-<version>-<edition>-amd64[-test].iso` and `.sha256` | Installer images (PB-04) |
-| `<cache>/stage-<edition>-<variant>/`, `<cache>/test-key/` | Stage trees; the test key pair (IN-06) |
+| `<cache>/stage-<edition>-<variant>/`, `<cache>/test-key-<edition>/` | Stage trees; the test key pair of each test image (IN-06) |
 | `zig-out/test/<cell>.log` | Escaped console of a cell, then the SSH output |
 | `zig-out/test/<cell>.raw`, `.qemu.txt` | Raw serial bytes; the emulator's own messages |
 | `zig-out/test/<cell>.qcow2`, `.vars.fd` | The cell's private disk and firmware variables |

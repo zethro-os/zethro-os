@@ -1,6 +1,6 @@
 # 02 Base system and packages
 
-Specification chapter 2. Revision 8, 2026-10-18. Depends on: 01-overview.
+Specification chapter 2. Revision 11, 2026-10-18. Depends on: 01-overview.
 
 Debian 13 "trixie", released 2025-08-09, kernel 6.12 LTS, GCC 14.2, Python 3.13, Xfce 4.20,
 supported for five years (Debian release announcement).
@@ -58,10 +58,18 @@ Desktop list adds:
 
 | Rule | Group | Packages |
 |---|---|---|
-| PK-17 | Desktop | `xfce4` (4.20), `xfce4-goodies` subset: `xfce4-terminal`, `xfce4-whiskermenu-plugin`, `xfce4-pulseaudio-plugin`, `xfce4-power-manager`, `xfce4-screenshooter`, `thunar-archive-plugin`; `lightdm`, `lightdm-gtk-greeter`; `xorg`; `network-manager`, `network-manager-gnome`; `blueman`; `pipewire`, `pipewire-pulse`, `wireplumber`; `cups`, `system-config-printer` |
+| PK-17 | Desktop | `xfce4` (4.20), `xfce4-goodies` subset: `xfce4-terminal`, `xfce4-whiskermenu-plugin`, `xfce4-pulseaudio-plugin`, `xfce4-power-manager`, `xfce4-power-manager-plugins` (2), `xfce4-screenshooter`, `thunar-archive-plugin`; `lightdm`, `lightdm-gtk-greeter`, `light-locker` (3); `xorg`; `network-manager`, `network-manager-gnome`; `blueman`; `pipewire`, `pipewire-pulse`, `wireplumber`; `cups`, `system-config-printer` |
 | PK-18 | Applications | `firefox-esr`, `thunar`, `mousepad`, `ristretto`, `atril`, `file-roller`, `galculator`, `xfce4-settings` |
 | PK-19 | Look | `zethro-theme` (04), `materia-gtk-theme`, `papirus-icon-theme`, `fonts-inter`, `fonts-jetbrains-mono`, `fonts-noto-color-emoji`, `plymouth-themes` |
 | - | Editors | Lite XL from upstream (05), not a package |
+
+The desktop list holds PK-17 and PK-18 from D03.1; PK-19, the look, enters with the theme
+(D03.2), whose package `zethro-theme` it names. V, D03.1: DVD-1 of 13.0 carries every
+package of PK-17 and PK-18 but `galculator`, which the pool of IN-07 brings.
+(2) V, D03.1: the battery plugin of the top bar is in its own package; without it the
+panel finds no `power-manager-plugin`.
+(3) The screen locker of Super+L (04 sec. 1 Keyboard): `xflock4` finds it, and it locks
+through LightDM, whose greeter unlocks (decision of the project owner, D03.1; V, on DVD-1).
 
 ## 3. Upstream extras
 
@@ -94,3 +102,5 @@ path.
 | 7 | 2026-10-18 | Repository hygiene. Citations follow the new files |
 | 8 | 2026-10-18 | UP-04: hosts and the pool for upstream archives (D02.2) |
 | 9 | 2026-10-18 | Owner answers to D02.2: UP-02 pins the current release |
+| 10 | 2026-10-18 | Desktop list: PK-17 and PK-18 in D03.1, PK-19 in D03.2 |
+| 11 | 2026-10-18 | PK-17: `light-locker` (D03.1 answers) |

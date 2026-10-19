@@ -11,6 +11,10 @@
 
 const std = @import("std");
 const lint_repo = @import("lint_repo.zig");
+const lint_zig = @import("lint_zig.zig");
+
+/// The Zig rules, in `lint_zig.zig`.
+pub const checkZig = lint_zig.checkZig;
 
 pub const max_columns = 100;
 pub const max_file_lines = 400;
@@ -63,7 +67,7 @@ pub fn classify(path: []const u8) Kind {
         .{ ".recipe", .config },  .{ ".md", .markdown }, .{ ".svg", .artwork },
         .{ ".theme", .keyvalue }, .{ ".png", .binary },  .{ ".pdf", .binary },
         .{ ".ico", .binary },     .{ ".yml", .config },  .{ ".service", .config },
-        .{ ".lock", .config },    .{ ".zsh", .config },
+        .{ ".lock", .config },    .{ ".zsh", .config },  .{ ".xml", .config },
     };
     for (suffixes) |s| if (std.mem.eql(u8, ext, s[0])) return s[1];
     return .forbidden;
@@ -131,7 +135,9 @@ pub fn checkText(r: *Report, path: []const u8, kind: Kind, text: []const u8) !vo
     var lines = std.mem.splitScalar(u8, text, '\n');
     const first = lines.first();
     const header = if (std.mem.startsWith(u8, first, "#!")) lines.next() orelse "" else first;
-    if (!std.mem.endsWith(u8, header, "SPDX-License-Identifier: BSD-2-Clause"))
+    // An XML file carries the line as a comment, `<!-- ... -->`.
+    const spdx = "SPDX-License-Identifier: BSD-2-Clause";
+    if (!std.mem.endsWith(u8, std.mem.trimEnd(u8, header, " ->"), spdx))
         try r.add(path, 1, "R-DOC-01", "first line is not the SPDX line of BSD-2-Clause", .{});
 }
 
@@ -142,9 +148,6 @@ const printable = blk: {
     break :blk set;
 };
 
-const shell_strings = [_][]const u8{
-    "\"/bin/" ++ "sh\"", "\"sh\", " ++ "\"-c\"", "\"/bin/" ++ "bash\"", "\"bash\", " ++ "\"-c\"",
-};
 /// CS-02: the hosts of docs/PROCESS.md sec. 4 and their account's home; a guest path is not one.
 pub const private_names = [_][]const u8{ "/ho" ++ "me/zethro", "Or" ++ "bi", "Fu" ++ "ry" };
 
@@ -164,31 +167,9 @@ pub fn checkPatterns(
     }
 }
 
-/// Zig rules: CS-04 lengths, ZT-03 no shell strings, CS-02 no private names.
-pub fn checkZig(r: *Report, gpa: std.mem.Allocator, path: []const u8, text: [:0]const u8) !void {
-    var tree = try std.zig.Ast.parse(gpa, text, .{});
-    defer tree.deinit(gpa);
-    if (tree.errors.len > 0) {
-        const loc = tree.tokenLocation(0, tree.errors[0].token);
-        return r.add(path, loc.line + 1, "LG-01", "does not parse as Zig 0.17", .{});
-    }
-    const lines = std.mem.count(u8, text, "\n");
-    if (lines > max_file_lines) {
-        const msg = "{d} lines, limit {d}";
-        try r.add(path, max_file_lines + 1, "CS-04", msg, .{ lines, max_file_lines });
-    }
-    for (0..tree.nodes.len) |i| {
-        const node: std.zig.Ast.Node.Index = @fromBackingInt(@intCast(i));
-        if (tree.nodeTag(node) != .fn_decl) continue;
-        const first = tree.tokenLocation(0, tree.firstToken(node)).line;
-        const span = tree.tokenLocation(0, tree.lastToken(node)).line - first + 1;
-        if (span > max_fn_lines) {
-            const msg = "function of {d} lines, limit {d}";
-            try r.add(path, first + 1, "CS-04", msg, .{ span, max_fn_lines });
-        }
-    }
-    try checkPatterns(r, path, text, &shell_strings, "ZT-03");
-    try checkPatterns(r, path, text, &private_names, "CS-02");
+/// LG-02: the line limit of a shell file; a session fragment of `conf/xsession/` has 30.
+pub fn shellLimit(path: []const u8) usize {
+    return if (std.mem.startsWith(u8, path, "conf/xsession/")) 30 else 50;
 }
 
 pub fn main(init: std.process.Init) !u8 {
@@ -211,6 +192,7 @@ pub fn main(init: std.process.Init) !u8 {
 
 test {
     _ = lint_repo;
+    _ = lint_zig;
 }
 
 const testing = std.testing;
@@ -259,6 +241,7 @@ test "classify by exception, directory and suffix" {
         .{ "conf/systemd/zethro-setup.service", .config },
         .{ "conf/packages/pool.lock", .config },
         .{ "conf/shell/zethro-10-shell.zsh", .config },
+        .{ "conf/xfce/xfwm4.xml", .config },
         .{ ".gitignore", .config },
         .{ "docs/STANDARD.md", .markdown },
         .{ "docs/brief/zethro-os-brief.html", .generated_html },
@@ -319,7 +302,10 @@ test "checkText: SPDX line on code and configuration only" {
     try checkText(&f.report, "a.md", .markdown, "# Title\n");
     try checkText(&f.report, "b.zig", .zig, "const std = @import(\"std\");\n");
     try checkText(&f.report, "b.toml", .config, "# SPDX-License-Identifier: MIT\n");
-    try testing.expectEqualStrings("R-DOC-01:1 R-DOC-01:1 ", f.rules());
+    // An XML file carries the line as a comment.
+    try checkText(&f.report, "a.xml", .config, "<!-- SPDX-License-Identifier: BSD-2-Clause -->\n");
+    try checkText(&f.report, "b.xml", .config, "<!-- SPDX-License-Identifier: MIT -->\n");
+    try testing.expectEqualStrings("R-DOC-01:1 R-DOC-01:1 R-DOC-01:1 ", f.rules());
 }
 
 test "checkText: excepted files keep the ASCII rule" {
@@ -330,71 +316,7 @@ test "checkText: excepted files keep the ASCII rule" {
     try testing.expectEqualStrings("CF-05:2 ", f.rules());
 }
 
-const spdx = "// SPDX-License-Identifier: BSD-2-Clause\n";
-
-test "checkZig: function and file length (CS-04)" {
-    var f: Fixture = undefined;
-    f.init();
-    defer f.arena.deinit();
-    const body_ok = repeat("    _ = 0;\n", max_fn_lines - 2);
-    const body_long = repeat("    _ = 0;\n", max_fn_lines - 1);
-    try checkZig(
-        &f.report,
-        testing.allocator,
-        "a.zig",
-        spdx ++ "fn a() void {\n" ++ body_ok ++ "}\n",
-    );
-    try checkZig(
-        &f.report,
-        testing.allocator,
-        "b.zig",
-        spdx ++ "fn b() void {\n" ++ body_long ++ "}\n",
-    );
-    try checkZig(
-        &f.report,
-        testing.allocator,
-        "c.zig",
-        spdx ++ repeat("const x = 0;\n", max_file_lines),
-    );
-    try testing.expectEqualStrings("CS-04:2 CS-04:401 ", f.rules());
-}
-
-test "checkZig: shell strings (ZT-03) and private names (CS-02)" {
-    var f: Fixture = undefined;
-    f.init();
-    defer f.arena.deinit();
-    const sh = "\"/bin/" ++ "sh\"";
-    const dash_c = "\"sh\", " ++ "\"-c\"";
-    const home = "\"/ho" ++ "me/zethro/x\"";
-    try checkZig(&f.report, testing.allocator, "a.zig", spdx ++ "const a = " ++ sh ++ ";\n");
-    try checkZig(
-        &f.report,
-        testing.allocator,
-        "b.zig",
-        spdx ++ "const b = .{ " ++ dash_c ++ " };\n",
-    );
-    try checkZig(&f.report, testing.allocator, "c.zig", spdx ++ "const c = " ++ home ++ ";\n");
-    try checkZig(&f.report, testing.allocator, "d.zig", spdx ++ "// built on " ++ "Or" ++ "bi\n");
-    try testing.expectEqualStrings("ZT-03:2 ZT-03:2 CS-02:2 CS-02:2 ", f.rules());
-}
-
-test "checkZig: a guest home directory is not a private host path" {
-    var f: Fixture = undefined;
-    f.init();
-    defer f.arena.deinit();
-    try checkZig(
-        &f.report,
-        testing.allocator,
-        "a.zig",
-        spdx ++ "const p = \"/home/tester/.ssh\";\n",
-    );
-    try testing.expectEqualStrings("", f.rules());
-}
-
-test "checkZig: a parse error is a finding" {
-    var f: Fixture = undefined;
-    f.init();
-    defer f.arena.deinit();
-    try checkZig(&f.report, testing.allocator, "a.zig", spdx ++ "fn (\n");
-    try testing.expectEqualStrings("LG-01:2 ", f.rules());
+test "shellLimit: 50 lines, 30 for a session fragment (LG-02)" {
+    try testing.expectEqual(@as(usize, 50), shellLimit("conf/preseed/late.sh"));
+    try testing.expectEqual(@as(usize, 30), shellLimit("conf/xsession/56zethro-xdg.sh"));
 }

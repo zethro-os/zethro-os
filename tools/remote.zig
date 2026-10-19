@@ -1,0 +1,99 @@
+// SPDX-License-Identifier: BSD-2-Clause
+//! The fixed commands an `ssh` phase of the matrix runs in the guest (09-testing sec. 3 and
+//! 5). ssh joins a command into one string for the guest's shell, so each is a constant and
+//! never holds data (SC-05).
+
+const std = @import("std");
+const expect = @import("expect.zig");
+
+/// The fixed remote command of a check. ssh joins it into one string for the guest's shell,
+/// so it is a constant and never holds data (SC-05).
+pub fn command(check: expect.Check) []const []const u8 {
+    return switch (check) {
+        // 09-testing sec. 5: stage 2 again, then the doctor, both through the test entry.
+        .doctor => &.{ "sudo", "-n", sbin_setup, "&&", "sudo", "-n", "/usr/sbin/zethro-doctor" },
+        .stage => &stage_files,
+        // IN-06: the one command the test sudoers entry allows; every word is fixed.
+        .setup => &(stage_files ++ .{ "&&", "sudo", "-n", sbin_setup }),
+        .greeter => &.{greeter_wait},
+        .session => &.{session_wait},
+        .locked => &.{locked_wait},
+    };
+}
+
+/// 09-testing sec. 3: up to 240 s for LightDM's greeter session, then 5 s to draw it.
+const greeter_wait = "for i in $(seq 48); do " ++
+    "if loginctl list-sessions --no-legend | grep -q ' greeter '; then " ++
+    "sleep 5; echo 'greeter: up'; exit 0; fi; sleep 5; done; exit 1";
+
+/// 09-testing sec. 3: up to 240 s for the test user's graphical session on seat0, then 60 s
+/// idle (04-desktop sec. 4).
+const session_wait = "for i in $(seq 48); do " ++
+    "for s in $(loginctl list-sessions --no-legend | awk '$3 == \"tester\" && $4 == \"seat0\" " ++
+    "{ print $1 }'); do t=$(loginctl show-session $s -p Type --value); " ++
+    "if [ \"$t\" = x11 ]; then sleep 60; echo \"session: $t tester\"; exit 0; fi; done; " ++
+    "sleep 5; done; exit 1";
+
+const stage_files = [_][]const u8{ "cat", "/etc/zethro/edition", "/etc/zethro/stage" };
+const sbin_setup = "/usr/sbin/zethro-setup";
+
+/// 09-testing sec. 3: the test user's binding of Super+L, then up to 60 s for LightDM's
+/// greeter beside the session on seat0, the sign that light-locker has handed the screen to
+/// it, then 5 s for the greeter to draw. loginctl pads its columns to the longest value, so
+/// the rows are matched by field.
+const locked_wait = "export DISPLAY=:0 XAUTHORITY=$HOME/.Xauthority " ++
+    "DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/$(id -u)/bus; " ++
+    "echo \"super-l: $(xfconf-query -c xfce4-keyboard-shortcuts " ++
+    "-p '/commands/custom/<Super>l')\"; " ++
+    "for i in $(seq 12); do loginctl list-sessions --no-legend | " ++
+    "awk '$4 == \"seat0\" && $3 == \"tester\" { t = 1 } " ++
+    "$4 == \"seat0\" && $6 == \"greeter\" { g = 1 } END { exit !(t && g) }' && " ++
+    "{ sleep 5; echo 'screen: locked'; exit 0; }; sleep 5; done; exit 1";
+
+const testing = std.testing;
+
+test "command: fixed commands per check" {
+    // 09-testing sec. 5: stage 2 again, then the doctor, both as root through the test entry.
+    const doctor = [_][]const u8{
+        "sudo", "-n", "/usr/sbin/zethro-setup", "&&", "sudo", "-n", "/usr/sbin/zethro-doctor",
+    };
+    try testing.expectEqualSlices([]const u8, &doctor, command(.doctor));
+    const stage = command(.stage);
+    const files = [_][]const u8{ "cat", "/etc/zethro/edition", "/etc/zethro/stage" };
+    try testing.expectEqualSlices([]const u8, &files, stage);
+    // 09-testing sec. 2: the stage files, then stage 2 again through the test sudoers entry.
+    const setup = command(.setup);
+    try testing.expectEqualSlices([]const u8, stage, setup[0..3]);
+    try testing.expectEqualSlices([]const u8, &.{ "&&", "sudo", "-n", sbin_setup }, setup[3..]);
+}
+
+test "command: the greeter and session waits are fixed text without sudo" {
+    for ([_]expect.Check{ .greeter, .session }) |check| {
+        const argv = command(check);
+        try testing.expectEqual(@as(usize, 1), argv.len);
+        try testing.expect(std.mem.indexOf(u8, argv[0], "sudo") == null);
+        try testing.expect(std.mem.indexOf(u8, argv[0], "loginctl list-sessions") != null);
+        try testing.expect(std.mem.indexOf(u8, argv[0], "exit 1") != null);
+    }
+    try testing.expect(std.mem.indexOf(u8, command(.greeter)[0], "greeter: up") != null);
+    const session = command(.session)[0];
+    try testing.expect(std.mem.indexOf(u8, session, "tester") != null);
+    // 04-desktop sec. 4: the session is left idle before the doctor measures it.
+    try testing.expect(std.mem.indexOf(u8, session, "sleep 60") != null);
+}
+
+test "command: the lock shows the Super+L binding and waits for the greeter by field" {
+    const locked = command(.locked)[0];
+    const query = "xfconf-query -c xfce4-keyboard-shortcuts";
+    try testing.expect(std.mem.indexOf(u8, locked, query) != null);
+    try testing.expect(std.mem.indexOf(u8, locked, "super-l: ") != null);
+    // The key itself is pressed by the cell (sendkey); the wait runs no locker.
+    try testing.expect(std.mem.indexOf(u8, locked, "xflock4") == null);
+    // loginctl widens its columns to the longest user name, so the rows are matched by
+    // field, never by spacing (E, D03.1).
+    try testing.expect(std.mem.indexOf(u8, locked, "' tester seat0 '") == null);
+    try testing.expect(std.mem.indexOf(u8, locked, "$3 == \"tester\"") != null);
+    try testing.expect(std.mem.indexOf(u8, locked, "$6 == \"greeter\"") != null);
+    try testing.expect(std.mem.indexOf(u8, locked, "sleep 5; echo 'screen: locked'") != null);
+    try testing.expect(std.mem.indexOf(u8, locked, "sudo") == null);
+}

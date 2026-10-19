@@ -1,0 +1,36 @@
+// SPDX-License-Identifier: BSD-2-Clause
+//! The files only a test image carries (03-installer IN-06; SC-10): the sudoers entry that
+//! lets the test user run stage 2 and the doctor, and on the desktop test image the LightDM
+//! drop-in that logs the test user in after the greeter has shown. Fixed text; never in a
+//! published image.
+
+const std = @import("std");
+
+/// IN-06: `/etc/sudoers.d/90-zethro-test` of a test image.
+pub const sudoers = "# Test images only (03-installer IN-06; SC-10): stage 2 again, " ++
+    "the doctor.\ntester ALL=(root) NOPASSWD: /usr/sbin/zethro-setup, /usr/sbin/zethro-doctor\n";
+
+/// IN-06: `/etc/lightdm/lightdm.conf.d/90-zethro-test.conf` of the desktop test image.
+pub const autologin = "# Test images only (03-installer IN-06; SC-10): the test user " ++
+    "logs in after the greeter has shown for 30 seconds.\n[Seat:*]\nautologin-user=tester\n" ++
+    "autologin-user-timeout=30\n";
+
+const testing = std.testing;
+
+fn has(text: []const u8, part: []const u8) bool {
+    return std.mem.indexOf(u8, text, part) != null;
+}
+
+test "test autologin: the test user after 30 seconds of greeter, test images only" {
+    const s = autologin;
+    try testing.expect(std.mem.startsWith(u8, s, "# Test images only (03-installer IN-06"));
+    try testing.expect(has(s, "\n[Seat:*]\nautologin-user=tester\nautologin-user-timeout=30\n"));
+}
+
+test "test sudoers entry: one command, no password, test images only" {
+    const s = sudoers;
+    try testing.expect(std.mem.startsWith(u8, s, "# "));
+    const line = "\ntester ALL=(root) NOPASSWD: /usr/sbin/zethro-setup, /usr/sbin/zethro-doctor\n";
+    try testing.expect(std.mem.endsWith(u8, s, line));
+    try testing.expectEqual(@as(usize, 1), std.mem.count(u8, s, "NOPASSWD"));
+}

@@ -18,6 +18,10 @@ pub fn command(check: expect.Check) []const []const u8 {
         .greeter => &.{greeter_wait},
         .session => &.{session_wait},
         .locked => &.{locked_wait},
+        .terminal => &.{comptime session_env ++ theme_line ++ open("xfce4-terminal", "terminal")},
+        .files => &.{comptime session_env ++ open("thunar", "files")},
+        .settings => &.{comptime session_env ++ open("xfce4-settings-manager", "settings")},
+        .light => &.{session_env ++ light},
     };
 }
 
@@ -50,6 +54,27 @@ const locked_wait = "export DISPLAY=:0 XAUTHORITY=$HOME/.Xauthority " ++
     "awk '$4 == \"seat0\" && $3 == \"tester\" { t = 1 } " ++
     "$4 == \"seat0\" && $6 == \"greeter\" { g = 1 } END { exit !(t && g) }' && " ++
     "{ sleep 5; echo 'screen: locked'; exit 0; }; sleep 5; done; exit 1";
+
+/// The test user's graphical session, for a command run over SSH.
+const session_env = "export DISPLAY=:0 XAUTHORITY=$HOME/.Xauthority " ++
+    "DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/$(id -u)/bus; ";
+
+/// The GTK theme in use (04 TH-04).
+const theme_line = "echo \"theme: $(xfconf-query -c xsettings -p /Net/ThemeName)\"; ";
+
+/// 09-testing sec. 3: closes the applications of the screens, starts `program` in the
+/// session, waits up to 20 s for it, then 3 s for its window to draw.
+fn open(comptime program: []const u8, comptime label: []const u8) []const u8 {
+    return "pkill -u tester -f xfce4-terminal; pkill -u tester -x thunar; " ++
+        "pkill -u tester -f xfce4-settings-manager; sleep 1; " ++
+        "setsid " ++ program ++ " >/dev/null 2>&1 </dev/null & " ++
+        "for i in $(seq 20); do if pgrep -u tester -f " ++ program ++ " >/dev/null; then " ++
+        "sleep 3; echo '" ++ label ++ ": open'; exit 0; fi; sleep 1; done; exit 1";
+}
+
+/// LK-05: the light variant by its one setting; the open window takes it in place.
+const light = "xfconf-query -c xsettings -p /Net/ThemeName -s Zethro-Light && sleep 3 && " ++
+    theme_line ++ "exit 0";
 
 const testing = std.testing;
 
@@ -111,7 +136,7 @@ test "command: the screens of 04 sec. 2 open one application at a time, then the
         .{ .files, "thunar", "files: open" },
         .{ .settings, "xfce4-settings-manager", "settings: open" },
     };
-    for (opens) |o| {
+    inline for (opens) |o| {
         const c = command(o[0])[0];
         try testing.expect(std.mem.indexOf(u8, c, "setsid " ++ o[1]) != null);
         try testing.expect(std.mem.indexOf(u8, c, o[2]) != null);

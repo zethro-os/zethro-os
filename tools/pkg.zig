@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-2-Clause
 //! `zig build pkg` (08-pipeline sec. 1 and 3, RP-01): the Debian packages of the Zethro tools,
-//! `zethro-setup` with its unit (03-installer ST-08) and `zethro-doctor` (09-testing sec. 5),
+//! `zethro-setup` with its unit (03-installer ST-08), `zethro-doctor` (09-testing sec. 5) and
+//! `zethro-theme`, the tree of `tools/theme.zig` (04-desktop TH-01),
 //! each by `dpkg-deb` from a tree written under the output
 //! directory. The setup unit is enabled by a link in `multi-user.target.wants` inside the
 //! package, so no package has a maintainer script (07-security sec. 5).
@@ -15,7 +16,7 @@ const Io = std.Io;
 const args = @import("args.zig");
 const pkglist = @import("pkglist.zig");
 
-pub const Package = enum { @"zethro-setup", @"zethro-doctor" };
+pub const Package = enum { @"zethro-setup", @"zethro-doctor", @"zethro-theme" };
 
 /// A file of the repository and where the package installs it, with its mode.
 pub const File = struct { from: []const u8, to: []const u8, mode: std.posix.mode_t };
@@ -27,6 +28,9 @@ pub const Spec = struct {
     enabled: []const []const u8,
     depends: []const u8,
     description: []const u8,
+    /// `all` for a package without a binary (the theme).
+    arch: []const u8 = "amd64",
+    section: []const u8 = "admin",
 };
 
 pub fn spec(p: Package) Spec {
@@ -49,6 +53,15 @@ pub fn spec(p: Package) Spec {
             .description = "Zethro OS checker\n Verifies a running Zethro OS system, one line " ++
                 "per requirement (09-testing sec. 5).",
         },
+        .@"zethro-theme" => .{
+            .files = &.{},
+            .enabled = &.{},
+            .depends = "papirus-icon-theme",
+            .description = "Zethro OS look\n GTK themes, icons, the mark, wallpapers, terminal " ++
+                "scheme and login screen of Zethro OS (04-desktop sec. 2).",
+            .arch = "all",
+            .section = "x11",
+        },
     };
 }
 
@@ -56,8 +69,10 @@ const unit_dir = "usr/lib/systemd/system";
 
 pub const Options = struct {
     name: Package,
-    /// The built binary.
-    exe: []const u8,
+    /// The built binary, installed in `usr/sbin`; a tool package has one.
+    exe: ?[]const u8,
+    /// A tree copied as it is, files 0644; the theme package has one.
+    tree: ?[]const u8,
     /// The repository root, where the files of the spec are read.
     root: []const u8,
     /// Debian version of the package, the manifest version.
@@ -66,15 +81,21 @@ pub const Options = struct {
     out: []const u8,
 };
 
-const Opt = enum { name, exe, root, version, out };
+const Opt = enum { name, exe, tree, root, version, out };
 
 pub fn parseArgs(argv: []const []const u8) args.Error!Options {
     const raw = try args.pairs(Opt, argv);
     const version = try args.need(raw.get(.version));
     if (!pkglist.validVersion(version)) return error.BadValue;
+    const name = try args.oneOf(Package, try args.need(raw.get(.name)));
+    // A binary for the tools, a tree for the theme, never both.
+    const wants_tree = name == .@"zethro-theme";
+    if (wants_tree != (raw.get(.tree) != null)) return error.MissingOption;
+    if (wants_tree == (raw.get(.exe) != null)) return error.BadValue;
     return .{
-        .name = try args.oneOf(Package, try args.need(raw.get(.name))),
-        .exe = try args.path(try args.need(raw.get(.exe))),
+        .name = name,
+        .exe = if (raw.get(.exe)) |e| try args.path(e) else null,
+        .tree = if (raw.get(.tree)) |t| try args.path(t) else null,
         .root = try args.path(try args.need(raw.get(.root))),
         .version = version,
         .out = try args.path(try args.need(raw.get(.out))),
@@ -87,19 +108,19 @@ pub fn control(w: *Io.Writer, p: Package, version: []const u8) Io.Writer.Error!v
     try w.print(
         \\Package: {t}
         \\Version: {s}
-        \\Architecture: amd64
+        \\Architecture: {s}
         \\Maintainer: Zethro OS <zethro.nest@gmail.com>
         \\Depends: {s}
-        \\Section: admin
+        \\Section: {s}
         \\Priority: optional
         \\Description: {s}
         \\
-    , .{ p, version, s.depends, s.description });
+    , .{ p, version, s.arch, s.depends, s.section, s.description });
 }
 
-/// `<name>_<version>_amd64.deb`, allocated in `arena`.
+/// `<name>_<version>_<arch>.deb`, allocated in `arena`.
 pub fn debName(arena: std.mem.Allocator, p: Package, version: []const u8) ![]const u8 {
-    return std.fmt.allocPrint(arena, "{t}_{s}_amd64.deb", .{ p, version });
+    return std.fmt.allocPrint(arena, "{t}_{s}_{s}.deb", .{ p, version, spec(p).arch });
 }
 
 /// Writes the tree under `<out>/<name>` and the package beside it; returns its path.
@@ -114,7 +135,11 @@ fn build(gpa: std.mem.Allocator, arena: std.mem.Allocator, io: Io, o: Options) !
     defer src.close(io);
     try root.createDirPath(io, "DEBIAN");
     try place(io, root, "DEBIAN/control", try controlText(arena, o), 0o644);
-    try copy(io, cwd, o.exe, root, try std.fmt.allocPrint(arena, "usr/sbin/{t}", .{o.name}), 0o755);
+    if (o.exe) |exe| {
+        const to = try std.fmt.allocPrint(arena, "usr/sbin/{t}", .{o.name});
+        try copy(io, cwd, exe, root, to, 0o755);
+    }
+    if (o.tree) |t| try copyTree(arena, io, cwd, t, root);
     for (s.files) |f| try copy(io, src, f.from, root, f.to, f.mode);
     for (s.enabled) |unit| {
         // ST-08: enabled by the package itself, no maintainer script.
@@ -163,6 +188,17 @@ fn copy(
 ) !void {
     if (std.fs.path.dirname(to)) |d| try root.createDirPath(io, d);
     try Io.Dir.copyFile(from_dir, from, root, to, io, .{ .permissions = .fromMode(mode) });
+}
+
+/// Every file below `from` to the same path below `root`, mode 0644.
+fn copyTree(arena: std.mem.Allocator, io: Io, cwd: Io.Dir, from: []const u8, root: Io.Dir) !void {
+    var src = try cwd.openDir(io, from, .{ .iterate = true });
+    defer src.close(io);
+    var walker = try src.walk(arena);
+    defer walker.deinit();
+    while (try walker.next(io)) |e| {
+        if (e.kind == .file) try copy(io, src, e.path, root, e.path, 0o644);
+    }
 }
 
 /// Every directory of the tree to 0755: root-owned and not group-writable in the package.
@@ -254,6 +290,31 @@ test "specs: the setup unit enabled by a link; the doctor is its binary alone" {
     const d = spec(.@"zethro-doctor");
     try testing.expectEqual(@as(usize, 0), d.files.len);
     try testing.expectEqual(@as(usize, 0), d.enabled.len);
+}
+
+test "the theme: a tree, no binary, architecture all" {
+    const theme = [_][]const u8{
+        "--name", "zethro-theme", "--tree", "zig-out/theme", "--root", ".", "--version", "0.1.0",
+        "--out",  "zig-out/pkg",
+    };
+    const o = try parseArgs(&theme);
+    try testing.expectEqualStrings("zig-out/theme", o.tree.?);
+    try testing.expect(o.exe == null);
+    const no_version = theme[2..4] ++ theme[0..2] ++ theme[4..6];
+    try testing.expectError(error.MissingOption, parseArgs(no_version));
+    var both = good ++ [_][]const u8{ "--tree", "zig-out/theme" };
+    try testing.expectError(error.MissingOption, parseArgs(&both));
+    both[1] = "zethro-theme";
+    try testing.expectError(error.BadValue, parseArgs(&both));
+    var out: Io.Writer.Allocating = .init(testing.allocator);
+    defer out.deinit();
+    try control(&out.writer, .@"zethro-theme", "0.1.0");
+    try testing.expect(std.mem.indexOf(u8, out.written(), "Architecture: all\n") != null);
+    try testing.expect(std.mem.indexOf(u8, out.written(), "Depends: papirus-icon-theme\n") != null);
+    var a: std.heap.ArenaAllocator = .init(testing.allocator);
+    defer a.deinit();
+    const name = try debName(a.allocator(), .@"zethro-theme", "0.1.0");
+    try testing.expectEqualStrings("zethro-theme_0.1.0_all.deb", name);
 }
 
 test "debName follows Debian's file naming" {

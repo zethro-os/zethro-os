@@ -33,44 +33,13 @@ const version = manifest.version[0..std.mem.lastIndexOfScalar(u8, manifest.versi
 /// Test roots; between them they reach every file under tools/, whose test blocks run
 /// with the root that imports them.
 const test_roots = [_][]const u8{
-    "lint", "matrix", "image", "setup", "pkg", "doctor", "coverage", "theme_gen", "raster",
+    "lint", "matrix", "image", "setup", "pkg", "doctor", "coverage", "theme",
 };
 
-const Edition = enum { server, desktop };
+const Edition = data.Edition;
 
-/// The quick matrix of 09-testing sec. 2 as decided for D01.2: server, plain disk, DHCP.
-const Cell = struct {
-    name: []const u8,
-    edition: Edition,
-    firmware: []const u8,
-    cpus: []const u8,
-    memory: []const u8,
-    port: []const u8,
-    timeout: []const u8,
-};
-
-/// 09-testing sec. 2 from D03.1: UEFI server, 2 GiB; BIOS desktop, 8 GiB, which installs and
-/// settles longer; 8 CPUs each from the runner speed task; SSH on two loopback ports.
-const quick_cells = [_]Cell{
-    .{
-        .name = "uefi-server-fresh",
-        .edition = .server,
-        .firmware = "uefi",
-        .cpus = "8",
-        .memory = "2048",
-        .port = "10022",
-        .timeout = "900",
-    },
-    .{
-        .name = "bios-desktop-fresh",
-        .edition = .desktop,
-        .firmware = "bios",
-        .cpus = "8",
-        .memory = "8192",
-        .port = "10023",
-        .timeout = "1800",
-    },
-};
+const Cell = data.Cell;
+const quick_cells = data.quick_cells;
 
 pub fn build(b: *std.Build) void {
     // LG-01: binaries target x86-64-v3; A7: ReleaseSafe keeps the safety checks on.
@@ -101,7 +70,8 @@ pub fn build(b: *std.Build) void {
     const tools_step = b.step("tools", "The Zethro tools");
     tools_step.dependOn(&b.addInstallArtifact(setup, .{}).step);
     tools_step.dependOn(&b.addInstallArtifact(doctor, .{}).step);
-    const pkg = pkgRun(b, addTool(b, "pkg", target, optimize), setup, doctor);
+    const theme = themeRun(b, optimize);
+    const pkg = pkgRun(b, addTool(b, "pkg", target, optimize), setup, doctor, theme);
 
     const test_step = testStep(b, target, optimize);
 
@@ -127,6 +97,21 @@ pub fn build(b: *std.Build) void {
     stub(b, "release", "Everything, signed", "D10.1");
 }
 
+/// `zig build theme`: the tree of `zethro-theme` under `zig-out/theme` (04 TH-01).
+fn themeRun(b: *std.Build, optimize: std.builtin.OptimizeMode) *std.Build.Step {
+    const module_ = libcModule(b, "theme", optimize);
+    const exe = b.addExecutable(.{ .name = "theme", .root_module = module_ });
+    b.installArtifact(exe);
+    const run = b.addRunArtifact(exe);
+    run.setCwd(b.path(""));
+    run.addArgs(&.{ "--root", ".", "--out", "zig-out/theme" });
+    run.has_side_effects = true;
+    passes(run, "theme: ");
+    const step = b.step("theme", "The theme tree of zethro-theme");
+    step.dependOn(&run.step);
+    return &run.step;
+}
+
 fn testStep(
     b: *std.Build,
     target: std.Build.ResolvedTarget,
@@ -134,7 +119,7 @@ fn testStep(
 ) *std.Build.Step {
     const test_step = b.step("test", "Unit tests of the tools");
     for (test_roots) |name| {
-        const m = if (std.mem.eql(u8, name, "raster"))
+        const m = if (std.mem.eql(u8, name, "theme"))
             libcModule(b, name, optimize)
         else
             module(b, name, target, optimize);
@@ -181,7 +166,8 @@ fn lintStep(b: *std.Build, lint: *std.Build.Step.Compile) *std.Build.Step {
     run_lint.addArg(".");
     run_lint.has_side_effects = true;
     lint_step.dependOn(&run_lint.step);
-    const fmt = b.addFmt(.{ .paths = &.{ b.path("build.zig"), b.path("tools") }, .check = true });
+    const sources = &.{ b.path("build.zig"), b.path("build_data.zig"), b.path("tools") };
+    const fmt = b.addFmt(.{ .paths = sources, .check = true });
     lint_step.dependOn(&fmt.step);
     // IN-04: the preseed files validated by their consumer.
     for ([_][]const u8{ "conf/preseed/zethro.cfg", "conf/preseed/test.cfg" }) |cfg| {
@@ -192,39 +178,9 @@ fn lintStep(b: *std.Build, lint: *std.Build.Step.Compile) *std.Build.Step {
     return lint_step;
 }
 
-const embedded = [_][2][]const u8{
-    .{ "list_server", "conf/packages/server.list" },
-    .{ "list_server_only", "conf/packages/server-only.list" },
-    .{ "list_desktop", "conf/packages/desktop.list" },
-    .{ "list_uefi", "conf/packages/uefi.list" },
-    .{ "list_bios", "conf/packages/bios.list" },
-    .{ "conf_apt_recommends", "conf/apt/50-zethro-recommends.conf" },
-    .{ "conf_netplan", "conf/netplan/zethro.yaml" },
-    .{ "conf_resolved", "conf/resolved.conf" },
-    .{ "conf_sshd", "conf/ssh/10-zethro.conf" },
-    .{ "conf_ssh_client", "conf/ssh/10-zethro-client.conf" },
-    .{ "conf_upstream", "conf/upstream.zon" },
-    .{ "conf_zsh_loader", "conf/shell/zethro.zsh" },
-    .{ "conf_zsh_shell", "conf/shell/zethro-10-shell.zsh" },
-    .{ "conf_zsh_aliases", "conf/shell/zethro-20-aliases.zsh" },
-    .{ "conf_zsh_prompt", "conf/shell/zethro-30-prompt.zsh" },
-    .{ "conf_zsh_login", "conf/shell/zethro-40-login.zsh" },
-    .{ "conf_zsh_highlighting", "conf/shell/zethro-90-highlighting.zsh" },
-    .{ "conf_zsh_skel", "conf/shell/skel-zshrc.zsh" },
-    .{ "conf_starship", "conf/shell/starship.toml" },
-    .{ "conf_nftables", "conf/nftables.conf" },
-    .{ "conf_nftables_dropin", "conf/systemd/nftables-zethro.conf" },
-    .{ "conf_unattended", "conf/unattended-upgrades/52-zethro-unattended-upgrades.conf" },
-    .{ "conf_needrestart", "conf/unattended-upgrades/50-zethro-needrestart.conf" },
-    .{ "conf_xfce_panel", "conf/xfce/panel-default.xml" },
-    .{ "conf_xfce_xfwm4", "conf/xfce/xfwm4.xml" },
-    .{ "conf_xfce_shortcuts", "conf/xfce/xfce4-keyboard-shortcuts.xml" },
-    .{ "conf_xfce_desktop", "conf/xfce/xfce4-desktop.xml" },
-    .{ "conf_xfce_xsession", "conf/xsession/56zethro-xdg.sh" },
-    .{ "conf_lightdm", "conf/lightdm/50-zethro.conf" },
-    .{ "theme_design", "theme/design.zon" },
-    .{ "theme_terminal", "theme/terminal.zon" },
-};
+/// The quick cells and the files compiled into the tools (`build_data.zig`).
+const data = @import("build_data.zig");
+const embedded = data.files;
 
 fn module(
     b: *std.Build,
@@ -261,7 +217,15 @@ fn addTool(
 }
 
 /// The Zethro packages and the `pkg` step that writes them.
-const Pkg = struct { step: *std.Build.Step, setup: []const u8, doctor: []const u8 };
+const Pkg = struct {
+    step: *std.Build.Step,
+    /// The tool packages alone, and the theme package alone: an image waits for what it carries.
+    tools: *std.Build.Step,
+    theme_step: *std.Build.Step,
+    setup: []const u8,
+    doctor: []const u8,
+    theme: []const u8,
+};
 
 /// `zig build pkg`: `zethro-setup` and `zethro-doctor` at the manifest version, under
 /// `zig-out/pkg`.
@@ -270,8 +234,10 @@ fn pkgRun(
     tool: *std.Build.Step.Compile,
     setup: *std.Build.Step.Compile,
     doctor: *std.Build.Step.Compile,
+    theme: *std.Build.Step,
 ) Pkg {
     const step = b.step("pkg", "The Debian packages");
+    const tools = b.step("pkg-tools", "The packages of zethro-setup and zethro-doctor");
     for ([_]*std.Build.Step.Compile{ setup, doctor }) |exe| {
         const run = b.addRunArtifact(tool);
         run.setCwd(b.path(""));
@@ -280,12 +246,25 @@ fn pkgRun(
         run.addArgs(&.{ "--root", ".", "--version", manifest.version, "--out", "zig-out/pkg" });
         run.has_side_effects = true;
         passes(run, b.fmt("pkg: zig-out/pkg/{s}_{s}_amd64.deb\n", .{ exe.name, manifest.version }));
-        step.dependOn(&run.step);
+        tools.dependOn(&run.step);
     }
+    // 04 TH-01: the theme package from the tree of `zig build theme`.
+    const run = b.addRunArtifact(tool);
+    run.setCwd(b.path(""));
+    run.addArgs(&.{ "--name", "zethro-theme", "--tree", "zig-out/theme", "--root", "." });
+    run.addArgs(&.{ "--version", manifest.version, "--out", "zig-out/pkg" });
+    run.has_side_effects = true;
+    passes(run, b.fmt("pkg: zig-out/pkg/zethro-theme_{s}_all.deb\n", .{manifest.version}));
+    run.step.dependOn(theme);
+    step.dependOn(tools);
+    step.dependOn(&run.step);
     return .{
         .step = step,
+        .tools = tools,
+        .theme_step = &run.step,
         .setup = b.fmt("zig-out/pkg/zethro-setup_{s}_amd64.deb", .{manifest.version}),
         .doctor = b.fmt("zig-out/pkg/zethro-doctor_{s}_amd64.deb", .{manifest.version}),
+        .theme = b.fmt("zig-out/pkg/zethro-theme_{s}_all.deb", .{manifest.version}),
     };
 }
 
@@ -325,13 +304,17 @@ fn imageRun(
         "--root",    ".",        "--setup",   pkg.setup,
         "--doctor",  pkg.doctor,
     });
+    run.step.dependOn(pkg.tools);
+    if (e == .desktop) {
+        run.addArgs(&.{ "--theme", pkg.theme });
+        run.step.dependOn(pkg.theme_step);
+    }
     run.has_side_effects = true;
     const suffix = if (std.mem.eql(u8, variant, "test")) "-test" else "";
     passes(run, b.fmt(
         "image: {s}/zethro-os-{s}-{t}-amd64{s}.iso\n",
         .{ cache, version, e, suffix },
     ));
-    run.step.dependOn(pkg.step);
     return &run.step;
 }
 

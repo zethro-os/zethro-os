@@ -180,11 +180,12 @@ pub fn zethroEntry(
     deb: []const u8,
 ) !poollock.Entry {
     const name = std.fs.path.basename(deb);
-    const suffix = "_amd64.deb";
     const cut = std.mem.indexOfScalar(u8, name, '_') orelse return error.BadZethroPackage;
     const package = name[0..cut];
-    _ = std.meta.stringToEnum(enum { @"zethro-setup", @"zethro-doctor" }, package) orelse
-        return error.BadZethroPackage;
+    const known = enum { @"zethro-setup", @"zethro-doctor", @"zethro-theme" };
+    const which = std.meta.stringToEnum(known, package) orelse return error.BadZethroPackage;
+    // The theme has no binary: architecture all (04-desktop TH-01).
+    const suffix = if (which == .@"zethro-theme") "_all.deb" else "_amd64.deb";
     if (!std.mem.endsWith(u8, name, suffix)) return error.BadZethroPackage;
     const filename = try std.fmt.allocPrint(arena, "pool/main/z/{s}/{s}", .{ package, name });
     if (!poollock.validFilename(filename, package)) return error.BadZethroPackage;
@@ -248,6 +249,17 @@ test "zethroEntry reads the package and version from the file name" {
     const other = try tmp.dir.realPathFileAlloc(testing.io, "other_1_amd64.deb", a.allocator());
     const refused = zethroEntry(testing.allocator, a.allocator(), testing.io, other);
     try testing.expectError(error.BadZethroPackage, refused);
+    // The theme: architecture all, and only that.
+    const theme = "zethro-theme_0.2.0_all.deb";
+    try tmp.dir.writeFile(testing.io, .{ .sub_path = theme, .data = "abc" });
+    const t = try tmp.dir.realPathFileAlloc(testing.io, theme, a.allocator());
+    const te = try zethroEntry(testing.allocator, a.allocator(), testing.io, t);
+    try testing.expectEqualStrings("pool/main/z/zethro-theme/" ++ theme, te.filename);
+    try testing.expectEqualStrings("0.2.0", te.version);
+    try tmp.dir.writeFile(testing.io, .{ .sub_path = "zethro-setup_1_all.deb", .data = "abc" });
+    const all = try tmp.dir.realPathFileAlloc(testing.io, "zethro-setup_1_all.deb", a.allocator());
+    const wrong = zethroEntry(testing.allocator, a.allocator(), testing.io, all);
+    try testing.expectError(error.BadZethroPackage, wrong);
 }
 
 test "upstreamSums: one sha256sum line per archive, by its file name" {

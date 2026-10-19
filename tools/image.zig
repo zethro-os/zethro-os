@@ -30,29 +30,33 @@ pub const Options = struct {
     setup: []const u8,
     /// The `zethro-doctor` package for the pool (09-testing sec. 5).
     doctor: []const u8,
+    /// The `zethro-theme` package for the pool of the desktop (04-desktop TH-01).
+    theme: ?[]const u8,
 };
 
 pub const ArgError = args.Error;
 
-const Opt = enum { base, sha256, cache, edition, version, variant, root, setup, doctor };
+const Opt = enum { base, sha256, cache, edition, version, variant, root, setup, doctor, theme };
 
 const usage =
     \\usage: image --base ISO --sha256 HEX --cache DIR --edition server|desktop
     \\             --version MAJOR.MINOR --variant product|test --root DIR --setup DEB
-    \\             --doctor DEB
+    \\             --doctor DEB [--theme DEB (desktop)]
     \\
 ;
 
 /// Parses `--name value` pairs: base, sha256, cache, edition (server|desktop), version
-/// (`MAJOR.MINOR`), variant (product|test), root, setup, doctor.
+/// (`MAJOR.MINOR`), variant (product|test), root, setup, doctor; theme on the desktop only.
 pub fn parseArgs(argv: []const []const u8) ArgError!Options {
     const raw = try args.pairs(Opt, argv);
     const variant = try args.need(raw.get(.variant));
+    const edition = try args.oneOf(pkglist.Edition, try args.need(raw.get(.edition)));
+    if ((edition == .desktop) != (raw.get(.theme) != null)) return error.MissingOption;
     return .{
         .base = try args.path(try args.need(raw.get(.base))),
         .sha256 = try args.sha256(try args.need(raw.get(.sha256))),
         .cache = try args.path(try args.need(raw.get(.cache))),
-        .edition = try args.oneOf(pkglist.Edition, try args.need(raw.get(.edition))),
+        .edition = edition,
         .version = try checkVersion(try args.need(raw.get(.version))),
         .variant = if (std.mem.eql(u8, variant, "product"))
             .product
@@ -63,6 +67,7 @@ pub fn parseArgs(argv: []const []const u8) ArgError!Options {
         .root = try args.path(try args.need(raw.get(.root))),
         .setup = try args.path(try args.need(raw.get(.setup))),
         .doctor = try args.path(try args.need(raw.get(.doctor))),
+        .theme = if (raw.get(.theme)) |t| try args.path(t) else null,
     };
 }
 
@@ -170,6 +175,18 @@ fn withArg(name: []const u8, value: []const u8) [good_args.len][]const u8 {
         if (std.mem.eql(u8, a[2 * i], name)) a[2 * i + 1] = value;
     }
     return a;
+}
+
+test "parseArgs: the theme package with the desktop, never with the server" {
+    try testing.expectError(error.MissingOption, parseArgs(&(good_args ++ [_][]const u8{
+        "--theme", "zig-out/pkg/zethro-theme_0.1.0_all.deb",
+    })));
+    const desktop = withArg("--edition", "desktop");
+    try testing.expectError(error.MissingOption, parseArgs(&desktop));
+    const o = try parseArgs(&(desktop ++ [_][]const u8{
+        "--theme", "zig-out/pkg/zethro-theme_0.1.0_all.deb",
+    }));
+    try testing.expectEqualStrings("zig-out/pkg/zethro-theme_0.1.0_all.deb", o.theme.?);
 }
 
 test "parseArgs accepts a complete build" {

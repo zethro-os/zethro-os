@@ -33,7 +33,7 @@ const version = manifest.version[0..std.mem.lastIndexOfScalar(u8, manifest.versi
 /// Test roots; between them they reach every file under tools/, whose test blocks run
 /// with the root that imports them.
 const test_roots = [_][]const u8{
-    "lint", "matrix", "image", "setup", "pkg", "doctor", "coverage", "theme_gen",
+    "lint", "matrix", "image", "setup", "pkg", "doctor", "coverage", "theme_gen", "raster",
 };
 
 const Edition = enum { server, desktop };
@@ -103,11 +103,7 @@ pub fn build(b: *std.Build) void {
     tools_step.dependOn(&b.addInstallArtifact(doctor, .{}).step);
     const pkg = pkgRun(b, addTool(b, "pkg", target, optimize), setup, doctor);
 
-    const test_step = b.step("test", "Unit tests of the tools");
-    for (test_roots) |name| {
-        const t = b.addTest(.{ .root_module = module(b, name, target, optimize) });
-        test_step.dependOn(&b.addRunArtifact(t).step);
-    }
+    const test_step = testStep(b, target, optimize);
 
     const lint_step = lintStep(b, lint);
 
@@ -129,6 +125,40 @@ pub fn build(b: *std.Build) void {
     stub(b, "matrix", "The full QEMU matrix", "D08.1");
     stub(b, "site", "The website", "D09.1");
     stub(b, "release", "Everything, signed", "D10.1");
+}
+
+fn testStep(
+    b: *std.Build,
+    target: std.Build.ResolvedTarget,
+    optimize: std.builtin.OptimizeMode,
+) *std.Build.Step {
+    const test_step = b.step("test", "Unit tests of the tools");
+    for (test_roots) |name| {
+        const m = if (std.mem.eql(u8, name, "raster"))
+            libcModule(b, name, optimize)
+        else
+            module(b, name, target, optimize);
+        const t = b.addTest(.{ .root_module = m });
+        test_step.dependOn(&b.addRunArtifact(t).step);
+    }
+    return test_step;
+}
+
+/// 04 TH-02: the theme tool loads librsvg and cairo through dlopen, so it links Debian's C
+/// library dynamically (STANDARD LG-01), on plain x86-64-v3.
+fn libcModule(
+    b: *std.Build,
+    name: []const u8,
+    optimize: std.builtin.OptimizeMode,
+) *std.Build.Module {
+    const m = module(b, name, b.resolveTargetQuery(.{
+        .cpu_arch = .x86_64,
+        .os_tag = .linux,
+        .abi = .gnu,
+        .cpu_model = .{ .explicit = &std.Target.x86.cpu.x86_64_v3 },
+    }), optimize);
+    m.link_libc = true;
+    return m;
 }
 
 /// LG-01 exception: the build-machine tools `image`, `matrix` and `lint` on x86-64-v3 with

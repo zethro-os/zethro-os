@@ -1,6 +1,6 @@
 # Building Zethro OS
 
-Revision 6, 2026-10-19. How to build and test this repository on the build machine
+Revision 7, 2026-10-19. How to build and test this repository on the build machine
 (08-pipeline sec. 1). `zig build` is the only entry point (STANDARD LG-04).
 
 ## 1. Build machine
@@ -14,6 +14,7 @@ of the build machine on the date of this document (V, `dpkg -l`).
 | Disk images | `qemu-utils` (same version) | `tools/runner.zig`, `qemu-img create` |
 | UEFI firmware with Secure Boot | `ovmf` (2025.02-8+deb13u1) | `OVMF_CODE_4M.secboot.fd`, `OVMF_VARS_4M.ms.fd` |
 | SSH into the guest | `openssh-client` | Doctor phase of a cell |
+| SVG to PNG | `librsvg2-2` (2.60.0+dfsg-1+deb13u1), `libcairo2` (1.18.4-1+b1), loaded at run time | `tools/theme.zig` (04 TH-02) |
 | Parent-death signal for QEMU | `util-linux` (`setpriv`, 2.41.5-0+deb13u1) | `tools/runner.zig`: QEMU never outlives the runner (09-testing sec. 3) |
 | Shell script check | `shellcheck` (0.10.0-1), optional | `tools/lint.zig` (LG-02); without it, scripts are reported as not run |
 | Signature checks by hand | `gpgv`, `debian-keyring` | Verifying a stock image (evidence of D01.1) |
@@ -44,7 +45,8 @@ tmpfs directory given with `-Drun`.
 |---|---|---|
 | `zig build` | Builds the tools `lint`, `matrix`, `image`, `pkg`, `zethro-setup` and `zethro-doctor` into `zig-out/bin` | Works |
 | `zig build tools` | `zethro-setup` and `zethro-doctor`; the updater arrives with D07.1 | Works |
-| `zig build pkg` | `zig-out/pkg/zethro-setup_<version>_amd64.deb` and `zethro-doctor_<version>_amd64.deb` | Works |
+| `zig build theme` | The theme tree of 04 TH-01 under `zig-out/theme/` | Works |
+| `zig build pkg` | `zig-out/pkg/zethro-setup_<version>_amd64.deb`, `zethro-doctor_<version>_amd64.deb` and `zethro-theme_<version>_all.deb` | Works |
 | `zig build test` | Unit tests of every file under `tools/` | Works |
 | `zig build lint` | Lint of the whole tree and `zig fmt --check` | Works |
 | `zig build image -Dbase=<base image> -Dcache=<dir> [-Dedition=server] [-Dtest=true]` | The installer image of one edition, both without `-Dedition`; with `-Dtest` also the test image (IN-06) | Works |

@@ -1,6 +1,6 @@
 # Zethro OS Execution Plan
 
-Revision 22, 2026-10-19. Location: `docs/execution_plan.md`.
+Revision 23, 2026-10-19. Location: `docs/execution_plan.md`.
 
 The order in which Zethro OS is built and how each piece is checked and accepted. The
 working rules, the secure coding checklist and the test method are those of the Zethro
@@ -24,7 +24,7 @@ kernel project, kept as they are; this document restates what the distribution n
 | D02.1 | 0.2 | `zethro-setup` core: steps, idempotence, apt, network, SSH | L | `accepted` |
 | D02.2 | 0.2 | Shell, firewall, updates, `zethro-doctor` | M | `accepted` |
 | D03.1 | 0.3 | Desktop edition: Xfce and layout | M | `accepted` |
-| D03.2 | 0.3 | Theme: design sheet, GTK, icons, fonts, wallpaper, boot and login | L | `in progress` |
+| D03.2 | 0.3 | Theme: design sheet, GTK, icons, fonts, wallpaper, boot and login | L | `review` |
 | D04.1 | 0.4 | Developer set, upstream extras, examples | M | `planned` |
 | D05.1 | 0.5 | Hardening settings, AppArmor, Lynis | L | `planned` |
 | D06.1 | 0.6 | Installer polish: questions, encryption, UEFI and BIOS, installer skin | L | `planned` |
@@ -368,3 +368,4 @@ own plan exists.
 | 20 | 2026-10-19 | D08.1 task 3 withdrawn: the quick desktop cell presses Super+L over QMP and sees the lock (E, D03.1) |
 | 21 | 2026-10-19 | D03.1 accepted (merged); the runner speed task, `dev/runner-speed`, before D03.2: 09-testing MX-03 (decision of the project owner) |
 | 22 | 2026-10-19 | The runner speed task accepted (merged); D03.2 in progress |
+| 23 | 2026-10-19 | D03.2 `review` |

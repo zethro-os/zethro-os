@@ -51,9 +51,9 @@ pub const Lib = struct {
     pub const Error = error{ LibraryMissing, SymbolMissing, BadSvg, RenderFailed, PngFailed };
 
     pub fn open() Error!Lib {
-        var rsvg = std.DynLib.open("librsvg-2.so.2") catch return error.LibraryMissing;
-        var cairo = std.DynLib.open("libcairo.so.2") catch return error.LibraryMissing;
-        var gobject = std.DynLib.open("libgobject-2.0.so.0") catch return error.LibraryMissing;
+        var rsvg = try openNamed("librsvg-2.so.2", "librsvg2-2");
+        var cairo = try openNamed("libcairo.so.2", "libcairo2");
+        var gobject = try openNamed("libgobject-2.0.so.0", "libglib2.0-0t64");
         return .{
             .new_from_data = try find(&rsvg, "rsvg_handle_new_from_data", Lib),
             .render_document = try find(&rsvg, "rsvg_handle_render_document", Lib),
@@ -102,6 +102,16 @@ pub const Lib = struct {
             error.RenderFailed;
     }
 };
+
+/// Opens `soname`; when it is absent, says which library and which Debian package
+/// (docs/BUILD.md), so a host without it fails with the name, not a bare error.
+fn openNamed(comptime soname: [:0]const u8, comptime package: []const u8) Lib.Error!std.DynLib {
+    return std.DynLib.open(soname) catch {
+        const msg = "raster: {s} not found; install the Debian package {s}\n";
+        std.debug.print(msg, .{ soname, package });
+        return error.LibraryMissing;
+    };
+}
 
 fn find(
     lib: *std.DynLib,

@@ -98,6 +98,9 @@ fn finished(t: *fake.Root, cpus: []const u8) !void {
         .sha256 = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
         .file = "starship-1.27.0-x86_64-unknown-linux-musl.tar.gz",
         .path = "/opt/starship",
+        .edition = .both,
+        .strip = 0,
+        .program = "starship",
     }} };
     for (shell_step.managed) |m| try step.install(&t.ctx, m);
     try step.install(&t.ctx, shell_step.skel);

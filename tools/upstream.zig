@@ -1,13 +1,21 @@
 // SPDX-License-Identifier: BSD-2-Clause
 //! The upstream extras of 02-base sec. 3 as read from `conf/upstream.zon` (UP-01 to UP-04):
-//! for each archive its name, version, URL, SHA-256, archive file name and install path,
-//! and the hosts an archive may come from.
+//! for each archive its name, version, URL, SHA-256, archive file name, install path, the
+//! edition that installs it, the leading directories it holds and its program (UP-05), and
+//! the hosts an archive may come from.
 //!
 //! Every field is checked by allow-list before any tool uses it (STANDARD ZT-04): URLs are
 //! HTTPS on a host the file lists, compared by exact name (no subdomain match); install
-//! paths are directories under `/opt`; file names are plain names of a `.tar.gz` archive.
+//! paths are directories under `/opt`; file names are plain names of a `.tar.gz` or `.tar.xz`
+//! archive; a program is a plain name.
 
 const std = @import("std");
+
+/// The editions an archive is installed on (02-base sec. 3).
+pub const Edition = enum {
+    both,
+    desktop,
+};
 
 pub const Archive = struct {
     name: []const u8,
@@ -21,6 +29,16 @@ pub const Archive = struct {
     file: []const u8,
     /// The link the versioned directory `<path>-<version>` stands behind, e.g. `/opt/starship`.
     path: []const u8,
+    edition: Edition,
+    /// Leading directories of the archive dropped on unpacking (UP-05).
+    strip: u2,
+    /// The program in the versioned directory that `/usr/local/bin/<program>` links to.
+    program: []const u8,
+
+    /// True when a system of `edition` installs `a`.
+    pub fn wanted(a: Archive, edition: enum { server, desktop }) bool {
+        return a.edition == .both or edition == .desktop;
+    }
 };
 
 pub const Upstream = struct {
@@ -42,8 +60,10 @@ pub fn validate(u: Upstream) Error!void {
             std.mem.indexOfAny(u8, a.url_dir, " ?#%\\") != null) return error.BadUrl;
         if (!validSha256(a.sha256)) return error.BadSha256;
         for ([_][]const u8{ a.asset, a.file }) |f| {
-            if (!plainName(f, true) or !std.mem.endsWith(u8, f, ".tar.gz")) return error.BadFile;
+            const tar = std.mem.endsWith(u8, f, ".tar.gz") or std.mem.endsWith(u8, f, ".tar.xz");
+            if (!plainName(f, true) or !tar) return error.BadFile;
         }
+        if (!plainName(a.program, false)) return error.BadName;
         if (!std.mem.startsWith(u8, a.path, "/opt/") or !plainName(a.path[5..], false))
             return error.BadPath;
     }

@@ -27,6 +27,7 @@ pub const steps = [_]step.Step{
     @import("setup/steps/check.zig").step_def,
     @import("setup/steps/apt.zig").step_def,
     @import("setup/steps/grub.zig").step_def,
+    @import("setup/steps/upstream.zig").step_def,
     @import("setup/steps/shell.zig").step_def,
     @import("setup/steps/network.zig").step_def,
     @import("setup/steps/ssh.zig").step_def,
@@ -183,6 +184,7 @@ test {
     _ = @import("setup/steps/network.zig");
     _ = @import("setup/steps/ssh.zig");
     _ = @import("setup/steps/shell.zig");
+    _ = @import("setup/steps/upstream.zig");
     _ = @import("setup/steps/security.zig");
     _ = @import("setup/steps/desktop.zig");
     _ = @import("setup/users.zig");
@@ -192,7 +194,7 @@ test {
 
 test "steps in the order of 03-installer sec. 3: shell before network, desktop last" {
     const want = [_][]const u8{
-        "check", "apt", "grub", "shell", "network", "ssh", "security", "desktop",
+        "check", "apt", "grub", "upstream", "shell", "network", "ssh", "security", "desktop",
     };
     try testing.expectEqual(want.len, steps.len);
     for (want, 0..) |w, i| try testing.expectEqualStrings(w, steps[i].name);

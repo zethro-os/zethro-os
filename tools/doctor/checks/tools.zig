@@ -187,6 +187,8 @@ test "R-TOOL-04: built in a private directory, removed afterwards" {
     var r = report(t);
     try examples(&t.ctx, &r);
     try testing.expectEqual(@as(usize, 1), r.count(.ok));
+    // Zig is in /usr/local/bin, which the doctor's fixed system path lacks (E, D04.1).
+    try testing.expect(t.fake.called("env PATH=/usr/local/bin:/usr/bin:/bin "));
     const copy = "cp -r /usr/share/zethro/examples/. /tmp/zethro-doctor.AbCd1234";
     try testing.expect(t.fake.called(copy));
     try testing.expect(t.fake.called("rm -rf -- /tmp/zethro-doctor.AbCd1234"));

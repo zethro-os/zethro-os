@@ -177,9 +177,12 @@ pub fn checkPatterns(
     }
 }
 
-/// LG-02: the line limit of a shell file; a session fragment of `conf/xsession/` has 30.
+/// LG-02: the line limit of a shell file; a session fragment of `conf/xsession/` and the
+/// login environment `conf/shell/profile-*.sh` have 30.
 pub fn shellLimit(path: []const u8) usize {
-    return if (std.mem.startsWith(u8, path, "conf/xsession/")) 30 else 50;
+    const short = std.mem.startsWith(u8, path, "conf/xsession/") or
+        std.mem.startsWith(u8, path, "conf/shell/profile-");
+    return if (short) 30 else 50;
 }
 
 pub fn main(init: std.process.Init) !u8 {

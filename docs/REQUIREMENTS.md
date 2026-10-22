@@ -1,6 +1,6 @@
 # Zethro OS Requirements Specification
 
-Revision 14, 2026-10-19. Location: `docs/REQUIREMENTS.md`.
+Revision 15, 2026-10-23. Location: `docs/REQUIREMENTS.md`.
 
 Zethro OS is a Debian-based system for desktops and servers. It is minimal, secure by
 default, familiar to a mouse user, complete for a developer at first boot, with a
@@ -189,6 +189,7 @@ order it is built is in `docs/execution_plan.md`.
 | L-03 | Zig and Lite XL are not Debian packages: they are installed from upstream release archives under `/opt`, verified by checksum, updated by `zethro-update`. |
 | L-04 | Starship is installed from its upstream release archive the same way until Debian packages it. |
 | L-05 | The look is built from packaged themes with Zethro colours; a theme written from scratch is later. |
+| L-06 | Switching to light changes the GTK theme only; the icons and the window decorations stay as in the dark variant (04-desktop TH-04). |
 
 ## 6. Risks
 
@@ -234,3 +235,4 @@ order it is built is in `docs/execution_plan.md`.
 | 12 | 2026-10-18 | States after D03.1: R-BASE-03 done; R-DESK-01, R-DESK-03 in progress (inspection of the screenshots). No requirement text changed. |
 | 13 | 2026-10-18 | By decision of the project owner (D03.1 answers): R-BASE-03 measured on the smallest matrix cell of the edition. |
 | 14 | 2026-10-19 | States after D03.2: R-DESK-02, R-DESK-05 in progress. No requirement text changed. |
+| 15 | 2026-10-23 | By decision of the project owner (D03.2 answers): L-06, the scope of the light switch. |

@@ -15,16 +15,22 @@ Rules: never rotate, never add a frame, never change the colour order, never few
 five arcs. Minimum size 16 px; below 22 px use the mono file. The wordmark is Inter Medium,
 "Zethro" in text colour and "OS" in muted, set so that the visible gap
 between the spiral's outer arc and the Z is about 0.2 of the cap height; the mark's box is 2.4
-times the cap height of the wordmark (theme/render.py has the numbers).
+times the cap height of the wordmark (`theme/render.py` has the numbers).
 
 ## Rendered sizes
 
-`theme/render.py` writes to `theme/out/`:
+`tools/theme.zig` (`zig build theme`) renders the mark into the tree of `zethro-theme`
+(04-desktop TH-01, TH-02):
 
 | Path | Content |
 |---|---|
-| `mark/{dark,light}/zethro-mark-N.png` | N in 16, 22, 24, 32, 48, 64, 128, 256, 512, 1024 |
-| `mark/{dark,light}/zethro-mark-mono-N.png` | Text-colour mono for 16, 22, 24, 32 |
+| `usr/share/zethro/theme/mark/zethro-mark-N.png` | Dark surfaces, N in 16, 22, 24, 32, 48, 64, 128, 256, 512, 1024 |
+| `usr/share/zethro/theme/mark/zethro-mark-light-N.png` | Light surfaces, the same sizes |
+
+Until D09.1, `theme/render.py` writes the website's files to `theme/out/`, which git ignores:
+
+| Path | Content |
+|---|---|
 | `web/favicon.ico` | 16, 32 and 48 in one file |
 | `web/apple-touch-icon.png` | 180 px on the dark background |
 | `web/icon-192.png`, `web/icon-512.png` | Web app manifest icons on the dark background |

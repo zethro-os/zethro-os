@@ -6,9 +6,9 @@ a soft top highlight, a short drop shadow, the accent for the active element and
 or amber detail each. Business, not toy; readable at 16 px.
 
 `src/*.svg` are the sources on a 48 unit grid with `{{token}}` colour placeholders.
-`theme/render.py` fills them from the design tokens and renders dark and light sets at
-16, 22, 24, 32, 48, 64, 128, 256 and 512 px plus the scalable SVG into `theme/out/icons/`,
-laid out for a freedesktop icon theme (`index.theme`). The theme inherits Papirus-Dark, so
-everything not drawn here falls through to Papirus with the accent folder colour (LK-01).
-
-Rendering moves to `tools/theme.zig` at D03.2 (ID-02); the sources and sizes stay.
+`tools/theme.zig` (`zig build theme`) fills them from the dark colours of
+`theme/design.zon` and renders them at 16, 22, 24, 32, 48, 64, 128, 256 and 512 px plus
+the scalable SVG into `usr/share/icons/Zethro/` of `zethro-theme`, laid out for a
+freedesktop icon theme (`index.theme`; 04-desktop TH-01, TH-02). The theme inherits
+Papirus-Dark, so everything not drawn here falls through to Papirus with the accent folder
+colour (LK-01). The icons stay dark in the light variant (TH-04, limit L-06).

@@ -1,6 +1,6 @@
 # 05 Shell and developer tools
 
-Specification chapter 5. Revision 6, 2026-10-23. Depends on: 01-overview, 02-base.
+Specification chapter 5. Revision 7, 2026-10-23. Depends on: 01-overview, 02-base.
 
 ## 1. Shell
 
@@ -39,7 +39,7 @@ bash stays for scripts and is the `/bin/sh` of Debian (dash) untouched.
 |---|---|
 | ED-01 | nano: `/etc/skel/.nanorc` sets line numbers and the mouse and leaves soft wrap off. nano reads the user's `~/.nanorc` after `/etc/nanorc` (V, `nano(1)` 8.4); Debian's `/etc/nanorc` already includes the syntax files `/usr/share/nano/*.nanorc` (V, nano 8.4-1), whose colours are the terminal's, so the syntax colours follow LK-02 of 04-desktop without a file of their own. |
 | ED-02 | micro: `/etc/skel/.config/micro/settings.json` selects the colour scheme `zethro`, `/etc/skel/.config/micro/colorschemes/zethro.micro`, which names only the 16 terminal colours, so it follows LK-02. micro reads only the user's `~/.config/micro` (V, upstream `runtime/help/colors.md`); its settings file is JSON5 and takes the header as a `//` comment (V, `internal/config/settings.go` of 2.0.14, the version of Debian 13). |
-| ED-03 | Lite XL: the scheme `data/colors/zethro.lua` takes the colours of `theme/design.zon` (dark) and `theme/terminal.zon`; the plugin `data/plugins/zethro.lua` selects it and sets the code font to JetBrains Mono from `fonts-jetbrains-mono` when it is installed (02-base UP-06). |
+| ED-03 | Lite XL: the scheme `data/colors/zethro.lua` takes the colours of `theme/design.zon` (dark) and `theme/terminal.zon`; the plugin `data/plugins/zethro.lua` selects it for every user (02-base UP-06). The code font is JetBrains Mono already: Lite XL ships it in `data/fonts/` and loads it by default (V, `data/core/style.lua` of 2.1.8). |
 | ED-04 | `/etc/profile.d/zethro.sh` sets `EDITOR` (micro on the server edition, `lite-xl` on the desktop) and `PIP_REQUIRE_VIRTUALENV=true`. Debian's zsh reads no `/etc/profile` (V, `/etc/zsh/zprofile` of zsh-common 5.9-8 holds comments only), so `zethro-10-shell.zsh` sources the file for interactive zsh. |
 
 ## 3. Developer set
@@ -57,9 +57,9 @@ bash stays for scripts and is the `/bin/sh` of Debian (dash) untouched.
 |---|---|
 | DV-01 | `/usr/share/zethro/examples` holds `hello.c`, `hello.py`, `hello.zig` and a `Makefile`, each with a comment that explains how it is built; `zethro-doctor` builds and runs all three (R-TOOL-04) in a private temporary directory it removes afterwards (07-security sec. 5). The package `zethro-examples` installs them (PK-16). |
 | DV-02 | No language runtime beyond Python and the C library is preinstalled; Node, Java, Go and Rust are one apt line each, listed in the user guide. |
-| DV-03 | Manual pages are installed for everything listed; `man` and `--help` are verified by the doctor (R-TOOL-05). The upstream extras ship no manual page (V, D04.1: none in the Zig, Lite XL or Starship archive); for them the doctor verifies the version option alone. |
+| DV-03 | Manual pages are installed for everything listed; `man` and `--help` are verified by the doctor (R-TOOL-05). The upstream extras ship no manual page (V, D04.1: none in the Zig, Lite XL or Starship archive); for them the doctor verifies the version option alone: `zig version`, `starship --version`. Lite XL has none: any option opens the editor (V, 2.1.8), so it has neither; R-TOOL-05 is not met as written for it. V, D04.1: Debian ships the manual pages of GCC and GDB in non-free, `gcc-doc` (with `gcc-14-doc`, `gcc-doc-base`) and `gdb-doc`; the lists do not name them yet, so `man gcc` and `man gdb` fail (project owner to decide). |
 | DV-04 | `/etc/gitconfig`, the system file of git, holds `init.defaultBranch main`, `pull.rebase true` and `color.ui auto`; the git package ships no `/etc/gitconfig` (V, git 2.47.2-0.2), so the file is Zethro's, not an edit. |
-| DV-05 | Midnight Commander's skin is `/etc/mc/skins/default.ini`, which mc reads when neither an option, `MC_SKIN` nor the user's configuration names one (V, `mc(1)` 4.8.33); the mc packages ship no `/etc/mc/skins/` (V, mc and mc-data 4.8.33-1). It names the 16 terminal colours only, so it follows LK-02. |
+| DV-05 | Midnight Commander's skin is `/etc/mc/skins/default.ini`, which mc reads when neither an option, `MC_SKIN` nor the user's configuration names one (V, `mc(1)` 4.8.33); the mc packages ship no `/etc/mc/skins/` (V, mc and mc-data 4.8.33-1). It names the 16 terminal colours only, so it follows LK-02; its frames are `+`, `-` and `|`, since mc's own skins draw them with non-ASCII characters (STANDARD CF-05). |
 
 ## 4. Revisions
 
@@ -71,3 +71,4 @@ bash stays for scripts and is the `/bin/sh` of Debian (dash) untouched.
 | 4 | 2026-10-18 | SH-01: the loader `/etc/zsh/zethro.zsh` (D02.2) |
 | 5 | 2026-10-18 | Owner answers to D02.2: SH-04 on the second shell; `DSHELL` edited in place (STANDARD CF-04) |
 | 6 | 2026-10-23 | ED-01 to ED-04; DV-01 temporary directory; DV-03 upstream extras; DV-04, DV-05 (D04.1) |
+| 7 | 2026-10-23 | ED-03 the font Lite XL ships; DV-03 Lite XL, GCC and GDB manual pages; DV-05 ASCII frames (D04.1) |

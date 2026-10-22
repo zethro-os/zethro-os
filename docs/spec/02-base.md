@@ -1,6 +1,6 @@
 # 02 Base system and packages
 
-Specification chapter 2. Revision 13, 2026-10-23. Depends on: 01-overview.
+Specification chapter 2. Revision 14, 2026-10-23. Depends on: 01-overview.
 
 Debian 13 "trixie", released 2025-08-09, kernel 6.12 LTS, GCC 14.2, Python 3.13, Xfce 4.20,
 supported for five years (Debian release announcement).
@@ -47,7 +47,7 @@ line cites its group's rule first, then the requirement it serves (PK-01, PL-01)
 | PK-12 | Network | `netplan.io`, `systemd-networkd` (part of systemd), `openssh-server`, `openssh-client`, `net-tools`, `iproute2`, `bind9-dnsutils` (1), `traceroute`, `mtr-tiny`, `tcpdump`, `nmap`, `netcat-openbsd`, `iperf3`, `ethtool`, `whois`, `curl`, `wget`, `rsync`, `iputils-ping`, `iputils-tracepath`, `nftables` |
 | PK-13 | Security | `apparmor`, `apparmor-utils`, `apparmor-profiles`, `libpam-tmpdir`, `lynis`, `debsums`, `fail2ban` (server edition only: `server-only.list`, 06-network SS-06) |
 | PK-14 | Shell and tools | `zsh`, `zsh-autosuggestions`, `zsh-syntax-highlighting`, `fzf`, `bash-completion`, `nano`, `micro`, `mc`, `htop`, `tmux`, `tree`, `jq`, `ripgrep`, `fd-find`, `bat`, `unzip`, `zip`, `less`, `man-db`, `manpages`, `manpages-dev`, `file`, `lsof`, `strace`, `pciutils`, `usbutils`, `dmidecode`, `smartmontools` |
-| PK-15 | Development | `build-essential` (GCC 14, make), `gdb`, `pkg-config`, `git`, `python3`, `python3-pip`, `python3-venv`, `python3-dev`, `cmake`, `ninja-build` |
+| PK-15 | Development | `build-essential` (GCC 14, make), `gdb`, `gcc-doc`, `gdb-doc` (5), `pkg-config`, `git`, `python3`, `python3-pip`, `python3-venv`, `python3-dev`, `cmake`, `ninja-build` |
 | PK-16 | Zethro | `zethro-setup`, `zethro-doctor`, `zethro-update`, `zethro-examples` |
 
 (1) V, Debian 13 archive, 2026-10-18: `dnsutils` is not a package in trixie;
@@ -79,6 +79,9 @@ by decision of the project owner (D03.2 answers), the pool of IN-07 brings `font
 Material base theme Debian 13 ships in place of Materia (04 TH-05); V: their dependencies
 (`gnome-themes-extra`, `gtk2-engines-murrine`, `libgtk-3-common`, `libgtk2.0-common`) are on
 DVD-1 at the versions of the 13.7 index.
+(5) The manual pages of GCC and GDB (R-TOOL-05): Debian ships them in `gcc-doc` (contrib, with
+`gcc-doc-base`) and `gcc-14-doc` and `gdb-doc` (non-free), which the sources of sec. 1 carry (V, the
+13.7 index; decision of the project owner, D04.1 answers).
 
 ## 3. Upstream extras
 
@@ -95,7 +98,7 @@ it links into `/usr/local/bin`.
 | # | Rule |
 |---|---|
 | UP-01 | An archive is downloaded by `zethro-setup` over HTTPS with certificate verification against `ca-certificates`, its SHA-256 compared with the pinned value, and unpacked only on a match. A mismatch stops the step. |
-| UP-02 | Versions change only by a commit to `conf/upstream.zon` with the new checksum, through the normal review; the version pinned is upstream's current release at the time of the pin. |
+| UP-02 | Versions change only by a commit to `conf/upstream.zon` with the new checksum, through the normal review; the version pinned is upstream's current release at the time of the pin. A project that publishes no checksum file is pinned by the digest its release host records for the asset at pin time (Lite XL: GitHub's digest; decision of the project owner, D04.1). |
 | UP-03 | `zethro-update` replaces an extra by installing the new version next to the old and switching the link; the old version is removed on the next successful boot. |
 | UP-04 | `conf/upstream.zon` also names the hosts an archive may come from (STANDARD ZT-04). On a test image the archives come from the image's pool (03-installer IN-07): `zethro-setup` takes an archive from `/var/lib/zethro/pool` when it is there and matches its SHA-256, and downloads it (UP-01) otherwise. |
 | UP-05 | An archive is a `.tar.gz` or a `.tar.xz`; it is unpacked into `/opt/.<name>-<version>.new` without the leading directories the pin names, the program is required to exist there, and only then is the directory renamed to `/opt/<name>-<version>`; `/opt/<name>` and `/usr/local/bin/<program>` change by rename. V, D04.1: the Zig archive holds `zig-x86_64-linux-0.17.0/`, the Lite XL archive `lite-xl/`, the Starship archive the program alone. |
@@ -118,3 +121,4 @@ it links into `/usr/local/bin`.
 | 11 | 2026-10-18 | PK-17: `light-locker` (D03.1 answers) |
 | 12 | 2026-10-19 | PK-19 note (4): what D03.2 installs (D03.2) |
 | 13 | 2026-10-23 | PK-19 Orchis for Materia, the fonts from the pool (D03.2 answers); sec. 3 edition, layout and program of an archive; UP-05, UP-06 (D04.1) |
+| 14 | 2026-10-23 | PK-15 GCC and GDB manual pages (5); UP-02 the digest of a project without a checksum file (D04.1 answers) |

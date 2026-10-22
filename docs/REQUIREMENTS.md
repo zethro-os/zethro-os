@@ -1,6 +1,6 @@
 # Zethro OS Requirements Specification
 
-Revision 16, 2026-10-23. Location: `docs/REQUIREMENTS.md`.
+Revision 17, 2026-10-23. Location: `docs/REQUIREMENTS.md`.
 
 Zethro OS is a Debian-based system for desktops and servers. It is minimal, secure by
 default, familiar to a mouse user, complete for a developer at first boot, with a
@@ -120,10 +120,10 @@ order it is built is in `docs/execution_plan.md`.
 | ID | Requirement | Pri | Rel | Src | Chk | St |
 |---|---|---|---|---|---|---|
 | R-TOOL-01 | Default shell for users: zsh with the Zethro configuration: Starship prompt, syntax highlighting, autosuggestions, history search, fzf, sensible aliases; bash remains for scripts. | M | 0.2 | S-07 | T | D |
-| R-TOOL-02 | Installed: GCC 14, make, pkg-config, gdb, git, Python 3.13 with pip and venv, Zig 0.17.0, nano, micro, Lite XL (desktop), Midnight Commander, htop, tmux, tree, jq, ripgrep, fd, bat, unzip, rsync. | M | 0.4 | S-06 | T || P |
-| R-TOOL-03 | Zig is installed from the official release archive, verified by checksum, under `/opt/zig`, with `zig` on the path; the version is pinned in the package list. | M | 0.4 | S-06 | T || P |
-| R-TOOL-04 | A sample C program, Python script and Zig program in `/usr/share/zethro/examples` build and run on a fresh install. | M | 0.4 | S-06 | T || P |
-| R-TOOL-05 | Manual pages and `--help` work for every installed tool; `man` is installed. | M | 0.4 | S-05 | T || P |
+| R-TOOL-02 | Installed: GCC 14, make, pkg-config, gdb, git, Python 3.13 with pip and venv, Zig 0.17.0, nano, micro, Lite XL (desktop), Midnight Commander, htop, tmux, tree, jq, ripgrep, fd, bat, unzip, rsync. | M | 0.4 | S-06 | T | P |
+| R-TOOL-03 | Zig is installed from the official release archive, verified by checksum, under `/opt/zig`, with `zig` on the path; the version is pinned in the package list. | M | 0.4 | S-06 | T | P |
+| R-TOOL-04 | A sample C program, Python script and Zig program in `/usr/share/zethro/examples` build and run on a fresh install. | M | 0.4 | S-06 | T | P |
+| R-TOOL-05 | Manual pages and `--help` work for every installed command-line tool; `man` is installed. | M | 0.4 | S-05 | T | P |
 
 ### 4.5 NET: network
 
@@ -237,3 +237,4 @@ order it is built is in `docs/execution_plan.md`.
 | 14 | 2026-10-19 | States after D03.2: R-DESK-02, R-DESK-05 in progress. No requirement text changed. |
 | 15 | 2026-10-23 | By decision of the project owner (D03.2 answers): L-06, the scope of the light switch. |
 | 16 | 2026-10-23 | States after D04.1: R-TOOL-02, R-TOOL-03, R-TOOL-04, R-TOOL-05 in progress. No requirement text changed. |
+| 17 | 2026-10-23 | By decision of the project owner (D04.1 answers): R-TOOL-05 binds every installed command-line tool. Lite XL, a graphical editor, has no manual page and no option but its files to open (05-shell-tools DV-03, V), so it is outside the rule. |

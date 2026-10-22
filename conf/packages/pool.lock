@@ -12,6 +12,8 @@
 # V, D04.1: fonts-inter, fonts-jetbrains-mono and orchis-gtk-theme from the same signed
 # index, fetched by the project owner; their dependencies are on DVD-1 at the index's
 # versions (02-base PK-19); the resolution against a stage-1 desktop waits for the matrix.
+# V, D04.1 answers: gcc-doc, gcc-doc-base (contrib), gcc-14-doc and gdb-doc (non-free) from
+# the same index, both editions (02-base PK-15 (5)).
 
 Package: apparmor-profiles
 Version: 4.1.0-1
@@ -153,6 +155,30 @@ Filename: pool/main/g/galculator/galculator_2.1.4-2_amd64.deb
 Size: 170720
 SHA256: bd80f82dd1f505c23efb2be6e8810e5b4e2791d71a1dbd758a87ef7ab0fa9122
 Edition: desktop
+
+Package: gcc-14-doc
+Version: 14.2.0-1
+Filename: pool/non-free/g/gcc-14-doc/gcc-14-doc_14.2.0-1_all.deb
+Size: 10548820
+SHA256: e3f624549f5f753d3286c562a6b359aa860333236775c43ba4172a6a574314a2
+
+Package: gcc-doc
+Version: 5:14.2.0-1
+Filename: pool/contrib/g/gcc-doc-defaults/gcc-doc_14.2.0-1_amd64.deb
+Size: 4568
+SHA256: 5e57ba7b83086ebff2c2c32c9900cece0926d2c4ccdce1914fb0c526e8631529
+
+Package: gcc-doc-base
+Version: 14.2.0-1
+Filename: pool/contrib/g/gcc-doc-defaults/gcc-doc-base_14.2.0-1_all.deb
+Size: 31284
+SHA256: eeb5d5719d988ec68a7d2d5c5acc0506ce456502819e22790d93ba2e8fa5047b
+
+Package: gdb-doc
+Version: 16.3-1
+Filename: pool/non-free/g/gdb-doc/gdb-doc_16.3-1_all.deb
+Size: 5338452
+SHA256: 5de29a74368103d15628e6a8d00cfc93907ae3fedcedce801142317d53e811ac
 
 Package: iperf3
 Version: 3.18-2+deb13u2

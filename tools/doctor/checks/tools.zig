@@ -89,7 +89,9 @@ pub fn examples(c: *step.Ctx, r: *Report) !void {
     defer _ = c.run(&.{ "rm", "-rf", "--", dir }) catch {};
     _ = try c.must(&.{ "cp", "-r", "/usr/share/zethro/examples/.", dir });
     const cache = try std.fmt.allocPrint(c.arena, "ZIG_GLOBAL_CACHE_DIR={s}/.zig-global", .{dir});
-    const out = try c.run(&.{ "env", cache, "make", "-s", "-C", dir, "run" });
+    // The upstream programs are in /usr/local/bin, outside the doctor's system path.
+    const path = "PATH=/usr/local/bin:/usr/bin:/bin";
+    const out = try c.run(&.{ "env", path, cache, "make", "-s", "-C", dir, "run" });
     if (!out.ok) return r.add(.fail, id, "the examples do not build", .{});
     for ([_][]const u8{ "Hello from C", "Hello from Python", "Hello from Zig" }) |g| {
         if (std.mem.indexOf(u8, out.stdout, g) == null) return r.add(.fail, id, "no \"{s}\"", .{g});

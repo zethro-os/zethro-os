@@ -1,6 +1,6 @@
 # 04 Desktop and look
 
-Specification chapter 4. Revision 8, 2026-10-23. Depends on: 01-overview, 02-base, 09-testing.
+Specification chapter 4. Revision 9, 2026-10-23. Depends on: 01-overview, 02-base, 09-testing.
 
 Xfce 4.20 (D-02), themed as Zethro (D-03). The goal: a mouse user is at home in one minute,
 and the screen looks like it was designed this decade.
@@ -102,7 +102,7 @@ spiral is drawn once, large and at 16 percent opacity, in the upper right.
 | TH-02 | SVG becomes PNG through Debian's librsvg (`librsvg2-2`) and cairo (`libcairo2`), which the tool loads at run time (STANDARD LG-01: Debian C libraries, dynamically; on the build machine only). A wallpaper is drawn at 3840x2160 and reduced with a Lanczos-3 filter to 2560x1440, 1920x1080 and 1366x768. `theme/render.py` keeps the website's files (favicon, touch icon, lockups) until D09.1; it writes them to `theme/out/`, which git ignores (decision of the project owner, D03.2). |
 | TH-03 | Wallpaper sets from the project owner: `theme/wallpaper/wallpaper-1.svg` (set 1, the default) and `wallpaper-2.svg` (set 2), described in `theme/wallpaper/README.md`; installed as `/usr/share/backgrounds/zethro/<set>/zethro-<set>-<W>x<H>.png`. At a user's graphical login the session fragment `57zethro-wallpaper` (LG-02 exception) sets set 1 on every connected output at the size nearest above the output's width, the largest when none is, unless the user has desktop settings already. Set 1 serves both variants; switching to light does not change the wallpaper (decision of the project owner, D03.2). |
 | TH-04 | Dark is `Zethro-Dark`, light `Zethro-Light`; choosing one in Appearance applies at once (LK-05). Icons and window decorations stay as they are (limit L-06 of `docs/REQUIREMENTS.md`, decision of the project owner, D03.2). |
-| TH-05 | The base theme is named in `design.zon`: Adwaita until the project owner decides (Materia is not in Debian 13). Inter and JetBrains Mono are named by the settings; until they are in the pool of IN-07, fontconfig falls back to DejaVu. |
+| TH-05 | The base theme is named in `design.zon`: `Orchis-Dark` and `Orchis-Light` of `orchis-gtk-theme`, the Material theme Debian 13 ships (Materia is not in Debian 13; decision of the project owner, D03.2 answers). Inter and JetBrains Mono are named by the settings and come from `fonts-inter` and `fonts-jetbrains-mono` in the pool of IN-07 (02-base PK-19). V, D04.1: the package installs both under `/usr/share/themes/`. |
 
 ## 3. Applications, one per job
 
@@ -139,3 +139,4 @@ on; vsync on; no animation longer than 150 ms.
 | 6 | 2026-10-18 | LY-01 Super+L with `light-locker`; LY-02 cites the LG-02 exception (D03.1 answers) |
 | 7 | 2026-10-19 | LK-01, LK-03 notes; sec. 2.2, where the theme lives (D03.2) |
 | 8 | 2026-10-23 | LK-04 licences; TH-02 `theme/out/` ignored; TH-03 set 1 in both variants; TH-04 limit L-06 (D03.2 answers) |
+| 9 | 2026-10-23 | TH-05: Orchis and the fonts from the pool (D03.2 answers, in D04.1) |

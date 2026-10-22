@@ -1,6 +1,6 @@
 # 02 Base system and packages
 
-Specification chapter 2. Revision 12, 2026-10-19. Depends on: 01-overview.
+Specification chapter 2. Revision 13, 2026-10-23. Depends on: 01-overview.
 
 Debian 13 "trixie", released 2025-08-09, kernel 6.12 LTS, GCC 14.2, Python 3.13, Xfce 4.20,
 supported for five years (Debian release announcement).
@@ -60,7 +60,7 @@ Desktop list adds:
 |---|---|---|
 | PK-17 | Desktop | `xfce4` (4.20), `xfce4-goodies` subset: `xfce4-terminal`, `xfce4-whiskermenu-plugin`, `xfce4-pulseaudio-plugin`, `xfce4-power-manager`, `xfce4-power-manager-plugins` (2), `xfce4-screenshooter`, `thunar-archive-plugin`; `lightdm`, `lightdm-gtk-greeter`, `light-locker` (3); `xorg`; `network-manager`, `network-manager-gnome`; `blueman`; `pipewire`, `pipewire-pulse`, `wireplumber`; `cups`, `system-config-printer` |
 | PK-18 | Applications | `firefox-esr`, `thunar`, `mousepad`, `ristretto`, `atril`, `file-roller`, `galculator`, `xfce4-settings` |
-| PK-19 | Look | `zethro-theme` (04), `materia-gtk-theme`, `papirus-icon-theme`, `fonts-inter`, `fonts-jetbrains-mono`, `fonts-noto-color-emoji`, `plymouth-themes` (4) |
+| PK-19 | Look | `zethro-theme` (04), `orchis-gtk-theme`, `papirus-icon-theme`, `fonts-inter`, `fonts-jetbrains-mono`, `fonts-noto-color-emoji`, `plymouth-themes` (4) |
 | - | Editors | Lite XL from upstream (05), not a package |
 
 The desktop list holds PK-17 and PK-18 from D03.1; PK-19, the look, enters with the theme
@@ -73,19 +73,24 @@ through LightDM, whose greeter unlocks (decision of the project owner, D03.1; V,
 (4) V, D03.2: Debian 13 has no `materia-gtk-theme`; DVD-1 carries `papirus-icon-theme` and
 `fonts-noto-color-emoji`, not `fonts-inter` or `fonts-jetbrains-mono`, which the pool would
 bring. From D03.2 the desktop list holds `zethro-theme`, `papirus-icon-theme` and
-`fonts-noto-color-emoji`; the fonts, the base theme and `plymouth-themes` (with the Plymouth
-skin, D06.1) wait for the project owner (04 TH-05).
+`fonts-noto-color-emoji`; `plymouth-themes` waits for the Plymouth skin (D06.1). From D04.1,
+by decision of the project owner (D03.2 answers), the pool of IN-07 brings `fonts-inter`
+4.1+ds-1, `fonts-jetbrains-mono` 2.304+ds-5 and `orchis-gtk-theme` 2024-11-03+ds-1, the
+Material base theme Debian 13 ships in place of Materia (04 TH-05); V: their dependencies
+(`gnome-themes-extra`, `gtk2-engines-murrine`, `libgtk-3-common`, `libgtk2.0-common`) are on
+DVD-1 at the versions of the 13.7 index.
 
 ## 3. Upstream extras
 
 `conf/upstream.zon` pins: name, version, URL, SHA-256 as 64 hexadecimal characters, install
-path.
+path, the edition that installs it, the leading directories its archive holds and the program
+it links into `/usr/local/bin`.
 
 | Name | Version | Path | Why not Debian |
 |---|---|---|---|
-| Zig | 0.17.0 | `/opt/zig-0.17.0`, link `/opt/zig`, `/usr/local/bin/zig` | Debian ships an older Zig |
-| Lite XL | version pinned in `conf/upstream.zon` | `/opt/lite-xl`, desktop entry | Not packaged in Debian 13 |
-| Starship | version pinned in `conf/upstream.zon` | `/opt/starship-<version>`, link `/opt/starship`, `/usr/local/bin/starship` | Not packaged in Debian 13 |
+| Zig | 0.17.0 | `/opt/zig-0.17.0`, link `/opt/zig`, `/usr/local/bin/zig`; both editions | Debian ships an older Zig |
+| Lite XL | version pinned in `conf/upstream.zon` | `/opt/lite-xl-<version>`, link `/opt/lite-xl`, `/usr/local/bin/lite-xl`, desktop entry; desktop edition | Not packaged in Debian 13 |
+| Starship | version pinned in `conf/upstream.zon` | `/opt/starship-<version>`, link `/opt/starship`, `/usr/local/bin/starship`; both editions | Not packaged in Debian 13 |
 
 | # | Rule |
 |---|---|
@@ -93,6 +98,8 @@ path.
 | UP-02 | Versions change only by a commit to `conf/upstream.zon` with the new checksum, through the normal review; the version pinned is upstream's current release at the time of the pin. |
 | UP-03 | `zethro-update` replaces an extra by installing the new version next to the old and switching the link; the old version is removed on the next successful boot. |
 | UP-04 | `conf/upstream.zon` also names the hosts an archive may come from (STANDARD ZT-04). On a test image the archives come from the image's pool (03-installer IN-07): `zethro-setup` takes an archive from `/var/lib/zethro/pool` when it is there and matches its SHA-256, and downloads it (UP-01) otherwise. |
+| UP-05 | An archive is a `.tar.gz` or a `.tar.xz`; it is unpacked into `/opt/.<name>-<version>.new` without the leading directories the pin names, the program is required to exist there, and only then is the directory renamed to `/opt/<name>-<version>`; `/opt/<name>` and `/usr/local/bin/<program>` change by rename. V, D04.1: the Zig archive holds `zig-x86_64-linux-0.17.0/`, the Lite XL archive `lite-xl/`, the Starship archive the program alone. |
+| UP-06 | Lite XL reads its colour schemes from `data/colors/` and loads every plugin of `data/plugins/` beside its program, for every user (V, `data/core/start.lua` of 2.1.8); the step writes the Zethro scheme and the plugin that selects it and the font there before the rename, so a version is complete when it appears. The portable build needs only the C library (V, D04.1: `libm`, `libdl`, `libpthread`, `libc`). |
 
 ## 4. Revisions
 
@@ -110,3 +117,4 @@ path.
 | 10 | 2026-10-18 | Desktop list: PK-17 and PK-18 in D03.1, PK-19 in D03.2 |
 | 11 | 2026-10-18 | PK-17: `light-locker` (D03.1 answers) |
 | 12 | 2026-10-19 | PK-19 note (4): what D03.2 installs (D03.2) |
+| 13 | 2026-10-23 | PK-19 Orchis for Materia, the fonts from the pool (D03.2 answers); sec. 3 edition, layout and program of an archive; UP-05, UP-06 (D04.1) |

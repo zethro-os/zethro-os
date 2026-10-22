@@ -37,6 +37,9 @@ pub const Kind = enum {
     keyvalue,
     license,
     binary,
+    /// The sample programs of `examples/` (05-shell-tools DV-01): C, Python and a Makefile,
+    /// shipped to users as data, never built by `zig build` (LG-01, LG-03, LG-04).
+    example,
     /// A file named in `exceptions`: ASCII only, until the exception expires.
     excepted,
     forbidden,
@@ -47,15 +50,20 @@ pub const Exception = struct { path: []const u8, reason: []const u8, until: []co
 
 pub const exceptions = [_]Exception{.{
     .path = "theme/render.py",
-    .reason = "interim renderer in Python until tools/theme.zig replaces it (04-desktop ID-02)",
-    .until = "D03.2",
+    .reason = "the website's files in Python until site/ takes them over (04-desktop TH-02)",
+    .until = "D09.1",
 }};
 
 /// Kind of a path relative to the root, by exception, then directory, then suffix.
 pub fn classify(path: []const u8) Kind {
     for (exceptions) |e| if (std.mem.eql(u8, path, e.path)) return .excepted;
     const base = std.fs.path.basename(path);
-    if (std.mem.eql(u8, base, "LICENSE")) return .license;
+    if (std.mem.eql(u8, base, "LICENSE") or std.mem.eql(u8, path, "theme/LICENSES"))
+        return .license;
+    if (std.mem.eql(u8, std.fs.path.dirname(path) orelse "", "examples")) {
+        for ([_][]const u8{ "hello.c", "hello.py", "Makefile" }) |e|
+            if (std.mem.eql(u8, base, e)) return .example;
+    }
     if (std.mem.eql(u8, base, ".gitignore")) return .config;
     const ext = std.fs.path.extension(base);
     if (std.mem.startsWith(u8, path, "docs/brief/") and std.mem.eql(u8, ext, ".html"))
@@ -68,6 +76,8 @@ pub fn classify(path: []const u8) Kind {
         .{ ".theme", .keyvalue }, .{ ".png", .binary },  .{ ".pdf", .binary },
         .{ ".ico", .binary },     .{ ".yml", .config },  .{ ".service", .config },
         .{ ".lock", .config },    .{ ".zsh", .config },  .{ ".xml", .config },
+        .{ ".lua", .config },     .{ ".json", .config }, .{ ".micro", .config },
+        .{ ".nanorc", .config },  .{ ".ini", .config },  .{ ".desktop", .config },
     };
     for (suffixes) |s| if (std.mem.eql(u8, ext, s[0])) return s[1];
     return .forbidden;
@@ -95,14 +105,14 @@ pub const Report = struct {
 
 fn needsSpdx(kind: Kind) bool {
     return switch (kind) {
-        .zig, .zon, .list, .expect, .shell, .config => true,
+        .zig, .zon, .list, .expect, .shell, .config, .example => true,
         else => false,
     };
 }
 
 fn hasColumns(kind: Kind) bool {
     return switch (kind) {
-        .zig, .zon, .list, .expect, .shell, .config, .markdown, .license => true,
+        .zig, .zon, .list, .expect, .shell, .config, .markdown, .license, .example => true,
         else => false,
     };
 }

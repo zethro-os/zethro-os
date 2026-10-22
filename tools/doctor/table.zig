@@ -15,6 +15,10 @@ pub const entries = [_]Entry{
     .{ .id = "R-INST-03", .kind = .runtime, .note = "the marker of a passed stage 2" },
     .{ .id = "R-INST-04", .kind = .matrix, .note = "a stock Debian cell, nightly (D08.1)" },
     .{ .id = "R-TOOL-01", .kind = .runtime, .note = "zsh, its configuration, Starship" },
+    .{ .id = "R-TOOL-02", .kind = .runtime, .note = "each tool of 05 sec. 3, its settings" },
+    .{ .id = "R-TOOL-03", .kind = .runtime, .note = "zig version equals the pin, /opt/zig" },
+    .{ .id = "R-TOOL-04", .kind = .runtime, .note = "the examples built and run (DV-01)" },
+    .{ .id = "R-TOOL-05", .kind = .runtime, .note = "man -w and the help option (DV-03)" },
     .{ .id = "R-NET-01", .kind = .runtime, .note = "the netplan file and its renderer" },
     .{ .id = "R-NET-02", .kind = .runtime, .note = "each tool of 06-network sec. 4" },
     .{ .id = "R-NET-03", .kind = .runtime, .note = "netplan generate (NP-03)" },
@@ -25,4 +29,5 @@ pub const entries = [_]Entry{
     .{ .id = "R-SEC-05", .kind = .runtime, .note = "listening sockets" },
     .{ .id = "R-PIPE-01", .kind = .build, .note = "zig build image" },
     .{ .id = "R-PIPE-03", .kind = .matrix, .note = "the quick and the full matrix" },
+    .{ .id = "R-PIPE-08", .kind = .build, .note = "zig build image, timed in the evidence" },
 };

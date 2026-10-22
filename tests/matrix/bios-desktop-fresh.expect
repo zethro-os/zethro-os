@@ -8,6 +8,7 @@ expect Linux version
 expect reboot: Restarting system
 # Stage 2 on the first boot, before the display manager and the login prompt (ST-08).
 expect zethro-setup: apt: applied
+expect zethro-setup: upstream: applied
 expect zethro-setup: shell: applied
 expect zethro-setup: network: applied
 expect zethro-setup: ssh: applied
@@ -28,11 +29,13 @@ ssh doctor
 expect zethro-setup: check: no change
 expect zethro-setup: apt: no change
 expect zethro-setup: grub: no change
+expect zethro-setup: upstream: no change
 expect zethro-setup: shell: no change
 expect zethro-setup: network: no change
 expect zethro-setup: ssh: no change
 expect zethro-setup: security: no change
 expect zethro-setup: desktop: no change
+expect zethro-setup: examples: no change
 expect zethro-setup: no change
 expect ok   R-BASE-02
 expect ok   R-BASE-03 disk in use
@@ -41,6 +44,10 @@ expect ok   R-BASE-03 no process above
 expect ok   R-INST-02
 expect ok   R-INST-03
 expect ok   R-TOOL-01
+expect ok   R-TOOL-02
+expect ok   R-TOOL-03
+expect ok   R-TOOL-04
+expect ok   R-TOOL-05
 expect ok   R-NET-01
 expect ok   R-NET-02
 expect ok   R-NET-03

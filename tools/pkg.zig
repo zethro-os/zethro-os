@@ -56,7 +56,8 @@ pub fn spec(p: Package) Spec {
         .@"zethro-theme" => .{
             .files = &.{},
             .enabled = &.{},
-            .depends = "papirus-icon-theme",
+            // TH-05: the generated CSS imports Orchis.
+            .depends = "papirus-icon-theme, orchis-gtk-theme",
             .description = "Zethro OS look\n GTK themes, icons, the mark, wallpapers, terminal " ++
                 "scheme and login screen of Zethro OS (04-desktop sec. 2).",
             .arch = "all",
@@ -332,7 +333,8 @@ test "the theme: a tree, no binary, architecture all" {
     defer out.deinit();
     try control(&out.writer, .@"zethro-theme", "0.1.0");
     try testing.expect(std.mem.indexOf(u8, out.written(), "Architecture: all\n") != null);
-    try testing.expect(std.mem.indexOf(u8, out.written(), "Depends: papirus-icon-theme\n") != null);
+    const depends = "Depends: papirus-icon-theme, orchis-gtk-theme\n";
+    try testing.expect(std.mem.indexOf(u8, out.written(), depends) != null);
     var a: std.heap.ArenaAllocator = .init(testing.allocator);
     defer a.deinit();
     const name = try debName(a.allocator(), .@"zethro-theme", "0.1.0");

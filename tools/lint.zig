@@ -337,7 +337,8 @@ test "checkText: excepted files keep the ASCII rule" {
     try testing.expectEqualStrings("CF-05:2 ", f.rules());
 }
 
-test "shellLimit: 50 lines, 30 for a session fragment (LG-02)" {
+test "shellLimit: 50 lines, 30 for a session fragment or the login environment (LG-02)" {
     try testing.expectEqual(@as(usize, 50), shellLimit("conf/preseed/late.sh"));
     try testing.expectEqual(@as(usize, 30), shellLimit("conf/xsession/56zethro-xdg.sh"));
+    try testing.expectEqual(@as(usize, 30), shellLimit("conf/shell/profile-server.sh"));
 }

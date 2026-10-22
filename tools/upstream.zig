@@ -124,9 +124,25 @@ const starship: Archive = .{
     .sha256 = "10c8eb4cb3b761d9bf59ea828444c2dab36c900b7d69a69e08814b286969df89",
     .file = "starship-1.27.0-x86_64-unknown-linux-musl.tar.gz",
     .path = "/opt/starship",
+    .edition = .both,
+    .strip = 0,
+    .program = "starship",
 };
 
 const good: Upstream = .{ .hosts = &.{"github.com"}, .archives = &.{starship} };
+
+test "validate accepts the pins of conf/upstream.zon: a .tar.xz, a directory to strip" {
+    var a: std.heap.ArenaAllocator = .init(testing.allocator);
+    defer a.deinit();
+    const u = try parse(testing.allocator, a.allocator(), @embedFile("conf_upstream"));
+    const zig = find(u, "zig").?;
+    try testing.expectEqualStrings("0.17.0", zig.version);
+    try testing.expectEqual(@as(u2, 1), zig.strip);
+    try testing.expectEqual(Edition.desktop, find(u, "lite-xl").?.edition);
+    try testing.expect(find(u, "lite-xl").?.wanted(.desktop));
+    try testing.expect(!find(u, "lite-xl").?.wanted(.server));
+    try testing.expect(zig.wanted(.server));
+}
 
 /// The pinned archive with one field changed, built at compile time so the slice it returns
 /// points at static data.
@@ -172,6 +188,8 @@ test "validate refuses each bad field" {
     try testing.expectError(error.BadSha256, validate(with("sha256", "B7C2")));
     try testing.expectError(error.BadFile, validate(with("file", "../starship.tar.gz")));
     try testing.expectError(error.BadFile, validate(with("file", "starship.zip")));
+    try testing.expectError(error.BadName, validate(with("program", "../bin/sh")));
+    try testing.expectError(error.BadName, validate(with("program", "star ship")));
     try testing.expectError(error.BadPath, validate(with("path", "/usr/local/starship")));
     try testing.expectError(error.BadPath, validate(with("path", "/opt/../etc")));
     const no_host: Upstream = .{ .hosts = &.{"git hub"}, .archives = &.{} };

@@ -317,7 +317,7 @@ test "the sheet: every colour of both variants is a colour" {
 test "gtkCss: the base theme, the tokens, the card; the same bytes twice" {
     const dark = try render(gtkCss, .{ sheet, sheet.variants.dark });
     defer testing.allocator.free(dark);
-    try testing.expect(has(dark, "theme/Adwaita/gtk-contained-dark.css"));
+    try testing.expect(has(dark, "@import url(\"/usr/share/themes/Orchis-Dark/gtk-3.0/gtk.css\");"));
     try testing.expect(has(dark, "@define-color theme_bg_color #15121F;"));
     try testing.expect(has(dark, "@define-color theme_selected_bg_color #7B5CD6;"));
     try testing.expect(has(dark, "rgba(123, 92, 214, 0.20)"));
@@ -328,7 +328,7 @@ test "gtkCss: the base theme, the tokens, the card; the same bytes twice" {
     try testing.expectEqualStrings(dark, again);
     const light = try render(gtkCss, .{ sheet, sheet.variants.light });
     defer testing.allocator.free(light);
-    try testing.expect(has(light, "theme/Adwaita/gtk-contained.css"));
+    try testing.expect(has(light, "@import url(\"/usr/share/themes/Orchis-Light/gtk-3.0/gtk.css\");"));
     try testing.expect(has(light, "@define-color theme_bg_color #F5F3FA;"));
 }
 

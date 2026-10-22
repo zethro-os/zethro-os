@@ -9,6 +9,9 @@
 # resolved by apt-get -s against the dpkg status of an installed quick-matrix cell and the
 # trixie index of deb.debian.org (InRelease 2026-09-12, signature checked with
 # debian-archive-keyring); each file fetched once and checked against its SHA-256.
+# V, D04.1: fonts-inter, fonts-jetbrains-mono and orchis-gtk-theme from the same signed
+# index, fetched by the project owner; their dependencies are on DVD-1 at the index's
+# versions (02-base PK-19); the resolution against a stage-1 desktop waits for the matrix.
 
 Package: apparmor-profiles
 Version: 4.1.0-1
@@ -123,6 +126,20 @@ Version: 20250410-2
 Filename: pool/non-free-firmware/f/firmware-nonfree/firmware-misc-nonfree_20250410-2_all.deb
 Size: 4330568
 SHA256: 351924ccf5fe3ec5c3e68ae1b283baf6b1674cedca07b0ebf0014c74faba43df
+
+Package: fonts-inter
+Version: 4.1+ds-1
+Filename: pool/main/f/fonts-inter/fonts-inter_4.1+ds-1_all.deb
+Size: 4616468
+SHA256: a4dbb3dc2f8b012a881cd2be5b39e14b779a69dc9c1688eb15a8ea13f33fcb96
+Edition: desktop
+
+Package: fonts-jetbrains-mono
+Version: 2.304+ds-5
+Filename: pool/main/f/fonts-jetbrains-mono/fonts-jetbrains-mono_2.304+ds-5_all.deb
+Size: 720872
+SHA256: a3b42e1de29a93d8e78ae14ea6898a4534af5838ce946234ec3d8c7ab8ac271d
+Edition: desktop
 
 Package: fzf
 Version: 0.60.3-1+b2
@@ -431,6 +448,13 @@ Version: 7.95+dfsg-3
 Filename: pool/main/n/nmap/nmap-common_7.95+dfsg-3_all.deb
 Size: 4391504
 SHA256: a24ae027e9f819fa11bf04224d09da0a3a5686ba8af347432a19657e89af42b4
+
+Package: orchis-gtk-theme
+Version: 2024-11-03+ds-1
+Filename: pool/main/o/orchis-theme/orchis-gtk-theme_2024-11-03+ds-1_all.deb
+Size: 225320
+SHA256: ca1f134366cdd14b954e74b2354b864b603300373467e6ded0b037fcb0504a59
+Edition: desktop
 
 Package: python-apt-common
 Version: 3.0.0

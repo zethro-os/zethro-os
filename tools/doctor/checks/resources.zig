@@ -217,7 +217,7 @@ const df = "Type    Used\next4 1500000000\nvfat 6000000\ntmpfs 900000000000\n";
 
 test "limits of R-BASE-03 per edition" {
     try testing.expectEqual(@as(u64, 384), limits(.server).memory_mib);
-    try testing.expectEqual(@as(u64, 2048), limits(.server).disk_mib);
+    try testing.expectEqual(@as(u64, 2560), limits(.server).disk_mib);
     try testing.expectEqual(@as(u64, 800), limits(.desktop).memory_mib);
     try testing.expectEqual(@as(u64, 6144), limits(.desktop).disk_mib);
 }
@@ -235,15 +235,32 @@ test "server: memory and disk within the limits; tmpfs does not count" {
     try testing.expectEqualStrings("memory in use 226 MiB, within 384 MiB", r.lines.items[1].text);
 }
 
-test "server: memory over 384 MiB or disk over 2 GiB fails" {
+test "server: memory over 384 MiB or disk over 2560 MiB fails" {
     var t = try fake.Root.init();
     defer t.deinit();
     t.ctx.edition = .server;
     try t.write("proc/meminfo", "MemTotal: 2000000 kB\nMemAvailable: 1500000 kB\n");
-    try t.fake.answer("df --local", "Type Used\next4 2200000000\n");
+    try t.fake.answer("df --local", "Type Used\next4 2800000000\n");
     var r = report(t);
     try resources(&t.ctx, &r);
     try testing.expectEqual(@as(usize, 2), r.count(.fail));
+}
+
+test "the test image's pool is not counted, and the line says so" {
+    var t = try fake.Root.init();
+    defer t.deinit();
+    t.ctx.edition = .server;
+    try t.write("proc/meminfo", meminfo);
+    try t.write("var/lib/zethro/pool/x.deb", "");
+    try t.fake.answer("df --local", "Type Used\next4 2800000000\n");
+    try t.fake.answer("du -s -B1 -x -- ", "300000000\t/var/lib/zethro/pool\n");
+    var r = report(t);
+    try resources(&t.ctx, &r);
+    try testing.expectEqual(@as(usize, 0), r.count(.fail));
+    try testing.expectEqualStrings(
+        "disk in use 2384 MiB, within 2560 MiB, without the test pool of 286 MiB",
+        r.lines.items[0].text,
+    );
 }
 
 test "desktop without a session: disk checked, idle use skipped" {

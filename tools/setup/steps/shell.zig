@@ -10,6 +10,7 @@
 const std = @import("std");
 const step = @import("../step.zig");
 const users = @import("../users.zig");
+const editors = @import("editors.zig");
 
 pub const step_def: step.Step = .{ .name = "shell", .check = check, .apply = apply };
 
@@ -53,34 +54,35 @@ fn zshN(c: *step.Ctx, candidate: []const u8) anyerror![]const []const u8 {
 /// The `DSHELL` line of `/etc/adduser.conf`, the default shell of new users (05 sec. 1).
 pub const dshell = "DSHELL=" ++ zsh;
 
+/// Every file of the step outside the homes: the zsh files, the skeleton, the files of
+/// 05 sec. 2 and 3 (ST-10, ST-13).
+fn files(c: *step.Ctx) ![]const step.Managed {
+    var out: std.ArrayList(step.Managed) = .empty;
+    try out.appendSlice(c.arena, &(managed ++ skeleton ++ editors.system));
+    try out.append(c.arena, editors.profile(c));
+    return out.items;
+}
+
+/// The skeleton files an administrator who has none also gets (SH-01, ED-01, ED-02).
+pub const skeleton = [_]step.Managed{skel} ++ editors.skel;
+
 pub fn check(c: *step.Ctx) !bool {
-    for (managed) |m| if (!try step.current(c, m)) return false;
-    if (!try step.current(c, skel)) return false;
+    for (try files(c)) |m| if (!try step.current(c, m)) return false;
     if (!hasLine(try c.read(adduser_conf) orelse "", dshell)) return false;
     for (try users.admins(c)) |a| {
         if (!std.mem.eql(u8, a.shell, zsh)) return false;
-        if (try c.read(try zshrcOf(c, a)) == null) return false;
+        for (skeleton) |m| if (try c.read(try editors.homeCopy(c, a, m)) == null) return false;
     }
     return true;
 }
 
 pub fn apply(c: *step.Ctx) !void {
-    for (managed) |m| if (!try step.current(c, m)) try step.install(c, m);
-    if (!try step.current(c, skel)) try step.install(c, skel);
+    for (try files(c)) |m| if (!try step.current(c, m)) try step.install(c, m);
     try setDshell(c);
     for (try users.admins(c)) |a| {
         if (!std.mem.eql(u8, a.shell, zsh)) _ = try c.must(&.{ "usermod", "-s", zsh, a.name });
-        const rc = try zshrcOf(c, a);
-        if (try c.read(rc) != null) continue;
-        // SH-01: the administrator's own copy of the skeleton, without the managed header.
-        try step.writeAtomic(c, rc, skel.body, 0o644, null);
-        const owner = try std.fmt.allocPrint(c.arena, "{s}:", .{a.name});
-        _ = try c.must(&.{ "chown", owner, try c.abs(rc) });
+        for (skeleton) |m| try editors.copyHome(c, a, m);
     }
-}
-
-fn zshrcOf(c: *step.Ctx, a: users.User) ![]const u8 {
-    return std.fmt.allocPrint(c.arena, "{s}/.zshrc", .{a.home[1..]});
 }
 
 fn hasLine(text: []const u8, want: []const u8) bool {
@@ -164,4 +166,21 @@ test "a user's own ~/.zshrc is left alone" {
     try t.write("home/tester/.zshrc", "# mine\n");
     try apply(&t.ctx);
     try testing.expectEqualStrings("# mine\n", (try t.ctx.read("home/tester/.zshrc")).?);
+}
+
+test "an administrator gets nano's and micro's files, made as the user; own files stay" {
+    var t = try fake.Root.init();
+    defer t.deinit();
+    try stage1(t);
+    try t.write("home/tester/.nanorc", "# mine\n");
+    try apply(&t.ctx);
+    try testing.expectEqualStrings("# mine\n", (try t.ctx.read("home/tester/.nanorc")).?);
+    const scheme = (try t.ctx.read("home/tester/.config/micro/colorschemes/zethro.micro")).?;
+    try testing.expect(std.mem.startsWith(u8, scheme, "color-link") or scheme[0] == '#');
+    try testing.expect(!std.mem.startsWith(u8, scheme, "# Managed by"));
+    try testing.expect(t.fake.called("runuser -u tester -- mkdir -p "));
+    try testing.expect(t.fake.called("chown tester: "));
+    try testing.expect((try t.ctx.read("etc/profile.d/zethro.sh")) != null);
+    try testing.expect((try t.ctx.read("etc/mc/skins/default.ini")) != null);
+    try testing.expect(try check(&t.ctx));
 }

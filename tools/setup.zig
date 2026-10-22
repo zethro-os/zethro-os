@@ -185,6 +185,7 @@ test {
     _ = @import("setup/steps/ssh.zig");
     _ = @import("setup/steps/shell.zig");
     _ = @import("setup/steps/upstream.zig");
+    _ = @import("setup/steps/editors.zig");
     _ = @import("setup/steps/security.zig");
     _ = @import("setup/steps/desktop.zig");
     _ = @import("setup/users.zig");

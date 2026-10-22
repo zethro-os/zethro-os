@@ -260,6 +260,12 @@ test "zethroEntry reads the package and version from the file name" {
     const all = try tmp.dir.realPathFileAlloc(testing.io, "zethro-setup_1_all.deb", a.allocator());
     const wrong = zethroEntry(testing.allocator, a.allocator(), testing.io, all);
     try testing.expectError(error.BadZethroPackage, wrong);
+    // The examples: architecture all as well (05-shell-tools DV-01).
+    const ex = "zethro-examples_0.2.0_all.deb";
+    try tmp.dir.writeFile(testing.io, .{ .sub_path = ex, .data = "abc" });
+    const x = try tmp.dir.realPathFileAlloc(testing.io, ex, a.allocator());
+    const xe = try zethroEntry(testing.allocator, a.allocator(), testing.io, x);
+    try testing.expectEqualStrings("pool/main/z/zethro-examples/" ++ ex, xe.filename);
 }
 
 test "upstreamSums: one sha256sum line per archive, by its file name" {

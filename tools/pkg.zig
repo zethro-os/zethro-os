@@ -317,6 +317,24 @@ test "the theme: a tree, no binary, architecture all" {
     try testing.expectEqualStrings("zethro-theme_0.1.0_all.deb", name);
 }
 
+test "the examples: the four files of DV-01, no binary, no tree, architecture all" {
+    const ex = [_][]const u8{
+        "--name", "zethro-examples", "--root", ".", "--version", "0.1.0", "--out", "zig-out/pkg",
+    };
+    const o = try parseArgs(&ex);
+    try testing.expect(o.exe == null and o.tree == null);
+    const with_exe = ex ++ [_][]const u8{ "--exe", "zig-out/bin/x" };
+    try testing.expectError(error.BadValue, parseArgs(&with_exe));
+    const s = spec(.@"zethro-examples");
+    try testing.expectEqual(@as(usize, 4), s.files.len);
+    for (s.files) |f| {
+        try testing.expect(std.mem.startsWith(u8, f.from, "examples/"));
+        try testing.expect(std.mem.startsWith(u8, f.to, "usr/share/zethro/examples/"));
+        try testing.expectEqual(@as(std.posix.mode_t, 0o644), f.mode);
+    }
+    try testing.expectEqualStrings("all", s.arch);
+}
+
 test "debName follows Debian's file naming" {
     var a: std.heap.ArenaAllocator = .init(testing.allocator);
     defer a.deinit();

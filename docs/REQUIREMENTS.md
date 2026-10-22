@@ -1,6 +1,6 @@
 # Zethro OS Requirements Specification
 
-Revision 17, 2026-10-23. Location: `docs/REQUIREMENTS.md`.
+Revision 18, 2026-10-23. Location: `docs/REQUIREMENTS.md`.
 
 Zethro OS is a Debian-based system for desktops and servers. It is minimal, secure by
 default, familiar to a mouse user, complete for a developer at first boot, with a
@@ -87,7 +87,7 @@ order it is built is in `docs/execution_plan.md`.
 |---|---|---|---|---|---|---|
 | R-BASE-01 | The system is Debian 13 stable, amd64; every package but Zethro's own comes unmodified from Debian's repositories. | M | 0.1 | S-01 | I | D |
 | R-BASE-02 | The installed package set is a locked list per edition kept in the repository; nothing outside the list is installed by the images. | M | 0.1 | S-01 | U, T | P |
-| R-BASE-03 | The server edition installs in under 2 GiB of disk and idles under 384 MiB of memory; the desktop edition under 6 GiB and 800 MiB. Memory is `MemTotal` less `MemAvailable`, the figure `free` reports as used, idle on the smallest matrix cell of the edition 60 seconds after boot, measured by `zethro-doctor` with its own process excluded. Note: the earlier limits, 300 and 700 MiB, assumed process memory only; the kernel's unreclaimable share on a 2 GiB guest is about 150 MiB (E, D03.1). | M | 0.3 | S-01, S-03 | T | D |
+| R-BASE-03 | The server edition installs in under 2560 MiB of disk and idles under 384 MiB of memory; the desktop edition under 6 GiB and 800 MiB. Memory is `MemTotal` less `MemAvailable`, the figure `free` reports as used, idle on the smallest matrix cell of the edition 60 seconds after boot, measured by `zethro-doctor` with its own process excluded. Disk is what the installed file systems use, less the pool of a test image (`/var/lib/zethro/pool`, 03-installer IN-07), a test artefact the product image does not carry. Note: the server's limit was 2 GiB until D04.1; Zig 0.17.0 alone is 406 MiB unpacked (E, D04.1) and R-TOOL-03 puts it on both editions. Note: the earlier limits, 300 and 700 MiB, assumed process memory only; the kernel's unreclaimable share on a 2 GiB guest is about 150 MiB (E, D03.1). | M | 0.3 | S-01, S-03 | T | D |
 | R-BASE-04 | Boot to login in under 20 seconds on the reference box, with no service that waits for the network. | S | 0.3 | S-03 | H | O |
 | R-BASE-05 | The system runs under QEMU, VirtualBox, on UEFI and BIOS machines, with Secure Boot on. | M | 0.8 | S-01 | T, H | O |
 | R-BASE-06 | `zethro-doctor` verifies every requirement marked T or H of releases up to 1.0 that a running system can check, and prints one line per check. | M | 0.2 | S-11 | T | P |
@@ -238,3 +238,4 @@ order it is built is in `docs/execution_plan.md`.
 | 15 | 2026-10-23 | By decision of the project owner (D03.2 answers): L-06, the scope of the light switch. |
 | 16 | 2026-10-23 | States after D04.1: R-TOOL-02, R-TOOL-03, R-TOOL-04, R-TOOL-05 in progress. No requirement text changed. |
 | 17 | 2026-10-23 | By decision of the project owner (D04.1 answers): R-TOOL-05 binds every installed command-line tool. Lite XL, a graphical editor, has no manual page and no option but its files to open (05-shell-tools DV-03, V), so it is outside the rule. |
+| 18 | 2026-10-23 | By decision of the project owner (D04.1 cells): R-BASE-03 server disk 2560 MiB, measured without the test image's pool; desktop unchanged. |

@@ -14,6 +14,10 @@
 # versions (02-base PK-19); the resolution against a stage-1 desktop waits for the matrix.
 # V, D04.1 answers: gcc-doc, gcc-doc-base (contrib), gcc-14-doc and gdb-doc (non-free) from
 # the same index, both editions (02-base PK-15 (5)).
+# E, D04.1: the desktop cell's apt step failed on orchis-gtk-theme; a desktop has GTK 3, not
+# GTK 2, so the pool adds gnome-themes-extra, its -data, gtk2-engines-murrine, -pixbuf,
+# libgtk2.0-0t64 and libgtk2.0-common, at the versions DVD-1 also carries; every other
+# dependency of theirs is a library of GTK 3.
 
 Package: apparmor-profiles
 Version: 4.1.0-1
@@ -180,6 +184,34 @@ Filename: pool/non-free/g/gdb-doc/gdb-doc_16.3-1_all.deb
 Size: 5338452
 SHA256: 5de29a74368103d15628e6a8d00cfc93907ae3fedcedce801142317d53e811ac
 
+Package: gnome-themes-extra
+Version: 3.28-4
+Filename: pool/main/g/gnome-themes-extra/gnome-themes-extra_3.28-4_amd64.deb
+Size: 518520
+SHA256: 23bdd97bdb56c09f51c012366791f453ed91ea124c6fe4f128bb962479206803
+Edition: desktop
+
+Package: gnome-themes-extra-data
+Version: 3.28-4
+Filename: pool/main/g/gnome-themes-extra/gnome-themes-extra-data_3.28-4_all.deb
+Size: 570732
+SHA256: 4d630b532aebc491971357b3ef8fe2f0cf91c9b1f6561368498759f6ee7b56d7
+Edition: desktop
+
+Package: gtk2-engines-murrine
+Version: 0.98.2-4+b1
+Filename: pool/main/g/gtk2-engines-murrine/gtk2-engines-murrine_0.98.2-4+b1_amd64.deb
+Size: 98224
+SHA256: e3acdbaeff8aa8793e401fc97397b4b1e0729eda18bdb03edacd7884727bab5c
+Edition: desktop
+
+Package: gtk2-engines-pixbuf
+Version: 2.24.33-7
+Filename: pool/main/g/gtk+2.0/gtk2-engines-pixbuf_2.24.33-7_amd64.deb
+Size: 24232
+SHA256: d436b097d4510817db57dd10c1466b7917181c45f17d4d826e1f3e28227825ff
+Edition: desktop
+
 Package: iperf3
 Version: 3.18-2+deb13u2
 Filename: pool/main/i/iperf3/iperf3_3.18-2+deb13u2_amd64.deb
@@ -229,6 +261,20 @@ Version: 1.9.0+ds-2+deb13u1
 Filename: pool/main/libg/libgit2/libgit2-1.9_1.9.0+ds-2+deb13u1_amd64.deb
 Size: 555732
 SHA256: 2fb4b6503fb8f143a8035077b9de99118326ac2b26565779e71c4648e01e75ee
+
+Package: libgtk2.0-0t64
+Version: 2.24.33-7
+Filename: pool/main/g/gtk+2.0/libgtk2.0-0t64_2.24.33-7_amd64.deb
+Size: 1828416
+SHA256: d32dbd0327a9132ec895d350a70852688a9f481f1733a2cf4ef40642181dae8b
+Edition: desktop
+
+Package: libgtk2.0-common
+Version: 2.24.33-7
+Filename: pool/main/g/gtk+2.0/libgtk2.0-common_2.24.33-7_all.deb
+Size: 2661068
+SHA256: f874797252735a9d0d14e6e6baf93e7c1ea7b2bc7ee44ef7ec09fb715bfbc9e6
+Edition: desktop
 
 Package: libhttp-parser2.9
 Version: 2.9.4-6+b2

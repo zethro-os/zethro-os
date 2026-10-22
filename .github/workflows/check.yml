@@ -67,6 +67,11 @@ jobs:
         run: |
           apt-get update
           apt-get install -y --no-install-recommends ca-certificates curl xz-utils
+      # The libraries the theme tool loads at run time (docs/BUILD.md; 04 TH-02), so its
+      # build-machine tests run here too. Loaded by dlopen, so no -dev packages.
+      - name: Debian libraries the tools load
+        run: |
+          apt-get install -y --no-install-recommends librsvg2-2 libcairo2 libglib2.0-0t64
       # actions/cache v6.1.0, pinned by commit.
       - name: Zig tarball from the cache
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9

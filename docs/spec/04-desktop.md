@@ -1,6 +1,6 @@
 # 04 Desktop and look
 
-Specification chapter 4. Revision 6, 2026-10-18. Depends on: 01-overview, 02-base, 09-testing.
+Specification chapter 4. Revision 7, 2026-10-19. Depends on: 01-overview, 02-base, 09-testing.
 
 Xfce 4.20 (D-02), themed as Zethro (D-03). The goal: a mouse user is at home in one minute,
 and the screen looks like it was designed this decade.
@@ -87,12 +87,22 @@ spiral is drawn once, large and at 16 percent opacity, in the upper right.
 
 | # | Rule |
 |---|---|
-| LK-01 | The GTK theme is Materia with the tokens above applied as overrides in `theme/gtk/`; no theme is written from scratch for 1.0 (limit L-05 of `docs/REQUIREMENTS.md`). |
+| LK-01 | The GTK theme is Materia with the tokens above applied as overrides in `theme/gtk/`; no theme is written from scratch for 1.0 (limit L-05 of `docs/REQUIREMENTS.md`). V, D03.2: Debian 13 has no `materia-gtk-theme`; the base theme is the one `design.zon` names (TH-05). |
 | LK-02 | Terminal colours: the 16-colour scheme in `theme/terminal.zon`, applied to xfce4-terminal, the console (`/etc/vconsole.conf` and the kernel console palette) and the editors, so text looks the same everywhere. |
-| LK-03 | The wallpaper is an original Zethro design in `theme/wallpaper/`, provided at 1920x1080, 2560x1440 and 3840x2160, dark and light; SVG source kept. |
+| LK-03 | The wallpaper is an original Zethro design in `theme/wallpaper/`, provided at 1920x1080, 2560x1440 and 3840x2160, dark and light; SVG source kept. From D03.2 two sets from the project owner, each also at 1366x768 (TH-03). |
 | LK-04 | Every image, icon and font ships with its license in `theme/LICENSES`. |
 | LK-05 | Switching dark and light is one setting in the Appearance panel and takes effect without logging out. |
 | LK-06 | Screenshots of the login screen, the desktop, the terminal, the file manager and the settings are produced by the matrix in QEMU and compared with the previous release by a person at every release (09-testing). |
+
+### 2.2 Where the theme lives (D03.2)
+
+| # | Rule |
+|---|---|
+| TH-01 | `tools/theme.zig` reads `theme/design.zon` and `theme/terminal.zon` and writes the tree of the package `zethro-theme` under `zig-out/theme/`: the GTK themes `Zethro-Dark` and `Zethro-Light` (`usr/share/themes/`, the overrides of `theme/gtk/` on the base theme of TH-05), the icon theme `Zethro` (`theme/icons/src/` filled from the tokens, the sizes of `theme/icons/README.md` and the scalable SVG), the mark at the sizes of `theme/mark/README.md`, the wallpapers of TH-03, the greeter settings `usr/share/lightdm/lightdm-gtk-greeter.conf.d/50-zethro.conf` (Login row of sec. 2.1: the wallpaper, the card, the mark as the user picture) and the xfconf defaults of the look, `xsettings.xml` (theme, icons, fonts, cursor) and `xfce4-terminal.xml` (LK-02), in `usr/share/zethro/theme/xdg/`, which the session fragment of LY-02 puts after `/etc/xdg/zethro` in `XDG_CONFIG_DIRS`. The same input gives the same bytes. |
+| TH-02 | SVG becomes PNG through Debian's librsvg (`librsvg2-2`) and cairo (`libcairo2`), which the tool loads at run time (STANDARD LG-01: Debian C libraries, dynamically; on the build machine only). A wallpaper is drawn at 3840x2160 and reduced with a Lanczos-3 filter to 2560x1440, 1920x1080 and 1366x768. `theme/render.py` keeps the website's files (favicon, touch icon, lockups) until D09.1. |
+| TH-03 | Wallpaper sets from the project owner: `theme/wallpaper/wallpaper-1.svg` (set 1, the default) and `wallpaper-2.svg` (set 2), described in `theme/wallpaper/README.md`; installed as `/usr/share/backgrounds/zethro/<set>/zethro-<set>-<W>x<H>.png`. At a user's graphical login the session fragment `57zethro-wallpaper` (LG-02 exception) sets set 1 on every connected output at the size nearest above the output's width, the largest when none is, unless the user has desktop settings already. |
+| TH-04 | Dark is `Zethro-Dark`, light `Zethro-Light`; choosing one in Appearance applies at once (LK-05). Icons and window decorations stay as they are. |
+| TH-05 | The base theme is named in `design.zon`: Adwaita until the project owner decides (Materia is not in Debian 13). Inter and JetBrains Mono are named by the settings; until they are in the pool of IN-07, fontconfig falls back to DejaVu. |
 
 ## 3. Applications, one per job
 
@@ -127,3 +137,4 @@ on; vsync on; no animation longer than 150 ms.
 | 4 | 2026-10-18 | Section 1.1, where the layout lives (D03.1) |
 | 5 | 2026-10-18 | Sec. 4 follows R-BASE-03 as decided by the project owner (D03.1) |
 | 6 | 2026-10-18 | LY-01 Super+L with `light-locker`; LY-02 cites the LG-02 exception (D03.1 answers) |
+| 7 | 2026-10-19 | LK-01, LK-03 notes; sec. 2.2, where the theme lives (D03.2) |

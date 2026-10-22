@@ -1,6 +1,6 @@
 # Zethro OS Requirements Specification
 
-Revision 13, 2026-10-18. Location: `docs/REQUIREMENTS.md`.
+Revision 14, 2026-10-19. Location: `docs/REQUIREMENTS.md`.
 
 Zethro OS is a Debian-based system for desktops and servers. It is minimal, secure by
 default, familiar to a mouse user, complete for a developer at first boot, with a
@@ -109,10 +109,10 @@ order it is built is in `docs/execution_plan.md`.
 | ID | Requirement | Pri | Rel | Src | Chk | St |
 |---|---|---|---|---|---|---|
 | R-DESK-01 | Xfce 4.20 with a panel, application menu, window buttons and tray laid out as 04-desktop specifies; a mouse user needs no documentation. | M | 0.3 | S-02 | I | P |
-| R-DESK-02 | The Zethro theme: GTK theme, icon theme, cursor, fonts, wallpaper, Plymouth, GRUB and login screen, dark by default, light variant selectable. | M | 0.3 | S-03 | I | O |
+| R-DESK-02 | The Zethro theme: GTK theme, icon theme, cursor, fonts, wallpaper, Plymouth, GRUB and login screen, dark by default, light variant selectable. | M | 0.3 | S-03 | I |P |
 | R-DESK-03 | One application per job, preinstalled: terminal, file manager, text editor, browser, image viewer, document viewer, archive tool, settings. | M | 0.3 | S-01 | I | P |
 | R-DESK-04 | Screen scaling, keyboard layouts, Wi-Fi, Bluetooth, sound and printing work from the settings application without the terminal. | M | 0.3 | S-02 | H | O |
-| R-DESK-05 | The look is documented as a design sheet (colours, type, spacing, states) and the theme is generated from it. | S | 0.3 | S-03 | I | O |
+| R-DESK-05 | The look is documented as a design sheet (colours, type, spacing, states) and the theme is generated from it. | S | 0.3 | S-03 | I |P |
 | R-DESK-06 | The Zethro mark, wordmark and palette appear at every step from the installer boot menu through the installer screens, first boot and login to the desktop, generated from the same design sheet. | M | 0.6 | S-03 | I, T | O |
 
 ### 4.4 TOOL: shell and developer set
@@ -233,3 +233,4 @@ order it is built is in `docs/execution_plan.md`.
 | 11 | 2026-10-18 | By decision of the project owner (D03.1): R-BASE-03 limits 384 and 800 MiB, the measure and its note. |
 | 12 | 2026-10-18 | States after D03.1: R-BASE-03 done; R-DESK-01, R-DESK-03 in progress (inspection of the screenshots). No requirement text changed. |
 | 13 | 2026-10-18 | By decision of the project owner (D03.1 answers): R-BASE-03 measured on the smallest matrix cell of the edition. |
+| 14 | 2026-10-19 | States after D03.2: R-DESK-02, R-DESK-05 in progress. No requirement text changed. |

@@ -18,6 +18,10 @@ pub fn command(check: expect.Check) []const []const u8 {
         .greeter => &.{greeter_wait},
         .session => &.{session_wait},
         .locked => &.{locked_wait},
+        .terminal => &.{comptime session_env ++ theme_line ++ terminal},
+        .files => &.{comptime session_env ++ open("thunar", "thunar", "files")},
+        .settings => &.{comptime session_env ++ settings},
+        .light => &.{session_env ++ light},
     };
 }
 
@@ -50,6 +54,37 @@ const locked_wait = "export DISPLAY=:0 XAUTHORITY=$HOME/.Xauthority " ++
     "awk '$4 == \"seat0\" && $3 == \"tester\" { t = 1 } " ++
     "$4 == \"seat0\" && $6 == \"greeter\" { g = 1 } END { exit !(t && g) }' && " ++
     "{ sleep 5; echo 'screen: locked'; exit 0; }; sleep 5; done; exit 1";
+
+/// The test user's graphical session, for a command run over SSH.
+const session_env = "export DISPLAY=:0 XAUTHORITY=$HOME/.Xauthority " ++
+    "DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/$(id -u)/bus; ";
+
+/// The GTK theme in use (04 TH-04).
+const theme_line = "echo \"theme: $(xfconf-query -c xsettings -p /Net/ThemeName)\"; ";
+
+/// 09-testing sec. 3: closes the applications of the screens, starts `program` in the
+/// session, waits up to 20 s for a process of the name `comm`, then 3 s for its window to draw.
+/// Processes are found by name (`-x`, the kernel's 15 characters), never by command line, which
+/// would match the shell running this very command (E, D03.2).
+fn open(
+    comptime program: []const u8,
+    comptime comm: []const u8,
+    comptime label: []const u8,
+) []const u8 {
+    return "pkill -u tester -ix xfce4-terminal; pkill -u tester -ix thunar; " ++
+        "pkill -u tester -ix xfce4-settings-; sleep 1; " ++
+        "setsid " ++ program ++ " >/dev/null 2>&1 </dev/null & " ++
+        "for i in $(seq 20); do if pgrep -u tester -ix " ++ comm ++ " >/dev/null; then " ++
+        "sleep 3; echo '" ++ label ++ ": open'; exit 0; fi; sleep 1; done; exit 1";
+}
+
+const terminal = open("xfce4-terminal", "xfce4-terminal", "terminal");
+/// The settings manager's process name is its first 15 characters.
+const settings = open("xfce4-settings-manager", "xfce4-settings-", "settings");
+
+/// LK-05: the light variant by its one setting; the open window takes it in place.
+const light = "xfconf-query -c xsettings -p /Net/ThemeName -s Zethro-Light && sleep 3 && " ++
+    theme_line ++ "exit 0";
 
 const testing = std.testing;
 
@@ -103,4 +138,37 @@ test "command: the lock shows the Super+L binding and waits for the greeter by f
     try testing.expect(std.mem.indexOf(u8, locked, "$6 == \"greeter\"") != null);
     try testing.expect(std.mem.indexOf(u8, locked, "sleep 5; echo 'screen: locked'") != null);
     try testing.expect(std.mem.indexOf(u8, locked, "sudo") == null);
+}
+
+test "command: the screens of 04 sec. 2 open one application at a time, then the light variant" {
+    const opens = [_]struct { expect.Check, []const u8, []const u8, []const u8 }{
+        .{ .terminal, "xfce4-terminal", "pgrep -u tester -ix xfce4-terminal", "terminal: open" },
+        .{ .files, "thunar", "pgrep -u tester -ix thunar", "files: open" },
+        .{
+            .settings,                             "xfce4-settings-manager",
+            "pgrep -u tester -ix xfce4-settings-", "settings: open",
+        },
+    };
+    inline for (opens) |o| {
+        const c = command(o[0])[0];
+        try testing.expect(std.mem.indexOf(u8, c, "setsid " ++ o[1]) != null);
+        try testing.expect(std.mem.indexOf(u8, c, o[2]) != null);
+        try testing.expect(std.mem.indexOf(u8, c, o[3]) != null);
+        // The one before is closed, so the screenshot shows this one; by process name, since a
+        // pattern on the command line also matches the shell that runs this command (E, D03.2).
+        try testing.expect(std.mem.indexOf(u8, c, "pkill -u tester -ix xfce4-terminal;") != null);
+        try testing.expect(std.mem.indexOf(u8, c, " -f ") == null);
+        try testing.expect(std.mem.indexOf(u8, c, "sudo") == null);
+        try testing.expect(std.mem.endsWith(u8, c, "exit 1"));
+    }
+    // The dark default is shown before the first application opens.
+    const t = command(.terminal)[0];
+    const dark = "echo \"theme: $(xfconf-query -c xsettings -p /Net/ThemeName)\"";
+    try testing.expect(std.mem.indexOf(u8, t, dark) != null);
+    // LK-05: the light variant by the one setting, the open window restyled in place.
+    const l = command(.light)[0];
+    const set = "xfconf-query -c xsettings -p /Net/ThemeName -s Zethro-Light";
+    try testing.expect(std.mem.indexOf(u8, l, set) != null);
+    try testing.expect(std.mem.indexOf(u8, l, dark) != null);
+    try testing.expect(std.mem.indexOf(u8, l, "pkill") == null);
 }

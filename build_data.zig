@@ -1,0 +1,76 @@
+// SPDX-License-Identifier: BSD-2-Clause
+//! Data of `build.zig`: the quick matrix cells (09-testing sec. 2) and the repository files
+//! compiled into the tools as anonymous imports, the package lists and managed configuration
+//! of zethro-setup (03-installer ST-08, ST-09) and the design sheet of the theme (04-desktop
+//! TH-01). No targets, options or links (STYLE B19).
+
+pub const files = [_][2][]const u8{
+    .{ "list_server", "conf/packages/server.list" },
+    .{ "list_server_only", "conf/packages/server-only.list" },
+    .{ "list_desktop", "conf/packages/desktop.list" },
+    .{ "list_uefi", "conf/packages/uefi.list" },
+    .{ "list_bios", "conf/packages/bios.list" },
+    .{ "conf_apt_recommends", "conf/apt/50-zethro-recommends.conf" },
+    .{ "conf_netplan", "conf/netplan/zethro.yaml" },
+    .{ "conf_resolved", "conf/resolved.conf" },
+    .{ "conf_sshd", "conf/ssh/10-zethro.conf" },
+    .{ "conf_ssh_client", "conf/ssh/10-zethro-client.conf" },
+    .{ "conf_upstream", "conf/upstream.zon" },
+    .{ "conf_zsh_loader", "conf/shell/zethro.zsh" },
+    .{ "conf_zsh_shell", "conf/shell/zethro-10-shell.zsh" },
+    .{ "conf_zsh_aliases", "conf/shell/zethro-20-aliases.zsh" },
+    .{ "conf_zsh_prompt", "conf/shell/zethro-30-prompt.zsh" },
+    .{ "conf_zsh_login", "conf/shell/zethro-40-login.zsh" },
+    .{ "conf_zsh_highlighting", "conf/shell/zethro-90-highlighting.zsh" },
+    .{ "conf_zsh_skel", "conf/shell/skel-zshrc.zsh" },
+    .{ "conf_starship", "conf/shell/starship.toml" },
+    .{ "conf_nftables", "conf/nftables.conf" },
+    .{ "conf_nftables_dropin", "conf/systemd/nftables-zethro.conf" },
+    .{ "conf_unattended", "conf/unattended-upgrades/52-zethro-unattended-upgrades.conf" },
+    .{ "conf_needrestart", "conf/unattended-upgrades/50-zethro-needrestart.conf" },
+    .{ "conf_xfce_panel", "conf/xfce/panel-default.xml" },
+    .{ "conf_xfce_xfwm4", "conf/xfce/xfwm4.xml" },
+    .{ "conf_xfce_shortcuts", "conf/xfce/xfce4-keyboard-shortcuts.xml" },
+    .{ "conf_xfce_desktop", "conf/xfce/xfce4-desktop.xml" },
+    .{ "conf_xfce_xsession", "conf/xsession/56zethro-xdg.sh" },
+    .{ "conf_xsession_wallpaper", "conf/xsession/57zethro-wallpaper.sh" },
+    .{ "conf_lightdm", "conf/lightdm/50-zethro.conf" },
+    .{ "theme_design", "theme/design.zon" },
+    .{ "theme_terminal", "theme/terminal.zon" },
+};
+
+pub const Edition = enum { server, desktop };
+
+/// The quick matrix of 09-testing sec. 2 as decided for D01.2: server, plain disk, DHCP.
+pub const Cell = struct {
+    name: []const u8,
+    edition: Edition,
+    firmware: []const u8,
+    cpus: []const u8,
+    memory: []const u8,
+    port: []const u8,
+    timeout: []const u8,
+};
+
+/// 09-testing sec. 2 from D03.1: UEFI server, 2 GiB; BIOS desktop, 8 GiB, which installs and
+/// settles longer; 8 CPUs each from the runner speed task; SSH on two loopback ports.
+pub const quick_cells = [_]Cell{
+    .{
+        .name = "uefi-server-fresh",
+        .edition = .server,
+        .firmware = "uefi",
+        .cpus = "8",
+        .memory = "2048",
+        .port = "10022",
+        .timeout = "900",
+    },
+    .{
+        .name = "bios-desktop-fresh",
+        .edition = .desktop,
+        .firmware = "bios",
+        .cpus = "8",
+        .memory = "8192",
+        .port = "10023",
+        .timeout = "1800",
+    },
+};

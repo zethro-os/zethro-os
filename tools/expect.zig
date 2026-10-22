@@ -35,7 +35,18 @@ pub const builtin_forbids = lines.builtin_forbids;
 const Directive = enum { expect, end, forbid, allow, timeout, ssh, screendump, sendkey };
 
 /// The fixed commands an `ssh` directive may name (SC-02).
-pub const Check = enum { doctor, stage, setup, greeter, session, locked };
+pub const Check = enum {
+    doctor,
+    stage,
+    setup,
+    greeter,
+    session,
+    locked,
+    terminal,
+    files,
+    settings,
+    light,
+};
 
 /// One step after the console phase: a command over SSH with its expectations, or a
 /// screenshot by name (`a-z`, `0-9`, `-`, at most 32).

@@ -1,6 +1,6 @@
 # 09 Testing
 
-Specification chapter 9. Revision 18, 2026-10-19. Depends on: 01-overview, 03-installer,
+Specification chapter 9. Revision 19, 2026-10-19. Depends on: 01-overview, 03-installer,
 08-pipeline.
 
 ## 1. Kinds of test
@@ -71,8 +71,11 @@ seconds, LightDM's autologin delay of 03 IN-06, until the test user's graphical 
 and then leaves it idle for 60 seconds (04 sec. 4), both looking each second, and
 `locked`, which shows the test user's binding of Super+L (`xfconf-query`) and waits until
 LightDM's greeter runs again beside that session, the sign of a locked screen; the cell
-presses the key itself with `sendkey` before it. `sendkey KEYS` presses keys over QMP: one
-to three QEMU key names joined by `-`, such as `meta_l-l` for Super+L.
+presses the key itself with `sendkey` before it; and the screens of 04 LK-06, `terminal`,
+`files` and `settings`, which close the others, open that application in the session and
+wait for it (`terminal` first prints the GTK theme in use), and `light`, which sets the light
+variant by its one setting (LK-05) and prints the theme in use. `sendkey KEYS` presses keys
+over QMP: one to three QEMU key names joined by `-`, such as `meta_l-l` for Super+L.
 
  Built-in forbids: `error:`,
 `failed`, `Traceback`, `segfault`, `apparmor="DENIED"` outside `tests/apparmor-allowed.list`.
@@ -152,3 +155,4 @@ pass.
 | 16 | 2026-10-19 | MX-03 and the runner's speed settings; 8 CPUs in both quick cells (runner speed task, by decision of the project owner) |
 | 17 | 2026-10-19 | Runner answers: the session waited for, at most 30 s, looked for each second; no huge pages (decision of the project owner) |
 | 18 | 2026-10-19 | QEMU never outlives the runner: parent-death signal, own process group, cleanup on signals (decision of the project owner) |
+| 19 | 2026-10-19 | The screen checks `terminal`, `files`, `settings`, `light` (D03.2) |

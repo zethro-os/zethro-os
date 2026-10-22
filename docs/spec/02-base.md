@@ -1,6 +1,6 @@
 # 02 Base system and packages
 
-Specification chapter 2. Revision 11, 2026-10-18. Depends on: 01-overview.
+Specification chapter 2. Revision 12, 2026-10-19. Depends on: 01-overview.
 
 Debian 13 "trixie", released 2025-08-09, kernel 6.12 LTS, GCC 14.2, Python 3.13, Xfce 4.20,
 supported for five years (Debian release announcement).
@@ -60,7 +60,7 @@ Desktop list adds:
 |---|---|---|
 | PK-17 | Desktop | `xfce4` (4.20), `xfce4-goodies` subset: `xfce4-terminal`, `xfce4-whiskermenu-plugin`, `xfce4-pulseaudio-plugin`, `xfce4-power-manager`, `xfce4-power-manager-plugins` (2), `xfce4-screenshooter`, `thunar-archive-plugin`; `lightdm`, `lightdm-gtk-greeter`, `light-locker` (3); `xorg`; `network-manager`, `network-manager-gnome`; `blueman`; `pipewire`, `pipewire-pulse`, `wireplumber`; `cups`, `system-config-printer` |
 | PK-18 | Applications | `firefox-esr`, `thunar`, `mousepad`, `ristretto`, `atril`, `file-roller`, `galculator`, `xfce4-settings` |
-| PK-19 | Look | `zethro-theme` (04), `materia-gtk-theme`, `papirus-icon-theme`, `fonts-inter`, `fonts-jetbrains-mono`, `fonts-noto-color-emoji`, `plymouth-themes` |
+| PK-19 | Look | `zethro-theme` (04), `materia-gtk-theme`, `papirus-icon-theme`, `fonts-inter`, `fonts-jetbrains-mono`, `fonts-noto-color-emoji`, `plymouth-themes` (4) |
 | - | Editors | Lite XL from upstream (05), not a package |
 
 The desktop list holds PK-17 and PK-18 from D03.1; PK-19, the look, enters with the theme
@@ -70,6 +70,11 @@ package of PK-17 and PK-18 but `galculator`, which the pool of IN-07 brings.
 panel finds no `power-manager-plugin`.
 (3) The screen locker of Super+L (04 sec. 1 Keyboard): `xflock4` finds it, and it locks
 through LightDM, whose greeter unlocks (decision of the project owner, D03.1; V, on DVD-1).
+(4) V, D03.2: Debian 13 has no `materia-gtk-theme`; DVD-1 carries `papirus-icon-theme` and
+`fonts-noto-color-emoji`, not `fonts-inter` or `fonts-jetbrains-mono`, which the pool would
+bring. From D03.2 the desktop list holds `zethro-theme`, `papirus-icon-theme` and
+`fonts-noto-color-emoji`; the fonts, the base theme and `plymouth-themes` (with the Plymouth
+skin, D06.1) wait for the project owner (04 TH-05).
 
 ## 3. Upstream extras
 
@@ -104,3 +109,4 @@ path.
 | 9 | 2026-10-18 | Owner answers to D02.2: UP-02 pins the current release |
 | 10 | 2026-10-18 | Desktop list: PK-17 and PK-18 in D03.1, PK-19 in D03.2 |
 | 11 | 2026-10-18 | PK-17: `light-locker` (D03.1 answers) |
+| 12 | 2026-10-19 | PK-19 note (4): what D03.2 installs (D03.2) |

@@ -114,10 +114,10 @@ fn finished(t: *fake.Root, cpus: []const u8) !void {
     try t.fake.answer("nproc", cpus);
 }
 
-test "a finished shell passes; the start time is measured on eight CPUs" {
+test "a finished shell passes; the start time is measured on four CPUs (SH-04, D06.2)" {
     var t = try fake.Root.init();
     defer t.deinit();
-    try finished(t, "8\n");
+    try finished(t, "4\n");
     var r = report(t);
     try shell(&t.ctx, &r);
     try testing.expectEqual(@as(usize, 0), r.count(.fail));
@@ -131,7 +131,7 @@ test "a finished shell passes; the start time is measured on eight CPUs" {
     try testing.expectEqual(@as(usize, 2), starts);
 }
 
-test "below eight CPUs the start time is reported as not measured" {
+test "below four CPUs the start time is reported as not measured" {
     var t = try fake.Root.init();
     defer t.deinit();
     try finished(t, "2\n");

@@ -73,7 +73,7 @@ without touching the others; verified by the doctor and by Lynis.
 | AppArmor | Enforced; the profiles the installed packages ship, in the mode Debian ships them; `apparmor-profiles` is not installed (HD-11); Firefox under Debian's own profile (HD-09) | `/etc/apparmor.d/` as Debian ships, plus `zethro-doctor` verification |
 | Services | Masked: `avahi-daemon` (service and socket), `cups` (service, socket and path) and `bluetooth` on the server; `rpcbind` (service and socket) and `nfs-common` on both editions; the desktop keeps avahi, cups and bluetooth enabled as Debian ships them | `systemctl mask` by `zethro-setup` |
 | Accounting | Process accounting by `acct`, enabled as Debian ships it; `sysstat` collecting every ten minutes, enabled through its own debconf question `sysstat/enable`, which the package's maintainer script writes into `/etc/default/sysstat` (HD-12) | debconf, by `zethro-setup` |
-| Package tools | `apt-listchanges` (news of an upgrade), `apt-show-versions` (patch state) as Debian ships them | - |
+| Package tools | `apt-listchanges` (news of an upgrade) as Debian ships it | - |
 | Secure Boot | Debian's shim and signed kernel; the doctor reports `SecureBoot enabled` from `mokutil` | - |
 | Entropy | `rng-tools` not needed on 6.12; no check | - |
 
@@ -103,6 +103,7 @@ without touching the others; verified by the doctor and by Lynis.
 | FINT-4350 | A file integrity tool (AIDE) | Its database must be renewed after every update, which unattended upgrades make daily (R-SEC-03); `debsums` checks the package files. Decision of the project owner, D05.1. |
 | HRDN-7230 | A malware scanner | A resident scanner and its signatures do not fit the memory limits of R-BASE-03. Decision of the project owner, D05.1. |
 | DEB-0810 | `apt-listbugs` | Without a terminal, its apt hook answers no: it aborts an installation when the bug tracker cannot be reached and holds back an upgrade that has a release-critical bug open, so unattended security updates would stop (R-SEC-03) (V, apt-listbugs 0.1.47 `logic.rb`). Open question to the project owner, D05.1. |
+| PKGS-7394 | `apt-show-versions` | Its maintainer script builds a cache from apt's package lists and fails without them (V, apt-show-versions 0.22.15+nmu1 `postinst`; E, D05.1: "No information about packages!"), so an installation without network, the test image's among them, stops at stage 2 (03-installer ST-05). Open question to the project owner, D05.1. |
 | SSH-7408 | Port other than 22 | SSH listens on port 22 (06-network SS-01). |
 
 ## 5. Secure coding checklist for own code
@@ -131,3 +132,4 @@ configuration generator and Zig tool. The classes that occur here:
 | 7 | 2026-10-23 | Sec. 5: the doctor's temporary directory for the examples (05 DV-01, D04.1) |
 | 8 | 2026-10-23 | Sec. 4 files; accept_ra; services; HD-06 to HD-10 (D05.1) |
 | 9 | 2026-10-23 | Owner answers to D05.1: `kernel.sysrq=0`, two kernel keys, FireWire, accounting, package tools; HD-11 `apparmor-profiles` not installed; HD-12, HD-13; sec. 4.1 |
+| 10 | 2026-10-23 | Sec. 4.1: `apt-show-versions` not installed (E, D05.1) |

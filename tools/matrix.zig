@@ -297,7 +297,7 @@ test "parseArgs: --guest, an address of QEMU's user network, with the SSH option
     try testing.expect((try parseArgs(&(base_args ++ ssh))).ssh.?.guest == null);
     // The gateway, the name server, outside the network, or more than an address.
     for ([_][]const u8{
-        "10.0.2.2", "10.0.2.3", "10.0.2.0",   "10.0.2.255", "10.0.3.20",  "10.0.2.020",
+        "10.0.2.2", "10.0.2.3", "10.0.2.0",   "10.0.2.255",   "10.0.3.20",  "10.0.2.020",
         "10.0.2.",  "10.0.2.x", "10.0.2.256", "10.0.2.20:22", "10.0.2.20-",
     }) |g| try testing.expectError(
         error.BadValue,

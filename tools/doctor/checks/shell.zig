@@ -14,8 +14,8 @@ const upstream = @import("../../upstream.zig");
 
 /// SH-04: the limit for a new interactive shell.
 pub const limit_ms = 100;
-/// SH-04: the 8-CPU matrix cell is where the limit is measured.
-pub const min_cpus = 8;
+/// SH-04: the 4-CPU matrix cells, both quick cells among them, are where it is measured.
+pub const min_cpus = 4;
 
 /// The plugin files `zethro-shell.zsh` sources (V, file lists of the Debian 13 packages).
 pub const plugins = [_][]const u8{

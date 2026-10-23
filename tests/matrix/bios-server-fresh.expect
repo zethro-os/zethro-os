@@ -48,7 +48,9 @@ expect ok   R-NET-03
 expect ok   R-NET-04
 expect ok   R-NET-05
 expect ok   R-SEC-01
+expect ok   R-SEC-02
 expect ok   R-SEC-03
+expect ok   R-SEC-04
 expect ok   R-SEC-05
 expect zethro-doctor:
 forbid FAIL R-

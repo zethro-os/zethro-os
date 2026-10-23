@@ -2,8 +2,8 @@
 //! The hardening part of step 6 `security` (07-security sec. 4, R-SEC-04; 03-installer
 //! ST-14): one file per setting, the `proc` group and the two lines of `/etc/fstab` for
 //! `/dev/shm` and `/proc` (HD-07), the faillock and umask profiles enabled through
-//! `pam-auth-update` (HD-08), sysstat enabled through its debconf answer (HD-12), and the
-//! service masks of the edition.
+//! `pam-auth-update` (HD-08), and the service masks of the edition. sysstat's debconf answer
+//! is given by the `apt` step, before the package arrives (HD-12).
 //!
 //! The mounts of HD-07 and the `proc` group are in `mounts.zig`.
 //!
@@ -60,22 +60,10 @@ pub const files = [_]step.Managed{
         .rule = "R-SEC-04",
         .body = step.body(@embedFile("conf_pwquality")),
     },
-    selections,
 } ++ profiles;
 
-/// HD-12: the debconf answers the packages' maintainer scripts turn into their own files.
-pub const selections: step.Managed = .{
-    .path = "etc/zethro/debconf-selections",
-    .rule = "HD-12",
-    .body = step.body(@embedFile("conf_debconf")),
-    .validate = debconfCheck,
-};
-/// Debian's file, which sysstat's maintainer script writes from `sysstat/enable`.
+/// Debian's file, which sysstat's maintainer script writes from `sysstat/enable` (HD-12).
 pub const sysstat_default = "etc/default/sysstat";
-
-fn debconfCheck(c: *step.Ctx, candidate: []const u8) anyerror![]const []const u8 {
-    return c.arena.dupe([]const u8, &.{ "debconf-set-selections", "--checkonly", candidate });
-}
 
 /// A line `ENABLED="true"` in the text of `/etc/default/sysstat`.
 pub fn sysstatEnabled(text: []const u8) bool {
@@ -142,7 +130,7 @@ pub fn check(c: *step.Ctx) !bool {
     if (!try pamEnabled(c)) return false;
     if (!try mounts.check(c)) return false;
     for (masks(c)) |u| if (!try isMasked(c, u)) return false;
-    return sysstatEnabled(try c.read(sysstat_default) orelse "");
+    return true;
 }
 
 pub fn apply(c: *step.Ctx) !void {
@@ -158,10 +146,6 @@ pub fn apply(c: *step.Ctx) !void {
     for (masks(c)) |u| if (!try isMasked(c, u)) {
         _ = try c.must(&.{ "systemctl", "mask", "--now", u });
     };
-    if (!sysstatEnabled(try c.read(sysstat_default) orelse "")) {
-        _ = try c.must(&.{ "debconf-set-selections", try c.abs(selections.path) });
-        _ = try c.must(&.{ "dpkg-reconfigure", "--frontend", "noninteractive", "sysstat" });
-    }
 }
 
 const testing = std.testing;

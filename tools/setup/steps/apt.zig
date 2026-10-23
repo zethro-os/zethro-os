@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: BSD-2-Clause
 //! Step 2 `apt` of 03-installer sec. 3 (IN-02, IN-07, ST-05, ST-08; 02-base PK-02, PK-03):
-//! Recommends off, then the edition's lists and the running firmware's boot loader list
-//! installed, from the pool of IN-07 checked against its lock and from the configured
-//! sources when they answer; packages a previous run recorded and the lists no longer name
+//! Recommends off and the debconf answers given (07-security HD-12), then the edition's
+//! lists and the running firmware's boot loader list installed, from the pool of IN-07
+//! checked against its lock and from the configured sources when they answer; packages a previous run recorded and the lists no longer name
 //! are purged. Nothing is removed silently (ST-12): installs run with `--no-remove`, and a
 //! purge runs only when its simulation removes exactly the packages it names. Without the
 //! network, what neither the system nor the pool holds is recorded in
@@ -32,6 +32,19 @@ pub const recommends: step.Managed = .{
     .body = step.body(@embedFile("conf_apt_recommends")),
     .validate = aptConfig,
 };
+
+/// 07-security HD-12: the debconf answers, given before anything is installed, since a
+/// package's config script prefers its own file to the answer once the file exists.
+pub const selections: step.Managed = .{
+    .path = "etc/zethro/debconf-selections",
+    .rule = "HD-12",
+    .body = step.body(@embedFile("conf_debconf")),
+    .validate = debconfCheck,
+};
+
+fn debconfCheck(c: *step.Ctx, candidate: []const u8) anyerror![]const []const u8 {
+    return c.arena.dupe([]const u8, &.{ "debconf-set-selections", "--checkonly", candidate });
+}
 
 fn aptConfig(c: *step.Ctx, candidate: []const u8) anyerror![]const []const u8 {
     return c.arena.dupe([]const u8, &.{ "apt-config", "-c", candidate, "dump" });
@@ -99,6 +112,7 @@ fn recordText(c: *step.Ctx, want: []const []const u8) ![]const u8 {
 /// lists, and nothing is pending.
 pub fn check(c: *step.Ctx) !bool {
     if (!try step.current(c, recommends)) return false;
+    if (!try step.current(c, selections)) return false;
     if (try c.read(pending) != null) return false;
     const want = try names(c);
     const have = try installedPackages(c);
@@ -109,6 +123,8 @@ pub fn check(c: *step.Ctx) !bool {
 
 pub fn apply(c: *step.Ctx) !void {
     if (!try step.current(c, recommends)) try step.install(c, recommends);
+    if (!try step.current(c, selections)) try step.install(c, selections);
+    _ = try c.must(&.{ "debconf-set-selections", try c.abs(selections.path) });
     const want = try names(c);
     const have = try installedPackages(c);
     const local = try poolFiles(c, &have);

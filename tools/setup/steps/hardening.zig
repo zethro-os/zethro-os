@@ -346,6 +346,9 @@ test "apply on a server: files, sysctl reloaded, pam, the proc group, fstab, mas
     try testing.expect(t.fake.called("systemctl mask --now avahi-daemon.service"));
     try testing.expect(t.fake.called("systemctl mask --now rpcbind.socket"));
     try testing.expect(has((try t.ctx.read(fstab)).?, "hidepid=2,gid=996"));
+    try testing.expect(t.fake.called("mount -o remount,nosuid,nodev,noexec /tmp"));
+    try testing.expect(t.fake.called("mount -o remount,nosuid,nodev,noexec /dev/shm"));
+    try testing.expect(t.fake.called("mount -o remount,hidepid=2,gid=996 /proc"));
 }
 
 test "the desktop keeps avahi, cups and bluetooth; polkit joins proc" {

@@ -1,13 +1,21 @@
 // SPDX-License-Identifier: BSD-2-Clause
 //! The upstream extras of 02-base sec. 3 as read from `conf/upstream.zon` (UP-01 to UP-04):
-//! for each archive its name, version, URL, SHA-256, archive file name and install path,
-//! and the hosts an archive may come from.
+//! for each archive its name, version, URL, SHA-256, archive file name, install path, the
+//! edition that installs it, the leading directories it holds and its program (UP-05), and
+//! the hosts an archive may come from.
 //!
 //! Every field is checked by allow-list before any tool uses it (STANDARD ZT-04): URLs are
 //! HTTPS on a host the file lists, compared by exact name (no subdomain match); install
-//! paths are directories under `/opt`; file names are plain names of a `.tar.gz` archive.
+//! paths are directories under `/opt`; file names are plain names of a `.tar.gz` or `.tar.xz`
+//! archive; a program is a plain name.
 
 const std = @import("std");
+
+/// The editions an archive is installed on (02-base sec. 3).
+pub const Edition = enum {
+    both,
+    desktop,
+};
 
 pub const Archive = struct {
     name: []const u8,
@@ -21,6 +29,16 @@ pub const Archive = struct {
     file: []const u8,
     /// The link the versioned directory `<path>-<version>` stands behind, e.g. `/opt/starship`.
     path: []const u8,
+    edition: Edition,
+    /// Leading directories of the archive dropped on unpacking (UP-05).
+    strip: u2,
+    /// The program in the versioned directory that `/usr/local/bin/<program>` links to.
+    program: []const u8,
+
+    /// True when a system of `edition` installs `a`.
+    pub fn wanted(a: Archive, edition: enum { server, desktop }) bool {
+        return a.edition == .both or edition == .desktop;
+    }
 };
 
 pub const Upstream = struct {
@@ -42,8 +60,10 @@ pub fn validate(u: Upstream) Error!void {
             std.mem.indexOfAny(u8, a.url_dir, " ?#%\\") != null) return error.BadUrl;
         if (!validSha256(a.sha256)) return error.BadSha256;
         for ([_][]const u8{ a.asset, a.file }) |f| {
-            if (!plainName(f, true) or !std.mem.endsWith(u8, f, ".tar.gz")) return error.BadFile;
+            const tar = std.mem.endsWith(u8, f, ".tar.gz") or std.mem.endsWith(u8, f, ".tar.xz");
+            if (!plainName(f, true) or !tar) return error.BadFile;
         }
+        if (!plainName(a.program, false)) return error.BadName;
         if (!std.mem.startsWith(u8, a.path, "/opt/") or !plainName(a.path[5..], false))
             return error.BadPath;
     }
@@ -124,9 +144,25 @@ const starship: Archive = .{
     .sha256 = "10c8eb4cb3b761d9bf59ea828444c2dab36c900b7d69a69e08814b286969df89",
     .file = "starship-1.27.0-x86_64-unknown-linux-musl.tar.gz",
     .path = "/opt/starship",
+    .edition = .both,
+    .strip = 0,
+    .program = "starship",
 };
 
 const good: Upstream = .{ .hosts = &.{"github.com"}, .archives = &.{starship} };
+
+test "validate accepts the pins of conf/upstream.zon: a .tar.xz, a directory to strip" {
+    var a: std.heap.ArenaAllocator = .init(testing.allocator);
+    defer a.deinit();
+    const u = try parse(testing.allocator, a.allocator(), @embedFile("conf_upstream"));
+    const zig = find(u, "zig").?;
+    try testing.expectEqualStrings("0.17.0", zig.version);
+    try testing.expectEqual(@as(u2, 1), zig.strip);
+    try testing.expectEqual(Edition.desktop, find(u, "lite-xl").?.edition);
+    try testing.expect(find(u, "lite-xl").?.wanted(.desktop));
+    try testing.expect(!find(u, "lite-xl").?.wanted(.server));
+    try testing.expect(zig.wanted(.server));
+}
 
 /// The pinned archive with one field changed, built at compile time so the slice it returns
 /// points at static data.
@@ -172,6 +208,8 @@ test "validate refuses each bad field" {
     try testing.expectError(error.BadSha256, validate(with("sha256", "B7C2")));
     try testing.expectError(error.BadFile, validate(with("file", "../starship.tar.gz")));
     try testing.expectError(error.BadFile, validate(with("file", "starship.zip")));
+    try testing.expectError(error.BadName, validate(with("program", "../bin/sh")));
+    try testing.expectError(error.BadName, validate(with("program", "star ship")));
     try testing.expectError(error.BadPath, validate(with("path", "/usr/local/starship")));
     try testing.expectError(error.BadPath, validate(with("path", "/opt/../etc")));
     const no_host: Upstream = .{ .hosts = &.{"git hub"}, .archives = &.{} };

@@ -1,6 +1,6 @@
 # 07 Security
 
-Specification chapter 7. Revision 6, 2026-10-18. Depends on: 01-overview, 02-base, 06-network.
+Specification chapter 7. Revision 7, 2026-10-23. Depends on: 01-overview, 02-base, 06-network.
 
 Principles, from FreeBSD's practice and the hardening guides of the security-oriented
 distributions: ship closed and open deliberately; one place for each setting; every setting
@@ -88,7 +88,7 @@ configuration generator and Zig tool. The classes that occur here:
 | Where | Rule |
 |---|---|
 | `zethro-setup`, `zethro-update` | Every value from the environment, the edition file, a URL or an archive is validated by allow-list before use; commands are run with argument vectors, never through a shell string; files are written atomically and validated by their consumer before they take effect (ST-02); downloads are verified by checksum before unpacking (UP-01); no secret is logged (ST-06) |
-| `zethro-doctor` | Reads system state, writes nothing; output escapes control characters from file contents it shows |
+| `zethro-doctor` | Reads system state and writes nothing outside the one private temporary directory where it builds the examples (05 DV-01), created mode 0700 and removed before it exits; output escapes control characters from file contents it shows |
 | Preseed and shell glue | Fixed strings only; the one user-supplied value (the SSH key) is validated as an OpenSSH public key before it is written |
 | Website generator | Static output; every text from the repository passes one HTML encoder; a Content-Security-Policy that forbids script on every page |
 | Packaging | Maintainer scripts do only what `zethro-setup` steps do, through the same functions |
@@ -103,3 +103,4 @@ configuration generator and Zig tool. The classes that occur here:
 | 4 | 2026-10-18 | Firewall table and local chain; updates origin; login reboot notice (D02.2) |
 | 5 | 2026-10-18 | Owner answers to D02.2: ruleset in `/etc/nftables.d/zethro.nft` loaded by a unit drop-in; FW-04 packet too big and DHCPv6 replies |
 | 6 | 2026-10-18 | The desktop panel's reboot notice moves to D05.1 |
+| 7 | 2026-10-23 | Sec. 5: the doctor's temporary directory for the examples (05 DV-01, D04.1) |

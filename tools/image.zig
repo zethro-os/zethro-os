@@ -32,21 +32,36 @@ pub const Options = struct {
     doctor: []const u8,
     /// The `zethro-theme` package for the pool of the desktop (04-desktop TH-01).
     theme: ?[]const u8,
+    /// The `zethro-examples` package for the pool (05-shell-tools DV-01).
+    examples: []const u8,
 };
 
 pub const ArgError = args.Error;
 
-const Opt = enum { base, sha256, cache, edition, version, variant, root, setup, doctor, theme };
+const Opt = enum {
+    base,
+    sha256,
+    cache,
+    edition,
+    version,
+    variant,
+    root,
+    setup,
+    doctor,
+    examples,
+    theme,
+};
 
 const usage =
     \\usage: image --base ISO --sha256 HEX --cache DIR --edition server|desktop
     \\             --version MAJOR.MINOR --variant product|test --root DIR --setup DEB
-    \\             --doctor DEB [--theme DEB (desktop)]
+    \\             --doctor DEB --examples DEB [--theme DEB (desktop)]
     \\
 ;
 
 /// Parses `--name value` pairs: base, sha256, cache, edition (server|desktop), version
-/// (`MAJOR.MINOR`), variant (product|test), root, setup, doctor; theme on the desktop only.
+/// (`MAJOR.MINOR`), variant (product|test), root, setup, doctor, examples; theme on the
+/// desktop only.
 pub fn parseArgs(argv: []const []const u8) ArgError!Options {
     const raw = try args.pairs(Opt, argv);
     const variant = try args.need(raw.get(.variant));
@@ -68,6 +83,7 @@ pub fn parseArgs(argv: []const []const u8) ArgError!Options {
         .setup = try args.path(try args.need(raw.get(.setup))),
         .doctor = try args.path(try args.need(raw.get(.doctor))),
         .theme = if (raw.get(.theme)) |t| try args.path(t) else null,
+        .examples = try args.path(try args.need(raw.get(.examples))),
     };
 }
 
@@ -158,15 +174,16 @@ test {
 const testing = std.testing;
 
 const good_args = [_][]const u8{
-    "--base",    "/srv/iso/debian-13.0.0-amd64-DVD-1.iso",
-    "--sha256",  "c998fe73ca8dbce235f189a2a92873bf0a8f70b0982f361629a18a0f38b6fe92",
-    "--cache",   "/srv/cache",
-    "--edition", "server",
-    "--version", "0.1",
-    "--variant", "product",
-    "--root",    ".",
-    "--setup",   "zig-out/pkg/zethro-setup_0.1.0_amd64.deb",
-    "--doctor",  "zig-out/pkg/zethro-doctor_0.1.0_amd64.deb",
+    "--base",     "/srv/iso/debian-13.0.0-amd64-DVD-1.iso",
+    "--sha256",   "c998fe73ca8dbce235f189a2a92873bf0a8f70b0982f361629a18a0f38b6fe92",
+    "--cache",    "/srv/cache",
+    "--edition",  "server",
+    "--version",  "0.1",
+    "--variant",  "product",
+    "--root",     ".",
+    "--setup",    "zig-out/pkg/zethro-setup_0.1.0_amd64.deb",
+    "--doctor",   "zig-out/pkg/zethro-doctor_0.1.0_amd64.deb",
+    "--examples", "zig-out/pkg/zethro-examples_0.1.0_all.deb",
 };
 
 fn withArg(name: []const u8, value: []const u8) [good_args.len][]const u8 {
@@ -187,6 +204,12 @@ test "parseArgs: the theme package with the desktop, never with the server" {
         "--theme", "zig-out/pkg/zethro-theme_0.1.0_all.deb",
     }));
     try testing.expectEqualStrings("zig-out/pkg/zethro-theme_0.1.0_all.deb", o.theme.?);
+}
+
+test "parseArgs: the examples package on both editions (05-shell-tools DV-01)" {
+    const o = try parseArgs(&good_args);
+    try testing.expectEqualStrings("zig-out/pkg/zethro-examples_0.1.0_all.deb", o.examples);
+    try testing.expectError(error.MissingOption, parseArgs(good_args[0 .. good_args.len - 2]));
 }
 
 test "parseArgs accepts a complete build" {

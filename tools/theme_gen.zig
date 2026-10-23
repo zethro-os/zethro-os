@@ -89,12 +89,10 @@ fn rgba(w: *Io.Writer, colour: []const u8, percent: u8) !void {
 
 /// `gtk-3.0/gtk.css` of a variant: the base theme, then the overrides of the tokens.
 pub fn gtkCss(w: *Io.Writer, d: Design, v: Variant) !void {
-    const base = try name(v.base_theme);
-    const dark = std.mem.endsWith(u8, base, "-dark");
-    const contained = if (dark) "gtk-contained-dark" else "gtk-contained";
     try w.print("/* {s} {s} */\n", .{ try name(v.name), header });
-    const adwaita = "resource:///org/gtk/libgtk/theme/Adwaita/";
-    try w.print("@import url(\"" ++ adwaita ++ "{s}.css\");\n\n", .{contained});
+    // TH-05: the base theme's own file, as orchis-gtk-theme installs it.
+    const base = "/usr/share/themes/{s}/gtk-3.0/gtk.css";
+    try w.print("@import url(\"" ++ base ++ "\");\n\n", .{try name(v.base_theme)});
     const named = [_][2][]const u8{
         .{ "theme_bg_color", v.bg },              .{ "theme_fg_color", v.fg },
         .{ "theme_base_color", v.surface },       .{ "theme_text_color", v.fg },
@@ -317,7 +315,7 @@ test "the sheet: every colour of both variants is a colour" {
 test "gtkCss: the base theme, the tokens, the card; the same bytes twice" {
     const dark = try render(gtkCss, .{ sheet, sheet.variants.dark });
     defer testing.allocator.free(dark);
-    try testing.expect(has(dark, "theme/Adwaita/gtk-contained-dark.css"));
+    try testing.expect(has(dark, "url(\"/usr/share/themes/Orchis-Dark/gtk-3.0/gtk.css\");"));
     try testing.expect(has(dark, "@define-color theme_bg_color #15121F;"));
     try testing.expect(has(dark, "@define-color theme_selected_bg_color #7B5CD6;"));
     try testing.expect(has(dark, "rgba(123, 92, 214, 0.20)"));
@@ -328,7 +326,7 @@ test "gtkCss: the base theme, the tokens, the card; the same bytes twice" {
     try testing.expectEqualStrings(dark, again);
     const light = try render(gtkCss, .{ sheet, sheet.variants.light });
     defer testing.allocator.free(light);
-    try testing.expect(has(light, "theme/Adwaita/gtk-contained.css"));
+    try testing.expect(has(light, "url(\"/usr/share/themes/Orchis-Light/gtk-3.0/gtk.css\");"));
     try testing.expect(has(light, "@define-color theme_bg_color #F5F3FA;"));
 }
 

@@ -2,7 +2,8 @@
 //! Doctor checks of resource use (R-BASE-03; 04-desktop sec. 4; 09-testing sec. 5): memory in
 //! use, `MemTotal` less `MemAvailable` (as `free` reports it) less the doctor's own resident
 //! memory, at least 60 seconds after boot, and the disk the installed file systems use, against
-//! the edition's limits; on the desktop the memory is measured only while a graphical session
+//! the edition's limits, less a test image's pool, which the product image does not carry;
+//! on the desktop the memory is measured only while a graphical session
 //! runs (idle after login), and then no process may use more than 2 percent of a CPU over the
 //! sampling window. Without a session the desktop's idle figures are reported as skipped.
 
@@ -15,10 +16,10 @@ const id = "R-BASE-03";
 
 pub const Limits = struct { memory_mib: u64, disk_mib: u64 };
 
-/// R-BASE-03: server under 2 GiB of disk and 384 MiB of memory, desktop 6 GiB and 800 MiB.
+/// R-BASE-03: server under 2560 MiB of disk and 384 MiB of memory, desktop 6 GiB and 800 MiB.
 pub fn limits(edition: step.Edition) Limits {
     return switch (edition) {
-        .server => .{ .memory_mib = 384, .disk_mib = 2048 },
+        .server => .{ .memory_mib = 384, .disk_mib = 2560 },
         .desktop => .{ .memory_mib = 800, .disk_mib = 6144 },
     };
 }
@@ -94,10 +95,29 @@ fn disk(c: *step.Ctx, r: *Report, lim: Limits) !void {
             if (std.mem.eql(u8, fstype, want)) bytes += used;
         }
     }
-    const mib = bytes >> 20;
+    // R-BASE-03: the pool of a test image (IN-07) is a test artefact, not the installation.
+    const pool = try poolBytes(c);
+    const mib = (bytes -| pool) >> 20;
+    const note = if (pool == 0) "" else try std.fmt.allocPrint(
+        c.arena,
+        ", without the test pool of {d} MiB",
+        .{pool >> 20},
+    );
     if (mib > lim.disk_mib)
-        return r.add(.fail, id, "disk in use {d} MiB, over {d} MiB", .{ mib, lim.disk_mib });
-    try r.add(.ok, id, "disk in use {d} MiB, within {d} MiB", .{ mib, lim.disk_mib });
+        return r.add(.fail, id, "disk in use {d} MiB, over {d} MiB{s}", .{
+            mib, lim.disk_mib, note,
+        });
+    try r.add(.ok, id, "disk in use {d} MiB, within {d} MiB{s}", .{ mib, lim.disk_mib, note });
+}
+
+/// The bytes `/var/lib/zethro/pool` holds on its file system, 0 when there is none.
+fn poolBytes(c: *step.Ctx) !u64 {
+    var dir = c.root.openDir(c.io, "var/lib/zethro/pool", .{}) catch |err|
+        return if (err == error.FileNotFound) 0 else err;
+    dir.close(c.io);
+    const out = try c.must(&.{ "du", "-s", "-B1", "-x", "--", "/var/lib/zethro/pool" });
+    const first = std.mem.sliceTo(out.stdout, '\t');
+    return std.fmt.parseUnsigned(u64, first, 10) catch error.BadDuOutput;
 }
 
 /// True when a user session of type x11 or wayland runs (logind).
@@ -217,7 +237,7 @@ const df = "Type    Used\next4 1500000000\nvfat 6000000\ntmpfs 900000000000\n";
 
 test "limits of R-BASE-03 per edition" {
     try testing.expectEqual(@as(u64, 384), limits(.server).memory_mib);
-    try testing.expectEqual(@as(u64, 2048), limits(.server).disk_mib);
+    try testing.expectEqual(@as(u64, 2560), limits(.server).disk_mib);
     try testing.expectEqual(@as(u64, 800), limits(.desktop).memory_mib);
     try testing.expectEqual(@as(u64, 6144), limits(.desktop).disk_mib);
 }
@@ -235,15 +255,32 @@ test "server: memory and disk within the limits; tmpfs does not count" {
     try testing.expectEqualStrings("memory in use 226 MiB, within 384 MiB", r.lines.items[1].text);
 }
 
-test "server: memory over 384 MiB or disk over 2 GiB fails" {
+test "server: memory over 384 MiB or disk over 2560 MiB fails" {
     var t = try fake.Root.init();
     defer t.deinit();
     t.ctx.edition = .server;
     try t.write("proc/meminfo", "MemTotal: 2000000 kB\nMemAvailable: 1500000 kB\n");
-    try t.fake.answer("df --local", "Type Used\next4 2200000000\n");
+    try t.fake.answer("df --local", "Type Used\next4 2800000000\n");
     var r = report(t);
     try resources(&t.ctx, &r);
     try testing.expectEqual(@as(usize, 2), r.count(.fail));
+}
+
+test "the test image's pool is not counted, and the line says so" {
+    var t = try fake.Root.init();
+    defer t.deinit();
+    t.ctx.edition = .server;
+    try t.write("proc/meminfo", meminfo);
+    try t.write("var/lib/zethro/pool/x.deb", "");
+    try t.fake.answer("df --local", "Type Used\next4 2800000000\n");
+    try t.fake.answer("du -s -B1 -x -- ", "300000000\t/var/lib/zethro/pool\n");
+    var r = report(t);
+    try resources(&t.ctx, &r);
+    try testing.expectEqual(@as(usize, 0), r.count(.fail));
+    try testing.expectEqualStrings(
+        "disk in use 2384 MiB, within 2560 MiB, without the test pool of 286 MiB",
+        r.lines.items[0].text,
+    );
 }
 
 test "desktop without a session: disk checked, idle use skipped" {

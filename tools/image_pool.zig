@@ -182,10 +182,11 @@ pub fn zethroEntry(
     const name = std.fs.path.basename(deb);
     const cut = std.mem.indexOfScalar(u8, name, '_') orelse return error.BadZethroPackage;
     const package = name[0..cut];
-    const known = enum { @"zethro-setup", @"zethro-doctor", @"zethro-theme" };
+    const known = enum { @"zethro-setup", @"zethro-doctor", @"zethro-theme", @"zethro-examples" };
     const which = std.meta.stringToEnum(known, package) orelse return error.BadZethroPackage;
-    // The theme has no binary: architecture all (04-desktop TH-01).
-    const suffix = if (which == .@"zethro-theme") "_all.deb" else "_amd64.deb";
+    // The theme and the examples have no binary: architecture all (TH-01, DV-01).
+    const all = which == .@"zethro-theme" or which == .@"zethro-examples";
+    const suffix = if (all) "_all.deb" else "_amd64.deb";
     if (!std.mem.endsWith(u8, name, suffix)) return error.BadZethroPackage;
     const filename = try std.fmt.allocPrint(arena, "pool/main/z/{s}/{s}", .{ package, name });
     if (!poollock.validFilename(filename, package)) return error.BadZethroPackage;
@@ -260,6 +261,12 @@ test "zethroEntry reads the package and version from the file name" {
     const all = try tmp.dir.realPathFileAlloc(testing.io, "zethro-setup_1_all.deb", a.allocator());
     const wrong = zethroEntry(testing.allocator, a.allocator(), testing.io, all);
     try testing.expectError(error.BadZethroPackage, wrong);
+    // The examples: architecture all as well (05-shell-tools DV-01).
+    const ex = "zethro-examples_0.2.0_all.deb";
+    try tmp.dir.writeFile(testing.io, .{ .sub_path = ex, .data = "abc" });
+    const x = try tmp.dir.realPathFileAlloc(testing.io, ex, a.allocator());
+    const xe = try zethroEntry(testing.allocator, a.allocator(), testing.io, x);
+    try testing.expectEqualStrings("pool/main/z/zethro-examples/" ++ ex, xe.filename);
 }
 
 test "upstreamSums: one sha256sum line per archive, by its file name" {
@@ -273,6 +280,9 @@ test "upstreamSums: one sha256sum line per archive, by its file name" {
         .sha256 = "10c8eb4cb3b761d9bf59ea828444c2dab36c900b7d69a69e08814b286969df89",
         .file = "starship-1.27.0-x86_64-unknown-linux-musl.tar.gz",
         .path = "/opt/starship",
+        .edition = .both,
+        .strip = 0,
+        .program = "starship",
     }});
     try testing.expectEqualStrings(
         "10c8eb4cb3b761d9bf59ea828444c2dab36c900b7d69a69e08814b286969df89" ++

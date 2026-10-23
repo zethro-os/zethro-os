@@ -224,6 +224,7 @@ const Pkg = struct {
     theme_step: *std.Build.Step,
     setup: []const u8,
     doctor: []const u8,
+    examples: []const u8,
     theme: []const u8,
 };
 
@@ -248,6 +249,14 @@ fn pkgRun(
         passes(run, b.fmt("pkg: zig-out/pkg/{s}_{s}_amd64.deb\n", .{ exe.name, manifest.version }));
         tools.dependOn(&run.step);
     }
+    // 05 DV-01: the examples, files of the repository only.
+    const ex = b.addRunArtifact(tool);
+    ex.setCwd(b.path(""));
+    ex.addArgs(&.{ "--name", "zethro-examples", "--root", "." });
+    ex.addArgs(&.{ "--version", manifest.version, "--out", "zig-out/pkg" });
+    ex.has_side_effects = true;
+    passes(ex, b.fmt("pkg: zig-out/pkg/zethro-examples_{s}_all.deb\n", .{manifest.version}));
+    tools.dependOn(&ex.step);
     // 04 TH-01: the theme package from the tree of `zig build theme`.
     const run = b.addRunArtifact(tool);
     run.setCwd(b.path(""));
@@ -264,6 +273,7 @@ fn pkgRun(
         .theme_step = &run.step,
         .setup = b.fmt("zig-out/pkg/zethro-setup_{s}_amd64.deb", .{manifest.version}),
         .doctor = b.fmt("zig-out/pkg/zethro-doctor_{s}_amd64.deb", .{manifest.version}),
+        .examples = b.fmt("zig-out/pkg/zethro-examples_{s}_all.deb", .{manifest.version}),
         .theme = b.fmt("zig-out/pkg/zethro-theme_{s}_all.deb", .{manifest.version}),
     };
 }
@@ -298,11 +308,11 @@ fn imageRun(
     const run = b.addRunArtifact(image);
     run.setCwd(b.path(""));
     run.addArgs(&.{
-        "--base",    base_iso,   "--sha256",  pin.image.sha256,
-        "--cache",   cache,      "--edition", @tagName(e),
-        "--version", version,    "--variant", variant,
-        "--root",    ".",        "--setup",   pkg.setup,
-        "--doctor",  pkg.doctor,
+        "--base",    base_iso,   "--sha256",   pin.image.sha256,
+        "--cache",   cache,      "--edition",  @tagName(e),
+        "--version", version,    "--variant",  variant,
+        "--root",    ".",        "--setup",    pkg.setup,
+        "--doctor",  pkg.doctor, "--examples", pkg.examples,
     });
     run.step.dependOn(pkg.tools);
     if (e == .desktop) {

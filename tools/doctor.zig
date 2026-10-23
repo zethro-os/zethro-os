@@ -18,6 +18,7 @@ const upstream = @import("upstream.zig");
 const base = @import("doctor/checks/base.zig");
 const network = @import("doctor/checks/network.zig");
 const shell = @import("doctor/checks/shell.zig");
+const tools = @import("doctor/checks/tools.zig");
 const security = @import("doctor/checks/security.zig");
 const resources = @import("doctor/checks/resources.zig");
 const sec_step = @import("setup/steps/security.zig");
@@ -54,6 +55,10 @@ pub const checks = [_]struct { []const u8, Check }{
     .{ "R-INST-02", base.stage },
     .{ "R-INST-03", base.marker },
     .{ "R-TOOL-01", shell.shell },
+    .{ "R-TOOL-02", tools.present },
+    .{ "R-TOOL-03", tools.zig },
+    .{ "R-TOOL-04", tools.examples },
+    .{ "R-TOOL-05", tools.manuals },
     .{ "R-NET-01", network.netplan },
     .{ "R-NET-02", network.commands },
     .{ "R-NET-03", network.generate },
@@ -65,6 +70,7 @@ pub const checks = [_]struct { []const u8, Check }{
 };
 
 comptime {
+    @setEvalBranchQuota(4000);
     for (table.entries) |e| {
         var n = 0;
         for (checks) |ch| n += @intFromBool(std.mem.eql(u8, ch[0], e.id));

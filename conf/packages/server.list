@@ -93,6 +93,8 @@ smartmontools  # PK-14 R-BASE-05 hardware checklist, 09-testing sec. 4
 # Development, PK-15, 02-base sec. 2
 build-essential  # PK-15 R-TOOL-02 GCC 14, make
 gdb  # PK-15 R-TOOL-02
+gcc-doc  # PK-15 R-TOOL-05 02-base PK-15 (5) manual pages of GCC
+gdb-doc  # PK-15 R-TOOL-05 02-base PK-15 (5) manual pages of GDB
 pkg-config  # PK-15 R-TOOL-02
 git  # PK-15 R-TOOL-02
 python3  # PK-15 R-TOOL-02

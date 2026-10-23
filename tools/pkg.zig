@@ -16,7 +16,7 @@ const Io = std.Io;
 const args = @import("args.zig");
 const pkglist = @import("pkglist.zig");
 
-pub const Package = enum { @"zethro-setup", @"zethro-doctor", @"zethro-theme" };
+pub const Package = enum { @"zethro-setup", @"zethro-doctor", @"zethro-theme", @"zethro-examples" };
 
 /// A file of the repository and where the package installs it, with its mode.
 pub const File = struct { from: []const u8, to: []const u8, mode: std.posix.mode_t };
@@ -56,16 +56,38 @@ pub fn spec(p: Package) Spec {
         .@"zethro-theme" => .{
             .files = &.{},
             .enabled = &.{},
-            .depends = "papirus-icon-theme",
+            // TH-05: the generated CSS imports Orchis.
+            .depends = "papirus-icon-theme, orchis-gtk-theme",
             .description = "Zethro OS look\n GTK themes, icons, the mark, wallpapers, terminal " ++
                 "scheme and login screen of Zethro OS (04-desktop sec. 2).",
             .arch = "all",
             .section = "x11",
         },
+        .@"zethro-examples" => .{
+            .files = &examples,
+            .enabled = &.{},
+            .depends = "make, gcc, python3",
+            .description = "Zethro OS examples\n A C program, a Python script and a Zig program " ++
+                "with a Makefile, in /usr/share/zethro/examples (05-shell-tools DV-01).",
+            .arch = "all",
+            .section = "devel",
+        },
     };
 }
 
 const unit_dir = "usr/lib/systemd/system";
+
+/// 05-shell-tools DV-01: the four files of `examples/`.
+const examples = blk: {
+    const names = [_][]const u8{ "hello.c", "hello.py", "hello.zig", "Makefile" };
+    var out: [names.len]File = undefined;
+    for (names, 0..) |n, i| out[i] = .{
+        .from = "examples/" ++ n,
+        .to = "usr/share/zethro/examples/" ++ n,
+        .mode = 0o644,
+    };
+    break :blk out;
+};
 
 pub const Options = struct {
     name: Package,
@@ -88,10 +110,11 @@ pub fn parseArgs(argv: []const []const u8) args.Error!Options {
     const version = try args.need(raw.get(.version));
     if (!pkglist.validVersion(version)) return error.BadValue;
     const name = try args.oneOf(Package, try args.need(raw.get(.name)));
-    // A binary for the tools, a tree for the theme, never both.
+    // A binary for the tools, a tree for the theme, neither for the examples.
     const wants_tree = name == .@"zethro-theme";
+    const wants_exe = name == .@"zethro-setup" or name == .@"zethro-doctor";
     if (wants_tree != (raw.get(.tree) != null)) return error.MissingOption;
-    if (wants_tree == (raw.get(.exe) != null)) return error.BadValue;
+    if (wants_exe != (raw.get(.exe) != null)) return error.BadValue;
     return .{
         .name = name,
         .exe = if (raw.get(.exe)) |e| try args.path(e) else null,
@@ -310,11 +333,30 @@ test "the theme: a tree, no binary, architecture all" {
     defer out.deinit();
     try control(&out.writer, .@"zethro-theme", "0.1.0");
     try testing.expect(std.mem.indexOf(u8, out.written(), "Architecture: all\n") != null);
-    try testing.expect(std.mem.indexOf(u8, out.written(), "Depends: papirus-icon-theme\n") != null);
+    const depends = "Depends: papirus-icon-theme, orchis-gtk-theme\n";
+    try testing.expect(std.mem.indexOf(u8, out.written(), depends) != null);
     var a: std.heap.ArenaAllocator = .init(testing.allocator);
     defer a.deinit();
     const name = try debName(a.allocator(), .@"zethro-theme", "0.1.0");
     try testing.expectEqualStrings("zethro-theme_0.1.0_all.deb", name);
+}
+
+test "the examples: the four files of DV-01, no binary, no tree, architecture all" {
+    const ex = [_][]const u8{
+        "--name", "zethro-examples", "--root", ".", "--version", "0.1.0", "--out", "zig-out/pkg",
+    };
+    const o = try parseArgs(&ex);
+    try testing.expect(o.exe == null and o.tree == null);
+    const with_exe = ex ++ [_][]const u8{ "--exe", "zig-out/bin/x" };
+    try testing.expectError(error.BadValue, parseArgs(&with_exe));
+    const s = spec(.@"zethro-examples");
+    try testing.expectEqual(@as(usize, 4), s.files.len);
+    for (s.files) |f| {
+        try testing.expect(std.mem.startsWith(u8, f.from, "examples/"));
+        try testing.expect(std.mem.startsWith(u8, f.to, "usr/share/zethro/examples/"));
+        try testing.expectEqual(@as(std.posix.mode_t, 0o644), f.mode);
+    }
+    try testing.expectEqualStrings("all", s.arch);
 }
 
 test "debName follows Debian's file naming" {

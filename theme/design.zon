@@ -5,8 +5,9 @@
     .variants = .{
         .dark = .{
             .name = "Zethro-Dark",
-            // TH-05: Materia is not in Debian 13; Adwaita until the project owner decides.
-            .base_theme = "Adwaita-dark",
+            // TH-05: Orchis of orchis-gtk-theme, the Material theme of Debian 13 (Materia is
+            // not in it); decision of the project owner, D03.2 answers.
+            .base_theme = "Orchis-Dark",
             .bg = "#15121F",
             .surface = "#1C1829",
             .raised = "#262033",
@@ -26,7 +27,7 @@
         },
         .light = .{
             .name = "Zethro-Light",
-            .base_theme = "Adwaita",
+            .base_theme = "Orchis-Light",
             .bg = "#F5F3FA",
             .surface = "#FFFFFF",
             .raised = "#ECE8F4",

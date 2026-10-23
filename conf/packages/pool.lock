@@ -9,6 +9,15 @@
 # resolved by apt-get -s against the dpkg status of an installed quick-matrix cell and the
 # trixie index of deb.debian.org (InRelease 2026-09-12, signature checked with
 # debian-archive-keyring); each file fetched once and checked against its SHA-256.
+# V, D04.1: fonts-inter, fonts-jetbrains-mono and orchis-gtk-theme from the same signed
+# index, fetched by the project owner; their dependencies are on DVD-1 at the index's
+# versions (02-base PK-19); the resolution against a stage-1 desktop waits for the matrix.
+# V, D04.1 answers: gcc-doc, gcc-doc-base (contrib), gcc-14-doc and gdb-doc (non-free) from
+# the same index, both editions (02-base PK-15 (5)).
+# E, D04.1: the desktop cell's apt step failed on orchis-gtk-theme; a desktop has GTK 3, not
+# GTK 2, so the pool adds gnome-themes-extra, its -data, gtk2-engines-murrine, -pixbuf,
+# libgtk2.0-0t64 and libgtk2.0-common, at the versions DVD-1 also carries; every other
+# dependency of theirs is a library of GTK 3.
 
 Package: apparmor-profiles
 Version: 4.1.0-1
@@ -124,6 +133,20 @@ Filename: pool/non-free-firmware/f/firmware-nonfree/firmware-misc-nonfree_202504
 Size: 4330568
 SHA256: 351924ccf5fe3ec5c3e68ae1b283baf6b1674cedca07b0ebf0014c74faba43df
 
+Package: fonts-inter
+Version: 4.1+ds-1
+Filename: pool/main/f/fonts-inter/fonts-inter_4.1+ds-1_all.deb
+Size: 4616468
+SHA256: a4dbb3dc2f8b012a881cd2be5b39e14b779a69dc9c1688eb15a8ea13f33fcb96
+Edition: desktop
+
+Package: fonts-jetbrains-mono
+Version: 2.304+ds-5
+Filename: pool/main/f/fonts-jetbrains-mono/fonts-jetbrains-mono_2.304+ds-5_all.deb
+Size: 720872
+SHA256: a3b42e1de29a93d8e78ae14ea6898a4534af5838ce946234ec3d8c7ab8ac271d
+Edition: desktop
+
 Package: fzf
 Version: 0.60.3-1+b2
 Filename: pool/main/f/fzf/fzf_0.60.3-1+b2_amd64.deb
@@ -135,6 +158,58 @@ Version: 2.1.4-2
 Filename: pool/main/g/galculator/galculator_2.1.4-2_amd64.deb
 Size: 170720
 SHA256: bd80f82dd1f505c23efb2be6e8810e5b4e2791d71a1dbd758a87ef7ab0fa9122
+Edition: desktop
+
+Package: gcc-14-doc
+Version: 14.2.0-1
+Filename: pool/non-free/g/gcc-14-doc/gcc-14-doc_14.2.0-1_all.deb
+Size: 10548820
+SHA256: e3f624549f5f753d3286c562a6b359aa860333236775c43ba4172a6a574314a2
+
+Package: gcc-doc
+Version: 5:14.2.0-1
+Filename: pool/contrib/g/gcc-doc-defaults/gcc-doc_14.2.0-1_amd64.deb
+Size: 4568
+SHA256: 5e57ba7b83086ebff2c2c32c9900cece0926d2c4ccdce1914fb0c526e8631529
+
+Package: gcc-doc-base
+Version: 14.2.0-1
+Filename: pool/contrib/g/gcc-doc-defaults/gcc-doc-base_14.2.0-1_all.deb
+Size: 31284
+SHA256: eeb5d5719d988ec68a7d2d5c5acc0506ce456502819e22790d93ba2e8fa5047b
+
+Package: gdb-doc
+Version: 16.3-1
+Filename: pool/non-free/g/gdb-doc/gdb-doc_16.3-1_all.deb
+Size: 5338452
+SHA256: 5de29a74368103d15628e6a8d00cfc93907ae3fedcedce801142317d53e811ac
+
+Package: gnome-themes-extra
+Version: 3.28-4
+Filename: pool/main/g/gnome-themes-extra/gnome-themes-extra_3.28-4_amd64.deb
+Size: 518520
+SHA256: 23bdd97bdb56c09f51c012366791f453ed91ea124c6fe4f128bb962479206803
+Edition: desktop
+
+Package: gnome-themes-extra-data
+Version: 3.28-4
+Filename: pool/main/g/gnome-themes-extra/gnome-themes-extra-data_3.28-4_all.deb
+Size: 570732
+SHA256: 4d630b532aebc491971357b3ef8fe2f0cf91c9b1f6561368498759f6ee7b56d7
+Edition: desktop
+
+Package: gtk2-engines-murrine
+Version: 0.98.2-4+b1
+Filename: pool/main/g/gtk2-engines-murrine/gtk2-engines-murrine_0.98.2-4+b1_amd64.deb
+Size: 98224
+SHA256: e3acdbaeff8aa8793e401fc97397b4b1e0729eda18bdb03edacd7884727bab5c
+Edition: desktop
+
+Package: gtk2-engines-pixbuf
+Version: 2.24.33-7
+Filename: pool/main/g/gtk+2.0/gtk2-engines-pixbuf_2.24.33-7_amd64.deb
+Size: 24232
+SHA256: d436b097d4510817db57dd10c1466b7917181c45f17d4d826e1f3e28227825ff
 Edition: desktop
 
 Package: iperf3
@@ -186,6 +261,20 @@ Version: 1.9.0+ds-2+deb13u1
 Filename: pool/main/libg/libgit2/libgit2-1.9_1.9.0+ds-2+deb13u1_amd64.deb
 Size: 555732
 SHA256: 2fb4b6503fb8f143a8035077b9de99118326ac2b26565779e71c4648e01e75ee
+
+Package: libgtk2.0-0t64
+Version: 2.24.33-7
+Filename: pool/main/g/gtk+2.0/libgtk2.0-0t64_2.24.33-7_amd64.deb
+Size: 1828416
+SHA256: d32dbd0327a9132ec895d350a70852688a9f481f1733a2cf4ef40642181dae8b
+Edition: desktop
+
+Package: libgtk2.0-common
+Version: 2.24.33-7
+Filename: pool/main/g/gtk+2.0/libgtk2.0-common_2.24.33-7_all.deb
+Size: 2661068
+SHA256: f874797252735a9d0d14e6e6baf93e7c1ea7b2bc7ee44ef7ec09fb715bfbc9e6
+Edition: desktop
 
 Package: libhttp-parser2.9
 Version: 2.9.4-6+b2
@@ -431,6 +520,13 @@ Version: 7.95+dfsg-3
 Filename: pool/main/n/nmap/nmap-common_7.95+dfsg-3_all.deb
 Size: 4391504
 SHA256: a24ae027e9f819fa11bf04224d09da0a3a5686ba8af347432a19657e89af42b4
+
+Package: orchis-gtk-theme
+Version: 2024-11-03+ds-1
+Filename: pool/main/o/orchis-theme/orchis-gtk-theme_2024-11-03+ds-1_all.deb
+Size: 225320
+SHA256: ca1f134366cdd14b954e74b2354b864b603300373467e6ded0b037fcb0504a59
+Edition: desktop
 
 Package: python-apt-common
 Version: 3.0.0

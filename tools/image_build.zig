@@ -106,7 +106,10 @@ fn stagePool(
         .locked = if (lock) |l| try poollock.forEdition(arena, l.entries, o.edition) else &.{},
         .cache_pool = try join(arena, o.cache, "archive/pool"),
         .mirror = pin.mirror,
-        .debs = if (o.theme) |t| &.{ o.setup, o.doctor, t } else &.{ o.setup, o.doctor },
+        .debs = if (o.theme) |t|
+            &.{ o.setup, o.doctor, o.examples, t }
+        else
+            &.{ o.setup, o.doctor, o.examples },
         .archives = extras,
         .cache_upstream = try join(arena, o.cache, "archive/upstream"),
         .out = try join(arena, stage, "zethro/pool"),

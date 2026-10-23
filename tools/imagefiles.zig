@@ -69,11 +69,13 @@ pub const Test = struct {
 
 /// The static address of 09-testing MX-08 on QEMU's user network, 10.0.2.0/24.
 const static_answers =
-    \\# 09-testing MX-08: a static address on QEMU's user network; no name server (above).
+    \\# 09-testing MX-08: a static address on QEMU's user network; a name server that refuses
+    \\# at once, since netcfg takes the gateway for a blank answer, and the gateway drops queries.
     \\d-i netcfg/disable_autoconfig boolean true
     \\d-i netcfg/get_ipaddress string 10.0.2.20
     \\d-i netcfg/get_netmask string 255.255.255.0
     \\d-i netcfg/get_gateway string 10.0.2.2
+    \\d-i netcfg/get_nameservers string 127.0.0.1
     \\d-i netcfg/confirm_static boolean true
     \\
 ;

@@ -114,7 +114,15 @@ pub fn banner(w: *Io.Writer, v: Variant, mark: []const u8) Error!void {
         v.bg,
     });
     try placeMark(w, mark, 16, 6, 63);
-    try w.writeAll("</svg>\n");
+    // BT-01, `theme/mark/README.md`: the gap after the spiral 0.2 of the cap height, the mark's
+    // box 2.4 times the cap height (Inter's caps are 0.727 of the size).
+    _ = try gen.hex(v.fg);
+    _ = try gen.hex(v.muted);
+    try w.print(
+        "<text x=\"74\" y=\"50\" font-family=\"Inter\" font-weight=\"500\" font-size=\"36\" " ++
+            "fill=\"{s}\">Zethro <tspan fill=\"{s}\">OS</tspan></text>\n</svg>\n",
+        .{ v.fg, v.muted },
+    );
 }
 
 /// The isolinux background: the gradient and the mark at the top left.

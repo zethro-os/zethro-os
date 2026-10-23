@@ -15,6 +15,7 @@ const gen = @import("theme_gen.zig");
 const raster = @import("raster.zig");
 const boot = @import("theme_boot.zig");
 const plymouth = @import("theme_plymouth.zig");
+const font = @import("theme_font.zig");
 
 const sheet = gen.sheet;
 
@@ -25,7 +26,7 @@ pub const wallpaper_sizes = [_][2]u32{
     .{ 3840, 2160 }, .{ 2560, 1440 }, .{ 1920, 1080 }, .{ 1366, 768 },
 };
 
-const Opt = enum { root, out, skin, version };
+const Opt = enum { root, out, skin, version, @"font-deb" };
 
 pub const Options = struct {
     root: []const u8,
@@ -34,6 +35,8 @@ pub const Options = struct {
     skin: ?[]const u8 = null,
     /// `MAJOR.MINOR` for the footer of the GRUB theme (sec. 2.1).
     version: []const u8 = "0.0",
+    /// BT-04: the pool's `fonts-inter`, required with `skin`, for the wordmark.
+    font_deb: ?[]const u8 = null,
 };
 
 pub fn parseArgs(argv: []const []const u8) args.Error!Options {
@@ -43,6 +46,7 @@ pub fn parseArgs(argv: []const []const u8) args.Error!Options {
         .out = try args.path(try args.need(raw.get(.out))),
         .skin = if (raw.get(.skin)) |p| try args.path(p) else null,
         .version = if (raw.get(.version)) |v| try args.path(v) else "0.0",
+        .font_deb = if (raw.get(.@"font-deb")) |p| try args.path(p) else null,
     };
 }
 
@@ -249,8 +253,36 @@ fn join(c: *Ctx, a: []const u8, b: []const u8) ![]const u8 {
     return std.fmt.allocPrint(c.arena, "{s}/{s}", .{ a, b });
 }
 
+/// BT-04: Inter Medium out of the pool's verified package into `<skin>/../fonts`, and
+/// fontconfig pointed at that directory alone for this process, before anything is drawn.
+fn wordmarkFont(gpa: std.mem.Allocator, arena: std.mem.Allocator, io: Io, o: Options) !void {
+    const cwd = Io.Dir.cwd();
+    const deb = try cwd.readFileAlloc(io, o.font_deb.?, arena, .limited(font.max_deb));
+    const lock = try cwd.readFileAlloc(io, "conf/packages/pool.lock", arena, .limited(1 << 20));
+    try font.checkDeb(gpa, lock, deb);
+    const otf = try font.interMedium(gpa, deb);
+    defer gpa.free(otf);
+    const rel = try std.fmt.allocPrint(arena, "{s}/../fonts", .{o.skin.?});
+    try cwd.deleteTree(io, rel);
+    try cwd.createDirPath(io, rel);
+    const dir = try cwd.realPathFileAlloc(io, rel, arena);
+    const file = try std.fmt.allocPrint(arena, "{s}/Inter-Medium.otf", .{dir});
+    try cwd.writeFile(io, .{ .sub_path = file, .data = otf });
+    var conf: Io.Writer.Allocating = .init(arena);
+    try font.fontsConf(&conf.writer, dir);
+    const conf_path = try std.fmt.allocPrintSentinel(arena, "{s}/fonts.conf", .{dir}, 0);
+    try cwd.writeFile(io, .{ .sub_path = conf_path, .data = conf.written() });
+    if (setenv("FONTCONFIG_FILE", conf_path, 1) != 0) return error.SetenvFailed;
+}
+
+extern "c" fn setenv(name: [*:0]const u8, value: [*:0]const u8, overwrite: c_int) c_int;
+
 fn run(gpa: std.mem.Allocator, arena: std.mem.Allocator, io: Io, o: Options) !usize {
     const cwd = Io.Dir.cwd();
+    if (o.skin != null) {
+        if (o.font_deb == null) return error.FontPackageMissing;
+        try wordmarkFont(gpa, arena, io, o);
+    }
     try cwd.deleteTree(io, o.out);
     var out = try cwd.createDirPathOpen(io, o.out, .{});
     defer out.close(io);
@@ -284,7 +316,8 @@ pub fn main(init: std.process.Init) !u8 {
     const argv = try init.minimal.args.toSlice(arena);
     const o = parseArgs(argv[1..]) catch |err| {
         try w.print(
-            "theme: {t}\nusage: theme --root DIR --out DIR [--skin DIR] [--version M.N]\n",
+            "theme: {t}\nusage: theme --root DIR --out DIR [--skin DIR --font-deb DEB]" ++
+                " [--version M.N]\n",
             .{err},
         );
         try w.flush();
@@ -330,7 +363,16 @@ test "run: the whole tree from the repository's sources (build machine)" {
     defer arena.deinit();
     const out = "zig-out/test-theme";
     const skin = "zig-out/test-skin";
-    const opts: Options = .{ .root = ".", .out = out, .skin = skin, .version = "0.6" };
+    // BT-04: the skin needs the pool's font package, in the cache of the build machine.
+    const deb = "/store/zethro/cache/fetch/fonts-inter_4.1+ds-1_all.deb";
+    Io.Dir.cwd().access(testing.io, deb, .{}) catch return error.SkipZigTest;
+    const opts: Options = .{
+        .root = ".",
+        .out = out,
+        .skin = skin,
+        .version = "0.6",
+        .font_deb = deb,
+    };
     const n = try run(testing.allocator, arena.allocator(), testing.io, opts);
     // 2 themes x 2 files, 4 settings, the icon index, 17 icons x 10 files, 2 marks x 10 sizes,
     // 2 sets x 4 sizes, the GRUB theme's 4 files and Plymouth's 8; the skin: 2 banners, 2

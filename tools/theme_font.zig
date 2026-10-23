@@ -21,30 +21,72 @@ pub const Error = error{ NotAr, NoDataMember, BadChecksum, NotInLock, FontMissin
 
 /// The member `name` of an `ar` archive, a slice of `ar`.
 pub fn arMember(ar: []const u8, name: []const u8) Error![]const u8 {
-    _ = ar;
-    _ = name;
-    return error.NotAr;
+    const magic = "!<arch>\n";
+    if (!std.mem.startsWith(u8, ar, magic)) return error.NotAr;
+    var at: usize = magic.len;
+    while (at + 60 <= ar.len) {
+        const h = ar[at..][0..60];
+        if (!std.mem.eql(u8, h[58..60], "`\n")) return error.NotAr;
+        const field = std.mem.trimEnd(u8, h[48..58], " ");
+        const size = std.fmt.parseUnsigned(usize, field, 10) catch return error.NotAr;
+        const start = at + 60;
+        if (size > ar.len - start) return error.NotAr;
+        const member_name = std.mem.trimEnd(u8, std.mem.trimEnd(u8, h[0..16], " "), "/");
+        if (std.mem.eql(u8, member_name, name)) return ar[start..][0..size];
+        at = start + size + size % 2;
+    }
+    return error.NoDataMember;
 }
 
 /// The package's bytes match the SHA-256 of its entry in the lock.
 pub fn checkDeb(gpa: std.mem.Allocator, lock_text: []const u8, deb: []const u8) !void {
-    _ = gpa;
-    _ = lock_text;
-    _ = deb;
+    var line_no: usize = 0;
+    const lock = try poollock.parse(gpa, lock_text, &line_no);
+    defer lock.deinit(gpa);
+    for (lock.entries) |e| {
+        if (!std.mem.eql(u8, e.package, package)) continue;
+        var digest: [32]u8 = undefined;
+        std.crypto.hash.sha2.Sha256.hash(deb, &digest, .{});
+        if (!std.mem.eql(u8, &digest, &e.sha256)) return error.BadChecksum;
+        return;
+    }
     return error.NotInLock;
 }
 
 /// `Inter-Medium.otf` out of the package's `data.tar.xz`.
 pub fn interMedium(gpa: std.mem.Allocator, deb: []const u8) ![]u8 {
-    _ = gpa;
-    _ = deb;
+    var input: Io.Reader = .fixed(try arMember(deb, "data.tar.xz"));
+    var xz = try std.compress.xz.Decompress.init(&input, gpa, &.{});
+    defer xz.deinit();
+    var name_buf: [std.fs.max_path_bytes]u8 = undefined;
+    var link_buf: [std.fs.max_path_bytes]u8 = undefined;
+    var it: std.tar.Iterator = .init(&xz.reader, .{
+        .file_name_buffer = &name_buf,
+        .link_name_buffer = &link_buf,
+    });
+    while (try it.next()) |file| {
+        if (file.kind != .file or !std.mem.eql(u8, file.name, member)) continue;
+        if (file.size > max_font) return error.FontMissing;
+        var out: Io.Writer.Allocating = .init(gpa);
+        errdefer out.deinit();
+        try it.streamRemaining(file, &out.writer);
+        return out.toOwnedSlice();
+    }
     return error.FontMissing;
 }
 
 /// A fontconfig file that names `dir` alone, with its cache inside it.
 pub fn fontsConf(w: *Io.Writer, dir: []const u8) Io.Writer.Error!void {
-    _ = w;
-    _ = dir;
+    try w.print(
+        \\<?xml version="1.0"?>
+        \\<!DOCTYPE fontconfig SYSTEM "urn:fontconfig:fonts.dtd">
+        \\<!-- 04-desktop BT-04: the wordmark's font alone, for tools/theme.zig. -->
+        \\<fontconfig>
+        \\  <dir>{s}</dir>
+        \\  <cachedir>{s}/cache</cachedir>
+        \\</fontconfig>
+        \\
+    , .{ dir, dir });
 }
 
 const testing = std.testing;

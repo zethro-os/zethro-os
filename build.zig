@@ -63,7 +63,7 @@ pub fn build(b: *std.Build) void {
     const setup = shipped(b, tools_step, "zethro-setup", "setup", target, optimize);
     const doctor = shipped(b, tools_step, "zethro-doctor", "doctor", target, optimize);
     const di = shipped(b, tools_step, "zethro-di", "installer", target, optimize);
-    const theme = themeRun(b, optimize);
+    const theme = themeRun(b, optimize, paths.cache);
     var pkg = pkgRun(b, addTool(b, "pkg", target, optimize), setup, doctor, theme);
     pkg.di = di;
     const test_step = testStep(b, target, optimize);
@@ -89,19 +89,20 @@ pub fn build(b: *std.Build) void {
     stub(b, "release", "Everything, signed", "D10.1");
 }
 
-/// The installer skin of 04 BT-01, written by the theme run.
 const skin_dir = "zig-out/installer-skin";
-
-/// `zig build theme`: the tree of `zethro-theme` under `zig-out/theme` (04 TH-01).
-fn themeRun(b: *std.Build, optimize: std.builtin.OptimizeMode) *std.Build.Step {
-    const module_ = libcModule(b, "theme", optimize);
-    const exe = b.addExecutable(.{ .name = "theme", .root_module = module_ });
+/// `zig build theme`: the tree of `zethro-theme` under `zig-out/theme` (04 TH-01); with
+/// -Dcache also the installer skin, its wordmark in the pool's Inter (BT-01, BT-04).
+fn themeRun(b: *std.Build, optimize: std.builtin.OptimizeMode, cache: ?[]const u8) *std.Build.Step {
+    const m = libcModule(b, "theme", optimize);
+    const exe = b.addExecutable(.{ .name = "theme", .root_module = m });
     b.installArtifact(exe);
     const run = b.addRunArtifact(exe);
     run.setCwd(b.path(""));
-    run.addArgs(&.{ "--root", ".", "--out", "zig-out/theme" });
-    // 04 BT-01: the installer skin beside the package tree.
-    run.addArgs(&.{ "--skin", skin_dir, "--version", version });
+    run.addArgs(&.{ "--root", ".", "--out", "zig-out/theme", "--version", version });
+    if (cache) |c| run.addArgs(&.{
+        "--skin",     skin_dir,
+        "--font-deb", b.fmt("{s}/fetch/fonts-inter_4.1+ds-1_all.deb", .{c}),
+    });
     run.has_side_effects = true;
     passes(run, "theme: ");
     const step = b.step("theme", "The theme tree of zethro-theme");
@@ -387,9 +388,8 @@ fn quickMatrix(
     return step;
 }
 
-/// 09-testing sec. 3, speed: a tool's output is captured, not inherited, since the build
-/// runner lets no other step run while a step holds the terminal. The step passes on exit
-/// status 0 and the tool's own success line; otherwise Zig prints the whole output.
+/// 09-testing sec. 3, speed: a tool's output is captured, not inherited (no other step runs
+/// while one holds the terminal); a step passes on status 0 and the tool's success line.
 fn passes(run: *std.Build.Step.Run, line: []const u8) void {
     run.expectStdOutMatch(line);
 }

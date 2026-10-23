@@ -24,6 +24,10 @@
 # PK-13); apparmor-profiles removed (07 HD-11). E, D05.1: stage 2 has the pool, not DVD-1, so
 # the pool adds what they need that a stage-1 system lacks, at the versions DVD-1 carries:
 # libsensors5, libsensors-config and lsb-base.
+# E, D06.1: on the encrypted server test install, stage 2 would remove systemd-cryptsetup,
+# which partman installs from DVD-1 at 257.7 and which the systemd 257.13 of the pool no
+# longer satisfies; the pool adds it at 257.13 from the same signed index, server only, since
+# the desktop test install is plain (03-installer IN-06).
 
 Package: acct
 Version: 6.6.4-8
@@ -703,6 +707,13 @@ Version: 257.13-1~deb13u1
 Filename: pool/main/s/systemd/systemd_257.13-1~deb13u1_amd64.deb
 Size: 3093632
 SHA256: ee81302a1d5b7434762b6e784a572854d4b6cf6235e33e2d104ad4e1cae71ab4
+
+Package: systemd-cryptsetup
+Version: 257.13-1~deb13u1
+Filename: pool/main/s/systemd/systemd-cryptsetup_257.13-1~deb13u1_amd64.deb
+Size: 173116
+SHA256: 08ec2063867d0e5861b01340f9705dfe0ef4c4612dc5bdfeae29e5d8e7370034
+Edition: server
 
 Package: systemd-resolved
 Version: 257.13-1~deb13u1

@@ -37,8 +37,6 @@ const test_roots = [_][]const u8{
 };
 
 const Edition = data.Edition;
-
-const Cell = data.Cell;
 const quick_cells = data.quick_cells;
 
 pub fn build(b: *std.Build) void {
@@ -362,9 +360,9 @@ fn quickMatrix(
     // 09-testing MX-03: the cells' disks on a tmpfs.
     const run_dir = paths.run orelse b.fmt("{s}/run", .{cache});
     const step = b.step("quick-matrix", "The quick matrix cells");
-    for (quick_cells) |c| {
+    for (quick_cells, 0..) |c, i| {
         const iso = b.fmt("{s}/zethro-os-{s}-{t}-amd64-test.iso", .{ cache, version, c.edition });
-        const key = b.fmt("{s}/test-key-{t}/id_ed25519", .{ cache, c.edition });
+        const keys = b.fmt("{s}/test-key-{t}", .{ cache, c.edition });
         const run = b.addRunArtifact(matrix);
         run.setCwd(b.path(""));
         run.addArgs(&.{
@@ -372,17 +370,19 @@ fn quickMatrix(
             "--image",    iso,            "--sums",   b.fmt("{s}.sha256", .{iso}),
             "--firmware", c.firmware,     "--cpus",   c.cpus,
             "--memory",   c.memory,       "--disk",   "16",
-            "--out",      "zig-out/test", "--key",    key,
+            "--out",      "zig-out/test", "--key",    b.fmt("{s}/id_ed25519", .{keys}),
             "--timeout",  c.timeout,      "--port",   c.port,
             "--user",     "tester",       "--run",    run_dir,
         });
-        // 03-installer IN-06: the passphrase the image builder kept beside the key.
-        if (c.encrypted) run.addArgs(&.{
-            "--passphrase", b.fmt("{s}/test-key-{t}/passphrase", .{ cache, c.edition }),
-        });
+        // IN-06: the passphrase kept beside the key; 09-testing MX-08: the static address.
+        if (c.encrypted) run.addArgs(&.{ "--passphrase", b.fmt("{s}/passphrase", .{keys}) });
+        if (c.guest) |g| run.addArgs(&.{ "--guest", g });
         run.has_side_effects = true;
         passes(run, b.fmt("ok   {s} ", .{c.name}));
         run.step.dependOn(if (c.edition == .server) server else desktop);
+        // 09-testing MX-07: at most three cells at once; the step's dependencies are the cells.
+        const earlier = step.dependencies.items;
+        if (i >= data.parallel_cells) run.step.dependOn(earlier[i - data.parallel_cells]);
         step.dependOn(&run.step);
     }
     return step;

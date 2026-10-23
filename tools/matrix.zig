@@ -39,6 +39,7 @@ const Opt = enum {
     port,
     user,
     passphrase,
+    guest,
 };
 
 const usage =
@@ -46,19 +47,20 @@ const usage =
     \\              --firmware uefi|bios
     \\              --cpus N --memory MIB --disk GIB --out DIR --run TMPFS-DIR
     \\              [--timeout SECONDS]
-    \\              [--key FILE --port N --user NAME] [--passphrase FILE]
+    \\              [--key FILE --port N --user NAME [--guest 10.0.2.N]] [--passphrase FILE]
     \\
 ;
 
 /// Parses and validates `--name value` pairs; `argv` excludes the program name. Required:
 /// cell, expect, image, sha256 or sums (one of them), firmware, cpus, memory (MiB), disk
 /// (GiB), out, run (an absolute path). Optional: timeout (seconds, 1 to 3600). Optional as
-/// a group: key, port, user for the SSH phase.
+/// a group: key, port, user for the SSH phase, with guest, the address it reaches.
 pub fn parseArgs(argv: []const []const u8) ArgError!Cell {
     const raw = try args.pairs(Opt, argv);
     var ssh_given: u8 = 0;
     for ([_]Opt{ .key, .port, .user }) |o| ssh_given += @intFromBool(raw.get(o) != null);
     if (ssh_given != 0 and ssh_given != 3) return error.MissingOption;
+    if (ssh_given == 0 and raw.get(.guest) != null) return error.MissingOption;
     const sha, const sums = .{ raw.get(.sha256), raw.get(.sums) };
     if (sha != null and sums != null) return error.BadValue;
     return .{
@@ -80,8 +82,23 @@ pub fn parseArgs(argv: []const []const u8) ArgError!Cell {
             .key = try args.path(raw.get(.key).?),
             .port = try args.int(u16, raw.get(.port).?, 1024, 65535),
             .user = try args.user(raw.get(.user).?),
+            .guest = if (raw.get(.guest)) |g| try guestAddress(g) else null,
         },
     };
+}
+
+/// 09-testing MX-08: a host address of QEMU's user network 10.0.2.0/24, written plainly, not
+/// its gateway (.2) or name server (.3), so it is one field of the `hostfwd` option.
+fn guestAddress(g: []const u8) ArgError![]const u8 {
+    const prefix = "10.0.2.";
+    if (!std.mem.startsWith(u8, g, prefix)) return error.BadValue;
+    const digits = g[prefix.len..];
+    if (digits.len == 0 or digits.len > 3) return error.BadValue;
+    if (digits.len > 1 and digits[0] == '0') return error.BadValue;
+    for (digits) |c| if (!std.ascii.isDigit(c)) return error.BadValue;
+    const n = std.fmt.parseUnsigned(u8, digits, 10) catch return error.BadValue;
+    if (n < 4 or n == 255) return error.BadValue;
+    return g;
 }
 
 /// An absolute path without `..`, so `host.fsTypeOf` reads it as written.
@@ -271,6 +288,26 @@ test "parseArgs takes the SSH options as a group" {
     try testing.expectError(error.BadValue, parseArgs(&(base_args ++ [_][]const u8{
         "--key", "k", "--port", "10022", "--user", "root;id",
     })));
+}
+
+test "parseArgs: --guest, an address of QEMU's user network, with the SSH options" {
+    const ssh = [_][]const u8{ "--key", "k", "--port", "10023", "--user", "tester" };
+    const c = try parseArgs(&(base_args ++ ssh ++ [_][]const u8{ "--guest", "10.0.2.20" }));
+    try testing.expectEqualStrings("10.0.2.20", c.ssh.?.guest.?);
+    try testing.expect((try parseArgs(&(base_args ++ ssh))).ssh.?.guest == null);
+    // The gateway, the name server, outside the network, or more than an address.
+    for ([_][]const u8{
+        "10.0.2.2", "10.0.2.3", "10.0.2.0",   "10.0.2.255",   "10.0.3.20",  "10.0.2.020",
+        "10.0.2.",  "10.0.2.x", "10.0.2.256", "10.0.2.20:22", "10.0.2.20-",
+    }) |g| try testing.expectError(
+        error.BadValue,
+        parseArgs(&(base_args ++ ssh ++ [_][]const u8{ "--guest", g })),
+    );
+    // Without SSH there is nothing to forward.
+    try testing.expectError(
+        error.MissingOption,
+        parseArgs(&(base_args ++ [_][]const u8{ "--guest", "10.0.2.20" })),
+    );
 }
 
 test "parseArgs takes a sums file in place of the checksum, never both" {

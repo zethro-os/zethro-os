@@ -280,11 +280,11 @@ fn writeFixed(
     try put(io, try join(arena, stage, "zethro/pending.list"), text.written());
 }
 
-/// IN-06: a fresh key pair per build under `cache/test-key-<edition>`, so the two test images
-/// of one build keep their own pairs; the public half becomes the answer of question 6. The
-/// server test image installs encrypted, with a passphrase generated per build and kept
-/// beside the key for the cell (09-testing sec. 3, `unlock`); it enters only the generated
-/// test preseed. The test sudoers entry and, on the desktop, the autologin go to the stage.
+/// IN-06: a fresh key pair per build under `cache/test-key-<edition>`, one per test image; the
+/// public half answers question 6. The server test image installs encrypted, with a
+/// passphrase generated per build and kept beside the key for the cell (09-testing sec. 3,
+/// `unlock`), the desktop's with a static address (MX-08); both enter only the generated test
+/// preseed. The sudoers entry and, on the desktop, the autologin go to the stage.
 fn testValues(
     gpa: std.mem.Allocator,
     arena: std.mem.Allocator,
@@ -328,6 +328,7 @@ fn testValues(
         .overlay = try root.readFileAlloc(io, "conf/preseed/test.cfg", arena, .limited(max_conf)),
         .key = std.mem.trimEnd(u8, public, "\n"),
         .passphrase = passphrase,
+        .static = o.edition == .desktop,
     };
 }
 

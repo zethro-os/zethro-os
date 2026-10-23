@@ -63,7 +63,22 @@ pub const Test = struct {
     overlay: []const u8,
     key: []const u8,
     passphrase: ?[]const u8,
+    /// 09-testing MX-08: the installer's network questions answered with a static address.
+    static: bool = false,
 };
+
+/// The static address of 09-testing MX-08 on QEMU's user network, 10.0.2.0/24.
+const static_answers =
+    \\# 09-testing MX-08: a static address on QEMU's user network; a name server that refuses
+    \\# at once, since netcfg takes the gateway for a blank answer, and the gateway drops queries.
+    \\d-i netcfg/disable_autoconfig boolean true
+    \\d-i netcfg/get_ipaddress string 10.0.2.20
+    \\d-i netcfg/get_netmask string 255.255.255.0
+    \\d-i netcfg/get_gateway string 10.0.2.2
+    \\d-i netcfg/get_nameservers string 127.0.0.1
+    \\d-i netcfg/confirm_static boolean true
+    \\
+;
 
 pub const PreseedError = error{BadTestValue} || Io.Writer.Error;
 
@@ -98,6 +113,7 @@ pub fn preseed(
             .{ p, p },
         );
         try w.print("d-i zethro/ssh-key string {s}\n", .{t.key});
+        if (t.static) try w.writeAll(static_answers);
     }
     try w.print(
         "d-i preseed/late_command string sh /cdrom/preseed/late.sh {t}" ++

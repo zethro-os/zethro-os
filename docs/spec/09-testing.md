@@ -1,6 +1,6 @@
 # 09 Testing
 
-Specification chapter 9. Revision 22, 2026-10-23. Depends on: 01-overview, 03-installer,
+Specification chapter 9. Revision 23, 2026-10-23. Depends on: 01-overview, 03-installer,
 08-pipeline.
 
 ## 1. Kinds of test
@@ -26,10 +26,12 @@ Specification chapter 9. Revision 22, 2026-10-23. Depends on: 01-overview, 03-in
 | Network | DHCP; static through netplan |
 | Update path | fresh; from the previous release |
 
-Quick matrix for `check`: UEFI server 2 CPUs encrypted DHCP fresh; BIOS desktop 8 CPUs plain
-static fresh. Full matrix nightly: every combination of the axes except (a) a desktop cell at
-2 CPUs and 2 GiB, and (b) an update path "from the previous release" with a static network:
-64 combinations, 16 excluded by (a), 12 more by (b), 36 cells, 3 hours on the build machine.
+Quick matrix for `check`: UEFI server 2 GiB encrypted DHCP fresh,
+`uefi-server-encrypted-fresh`; BIOS desktop 8 GiB plain static fresh,
+`bios-desktop-static-fresh` (MX-08); 4 CPUs each (MX-07). Full matrix nightly: every
+combination of the axes except (a) a desktop cell at 2 CPUs and 2 GiB, and (b) an update
+path "from the previous release" with a static network: 64 combinations, 16 excluded by
+(a), 12 more by (b), 36 cells, 3 hours on the build machine.
 
 | # | Rule |
 |---|---|
@@ -39,6 +41,8 @@ static fresh. Full matrix nightly: every combination of the axes except (a) a de
 | MX-04 | The audit of 07 HD-03 is the check `lynis`: the test sudoers entry also allows `/usr/sbin/lynis` on a test image; the cell runs `lynis audit system --quick` and prints the hardening index and every warning that `tests/lynis-accepted.list` does not name, with a reason, one per line `ID  # reason`; the list is compiled into the runner's command, so the command stays a constant. The check fails below an index of 80 or on a warning not in the list. |
 | MX-05 | Every cell audits the installer's questions (03-installer IN-10): its file expects the line `zethro-di: questions:` that the test late command prints and forbids `: none`, a question no preseed answers. |
 | MX-06 | The install time of R-INST-07 is measured in every cell: the runner writes to the log, when a console expectation is met, the seconds since the emulator started (`--- at N s: TEXT`). Stage 1 runs from the start to the installer's reboot (`reboot: Restarting system`), stage 2 from that reboot to `zethro-setup: done`, the installed system's boot included. A cell's figures are QEMU's on the build machine; the reference box (R-BASE-04) is measured by the project owner. |
+| MX-07 | The runner gives each cell 4 virtual CPUs, and at most three cells run at once; a fourth starts when one of the three has ended (decision of the project owner, D06.2). The evidence of the increment that changes the runner's CPUs or concurrency gives the quick matrix's wall time and each cell's stage times before and after. The CPU axis above is the full matrix's (release 0.8 of REQUIREMENTS sec. 3) and is settled with D08.1. |
+| MX-08 | A static cell installs with a fixed address on QEMU's user network (10.0.2.0/24, gateway 10.0.2.2, whose DHCP hands out 10.0.2.15): its test image answers the installer's network questions with 10.0.2.20/24, gateway 10.0.2.2 and the name server 127.0.0.1, so a cell whose SSH reaches it proves the address is the static one. Nothing answers on 127.0.0.1 port 53, in the installer or in the installed system, whose stub resolver listens on 127.0.0.53, so a lookup fails at once as on a DHCP cell and nothing leaves the guest (IN-07). A blank answer does not work: on the static path netcfg 1.197 takes the gateway as the name server, the restricted network drops the queries, and each lookup of the mirror by `finish-install` and by stage 2 waits about 20 s (E, D06.2: stage 1 290 s instead of 153 s). The runner forwards the cell's SSH port to that address (`--guest`). The address reaches the netplan file through NP-01 (06-network), and the doctor reads it back (06 NP-03). |
 
 Known gaps, by decision of the project owner in D01.2: the quick matrix is UEFI server and
 BIOS server, plain disk, DHCP, fresh. Encrypted cells enter with D06.1, which verifies the
@@ -46,16 +50,16 @@ encryption path (an encrypted disk asks its passphrase at every boot): from D06.
 test image installs encrypted and the desktop test image plain (03-installer IN-06), so the
 quick UEFI cell is `uefi-server-encrypted-fresh`, and `bios-server-fresh` of the full matrix
 becomes `bios-server-encrypted-fresh`; per-cell encryption arrives with the full matrix
-(D08.1). From D03.1 the BIOS
-cell is the desktop edition, `bios-desktop-fresh`, on DHCP: static cells enter with D06.2
-with the other network work; `bios-server-fresh` stays for the full matrix of D08.1.
+(D08.1). From D03.1 the BIOS cell is the desktop edition, `bios-desktop-fresh`, on DHCP; from
+D06.2 it installs with the static address of MX-08, `bios-desktop-static-fresh`;
+`bios-server-fresh` stays for the full matrix of D08.1.
 R-BASE-03 is measured on the smallest matrix cell of the edition: 2 GiB for the server, 8
 GiB for the desktop, which has no 2 GiB cell. Until D02.2 brings `zethro-doctor`, the SSH
 phase of a cell reads the edition and stage files instead of running the doctor, and from
 D02.1 runs `zethro-setup` a second time (`ssh setup`), which must report no change. From the
-runner speed task both quick cells have 8 CPUs; the server cell keeps 2 GiB, its edition's
-smallest (decision of the project owner). From D05.1 both quick cells end with the audit
-(`ssh lynis`, MX-04).
+runner speed task both quick cells have 8 CPUs, from D06.2 4 (MX-07); the server cell keeps
+2 GiB, its edition's smallest (decision of the project owner). From D05.1 both quick cells
+end with the audit (`ssh lynis`, MX-04).
 
 ## 3. Expectation files
 
@@ -113,7 +117,7 @@ Speed, within MX-03 (runner speed task, decision of the project owner):
 | Cell disk | A qcow2 on virtio-blk in `<cache>/run/<cell>/`, opened `cache=unsafe,aio=io_uring,discard=unmap,detect-zeroes=unmap`. `<cache>/run` is a tmpfs (host memory) the machine's owner mounts once; the runner checks that it is one, creates the cell's directory in it and removes it when the run ends, passed or failed. Without the tmpfs the cell cannot run |
 | CPU | `-cpu host` under KVM; TCG with `-cpu max` only when `/dev/kvm` cannot be opened |
 | Console | QEMU's standard output, a pipe: each line is matched as it arrives; after the console phase the runner copies the rest to `<cell>.raw`, so the guest never waits. The first SSH phase starts on the `end` line; a refused connection is retried each second |
-| Concurrency | Lint, unit tests, both test images and both quick cells start as soon as their inputs exist; nothing waits on a step it does not depend on. The build captures the output of `pkg`, `image` and `matrix` instead of passing them the terminal, since Zig's build runner starts no other step while one holds it; a step passes on exit status 0 and the tool's success line, and a failure prints the tool's whole output. The per-cell time limit and the connection log (MX-02) stay |
+| Concurrency | Lint, unit tests, both test images and both quick cells start as soon as their inputs exist, at most three cells at once (MX-07); nothing waits on a step it does not depend on. The build captures the output of `pkg`, `image` and `matrix` instead of passing them the terminal, since Zig's build runner starts no other step while one holds it; a step passes on exit status 0 and the tool's success line, and a failure prints the tool's whole output. The per-cell time limit and the connection log (MX-02) stay |
 
 ## 4. Hardware checklist
 
@@ -181,3 +185,4 @@ skin is verified by the screenshot cells (04 ID-03). R-INST-01 is verified by th
 | 20 | 2026-10-23 | MX-04, the audit in the quick cells (D05.1) |
 | 21 | 2026-10-23 | `unlock`; MX-05, the question audit; MX-06, the install time; the encrypted server cells (D06.1 decisions) |
 | 22 | 2026-10-23 | Static cells with D06.2, not D06.1 (decision of the project owner on D06.1) |
+| 23 | 2026-10-23 | MX-07, 4 CPUs a cell, three cells at once; MX-08, the static cell, its name server 127.0.0.1; the quick BIOS cell `bios-desktop-static-fresh` (D06.2) |

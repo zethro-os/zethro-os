@@ -12,7 +12,13 @@ pub const ovmf_vars = "/usr/share/OVMF/OVMF_VARS_4M.ms.fd";
 
 pub const Firmware = enum { uefi, bios };
 
-pub const Ssh = struct { key: []const u8, port: u16, user: []const u8 };
+pub const Ssh = struct {
+    key: []const u8,
+    port: u16,
+    user: []const u8,
+    /// The guest's static address (09-testing MX-08); null for QEMU's first DHCP address.
+    guest: ?[]const u8 = null,
+};
 
 /// The image's SHA-256, given or to be read from a sha256sum file (SC-07).
 pub const Checksum = union(enum) { hex: [32]u8, sums: []const u8 };
@@ -116,7 +122,10 @@ pub fn qemuArgv(arena: std.mem.Allocator, cell: Cell, work: Work, host: Host) ![
     if (cell.ssh) |ssh| try argv.appendSlice(arena, &.{
         // 03-installer IN-07: the guest reaches the forwarded port and nothing outside.
         "-netdev",
-        try fmt(arena, "user,id=n0,restrict=on,hostfwd=tcp:127.0.0.1:{d}-:22", .{ssh.port}),
+        try fmt(arena, "user,id=n0,restrict=on,hostfwd=tcp:127.0.0.1:{d}-{s}:22", .{
+            ssh.port,
+            ssh.guest orelse "",
+        }),
         "-device",
         "virtio-net-pci,netdev=n0",
     }) else try argv.appendSlice(arena, &.{ "-nic", "none" });
@@ -229,6 +238,16 @@ test "qemuArgv for BIOS has no flash; SSH forwards a loopback port only" {
     for (argv) |a| try testing.expect(std.mem.indexOf(u8, a, "pflash") == null);
     // IN-07: the guest reaches the forwarded port and nothing outside the host.
     try testing.expect(contains(argv, "user,id=n0,restrict=on,hostfwd=tcp:127.0.0.1:10022-:22"));
+}
+
+test "qemuArgv: a static cell's SSH goes to its own address (09-testing MX-08)" {
+    var arena: std.heap.ArenaAllocator = .init(testing.allocator);
+    defer arena.deinit();
+    var c = test_cell;
+    c.ssh = .{ .key = "k", .port = 10023, .user = "tester", .guest = "10.0.2.20" };
+    const argv = try qemuArgv(arena.allocator(), c, try Work.init(arena.allocator(), c), kvm);
+    const fwd = "user,id=n0,restrict=on,hostfwd=tcp:127.0.0.1:10023-10.0.2.20:22";
+    try testing.expect(contains(argv, fwd));
 }
 
 test "qemuArgv: a QMP socket beside the cell's files, for screenshots (09-testing sec. 3)" {

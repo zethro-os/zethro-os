@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: BSD-2-Clause
-# Quick matrix cell (09-testing sec. 2): UEFI with Secure Boot, server, 2 CPUs, 2 GiB, encrypted
+# Quick matrix cell (09-testing sec. 2): UEFI with Secure Boot, server, 4 CPUs, 2 GiB, encrypted
 # disk, DHCP, fresh. The test image installs unattended on the serial console (IN-06),
 # reboots into the installed system, runs stage 2, then stage 2 again and the doctor over SSH.
 timeout 3600
@@ -53,6 +53,8 @@ expect ok   R-INST-03
 expect ok   R-INST-05 / on LUKS2
 expect ok   R-DESK-06 not applicable on the server
 expect ok   R-TOOL-01
+# 05 SH-04: the shell start, measured in the 4-CPU cells (D06.2).
+expect ok   R-TOOL-01 a new shell opens within the limit of SH-04
 expect ok   R-TOOL-02
 expect ok   R-TOOL-03
 expect ok   R-TOOL-04
@@ -76,3 +78,4 @@ forbid FAIL R-
 # A stage 2 step that fails ends the cell at once instead of at the time limit.
 forbid : FAIL
 forbid warn R-
+forbid skip R-TOOL-01

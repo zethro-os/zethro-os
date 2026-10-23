@@ -63,15 +63,17 @@ without touching the others; verified by the doctor and by Lynis.
 
 | Area | Setting | File |
 |---|---|---|
-| Kernel | `kernel.kptr_restrict=2`, `kernel.dmesg_restrict=1`, `kernel.yama.ptrace_scope=1`, `kernel.unprivileged_bpf_disabled=1`, `net.core.bpf_jit_harden=2`, `kernel.kexec_load_disabled=1`, `kernel.sysrq=4`, `fs.protected_hardlinks=1`, `fs.protected_symlinks=1`, `fs.protected_fifos=2`, `fs.protected_regular=2`, `fs.suid_dumpable=0`, `kernel.randomize_va_space=2` | `/etc/sysctl.d/50-zethro-kernel.conf` |
+| Kernel | `kernel.kptr_restrict=2`, `kernel.dmesg_restrict=1`, `kernel.yama.ptrace_scope=1`, `kernel.unprivileged_bpf_disabled=1`, `net.core.bpf_jit_harden=2`, `kernel.kexec_load_disabled=1`, `kernel.sysrq=0`, `kernel.core_uses_pid=1`, `dev.tty.ldisc_autoload=0`, `fs.protected_hardlinks=1`, `fs.protected_symlinks=1`, `fs.protected_fifos=2`, `fs.protected_regular=2`, `fs.suid_dumpable=0`, `kernel.randomize_va_space=2` | `/etc/sysctl.d/50-zethro-kernel.conf` |
 | Network | `net.ipv4.conf.all.rp_filter=1`, `net.ipv4.conf.all.accept_redirects=0`, `send_redirects=0`, `accept_source_route=0`, `log_martians=1`; `net.ipv4.tcp_syncookies=1`; `net.ipv6.conf.all.accept_redirects=0`; router advertisements stay the kernel's default, accepted, and a server with a fixed address turns them off in its netplan file (06-network) | `/etc/sysctl.d/50-zethro-net.conf` |
-| Modules | Blacklist of unused network protocols (dccp, sctp, rds, tipc) and rare file systems (cramfs, freevxfs, jffs2, hfs, hfsplus, udf); `install <module> /bin/false` | `/etc/modprobe.d/zethro-blacklist.conf` |
+| Modules | Blacklist of unused network protocols (dccp, sctp, rds, tipc) and rare file systems (cramfs, freevxfs, jffs2, hfs, hfsplus, udf); FireWire, the controller and its storage (firewire-ohci, firewire-sbp2), so no FireWire device works until relaxed; `install <module> /bin/false` | `/etc/modprobe.d/zethro-blacklist.conf` |
 | Core dumps | `Storage=none` in `coredump.conf`; `* hard core 0` in `limits.d` | `/etc/systemd/coredump.conf.d/zethro.conf`, `/etc/security/limits.d/50-zethro-core.conf` |
 | Mounts | `/tmp` as tmpfs with `nosuid,nodev,noexec`; `/dev/shm` `nosuid,nodev,noexec`; `/proc` with `hidepid=2` on both editions and a `proc` group for the administrator | `/etc/systemd/system/tmp.mount.d/zethro.conf`; two lines of `/etc/fstab` (HD-07) |
 | sudo | `Defaults timestamp_timeout=5, use_pty, logfile=/var/log/sudo.log, passwd_tries=3`; `%sudo ALL=(ALL:ALL) ALL` | `/etc/sudoers.d/10-zethro` |
 | Login | `pam_pwquality` minimum 12 characters; `pam_faillock` 5 attempts, 10 minutes; umask 027; `libpam-tmpdir` | `/etc/security/pwquality.conf.d/50-zethro.conf`; the profiles `/usr/share/pam-configs/zethro-faillock`, `zethro-faillock-preauth` and `zethro-umask`, enabled by `pam-auth-update` (HD-08) |
-| AppArmor | Enforced; all Debian profiles loaded in the mode Debian ships them; Firefox under Debian's own profile (HD-09) | `/etc/apparmor.d/` as Debian ships, plus `zethro-doctor` verification |
+| AppArmor | Enforced; the profiles the installed packages ship, in the mode Debian ships them; `apparmor-profiles` is not installed (HD-11); Firefox under Debian's own profile (HD-09) | `/etc/apparmor.d/` as Debian ships, plus `zethro-doctor` verification |
 | Services | Masked: `avahi-daemon` (service and socket), `cups` (service, socket and path) and `bluetooth` on the server; `rpcbind` (service and socket) and `nfs-common` on both editions; the desktop keeps avahi, cups and bluetooth enabled as Debian ships them | `systemctl mask` by `zethro-setup` |
+| Accounting | Process accounting by `acct`, enabled as Debian ships it; `sysstat` collecting every ten minutes, enabled through its own debconf question `sysstat/enable`, which the package's maintainer script writes into `/etc/default/sysstat` (HD-12) | debconf, by `zethro-setup` |
+| Package tools | `apt-listchanges` (news of an upgrade), `apt-show-versions` (patch state) as Debian ships them | - |
 | Secure Boot | Debian's shim and signed kernel; the doctor reports `SecureBoot enabled` from `mokutil` | - |
 | Entropy | `rng-tools` not needed on 6.12; no check | - |
 
@@ -87,6 +89,21 @@ without touching the others; verified by the doctor and by Lynis.
 | HD-08 | Debian ships `pam_faillock.so`, `pam_umask.so` and `faillock.conf` but no `pam-auth-update` profile for them (V, libpam-modules 1.7.0-5, libpam-runtime 1.7.0-5); Zethro adds the profiles beside Debian's in `/usr/share/pam-configs/` and enables them with `pam-auth-update --enable`, which writes `/etc/pam.d/common-*` as Debian intends. The faillock limits are module arguments, so Debian's `faillock.conf` stays as shipped. `libpam-pwquality` ships its own profile; its minimum length comes from a `pwquality.conf.d` file. |
 | HD-09 | Debian's AppArmor profile for Firefox, `/etc/apparmor.d/firefox` of apparmor 4.1.0-1, is `flags=(unconfined)` by design: it only grants the user namespaces Firefox needs (V). No enforcing Firefox profile exists in Debian 13; the doctor verifies that the profile is loaded and that no profile Debian ships in enforce mode runs in complain mode. |
 | HD-10 | The doctor reports `SecureBoot enabled` from `mokutil --sb-state` on UEFI and nothing on BIOS. |
+| HD-11 | `apparmor-profiles` is not installed: it is Debian's set of extra, experimental profiles, 44 of which load in complain mode (E, D05.1), which R-SEC-02 forbids. Every package's own profile stays, in the mode its package ships. |
+| HD-12 | Debian's `/etc/default/sysstat` is written by the package from its debconf answer (V, sysstat 12.7.5-2 `postinst`, through `ucf`); `zethro-setup` sets the answer with `debconf-set-selections` and runs `dpkg-reconfigure` when the file does not say `ENABLED="true"`, so no Debian-owned file is edited (STANDARD CF-04). |
+| HD-13 | Every Lynis suggestion that is not taken is listed in sec. 4.1 with its reason. |
+
+### 4.1 Lynis suggestions not taken
+
+| Lynis test | Suggestion | Reason |
+|---|---|---|
+| USB-1000 | USB storage disabled | Both editions install and back up from USB sticks; the strict profile of R-SEC-10 limits USB devices with USBGuard instead (HD-04). Decision of the project owner, D05.1. |
+| HRDN-7222 | Compilers for root only | Developer tools for every user are part of the product (R-TOOL-01 to R-TOOL-03). Decision of the project owner, D05.1. |
+| ACCT-9628 | auditd | Part of the strict profile (HD-04), not of the default install. Decision of the project owner, D05.1. |
+| FINT-4350 | A file integrity tool (AIDE) | Its database must be renewed after every update, which unattended upgrades make daily (R-SEC-03); `debsums` checks the package files. Decision of the project owner, D05.1. |
+| HRDN-7230 | A malware scanner | A resident scanner and its signatures do not fit the memory limits of R-BASE-03. Decision of the project owner, D05.1. |
+| DEB-0810 | `apt-listbugs` | Without a terminal, its apt hook answers no: it aborts an installation when the bug tracker cannot be reached and holds back an upgrade that has a release-critical bug open, so unattended security updates would stop (R-SEC-03) (V, apt-listbugs 0.1.47 `logic.rb`). Open question to the project owner, D05.1. |
+| SSH-7408 | Port other than 22 | SSH listens on port 22 (06-network SS-01). |
 
 ## 5. Secure coding checklist for own code
 
@@ -113,3 +130,4 @@ configuration generator and Zig tool. The classes that occur here:
 | 6 | 2026-10-18 | The desktop panel's reboot notice moves to D05.1 |
 | 7 | 2026-10-23 | Sec. 5: the doctor's temporary directory for the examples (05 DV-01, D04.1) |
 | 8 | 2026-10-23 | Sec. 4 files; accept_ra; services; HD-06 to HD-10 (D05.1) |
+| 9 | 2026-10-23 | Owner answers to D05.1: `kernel.sysrq=0`, two kernel keys, FireWire, accounting, package tools; HD-11 `apparmor-profiles` not installed; HD-12, HD-13; sec. 4.1 |

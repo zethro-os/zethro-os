@@ -5,6 +5,8 @@
 //! TH-01). No targets, options or links (STYLE B19).
 
 pub const files = [_][2][]const u8{
+    // 03-installer IN-01: the recipe under test is the repository's own file.
+    .{ "partman_recipe", "conf/preseed/partman.recipe" },
     .{ "list_server", "conf/packages/server.list" },
     .{ "list_server_only", "conf/packages/server-only.list" },
     .{ "list_desktop", "conf/packages/desktop.list" },
@@ -12,6 +14,9 @@ pub const files = [_][2][]const u8{
     .{ "list_bios", "conf/packages/bios.list" },
     .{ "conf_apt_recommends", "conf/apt/50-zethro-recommends.conf" },
     .{ "conf_netplan", "conf/netplan/zethro.yaml" },
+    .{ "zethro_templates", "conf/preseed/zethro.templates" },
+    .{ "theme_mark", "theme/mark/zethro-mark.svg" },
+    .{ "conf_grub_dropin", "conf/grub/zethro.cfg" },
     .{ "conf_resolved", "conf/resolved.conf" },
     .{ "conf_sshd", "conf/ssh/10-zethro.conf" },
     .{ "conf_ssh_client", "conf/ssh/10-zethro-client.conf" },
@@ -67,7 +72,7 @@ pub const files = [_][2][]const u8{
 
 pub const Edition = enum { server, desktop };
 
-/// The quick matrix of 09-testing sec. 2 as decided for D01.2: server, plain disk, DHCP.
+/// A cell of the quick matrix of 09-testing sec. 2; from D06.1 the server's is encrypted.
 pub const Cell = struct {
     name: []const u8,
     edition: Edition,
@@ -76,19 +81,22 @@ pub const Cell = struct {
     memory: []const u8,
     port: []const u8,
     timeout: []const u8,
+    /// 03-installer IN-06: the cell types the passphrase of its image at boot.
+    encrypted: bool = false,
 };
 
 /// 09-testing sec. 2 from D03.1: UEFI server, 2 GiB; BIOS desktop, 8 GiB, which installs and
 /// settles longer; 8 CPUs each from the runner speed task; SSH on two loopback ports.
 pub const quick_cells = [_]Cell{
     .{
-        .name = "uefi-server-fresh",
+        .name = "uefi-server-encrypted-fresh",
         .edition = .server,
         .firmware = "uefi",
         .cpus = "8",
         .memory = "2048",
         .port = "10022",
         .timeout = "900",
+        .encrypted = true,
     },
     .{
         .name = "bios-desktop-fresh",

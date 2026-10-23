@@ -47,15 +47,108 @@ pub const Key = struct {
 
 /// Parses one answer of question 6 (IN-09), decoding the key into `out`.
 pub fn parseKey(out: []u8, input: []const u8) KeyError!Key {
-    _ = out;
-    _ = input;
-    return error.UnknownType;
+    if (input.len > max_key_line) return error.TooLong;
+    var line = input;
+    if (std.mem.endsWith(u8, line, "\n")) line = line[0 .. line.len - 1];
+    if (std.mem.endsWith(u8, line, "\r")) line = line[0 .. line.len - 1];
+    for (line) |c| if ((c < 0x20 and c != '\t') or c > 0x7e) return error.NotOneLine;
+    var words = std.mem.tokenizeAny(u8, line, " \t");
+    const given = words.next() orelse return error.UnknownType;
+    const kind = for (key_types) |t| {
+        if (std.mem.eql(u8, t, given)) break t;
+    } else return error.UnknownType;
+    const b64 = words.next() orelse return error.BadBase64;
+    const dec = std.base64.standard.Decoder;
+    const size = dec.calcSizeForSlice(b64) catch return error.BadBase64;
+    if (size > out.len) return error.TooLong;
+    dec.decode(out[0..size], b64) catch return error.BadBase64;
+    const blob = out[0..size];
+    try checkBlob(kind, blob);
+    const rest = std.mem.trim(u8, words.rest(), " \t");
+    return .{ .kind = kind, .blob = blob, .comment = comment(rest) };
+}
+
+/// The length-prefixed fields of an OpenSSH key blob (RFC 4253 sec. 6.6).
+const Fields = struct {
+    rest: []const u8,
+
+    fn next(f: *Fields) KeyError![]const u8 {
+        if (f.rest.len < 4) return error.BadBlob;
+        const n = std.mem.readInt(u32, f.rest[0..4], .big);
+        if (n > f.rest.len - 4) return error.BadBlob;
+        const field = f.rest[4..][0..n];
+        f.rest = f.rest[4 + n ..];
+        return field;
+    }
+};
+
+/// IN-09: the blob names `kind` first, holds the fields of its type, and nothing after them.
+fn checkBlob(kind: []const u8, blob: []const u8) KeyError!void {
+    var f: Fields = .{ .rest = blob };
+    if (!std.mem.eql(u8, try f.next(), kind)) return error.BadBlob;
+    if (std.mem.eql(u8, kind, "ssh-ed25519")) {
+        if ((try f.next()).len != 32) return error.BadBlob;
+    } else if (std.mem.eql(u8, kind, "sk-ssh-ed25519@openssh.com")) {
+        if ((try f.next()).len != 32) return error.BadBlob;
+        try application(&f);
+    } else if (std.mem.eql(u8, kind, "sk-ecdsa-sha2-nistp256@openssh.com")) {
+        try ecdsa(&f, "nistp256");
+        try application(&f);
+    } else if (std.mem.startsWith(u8, kind, "ecdsa-sha2-")) {
+        try ecdsa(&f, kind["ecdsa-sha2-".len..]);
+    } else {
+        const e = try f.next();
+        if (e.len == 0 or e.len > 8) return error.BadBlob;
+        if (rsaBits(try f.next()) < 2048) return error.WeakRsa;
+    }
+    if (f.rest.len != 0) return error.BadBlob;
+}
+
+/// The curve's name, then an uncompressed point of its size.
+pub fn ecdsa(f: *Fields, curve: []const u8) KeyError!void {
+    if (!std.mem.eql(u8, try f.next(), curve)) return error.BadBlob;
+    const want: usize = if (std.mem.eql(u8, curve, "nistp256"))
+        65
+    else if (std.mem.eql(u8, curve, "nistp384"))
+        97
+    else
+        133;
+    const point = try f.next();
+    if (point.len != want or point[0] != 4) return error.BadBlob;
+}
+
+/// The application of a security key, `ssh:` and what follows, as OpenSSH requires.
+fn application(f: *Fields) KeyError!void {
+    const app = try f.next();
+    if (app.len > 256 or !std.mem.startsWith(u8, app, "ssh:")) return error.BadBlob;
+    for (app) |c| if (c < 0x21 or c > 0x7e) return error.BadBlob;
+}
+
+/// Bits of an RSA modulus, an mpint that may start with zero bytes.
+fn rsaBits(n: []const u8) usize {
+    const i = std.mem.indexOfNone(u8, n, &.{0}) orelse return 0;
+    return (n.len - i - 1) * 8 + (8 - @as(usize, @clz(n[i])));
+}
+
+/// A letter, a digit or one of `extra`.
+fn plain(c: u8, extra: []const u8) bool {
+    return std.ascii.isAlphanumeric(c) or std.mem.indexOfScalar(u8, extra, c) != null;
+}
+
+/// IN-09: a comment of at most 100 bytes of `[A-Za-z0-9@._+-]`, or none.
+pub fn comment(text: []const u8) ?[]const u8 {
+    if (text.len == 0 or text.len > 100) return null;
+    for (text) |c| if (!plain(c, "@._+-")) return null;
+    return text;
 }
 
 /// The accepted line: type, the key encoded again, the comment when kept.
 pub fn writeKey(w: *Io.Writer, key: Key) Io.Writer.Error!void {
-    _ = w;
-    _ = key;
+    var buf: [std.base64.standard.Encoder.calcSize(max_key_line)]u8 = undefined;
+    const enc = std.base64.standard.Encoder.encode(&buf, key.blob);
+    try w.print("{s} {s}", .{ key.kind, enc });
+    if (key.comment) |c| try w.print(" {s}", .{c});
+    try w.writeByte('\n');
 }
 
 /// Where the answer of an audited question comes from (IN-10).
@@ -73,21 +166,78 @@ pub const Asked = struct {
     source: Source,
 };
 
+/// The debconf names of the six questions of 03-installer sec. 2, with the errors that
+/// follow a wrong answer; a name ending in `/` stands for every question under it.
+pub const six = [_]struct { u8, []const u8 }{
+    .{ 1, "localechooser/languagelist" },
+    .{ 1, "localechooser/shortlist" },
+    .{ 1, "localechooser/continentlist" },
+    .{ 1, "localechooser/countrylist/" },
+    .{ 1, "time/zone" },
+    .{ 2, "keyboard-configuration/xkb-keymap" },
+    .{ 3, "passwd/user-fullname" },
+    .{ 3, "passwd/username" },
+    .{ 3, "passwd/username-bad" },
+    .{ 3, "passwd/username-reserved" },
+    .{ 3, "passwd/user-password" },
+    .{ 3, "passwd/user-password-again" },
+    .{ 3, "passwd/user-password-mismatch" },
+    .{ 3, "passwd/user-password-empty" },
+    .{ 3, "passwd/password-empty" },
+    .{ 3, "passwd/password-mismatch" },
+    .{ 4, "zethro/encrypt" },
+    .{ 4, "partman-crypto/passphrase" },
+    .{ 4, "partman-crypto/passphrase-again" },
+    .{ 4, "partman-crypto/passphrase-mismatch" },
+    .{ 4, "partman-crypto/passphrase-empty" },
+    .{ 4, "partman-crypto/weak_passphrase" },
+    .{ 5, "partman-auto/select_disk" },
+    .{ 6, "zethro/ssh-key" },
+    .{ 6, "zethro/ssh-key-invalid" },
+};
+
 /// The question of 03-installer sec. 2 that `name` belongs to, or null. A name ending in
 /// `/` in the table stands for every question under it.
 pub fn sixQuestion(name: []const u8) ?u8 {
-    _ = name;
+    for (six) |q| {
+        const prefix = std.mem.endsWith(u8, q[1], "/");
+        if (prefix and name.len > q[1].len and std.mem.startsWith(u8, name, q[1])) return q[0];
+        if (!prefix and std.mem.eql(u8, name, q[1])) return q[0];
+    }
     return null;
 }
 
-/// The question names a preseed file sets, its second field on each line.
+/// The question names a preseed file sets, its second field on each line; the lines that
+/// continue a value after a trailing backslash are skipped.
 pub fn preseedNames(
     arena: std.mem.Allocator,
     text: []const u8,
 ) !std.StringHashMapUnmanaged(void) {
-    _ = arena;
-    _ = text;
-    return .empty;
+    var names: std.StringHashMapUnmanaged(void) = .empty;
+    var continued = false;
+    var it = std.mem.splitScalar(u8, text, '\n');
+    while (it.next()) |raw| {
+        const line = std.mem.trimEnd(u8, raw, " \t\r");
+        const was_continued = continued;
+        continued = std.mem.endsWith(u8, line, "\\");
+        if (was_continued) continue;
+        const t = std.mem.trimStart(u8, line, " \t");
+        if (t.len == 0 or t[0] == '#') continue;
+        var words = std.mem.tokenizeAny(u8, t, " \t");
+        _ = words.next();
+        const name = words.next() orelse continue;
+        try names.put(arena, name, {});
+    }
+    return names;
+}
+
+const input_mark = "debconf: --> INPUT ";
+
+/// A debconf name as the installer writes them; anything else is reported as unreadable.
+fn validQuestion(name: []const u8) bool {
+    if (name.len == 0 or name.len > 128) return false;
+    for (name) |c| if (!plain(c, "/_.+-")) return false;
+    return true;
 }
 
 /// Each question the syslog shows given to the frontend at high or critical priority, once,
@@ -98,298 +248,152 @@ pub fn audit(
     product: *const std.StringHashMapUnmanaged(void),
     testing_names: *const std.StringHashMapUnmanaged(void),
 ) ![]const Asked {
-    _ = arena;
-    _ = syslog;
-    _ = product;
-    _ = testing_names;
-    return &.{};
+    var asked: std.ArrayList(Asked) = .empty;
+    var seen: std.StringHashMapUnmanaged(void) = .empty;
+    var it = std.mem.splitScalar(u8, syslog, '\n');
+    while (it.next()) |line| {
+        const at = std.mem.indexOf(u8, line, input_mark) orelse continue;
+        var words = std.mem.tokenizeScalar(u8, line[at + input_mark.len ..], ' ');
+        const priority = words.next() orelse continue;
+        const high = std.mem.eql(u8, priority, "high");
+        if (!high and !std.mem.eql(u8, priority, "critical")) continue;
+        const given = words.next() orelse "";
+        const name = if (validQuestion(given)) given else "(unreadable)";
+        if (seen.contains(name)) continue;
+        try seen.put(arena, name, {});
+        const source: Source = if (product.contains(name))
+            .product
+        else if (sixQuestion(name)) |q|
+            .{ .question = q }
+        else if (testing_names.contains(name))
+            .testing
+        else
+            .none;
+        try asked.append(arena, .{
+            .priority = if (high) "high" else "critical",
+            .name = name,
+            .source = source,
+        });
+    }
+    return asked.items;
+}
+
+/// A line of the debconf protocol, which carries the installer's answers.
+pub fn protocol(line: []const u8) bool {
+    return std.mem.indexOf(u8, line, "debconf: --> ") != null or
+        std.mem.indexOf(u8, line, "debconf: <-- ") != null;
 }
 
 /// Writes `syslog` without the lines of the debconf protocol.
 pub fn scrub(w: *Io.Writer, syslog: []const u8) Io.Writer.Error!void {
-    _ = w;
-    _ = syslog;
+    var it = std.mem.splitScalar(u8, syslog, '\n');
+    while (it.next()) |line| {
+        if (line.len == 0 and it.peek() == null) break;
+        if (protocol(line)) continue;
+        try w.writeAll(line);
+        try w.writeByte('\n');
+    }
 }
 
-/// The report of `audit` on the console, one line per question and a summary.
+/// The report of `audit` on the console, one line per question and a summary. Returns
+/// false when a question has no source.
 pub fn report(w: *Io.Writer, asked: []const Asked) Io.Writer.Error!bool {
-    _ = w;
-    _ = asked;
-    return false;
-}
-
-pub fn main(init: std.process.Init) !u8 {
-    _ = init;
-    return 2;
-}
-
-const testing = std.testing;
-
-/// Comptime text repetition for test inputs (the `**` operator is gone in Zig 0.17).
-fn repeat(comptime s: []const u8, comptime n: usize) *const [s.len * n]u8 {
-    const text = comptime blk: {
-        @setEvalBranchQuota(n * s.len + 1000);
-        var out: [s.len * n]u8 = undefined;
-        for (0..n) |i| @memcpy(out[i * s.len ..][0..s.len], s);
-        break :blk out;
-    };
-    return &text;
-}
-
-const pub32: [32]u8 = @splat(7);
-const point256 = [_]u8{4} ++ @as([64]u8, @splat(9));
-
-const ed25519_key = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDspKOONs+2wA4/zM2kCj+iNgQApNJvbj0TabkYIx2qO";
-const ecdsa256_key = "ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAABBBGCME2Hl7ul1Fx0B6khU10TI66DtOyKpVGPmfSZ1gV8Qr4JklonvsTBdES2H4PItJTjOOM0niogcpRffWWGHLqE=";
-const ecdsa384_key = "ecdsa-sha2-nistp384 AAAAE2VjZHNhLXNoYTItbmlzdHAzODQAAAAIbmlzdHAzODQAAABhBJpPf95W5Ln6qgO97fVtwnn0U3SueW3ZHOZrk/PqCdxbzScnwKL6LRP85iZ412Pv9pCwwgfmlnjrS8b/aO/56e8s7DdvDhB+OG9HCsx5FuenbMUZ8XHoSBeGUwBe0juEXw==";
-const ecdsa521_key = "ecdsa-sha2-nistp521 AAAAE2VjZHNhLXNoYTItbmlzdHA1MjEAAAAIbmlzdHA1MjEAAACFBAHWzvIkykR73RPFT4wULzlC4q3wT6HngL8lFjKFzZWp63eTOiHS8RwSfCRsmFCH3bPostTeZa1pdpOJvYBCnpnCBgFWx3aQPaPWqms9FHdiP7ZrWpQAbCyp2CyJM9+QAcZdnVq9ZXM4xkzpfm7yRssyyEzh9XJf7NJiB9b/yVXpnKzlkg==";
-const rsa2048_key = "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQDJenb1InsNSL+ZoaOHS0s1hMcdfx43SgKkwvLDQCw+PRdx77gbfL687Clz5YzjhhfLUVIBWMlnwm6GCQMx/L54qr4xqI93b+KxMvCUsG7uGecSUt2sE+R1kF3QfRIM3gnafzH5CjLcC9IjUVajjfOYhcbxwbzb+oWfaQgsTYV/XiroE4PET4xzUlIW14sfaYHBU2NWhMFaIJB7Lzh7z+Di7bTt3jV2Udtld4CzFoOveuRsdjUhBZxbBom6np3scdAnRlE8KmkUovGyv2LaBLTP01noabT8AY3iJfWM9jjRb4sfR4SsEbnMlyLKH+ciH6pgXj6w2gc+UxuyxIk/ogzJ";
-const rsa1024_key = "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAAAgQCSguzxtOARN8njzXkkSCh9xY3OqMYfwFrg3iFuK+uPN9XS/2iYYb63BHwl8rY41vpUTMls63UN0mfeLC7DTGsjw1CRrgazAE5UtCiJewUSjgA5vPhr/27STO/xyeEu/CKp+gUhE3XatMtBZNObZdTcJLCC/y8bUoCMFixDaHlkyQ==";
-
-/// The line `sshkey` writes for `input`, or its error.
-fn accepted(input: []const u8) ![]u8 {
-    var buf: [max_key_line]u8 = undefined;
-    const key = try parseKey(&buf, input);
-    var out: Io.Writer.Allocating = .init(testing.allocator);
-    errdefer out.deinit();
-    try writeKey(&out.writer, key);
-    return out.toOwnedSlice();
-}
-
-fn expectAccepted(want: []const u8, input: []const u8) !void {
-    const got = try accepted(input);
-    defer testing.allocator.free(got);
-    try testing.expectEqualStrings(want, got);
-}
-
-/// An OpenSSH key blob from its fields, Base64-encoded behind `kind`, for keys no tool on
-/// the build machine makes (security keys) and for broken ones.
-fn synthetic(kind: []const u8, fields: []const []const u8) ![]u8 {
-    var blob: std.ArrayList(u8) = .empty;
-    defer blob.deinit(testing.allocator);
-    for (fields) |f| {
-        var len: [4]u8 = undefined;
-        std.mem.writeInt(u32, &len, @intCast(f.len), .big);
-        try blob.appendSlice(testing.allocator, &len);
-        try blob.appendSlice(testing.allocator, f);
+    var n: [4]usize = @splat(0);
+    for (asked) |a| {
+        try w.print("zethro-di: question {s} {s}: ", .{ a.priority, a.name });
+        switch (a.source) {
+            .product => try w.writeAll("product\n"),
+            .question => |q| try w.print("question {d}\n", .{q}),
+            .testing => try w.writeAll("test\n"),
+            .none => try w.writeAll("none\n"),
+        }
+        n[@backingInt(a.source)] += 1;
     }
-    const enc = std.base64.standard.Encoder;
-    const line = try testing.allocator.alloc(u8, kind.len + 1 + enc.calcSize(blob.items.len));
-    @memcpy(line[0..kind.len], kind);
-    line[kind.len] = ' ';
-    _ = enc.encode(line[kind.len + 1 ..], blob.items);
-    return line;
-}
-
-test "sshkey accepts the keys OpenSSH makes and writes them back as given" {
-    for ([_][]const u8{ ed25519_key, ecdsa256_key, ecdsa384_key, ecdsa521_key, rsa2048_key }) |k| {
-        const with_comment = try std.mem.concat(testing.allocator, u8, &.{ k, " geo@orbi" });
-        defer testing.allocator.free(with_comment);
-        const want = try std.mem.concat(testing.allocator, u8, &.{ k, " geo@orbi\n" });
-        defer testing.allocator.free(want);
-        try expectAccepted(want, with_comment);
-        const bare = try std.mem.concat(testing.allocator, u8, &.{ k, "\n" });
-        defer testing.allocator.free(bare);
-        try expectAccepted(bare, k);
-    }
-}
-
-test "sshkey: one trailing newline, spaces between fields; a comment off the list is dropped" {
-    try expectAccepted(ed25519_key ++ " geo@orbi\n", ed25519_key ++ " geo@orbi\r\n");
-    try expectAccepted(ed25519_key ++ "\n", "ssh-ed25519  \t" ++ ed25519_key[12..] ++ "  ");
-    try expectAccepted(ed25519_key ++ "\n", ed25519_key ++ " Geo's laptop");
-    try expectAccepted(ed25519_key ++ "\n", ed25519_key ++ " a;rm -rf");
-    try expectAccepted(ed25519_key ++ "\n", ed25519_key ++ " " ++ repeat("x", 101));
-    try expectAccepted(ed25519_key ++ " " ++ repeat("x", 100) ++ "\n", ed25519_key ++ " " ++ repeat("x", 100));
-}
-
-test "sshkey accepts security keys built field by field" {
-    const sk = try synthetic("sk-ssh-ed25519@openssh.com", &.{
-        "sk-ssh-ed25519@openssh.com", &pub32, "ssh:",
-    });
-    defer testing.allocator.free(sk);
-    const got = try accepted(sk);
-    defer testing.allocator.free(got);
-    try testing.expect(std.mem.startsWith(u8, got, "sk-ssh-ed25519@openssh.com AAAA"));
-    const ske = try synthetic("sk-ecdsa-sha2-nistp256@openssh.com", &.{
-        "sk-ecdsa-sha2-nistp256@openssh.com", "nistp256", &point256, "ssh:",
-    });
-    defer testing.allocator.free(ske);
-    const got2 = try accepted(ske);
-    defer testing.allocator.free(got2);
-    try testing.expectEqualStrings(ske ++ "\n", got2);
-}
-
-test "sshkey refuses what is not one public key of an allowed type" {
-    var buf: [max_key_line]u8 = undefined;
-    const refused = [_]struct { KeyError, []const u8 }{
-        .{ error.UnknownType, "" },
-        .{ error.UnknownType, "ssh-dss AAAAB3NzaC1kc3MAAACBAP" },
-        .{ error.UnknownType, "command=\"/bin/sh\" " ++ ed25519_key },
-        .{ error.UnknownType, "https://github.com/geo.keys" },
-        .{ error.BadBase64, "ssh-ed25519" },
-        .{ error.BadBase64, "ssh-ed25519 AAAA!AAA" },
-        .{ error.BadBase64, ed25519_key[0 .. ed25519_key.len - 1] },
-        .{ error.NotOneLine, ed25519_key ++ "\n" ++ ed25519_key },
-        .{ error.NotOneLine, ed25519_key ++ " \x1b[2J" },
-        .{ error.NotOneLine, ed25519_key ++ " caf\xc3\xa9" },
-        .{ error.WeakRsa, rsa1024_key },
-        // A valid Ed25519 key under the RSA name: the blob names its own type.
-        .{ error.BadBlob, "ssh-rsa " ++ ed25519_key[12..] },
-        .{ error.BadBlob, "ecdsa-sha2-nistp384 " ++ ecdsa256_key[20..] },
-    };
-    for (refused) |r| try testing.expectError(r[0], parseKey(&buf, r[1]));
-    const long = "ssh-ed25519 " ++ repeat("A", max_key_line);
-    try testing.expectError(error.TooLong, parseKey(&buf, long));
-}
-
-test "sshkey refuses broken blobs: short, long, trailing bytes, bad points" {
-    var buf: [max_key_line]u8 = undefined;
-    const cases = [_]struct { []const u8, []const []const u8 }{
-        .{ "ssh-ed25519", &.{ "ssh-ed25519", pub32[0..31] } },
-        .{ "ssh-ed25519", &.{ "ssh-ed25519", &pub32, "x" } },
-        .{ "ssh-ed25519", &.{"ssh-ed25519"} },
-        .{ "ecdsa-sha2-nistp256", &.{ "ecdsa-sha2-nistp256", "nistp384", &point256 } },
-        .{ "ecdsa-sha2-nistp256", &.{ "ecdsa-sha2-nistp256", "nistp256", point256[0..64] } },
-        .{ "ecdsa-sha2-nistp256", &.{ "ecdsa-sha2-nistp256", "nistp256", &([_]u8{2} ++ point256[1..].*) } },
-        .{ "sk-ssh-ed25519@openssh.com", &.{ "sk-ssh-ed25519@openssh.com", &pub32, "" } },
-        .{ "sk-ssh-ed25519@openssh.com", &.{ "sk-ssh-ed25519@openssh.com", &pub32 } },
-    };
-    for (cases) |c| {
-        const line = try synthetic(c[0], c[1]);
-        defer testing.allocator.free(line);
-        try testing.expectError(error.BadBlob, parseKey(&buf, line));
-    }
-    // A length field that runs past the end.
-    const cut = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIA==";
-    try testing.expectError(error.BadBlob, parseKey(&buf, cut));
-}
-
-test "the six questions by debconf name (03-installer sec. 2)" {
-    const named = [_]struct { u8, []const u8 }{
-        .{ 1, "localechooser/languagelist" },          .{ 1, "localechooser/shortlist" },
-        .{ 1, "localechooser/countrylist/Europe" },    .{ 1, "time/zone" },
-        .{ 2, "keyboard-configuration/xkb-keymap" },   .{ 3, "passwd/user-fullname" },
-        .{ 3, "passwd/username" },                     .{ 3, "passwd/user-password-again" },
-        .{ 4, "zethro/encrypt" },                      .{ 4, "partman-crypto/passphrase" },
-        .{ 4, "partman-crypto/weak_passphrase" },      .{ 5, "partman-auto/select_disk" },
-        .{ 6, "zethro/ssh-key" },                      .{ 6, "zethro/ssh-key-invalid" },
-    };
-    for (named) |n| try testing.expectEqual(@as(?u8, n[0]), sixQuestion(n[1]));
-    const others = [_][]const u8{
-        "partman-auto/init_automatically_partition", "netcfg/get_nameservers",
-        "localechooser/countrylist",                 "grub-installer/choose_bootdev",
-        "partman-crypto/confirm",                    "time/zones",
-    };
-    for (others) |o| try testing.expectEqual(@as(?u8, null), sixQuestion(o));
-}
-
-test "preseed names: the second field of each line; comments and blanks skipped" {
-    var arena: std.heap.ArenaAllocator = .init(testing.allocator);
-    defer arena.deinit();
-    const names = try preseedNames(arena.allocator(),
-        \\# Network: host name preset.
-        \\d-i netcfg/get_hostname string zethro
-        \\
-        \\grub-pc grub2/linux_cmdline string console=ttyS0,115200n8
-        \\d-i	partman/confirm	boolean true
-        \\d-i pkgsel/include string curl \
-        \\  nano
-        \\
+    try w.print(
+        "zethro-di: questions: {d} high or critical: {d} product, {d} of the six, " ++
+            "{d} test, {d} none\n",
+        .{ asked.len, n[0], n[1], n[2], n[3] },
     );
-    try testing.expect(names.contains("netcfg/get_hostname"));
-    try testing.expect(names.contains("grub2/linux_cmdline"));
-    try testing.expect(names.contains("partman/confirm"));
-    try testing.expect(names.contains("pkgsel/include"));
-    try testing.expectEqual(@as(u32, 4), names.count());
+    return n[3] == 0;
 }
 
-const syslog_sample =
-    \\Oct 23 13:22:01 main-menu[310]: INFO: Menu item 'localechooser' selected
-    \\Oct 23 13:22:01 debconf: --> INPUT critical localechooser/languagelist
-    \\Oct 23 13:22:01 debconf: <-- 30 question skipped
-    \\Oct 23 13:22:02 debconf: --> INPUT medium localechooser/preferred-locale
-    \\Oct 23 13:22:05 debconf: --> INPUT high netcfg/get_hostname
-    \\Oct 23 13:22:05 debconf: --> INPUT critical netcfg/get_nameservers
-    \\Oct 23 13:22:06 debconf: --> INPUT critical passwd/username
-    \\Oct 23 13:29:58 debconf: --> SET partman-crypto/passphrase s3cret-test-value
-    \\Oct 23 13:30:28 debconf: --> GET partman-crypto/passphrase
-    \\Oct 23 13:30:28 debconf: <-- 0 s3cret-test-value
-    \\Oct 23 13:30:28 debconf: --> INPUT critical partman-crypto/passphrase
-    \\Oct 23 13:30:29 debconf: --> INPUT high mystery/question
-    \\Oct 23 13:30:30 debconf: --> INPUT critical passwd/username
-    \\Oct 23 13:31:47 preseed: running preseed command preseed/late_command
+const usage =
+    \\usage: zethro-di sshkey < ANSWER
+    \\       zethro-di questions SYSLOG PRODUCT-PRESEED TEST-PRESEED
     \\
 ;
 
-test "audit: high and critical once each, in order, with the source of the answer" {
-    var arena: std.heap.ArenaAllocator = .init(testing.allocator);
-    defer arena.deinit();
-    const a = arena.allocator();
-    const product = try preseedNames(a, "d-i netcfg/get_hostname string zethro\n");
-    const test_names = try preseedNames(a,
-        \\d-i netcfg/get_hostname string zethro
-        \\d-i netcfg/get_nameservers string
-        \\d-i passwd/username string tester
-        \\
-    );
-    const asked = try audit(a, syslog_sample, &product, &test_names);
-    try testing.expectEqual(@as(usize, 6), asked.len);
-    try testing.expectEqualStrings("localechooser/languagelist", asked[0].name);
-    try testing.expectEqual(Source{ .question = 1 }, asked[0].source);
-    try testing.expectEqualStrings("netcfg/get_hostname", asked[1].name);
-    try testing.expectEqualStrings("high", asked[1].priority);
-    try testing.expectEqual(Source.product, asked[1].source);
-    try testing.expectEqual(Source.testing, asked[2].source);
-    // A question of the six stays one of the six when the test preseed also answers it.
-    try testing.expectEqual(Source{ .question = 3 }, asked[3].source);
-    try testing.expectEqual(Source{ .question = 4 }, asked[4].source);
-    try testing.expectEqualStrings("mystery/question", asked[5].name);
-    try testing.expectEqual(Source.none, asked[5].source);
-}
-
-test "report: one line per question, the summary, false on a question without a source" {
-    const asked = [_]Asked{
-        .{ .priority = "high", .name = "netcfg/get_hostname", .source = .product },
-        .{ .priority = "critical", .name = "zethro/encrypt", .source = .{ .question = 4 } },
-        .{ .priority = "critical", .name = "netcfg/get_nameservers", .source = .testing },
-    };
-    var out: Io.Writer.Allocating = .init(testing.allocator);
-    defer out.deinit();
-    try testing.expect(try report(&out.writer, &asked));
-    try testing.expectEqualStrings(
-        \\zethro-di: question high netcfg/get_hostname: product
-        \\zethro-di: question critical zethro/encrypt: question 4
-        \\zethro-di: question critical netcfg/get_nameservers: test
-        \\zethro-di: questions: 3 at high or critical: 1 product, 1 of the six, 1 test, 0 without a source
-        \\
-    , out.written());
-    var bad: Io.Writer.Allocating = .init(testing.allocator);
-    defer bad.deinit();
-    const missing = [_]Asked{.{ .priority = "high", .name = "mystery/question", .source = .none }};
-    try testing.expect(!try report(&bad.writer, &missing));
-    try testing.expect(std.mem.indexOf(u8, bad.written(), "mystery/question: none\n") != null);
-}
-
-test "scrub keeps every line but the debconf protocol, so no answer is left" {
-    var out: Io.Writer.Allocating = .init(testing.allocator);
-    defer out.deinit();
-    try scrub(&out.writer, syslog_sample);
-    try testing.expectEqualStrings(
-        \\Oct 23 13:22:01 main-menu[310]: INFO: Menu item 'localechooser' selected
-        \\Oct 23 13:31:47 preseed: running preseed command preseed/late_command
-        \\
-    , out.written());
-    try testing.expect(std.mem.indexOf(u8, out.written(), "s3cret") == null);
-}
-
-test "the templates define the questions of the six that are Zethro's own" {
-    const templates = @embedFile("zethro_templates");
-    for ([_][]const u8{ "zethro/encrypt", "zethro/ssh-key", "zethro/ssh-key-invalid" }) |t| {
-        const line = try std.mem.concat(testing.allocator, u8, &.{ "Template: ", t, "\n" });
-        defer testing.allocator.free(line);
-        try testing.expect(std.mem.indexOf(u8, templates, line) != null);
-        try testing.expect(sixQuestion(t) != null);
+pub fn main(init: std.process.Init) !u8 {
+    const arena = init.arena.allocator();
+    const io = init.io;
+    var out_buf: [4096]u8 = undefined;
+    var stdout: Io.File.Writer = .init(.stdout(), io, &out_buf);
+    const w = &stdout.interface;
+    var err_buf: [1024]u8 = undefined;
+    var stderr: Io.File.Writer = .init(.stderr(), io, &err_buf);
+    const e = &stderr.interface;
+    defer e.flush() catch {};
+    defer w.flush() catch {};
+    const argv = try init.minimal.args.toSlice(arena);
+    if (argv.len == 2 and std.mem.eql(u8, argv[1], "sshkey")) return sshkey(arena, io, w, e);
+    if (argv.len == 5 and std.mem.eql(u8, argv[1], "questions")) {
+        const paths = [3][]const u8{
+            args.path(argv[2]) catch return usageError(e),
+            args.path(argv[3]) catch return usageError(e),
+            args.path(argv[4]) catch return usageError(e),
+        };
+        return questions(arena, io, w, paths) catch |err| {
+            try e.print("zethro-di: questions: {t}\n", .{err});
+            return 1;
+        };
     }
-    for (templates) |c| try testing.expect(c == '\n' or (c >= 0x20 and c <= 0x7e));
+    return usageError(e);
+}
+
+fn usageError(e: *Io.Writer) !u8 {
+    try e.writeAll(usage);
+    return 2;
+}
+
+/// IN-09: the answer on standard input, the accepted line on standard output.
+pub fn sshkey(arena: std.mem.Allocator, io: Io, w: *Io.Writer, e: *Io.Writer) !u8 {
+    var in_buf: [4096]u8 = undefined;
+    var stdin: Io.File.Reader = .init(.stdin(), io, &in_buf);
+    const input = stdin.interface.allocRemaining(arena, .limited(max_key_line + 1)) catch |err| {
+        try e.print("zethro-di: sshkey: {t}\n", .{err});
+        return 1;
+    };
+    const out = try arena.alloc(u8, max_key_line);
+    const key = parseKey(out, input) catch |err| {
+        try e.print("zethro-di: sshkey: refused: {t}\n", .{err});
+        return 1;
+    };
+    try writeKey(w, key);
+    return 0;
+}
+
+/// IN-10: the audit on the console, the syslog written back without the protocol.
+pub fn questions(arena: std.mem.Allocator, io: Io, w: *Io.Writer, paths: [3][]const u8) !u8 {
+    const cwd = Io.Dir.cwd();
+    const syslog = try cwd.readFileAlloc(io, paths[0], arena, .limited(max_syslog));
+    const product = try preseedNames(
+        arena,
+        try cwd.readFileAlloc(io, paths[1], arena, .limited(max_preseed)),
+    );
+    const test_names = try preseedNames(
+        arena,
+        try cwd.readFileAlloc(io, paths[2], arena, .limited(max_preseed)),
+    );
+    const asked = try audit(arena, syslog, &product, &test_names);
+    const clean = try report(w, asked);
+    var text: Io.Writer.Allocating = .init(arena);
+    try scrub(&text.writer, syslog);
+    const tmp = try std.fmt.allocPrint(arena, "{s}.zethro-new", .{paths[0]});
+    try cwd.writeFile(io, .{ .sub_path = tmp, .data = text.written() });
+    try Io.Dir.rename(cwd, tmp, cwd, paths[0], io);
+    return if (clean) 0 else 1;
+}
+
+test {
+    _ = @import("installer_test.zig");
 }

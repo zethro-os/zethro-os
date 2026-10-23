@@ -1,0 +1,18 @@
+#!/bin/sh
+# SPDX-License-Identifier: BSD-2-Clause
+# Question 4 of 03-installer sec. 2 (IN-08; STANDARD LG-02), run by partman/early_command
+# under the installer's debconf frontend: asks zethro/encrypt and sets partman's method,
+# encrypted LVM or LVM, so the installer's own question of the method is never shown.
+# Not `set -u`: the debconf shell library reads variables it may not have set.
+set -e
+# shellcheck source=/dev/null # the installer's debconf library, not on the build machine
+. /usr/share/debconf/confmodule
+debconf-loadtemplate zethro /cdrom/preseed/zethro.templates
+db_input critical zethro/encrypt || true
+db_go || true
+db_get zethro/encrypt
+if [ "$RET" = true ]; then
+	db_set partman-auto/method crypto
+else
+	db_set partman-auto/method lvm
+fi

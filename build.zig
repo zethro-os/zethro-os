@@ -33,7 +33,7 @@ const version = manifest.version[0..std.mem.lastIndexOfScalar(u8, manifest.versi
 /// Test roots; between them they reach every file under tools/, whose test blocks run
 /// with the root that imports them.
 const test_roots = [_][]const u8{
-    "lint", "matrix", "image", "setup", "pkg", "doctor", "coverage", "theme",
+    "lint", "matrix", "image", "setup", "pkg", "doctor", "coverage", "theme", "installer",
 };
 
 const Edition = data.Edition;
@@ -57,24 +57,16 @@ pub fn build(b: *std.Build) void {
     const lint = addTool(b, "lint", tool_target, optimize);
     const matrix = addTool(b, "matrix", tool_target, optimize);
     const image = addTool(b, "image", tool_target, optimize);
-    // 03-installer ST-08: the tool and its package (08-pipeline sec. 3).
-    const setup = b.addExecutable(.{
-        .name = "zethro-setup",
-        .root_module = module(b, "setup", target, optimize),
-    });
-    // 09-testing sec. 5: the doctor and its package.
-    const doctor = b.addExecutable(.{
-        .name = "zethro-doctor",
-        .root_module = module(b, "doctor", target, optimize),
-    });
     const tools_step = b.step("tools", "The Zethro tools");
-    tools_step.dependOn(&b.addInstallArtifact(setup, .{}).step);
-    tools_step.dependOn(&b.addInstallArtifact(doctor, .{}).step);
+    // 03-installer ST-08, 09-testing sec. 5, IN-11: setup and doctor with their packages
+    // (08-pipeline sec. 3), the installer's tool on the image.
+    const setup = shipped(b, tools_step, "zethro-setup", "setup", target, optimize);
+    const doctor = shipped(b, tools_step, "zethro-doctor", "doctor", target, optimize);
+    const di = shipped(b, tools_step, "zethro-di", "installer", target, optimize);
     const theme = themeRun(b, optimize);
-    const pkg = pkgRun(b, addTool(b, "pkg", target, optimize), setup, doctor, theme);
-
+    var pkg = pkgRun(b, addTool(b, "pkg", target, optimize), setup, doctor, theme);
+    pkg.di = di;
     const test_step = testStep(b, target, optimize);
-
     const lint_step = lintStep(b, lint);
 
     const check = b.step("check", "Lint, unit tests, quick matrix");
@@ -97,6 +89,9 @@ pub fn build(b: *std.Build) void {
     stub(b, "release", "Everything, signed", "D10.1");
 }
 
+/// The installer skin of 04 BT-01, written by the theme run.
+const skin_dir = "zig-out/installer-skin";
+
 /// `zig build theme`: the tree of `zethro-theme` under `zig-out/theme` (04 TH-01).
 fn themeRun(b: *std.Build, optimize: std.builtin.OptimizeMode) *std.Build.Step {
     const module_ = libcModule(b, "theme", optimize);
@@ -105,6 +100,8 @@ fn themeRun(b: *std.Build, optimize: std.builtin.OptimizeMode) *std.Build.Step {
     const run = b.addRunArtifact(exe);
     run.setCwd(b.path(""));
     run.addArgs(&.{ "--root", ".", "--out", "zig-out/theme" });
+    // 04 BT-01: the installer skin beside the package tree.
+    run.addArgs(&.{ "--skin", skin_dir, "--version", version });
     run.has_side_effects = true;
     passes(run, "theme: ");
     const step = b.step("theme", "The theme tree of zethro-theme");
@@ -193,14 +190,24 @@ fn module(
         .target = target,
         .optimize = optimize,
     });
-    // IN-01: the recipe under test is the repository's own file.
-    m.addAnonymousImport(
-        "partman_recipe",
-        .{ .root_source_file = b.path("conf/preseed/partman.recipe") },
-    );
-    // 03-installer ST-08, ST-09: the lists and managed files compiled into zethro-setup.
+    // IN-01, ST-08, ST-09: the recipe, the lists and the managed files of the repository.
     for (embedded) |e| m.addAnonymousImport(e[0], .{ .root_source_file = b.path(e[1]) });
     return m;
+}
+
+/// A tool that ships, from `tools/<root>.zig`, installed by `zig build tools`.
+fn shipped(
+    b: *std.Build,
+    tools_step: *std.Build.Step,
+    name: []const u8,
+    root: []const u8,
+    target: std.Build.ResolvedTarget,
+    optimize: std.builtin.OptimizeMode,
+) *std.Build.Step.Compile {
+    const m = module(b, root, target, optimize);
+    const exe = b.addExecutable(.{ .name = name, .root_module = m });
+    tools_step.dependOn(&b.addInstallArtifact(exe, .{}).step);
+    return exe;
 }
 
 fn addTool(
@@ -222,14 +229,18 @@ const Pkg = struct {
     /// The tool packages alone, and the theme package alone: an image waits for what it carries.
     tools: *std.Build.Step,
     theme_step: *std.Build.Step,
-    setup: []const u8,
-    doctor: []const u8,
-    examples: []const u8,
-    theme: []const u8,
+    /// The theme run, which also writes the installer skin (04 BT-01).
+    skin_step: *std.Build.Step,
+    /// The installer's tool `zethro-di` (03-installer IN-11), set after `pkgRun`.
+    di: ?*std.Build.Step.Compile = null,
 };
 
-/// `zig build pkg`: `zethro-setup` and `zethro-doctor` at the manifest version, under
-/// `zig-out/pkg`.
+/// The file `pkg` writes for the package `name`.
+fn deb(b: *std.Build, name: []const u8, arch: []const u8) []const u8 {
+    return b.fmt("zig-out/pkg/{s}_{s}_{s}.deb", .{ name, manifest.version, arch });
+}
+
+/// `zig build pkg`: the Zethro packages at the manifest version, under `zig-out/pkg`.
 fn pkgRun(
     b: *std.Build,
     tool: *std.Build.Step.Compile,
@@ -240,30 +251,14 @@ fn pkgRun(
     const step = b.step("pkg", "The Debian packages");
     const tools = b.step("pkg-tools", "The packages of zethro-setup and zethro-doctor");
     for ([_]*std.Build.Step.Compile{ setup, doctor }) |exe| {
-        const run = b.addRunArtifact(tool);
-        run.setCwd(b.path(""));
-        run.addArgs(&.{ "--name", exe.name, "--exe" });
+        const run = pkgCall(b, tool, exe.name, "amd64", &.{"--exe"});
         run.addArtifactArg(exe);
-        run.addArgs(&.{ "--root", ".", "--version", manifest.version, "--out", "zig-out/pkg" });
-        run.has_side_effects = true;
-        passes(run, b.fmt("pkg: zig-out/pkg/{s}_{s}_amd64.deb\n", .{ exe.name, manifest.version }));
         tools.dependOn(&run.step);
     }
     // 05 DV-01: the examples, files of the repository only.
-    const ex = b.addRunArtifact(tool);
-    ex.setCwd(b.path(""));
-    ex.addArgs(&.{ "--name", "zethro-examples", "--root", "." });
-    ex.addArgs(&.{ "--version", manifest.version, "--out", "zig-out/pkg" });
-    ex.has_side_effects = true;
-    passes(ex, b.fmt("pkg: zig-out/pkg/zethro-examples_{s}_all.deb\n", .{manifest.version}));
-    tools.dependOn(&ex.step);
+    tools.dependOn(&pkgCall(b, tool, "zethro-examples", "all", &.{}).step);
     // 04 TH-01: the theme package from the tree of `zig build theme`.
-    const run = b.addRunArtifact(tool);
-    run.setCwd(b.path(""));
-    run.addArgs(&.{ "--name", "zethro-theme", "--tree", "zig-out/theme", "--root", "." });
-    run.addArgs(&.{ "--version", manifest.version, "--out", "zig-out/pkg" });
-    run.has_side_effects = true;
-    passes(run, b.fmt("pkg: zig-out/pkg/zethro-theme_{s}_all.deb\n", .{manifest.version}));
+    const run = pkgCall(b, tool, "zethro-theme", "all", &.{ "--tree", "zig-out/theme" });
     run.step.dependOn(theme);
     step.dependOn(tools);
     step.dependOn(&run.step);
@@ -271,11 +266,26 @@ fn pkgRun(
         .step = step,
         .tools = tools,
         .theme_step = &run.step,
-        .setup = b.fmt("zig-out/pkg/zethro-setup_{s}_amd64.deb", .{manifest.version}),
-        .doctor = b.fmt("zig-out/pkg/zethro-doctor_{s}_amd64.deb", .{manifest.version}),
-        .examples = b.fmt("zig-out/pkg/zethro-examples_{s}_all.deb", .{manifest.version}),
-        .theme = b.fmt("zig-out/pkg/zethro-theme_{s}_all.deb", .{manifest.version}),
+        .skin_step = theme,
     };
+}
+
+/// One run of `pkg` for the package `name`, which must report its file; `extra` comes last.
+fn pkgCall(
+    b: *std.Build,
+    tool: *std.Build.Step.Compile,
+    name: []const u8,
+    arch: []const u8,
+    extra: []const []const u8,
+) *std.Build.Step.Run {
+    const run = b.addRunArtifact(tool);
+    run.setCwd(b.path(""));
+    run.addArgs(&.{ "--name", name, "--root", ".", "--version", manifest.version });
+    run.addArgs(&.{ "--out", "zig-out/pkg" });
+    run.addArgs(extra);
+    run.has_side_effects = true;
+    passes(run, b.fmt("pkg: zig-out/pkg/{s}_{s}_{s}.deb\n", .{ name, manifest.version, arch }));
+    return run;
 }
 
 /// Local paths given with -D: never in the repository (CS-02).
@@ -283,7 +293,6 @@ const Paths = struct {
     base: ?[]const u8,
     cache: ?[]const u8,
     run: ?[]const u8,
-
     fn options(b: *std.Build) Paths {
         return .{
             .base = b.option([]const u8, "base", "The base image of conf/base.zon (a local file)"),
@@ -307,30 +316,33 @@ fn imageRun(
     const cache = paths.cache orelse return &b.addFail("image not built: give -Dcache=<dir>").step;
     const run = b.addRunArtifact(image);
     run.setCwd(b.path(""));
+    const setup = deb(b, "zethro-setup", "amd64");
+    const doctor = deb(b, "zethro-doctor", "amd64");
     run.addArgs(&.{
-        "--base",    base_iso,   "--sha256",   pin.image.sha256,
-        "--cache",   cache,      "--edition",  @tagName(e),
-        "--version", version,    "--variant",  variant,
-        "--root",    ".",        "--setup",    pkg.setup,
-        "--doctor",  pkg.doctor, "--examples", pkg.examples,
+        "--base",    base_iso, "--sha256",   pin.image.sha256,
+        "--cache",   cache,    "--edition",  @tagName(e),
+        "--version", version,  "--variant",  variant,
+        "--root",    ".",      "--setup",    setup,
+        "--doctor",  doctor,   "--examples", deb(b, "zethro-examples", "all"),
+        // 03-installer IN-11, IN-12: the skin and the installer's tool.
+        "--skin",    skin_dir, "--di",
     });
     run.step.dependOn(pkg.tools);
+    run.addArtifactArg(pkg.di.?);
+    run.step.dependOn(pkg.skin_step);
     if (e == .desktop) {
-        run.addArgs(&.{ "--theme", pkg.theme });
+        run.addArgs(&.{ "--theme", deb(b, "zethro-theme", "all") });
         run.step.dependOn(pkg.theme_step);
     }
     run.has_side_effects = true;
     const suffix = if (std.mem.eql(u8, variant, "test")) "-test" else "";
-    passes(run, b.fmt(
-        "image: {s}/zethro-os-{s}-{t}-amd64{s}.iso\n",
-        .{ cache, version, e, suffix },
-    ));
+    const iso = b.fmt("zethro-os-{s}-{t}-amd64{s}.iso", .{ version, e, suffix });
+    passes(run, b.fmt("image: {s}/{s}\n", .{ cache, iso }));
     return &run.step;
 }
 
 /// The quick matrix of 09-testing sec. 2: both test images at once, each cell as soon as its
-/// image is built (sec. 3, speed). Without -Dbase and -Dcache the step fails as not run
-/// (docs/PROCESS.md rule 11).
+/// image is built (sec. 3, speed); without -Dbase and -Dcache it fails as not run (rule 11).
 fn quickMatrix(
     b: *std.Build,
     matrix: *std.Build.Step.Compile,
@@ -343,8 +355,7 @@ fn quickMatrix(
     ).step;
     if (paths.base == null)
         return &b.addFail("quick matrix not run: give -Dbase=<base image>").step;
-    // One test image per edition, side by side: each fetch into the shared pool cache writes
-    // its own part file (image_pool.partPath), and each image has its own stage tree and key.
+    // One test image per edition, side by side, each with its own pool part, stage and key.
     const server = imageRun(b, image, paths, .server, "test", pkg);
     const desktop = imageRun(b, image, paths, .desktop, "test", pkg);
     // 09-testing MX-03: the cells' disks on a tmpfs.
@@ -364,6 +375,10 @@ fn quickMatrix(
             "--timeout",  c.timeout,      "--port",   c.port,
             "--user",     "tester",       "--run",    run_dir,
         });
+        // 03-installer IN-06: the passphrase the image builder kept beside the key.
+        if (c.encrypted) run.addArgs(&.{
+            "--passphrase", b.fmt("{s}/test-key-{t}/passphrase", .{ cache, c.edition }),
+        });
         run.has_side_effects = true;
         passes(run, b.fmt("ok   {s} ", .{c.name}));
         run.step.dependOn(if (c.edition == .server) server else desktop);
@@ -380,9 +395,6 @@ fn passes(run: *std.Build.Step.Run, line: []const u8) void {
 }
 
 fn stub(b: *std.Build, name: []const u8, what: []const u8, increment: []const u8) void {
-    const msg = b.fmt(
-        "zig build {s}: not implemented; arrives in {s} (docs/execution_plan.md)",
-        .{ name, increment },
-    );
-    b.step(name, what).dependOn(&b.addFail(msg).step);
+    const msg = "zig build {s}: not implemented; arrives in {s} (docs/execution_plan.md)";
+    b.step(name, what).dependOn(&b.addFail(b.fmt(msg, .{ name, increment })).step);
 }

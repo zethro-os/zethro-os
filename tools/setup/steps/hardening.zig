@@ -252,7 +252,8 @@ test "sysctl files: every key of 07 sec. 4 with its value, every line a key or a
         .{ "kernel.kptr_restrict", "2" },      .{ "kernel.dmesg_restrict", "1" },
         .{ "kernel.yama.ptrace_scope", "1" },  .{ "kernel.unprivileged_bpf_disabled", "1" },
         .{ "net.core.bpf_jit_harden", "2" },   .{ "kernel.kexec_load_disabled", "1" },
-        .{ "kernel.sysrq", "4" },              .{ "fs.protected_hardlinks", "1" },
+        .{ "kernel.sysrq", "0" },              .{ "kernel.core_uses_pid", "1" },
+        .{ "dev.tty.ldisc_autoload", "0" },    .{ "fs.protected_hardlinks", "1" },
         .{ "fs.protected_symlinks", "1" },     .{ "fs.protected_fifos", "2" },
         .{ "fs.protected_regular", "2" },      .{ "fs.suid_dumpable", "0" },
         .{ "kernel.randomize_va_space", "2" },
@@ -276,7 +277,8 @@ test "sysctl files: every key of 07 sec. 4 with its value, every line a key or a
 
 test "blacklist: each module refused and blacklisted; core dumps, /tmp, sudo, pwquality" {
     const modules = [_][]const u8{
-        "dccp", "sctp", "rds", "tipc", "cramfs", "freevxfs", "jffs2", "hfs", "hfsplus", "udf",
+        "dccp",  "sctp", "rds",     "tipc", "cramfs",        "freevxfs",
+        "jffs2", "hfs",  "hfsplus", "udf",  "firewire-ohci", "firewire-sbp2",
     };
     for (modules) |m| {
         const fmt = "\ninstall {s} /bin/false\nblacklist {s}\n";
@@ -293,6 +295,9 @@ test "blacklist: each module refused and blacklisted; core dumps, /tmp, sudo, pw
     try testing.expectEqual(@as(std.posix.mode_t, 0o440), files[6].mode);
     try testing.expectEqualStrings("etc/sudoers.d/10-zethro", files[6].path);
     try testing.expect(has(files[7].body, "minlen = 12\n"));
+    // HD-12: the answer debconf-set-selections reads; Debian's file is left to the package.
+    try testing.expectEqualStrings("etc/zethro/debconf-selections", selections.path);
+    try testing.expect(has(selections.body, "\nsysstat sysstat/enable boolean true\n"));
 }
 
 test "profiles: faillock before and after pam_unix, umask 027; pam-auth-update's fields" {
@@ -330,7 +335,10 @@ fn stage1(t: *fake.Root) !void {
     try t.write("etc/passwd", "tester:x:1000:1000::/home/tester:/usr/bin/zsh\n");
     try t.write(fstab, "UUID=1 / ext4 errors=remount-ro 0 1\n");
     for (pam_lines) |l| try t.write(l[0], "# Debian\n");
+    try t.write(sysstat_default, "ENABLED=\"false\"\n");
     const ok: step.Output = .{ .ok = true, .stdout = "", .stderr = "" };
+    const enabled: fake.Creates = .{ .path = sysstat_default, .data = "ENABLED=\"true\"\n" };
+    try t.fake.onCreating("dpkg-reconfigure --frontend noninteractive sysstat", ok, enabled);
     const added = "sudo:x:27:tester\nproc:x:996:\n";
     try t.fake.onCreating("groupadd --system proc", ok, .{ .path = "etc/group", .data = added });
     const joined = "sudo:x:27:tester\nproc:x:996:tester\n";
@@ -360,6 +368,21 @@ test "apply on a server: files, sysctl reloaded, pam, the proc group, fstab, mas
     try testing.expect(t.fake.called("mount -o remount,nosuid,nodev,noexec /tmp"));
     try testing.expect(t.fake.called("mount -o remount,nosuid,nodev,noexec /dev/shm"));
     try testing.expect(t.fake.called("mount -o remount,hidepid=2,gid=996 /proc"));
+    try testing.expect(t.fake.called("debconf-set-selections --checkonly "));
+    try testing.expect(t.fake.called("debconf-set-selections /"));
+    try testing.expect(t.fake.called("dpkg-reconfigure --frontend noninteractive sysstat"));
+    try testing.expect(sysstatEnabled((try t.ctx.read(sysstat_default)).?));
+}
+
+test "sysstat already enabled: no second reconfiguration" {
+    var t = try fake.Root.init();
+    defer t.deinit();
+    try stage1(t);
+    try t.write(sysstat_default, "# Debian\nENABLED=\"true\"\n");
+    try apply(&t.ctx);
+    try testing.expect(!t.fake.called("dpkg-reconfigure"));
+    try testing.expect(!sysstatEnabled("ENABLED=\"false\"\n"));
+    try testing.expect(!sysstatEnabled("#ENABLED=\"true\"\n"));
 }
 
 test "the desktop keeps avahi, cups and bluetooth; polkit joins proc" {

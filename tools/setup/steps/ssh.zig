@@ -147,8 +147,13 @@ test "server file: local file first, then the settings of SS-01 to SS-05" {
         "MaxAuthTries 3\n",
         "LoginGraceTime 30\n",
         "ClientAliveInterval 300\n",
+        "ClientAliveCountMax 2\n",
+        "TCPKeepAlive no\n",
+        "MaxSessions 2\n",
         "X11Forwarding no\n",
         "AllowAgentForwarding no\n",
+        "AllowTcpForwarding no\n",
+        "AllowStreamLocalForwarding no\n",
         "LogLevel VERBOSE\n",
     }) |want| {
         const at = std.mem.indexOf(u8, text, want) orelse return error.Missing;

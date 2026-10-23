@@ -182,6 +182,8 @@ fn hardened(t: *fake.Root) !void {
     try t.fake.answer("findmnt -n -o OPTIONS /proc", proc);
     try t.fake.answer("systemctl is-enabled ", "masked\n");
     try t.fake.answer("mokutil --sb-state", "SecureBoot enabled\n");
+    try t.write(hardening.sysstat_default, "ENABLED=\"true\"\n");
+    try t.fake.answer("systemctl is-active acct.service", "active\n");
 }
 
 test "R-SEC-04: every setting read back; Secure Boot on UEFI" {
@@ -194,7 +196,7 @@ test "R-SEC-04: every setting read back; Secure Boot on UEFI" {
     try testing.expectEqual(@as(usize, 2), r.count(.ok));
 }
 
-test "R-SEC-04: a sysctl value, a loadable module, a mount option, a mask each fail" {
+test "R-SEC-04: a sysctl value, a module, a mount option, a mask, accounting each fail" {
     var t = try fake.Root.init();
     defer t.deinit();
     try hardened(t);
@@ -203,7 +205,9 @@ test "R-SEC-04: a sysctl value, a loadable module, a mount option, a mask each f
     try t.fake.answer("findmnt -n -o OPTIONS /tmp", "rw,nosuid,nodev\n");
     try t.fake.answer("systemctl is-enabled cups.service", "disabled\n");
     try t.fake.answer("mokutil --sb-state", "SecureBoot disabled\n");
+    try t.write(hardening.sysstat_default, "ENABLED=\"false\"\n");
+    try t.fake.answer("systemctl is-active acct.service", "inactive\n");
     var r = report(t);
     try settings(&t.ctx, &r);
-    try testing.expectEqual(@as(usize, 5), r.count(.fail));
+    try testing.expectEqual(@as(usize, 7), r.count(.fail));
 }

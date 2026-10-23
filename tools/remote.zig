@@ -88,6 +88,23 @@ const light = "xfconf-query -c xsettings -p /Net/ThemeName -s Zethro-Light && sl
 
 const testing = std.testing;
 
+test "command: the audit runs Lynis through the test entry and judges it in the guest" {
+    const cmd = command(.lynis);
+    try testing.expectEqual(@as(usize, 1), cmd.len);
+    const c = cmd[0];
+    try testing.expect(std.mem.startsWith(u8, c, "sudo -n /usr/sbin/lynis audit system --quick "));
+    try testing.expect(std.mem.indexOf(u8, c, "Hardening index") != null);
+    try testing.expect(std.mem.indexOf(u8, c, "h < 80") != null);
+    try testing.expect(std.mem.indexOf(u8, c, "lynis: index ") != null);
+    try testing.expect(std.mem.indexOf(u8, c, "not accepted") != null);
+}
+
+test "accepted: the IDs of the list, refused when one is not a Lynis test ID" {
+    try testing.expectEqualStrings(" KRNL-5830 AUTH-9230 ", comptime accepted(
+        "# header\nKRNL-5830  # a reason\n\nAUTH-9230  # another\n",
+    ));
+}
+
 test "command: fixed commands per check" {
     // 09-testing sec. 5: stage 2 again, then the doctor, both as root through the test entry.
     const doctor = [_][]const u8{

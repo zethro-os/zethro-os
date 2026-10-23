@@ -27,10 +27,11 @@ test "test autologin: the test user after 30 seconds of greeter, test images onl
     try testing.expect(has(s, "\n[Seat:*]\nautologin-user=tester\nautologin-user-timeout=30\n"));
 }
 
-test "test sudoers entry: one command, no password, test images only" {
+test "test sudoers entry: stage 2, the doctor and the audit, no password, test images only" {
     const s = sudoers;
     try testing.expect(std.mem.startsWith(u8, s, "# "));
-    const line = "\ntester ALL=(root) NOPASSWD: /usr/sbin/zethro-setup, /usr/sbin/zethro-doctor\n";
+    const line = "\ntester ALL=(root) NOPASSWD: /usr/sbin/zethro-setup, " ++
+        "/usr/sbin/zethro-doctor, /usr/sbin/lynis\n";
     try testing.expect(std.mem.endsWith(u8, s, line));
     try testing.expectEqual(@as(usize, 1), std.mem.count(u8, s, "NOPASSWD"));
 }

@@ -263,6 +263,7 @@ test "classify by exception, directory and suffix" {
         .{ "theme/icons/index.theme", .keyvalue },
         .{ "LICENSE", .license },
         .{ "theme/LICENSES", .license },
+        .{ "tests/lynis-accepted.list", .config },
         .{ "conf/editors/zethro.lua", .config },
         .{ "conf/editors/micro-settings.json", .config },
         .{ "conf/editors/zethro.micro", .config },

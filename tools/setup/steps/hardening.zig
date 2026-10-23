@@ -167,6 +167,14 @@ fn inGroup(c: *step.Ctx, user: []const u8) !bool {
     return false;
 }
 
+/// ST-14: the options of HD-07 on the running system, so they hold before the next boot.
+fn remount(c: *step.Ctx, gid: u32) !void {
+    _ = try c.must(&.{ "mount", "-o", "remount,nosuid,nodev,noexec", "/tmp" });
+    _ = try c.must(&.{ "mount", "-o", "remount,nosuid,nodev,noexec", "/dev/shm" });
+    const proc = try std.fmt.allocPrint(c.arena, "remount,hidepid=2,gid={d}", .{gid});
+    _ = try c.must(&.{ "mount", "-o", proc, "/proc" });
+}
+
 fn masks(c: *step.Ctx) []const []const u8 {
     return if (c.edition == .server) &(masked_both ++ masked_server) else &masked_both;
 }
@@ -211,7 +219,10 @@ pub fn apply(c: *step.Ctx) !void {
     const gid = try procGid(c) orelse return error.NoProcGroup;
     const have = try c.read(fstab) orelse "";
     const want = try fstabText(c, have, gid);
-    if (!std.mem.eql(u8, have, want)) try step.writeAtomic(c, fstab, want, 0o644, findmnt);
+    if (!std.mem.eql(u8, have, want)) {
+        try step.writeAtomic(c, fstab, want, 0o644, findmnt);
+        try remount(c, gid);
+    }
     for (masks(c)) |u| if (!try isMasked(c, u)) {
         _ = try c.must(&.{ "systemctl", "mask", "--now", u });
     };

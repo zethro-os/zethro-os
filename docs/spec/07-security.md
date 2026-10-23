@@ -105,6 +105,21 @@ without touching the others; verified by the doctor and by Lynis.
 | DEB-0810 | `apt-listbugs` | Without a terminal, its apt hook answers no: it aborts an installation when the bug tracker cannot be reached and holds back an upgrade that has a release-critical bug open, so unattended security updates would stop (R-SEC-03) (V, apt-listbugs 0.1.47 `logic.rb`). Open question to the project owner, D05.1. |
 | PKGS-7394 | `apt-show-versions` | Its maintainer script builds a cache from apt's package lists and fails without them (V, apt-show-versions 0.22.15+nmu1 `postinst`; E, D05.1: "No information about packages!"), so an installation without network, the test image's among them, stops at stage 2 (03-installer ST-05). Open question to the project owner, D05.1. |
 | SSH-7408 | Port other than 22 | SSH listens on port 22 (06-network SS-01). |
+| KRNL-6000 | Further sysctl keys of Lynis's profile | Not proposed in D05.1: `kernel.modules_disabled=1` stops every later module load, USB and Wi-Fi among them; `kernel.perf_event_paranoid` above 2 stops `perf` for developers (R-TOOL-02); the forwarding, ARP and ICMP keys keep the kernel's defaults, which are already off or harmless on a host that does not route. |
+| AUTH-9230, AUTH-9286, AUTH-9328 | Hashing rounds, password ages and umask in `/etc/login.defs` | A Debian-owned file (STANDARD CF-04); the umask 027 comes from the PAM profile of HD-08, which Lynis does not read. |
+| BANN-7126, BANN-7130 | Legal banner in `/etc/issue` and `/etc/issue.net` | Debian-owned files (CF-04). |
+| PKGS-7370 | debsums from cron | `CRON_CHECK` is in `/etc/default/debsums`, a conffile of debsums (CF-04; V, debsums `conffiles`). |
+| BOOT-5122 | A GRUB password | Not proposed in D05.1: the boot menu must stay usable without a password for recovery (02-base PK-05). |
+| BOOT-5180, BOOT-5264 | Runlevels; hardened service units | No runlevels on systemd; the units are Debian's, and drop-ins for each service are not part of 1.0. |
+| AUTH-9284 | Locked accounts | The locked accounts are Debian's system users. |
+| FILE-6310 | `/home` and `/var` on their own partitions | The partition layout of 03-installer (one root file system on LVM) is outside D05.1. |
+| FILE-7524 | Stricter file permissions | The files Lynis names in its profile, `/etc/crontab`, `/etc/ssh/sshd_config` and `/boot/grub/grub.cfg` among them, keep the modes their packages give them (CF-04). |
+| LOGG-2154 | Logging to a remote host | A single machine has no log host; an administrator adds one. |
+| LOGG-2190 | Deleted files still in use | A passing state of the running system, not a setting. |
+| NAME-4028 | A DNS domain name | Addresses come from DHCP (06-network); no domain is configured. |
+| TOOL-5002 | Automation tools | `zethro-setup` is the system's configuration tool; Lynis does not know it. |
+| DEB-0880 | `jail.local` for fail2ban (server); fail2ban (desktop) | Zethro edits no file of fail2ban; Debian's `jail.d/defaults-debian.conf` enables the sshd jail. The desktop has no fail2ban (06-network SS-06). |
+| PRNT-2307 | Stricter CUPS configuration (desktop) | CUPS's files keep the modes Debian gives them (CF-04). |
 
 ## 5. Secure coding checklist for own code
 
@@ -134,3 +149,4 @@ configuration generator and Zig tool. The classes that occur here:
 | 9 | 2026-10-23 | Owner answers to D05.1: `kernel.sysrq=0`, two kernel keys, FireWire, accounting, package tools; HD-11 `apparmor-profiles` not installed; HD-12, HD-13; sec. 4.1 |
 | 10 | 2026-10-23 | Sec. 4.1: `apt-show-versions` not installed (E, D05.1) |
 | 11 | 2026-10-23 | HD-12: the debconf answers given before the install (E, D05.1) |
+| 12 | 2026-10-23 | Sec. 4.1: every remaining Lynis suggestion of D05.1 with its reason (HD-13) |

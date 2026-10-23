@@ -83,28 +83,35 @@ pub const Cell = struct {
     timeout: []const u8,
     /// 03-installer IN-06: the cell types the passphrase of its image at boot.
     encrypted: bool = false,
+    /// 09-testing MX-08: the static address of the image, where the cell's SSH goes.
+    guest: ?[]const u8 = null,
 };
 
+/// 09-testing MX-07: cells running at once; each further cell waits for an earlier one.
+pub const parallel_cells = 3;
+
 /// 09-testing sec. 2 from D03.1: UEFI server, 2 GiB; BIOS desktop, 8 GiB, which installs and
-/// settles longer; 8 CPUs each from the runner speed task; SSH on two loopback ports.
+/// settles longer; 4 CPUs each from D06.2 (MX-07); SSH on two loopback ports. The desktop's
+/// is the static cell of MX-08.
 pub const quick_cells = [_]Cell{
     .{
         .name = "uefi-server-encrypted-fresh",
         .edition = .server,
         .firmware = "uefi",
-        .cpus = "8",
+        .cpus = "4",
         .memory = "2048",
         .port = "10022",
         .timeout = "900",
         .encrypted = true,
     },
     .{
-        .name = "bios-desktop-fresh",
+        .name = "bios-desktop-static-fresh",
         .edition = .desktop,
         .firmware = "bios",
-        .cpus = "8",
+        .cpus = "4",
         .memory = "8192",
         .port = "10023",
         .timeout = "1800",
+        .guest = "10.0.2.20",
     },
 };

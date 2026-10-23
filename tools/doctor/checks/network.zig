@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: BSD-2-Clause
 //! Doctor checks of the network (06-network, 09-testing sec. 5): R-NET-01 the netplan file
 //! and its renderer; R-NET-02 each tool of 06 sec. 4 by name; R-NET-03 `netplan generate`
-//! (NP-03); R-NET-04 sshd's effective configuration (`sshd -T`, SS-01 to SS-05); R-NET-05
-//! timesyncd and resolved running, the stub link, the resolver drop-in.
+//! (NP-03); with R-NET-01 and R-NET-03, each static address of the netplan file read back
+//! from the file and from its interface (NP-03, D06.2); R-NET-04 sshd's effective
+//! configuration (`sshd -T`, SS-01 to SS-05); R-NET-05 timesyncd and resolved running, the
+//! stub link, the resolver drop-in.
 
 const std = @import("std");
 const step = @import("../../setup/step.zig");
@@ -31,6 +33,32 @@ pub fn netplan(c: *step.Ctx, r: *Report) !void {
     if (std.mem.indexOf(u8, text, renderer) == null)
         return r.add(.fail, id, "renderer of the {t} edition missing", .{c.edition});
     try r.add(.ok, id, "netplan renders to {s}", .{std.mem.trim(u8, renderer[12..], "\n")});
+    for (try staticAddresses(c.arena, text)) |a| try r.add(.ok, id, "static {s} on {s}", .{
+        a.address,
+        a.name,
+    });
+}
+
+/// One address the netplan file sets on an interface.
+pub const Address = struct { name: []const u8, address: []const u8 };
+
+/// The `addresses` of each entry of the netplan file as `interfaces_write.zig` writes them:
+/// the entry's name at four spaces, its list at six; a name server's list, deeper, is not one.
+pub fn staticAddresses(arena: std.mem.Allocator, text: []const u8) ![]const Address {
+    var out: std.ArrayList(Address) = .empty;
+    var entry: ?[]const u8 = null;
+    var lines = std.mem.splitScalar(u8, text, '\n');
+    while (lines.next()) |line| {
+        const body = std.mem.trimStart(u8, line, " ");
+        const indent = line.len - body.len;
+        if (indent == 4 and std.mem.endsWith(u8, body, ":")) entry = body[0 .. body.len - 1];
+        const key = "addresses: [";
+        if (indent != 6 or !std.mem.startsWith(u8, body, key) or entry == null) continue;
+        const list = std.mem.trimEnd(u8, body[key.len..], "]");
+        var items = std.mem.splitSequence(u8, list, ", ");
+        while (items.next()) |a| try out.append(arena, .{ .name = entry.?, .address = a });
+    }
+    return out.items;
 }
 
 pub fn commands(c: *step.Ctx, r: *Report) !void {
@@ -55,7 +83,20 @@ fn onPath(c: *step.Ctx, name: []const u8) !bool {
     return false;
 }
 
+/// R-NET-03: netplan generate, then each static address on its interface (NP-03).
 pub fn generate(c: *step.Ctx, r: *Report) !void {
+    try netplanGenerate(c, r);
+    const text = try c.read(net_step.netplan_path) orelse return;
+    for (try staticAddresses(c.arena, text)) |a| {
+        const out = try c.run(&.{ "ip", "-o", "address", "show", "dev", a.name });
+        const want = try std.fmt.allocPrint(c.arena, " {s} ", .{a.address});
+        if (out.ok and std.mem.indexOf(u8, out.stdout, want) != null) {
+            try r.add(.ok, "R-NET-03", "{s} in use on {s}", .{ a.address, a.name });
+        } else try r.add(.fail, "R-NET-03", "{s} not on {s}", .{ a.address, a.name });
+    }
+}
+
+fn netplanGenerate(c: *step.Ctx, r: *Report) !void {
     const out = try c.run(&.{ "netplan", "generate" });
     if (out.ok) return r.add(.ok, "R-NET-03", "netplan generate accepts the configuration", .{});
     const first = std.mem.sliceTo(out.stderr, '\n');

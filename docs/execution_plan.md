@@ -1,6 +1,6 @@
 # Zethro OS Execution Plan
 
-Revision 25, 2026-10-23. Location: `docs/execution_plan.md`.
+Revision 26, 2026-10-23. Location: `docs/execution_plan.md`.
 
 The order in which Zethro OS is built and how each piece is checked and accepted. The
 working rules, the secure coding checklist and the test method are those of the Zethro
@@ -26,7 +26,7 @@ kernel project, kept as they are; this document restates what the distribution n
 | D03.1 | 0.3 | Desktop edition: Xfce and layout | M | `accepted` |
 | D03.2 | 0.3 | Theme: design sheet, GTK, icons, fonts, wallpaper, boot and login | L | `accepted` |
 | D04.1 | 0.4 | Developer set, upstream extras, examples | M | `review` |
-| D05.1 | 0.5 | Hardening settings, AppArmor, Lynis | L | `planned` |
+| D05.1 | 0.5 | Hardening settings, AppArmor, Lynis | L | `in progress` |
 | D06.1 | 0.6 | Installer polish: questions, encryption, UEFI and BIOS, installer skin | L | `planned` |
 | D07.1 | 0.7 | Packages, repository, `zethro-update`, reproducible build | L | `planned` |
 | D08.1 | 0.8 | Full matrix, screenshots, hardware checklist | M | `planned` |
@@ -371,3 +371,4 @@ own plan exists.
 | 23 | 2026-10-19 | D03.2 `review` |
 | 24 | 2026-10-23 | D03.2 accepted (merged); D04.1 in progress |
 | 25 | 2026-10-23 | D04.1 `review` |
+| 26 | 2026-10-23 | D05.1 in progress, from `dev/D04.1` before D04.1 is merged (instruction of the project owner) |

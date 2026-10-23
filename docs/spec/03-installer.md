@@ -1,6 +1,6 @@
 # 03 Installation
 
-Specification chapter 3. Revision 14, 2026-10-23. Depends on: 01-overview, 02-base.
+Specification chapter 3. Revision 15, 2026-10-23. Depends on: 01-overview, 02-base.
 
 Two stages. Stage 1 is Debian's installer, driven by a Zethro preseed, which produces a
 minimal system. Stage 2 is `zethro-setup`, started on first boot, which makes it Zethro OS.
@@ -95,6 +95,7 @@ time, and on any Debian 13 system (R-INST-04).
 | ST-11 | Managed files of step 7 for the layout (D03.1; 04 sec. 1.1), validators in brackets: `/etc/xdg/zethro/xfce4/panel/default.xml` and `/etc/xdg/zethro/xfce4/xfconf/xfce-perchannel-xml/{xfwm4,xfce4-keyboard-shortcuts,xfce4-desktop}.xml` (LY-01; a unit test: no XML checker is on the system); `/etc/X11/Xsession.d/56zethro-xdg` (LY-02; `sh -n`); `/etc/lightdm/lightdm.conf.d/50-zethro.conf` (LY-04; a unit test). On the server edition the step changes nothing. |
 | ST-12 | Stage 2 never removes a package silently. The `apt` step installs with `--no-remove`, so an install apt could only complete by removing a package fails the step and names the package in the log; a purge of packages the lists no longer name (02-base PK-04) is simulated first and runs only when it removes exactly those packages. A removal is a failure to surface, never a side effect (V, D03.1: the server pool, installed on the desktop, would have removed 112 packages, Xfce among them). |
 | ST-13 | Step 3 installs every archive of `conf/upstream.zon` whose edition is `both` or the system's (02-base UP-01, UP-04 to UP-06); with Lite XL, on the desktop, `/usr/local/share/applications/lite-xl.desktop` (a unit test) and `/etc/xdg/zethro/mimeapps.list`, which opens text files with it (05 sec. 2; a unit test). Step 4 adds the files of 05 sec. 2 and 3, validators in brackets: `/etc/profile.d/zethro.sh` (05 ED-04; `sh -n`); `/etc/skel/.nanorc` (ED-01; `nano` has no checker, a unit test); `/etc/skel/.config/micro/settings.json` and `colorschemes/zethro.micro` (ED-02; a unit test); `/etc/mc/skins/default.ini` (05 DV-05; a unit test); `/etc/gitconfig` (05 DV-04; `git config --file <candidate> --list`). The files of the skeleton are also written, without the header, for each administrator who has none, as `.zshrc` is. Step 8 confirms `zethro-examples` is installed and installs it from the pool when it is not; without the pool it stays pending (ST-05). |
+| ST-14 | Managed files and actions of the hardening part of step 6 (D05.1; 07 sec. 4), validators in brackets: `/etc/sysctl.d/50-zethro-kernel.conf` and `50-zethro-net.conf` (a unit test; `systemd-sysctl` restarted); `/etc/modprobe.d/zethro-blacklist.conf` (a unit test); `/etc/systemd/coredump.conf.d/zethro.conf` and `/etc/security/limits.d/50-zethro-core.conf` (unit tests); `/etc/systemd/system/tmp.mount.d/zethro.conf` (`systemd-analyze verify` is not usable on a drop-in; a unit test); the two lines of `/etc/fstab` for `/dev/shm` and `/proc` (HD-07; `findmnt --verify --tab-file`), with the group `proc`; `/etc/sudoers.d/10-zethro`, mode 0440 (`visudo -cf`); `/etc/security/pwquality.conf.d/50-zethro.conf` and the profiles `/usr/share/pam-configs/zethro-*` (HD-08; unit tests), enabled by `pam-auth-update --enable`; the masks of 07 sec. 4 Services by edition. A change to the mounts takes effect at the next boot; the step remounts nothing. |
 
 ## 4. Live image, release 2.0
 
@@ -119,3 +120,4 @@ defaults. Specified when its increment starts.
 | 12 | 2026-10-18 | IN-06 test autologin on the desktop test image; step 7 paths; ST-11 (D03.1) |
 | 13 | 2026-10-18 | ST-12: no silent removal (D03.1, by decision of the project owner); IN-07 pool per edition |
 | 14 | 2026-10-23 | Steps 3, 4 and 8; ST-13 (D04.1) |
+| 15 | 2026-10-23 | ST-14 (D05.1) |

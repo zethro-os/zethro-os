@@ -1,6 +1,6 @@
 # Zethro OS Execution Plan
 
-Revision 31, 2026-10-23. Location: `docs/execution_plan.md`.
+Revision 32, 2026-10-23. Location: `docs/execution_plan.md`.
 
 The order in which Zethro OS is built and how each piece is checked and accepted. The
 working rules, the secure coding checklist and the test method are those of the Zethro
@@ -27,8 +27,8 @@ kernel project, kept as they are; this document restates what the distribution n
 | D03.2 | 0.3 | Theme: design sheet, GTK, icons, fonts, wallpaper, boot and login | L | `accepted` |
 | D04.1 | 0.4 | Developer set, upstream extras, examples | M | `accepted` |
 | D05.1 | 0.5 | Hardening settings, AppArmor, Lynis | L | `accepted` |
-| D06.1 | 0.6 | Installer polish: questions, encryption, UEFI and BIOS, installer skin | L | `review` |
-| D06.2 | 0.6 | Static network cells | M | `planned` |
+| D06.1 | 0.6 | Installer polish: questions, encryption, UEFI and BIOS, installer skin | L | `accepted` |
+| D06.2 | 0.6 | Static network cells | M | `in progress` |
 | D07.1 | 0.7 | Packages, repository, `zethro-update`, reproducible build | L | `planned` |
 | D08.1 | 0.8 | Full matrix, screenshots, hardware checklist | M | `planned` |
 | D09.1 | 0.9 | Website and guides | M | `planned` |
@@ -397,3 +397,4 @@ own plan exists.
 | 29 | 2026-10-23 | D06.1 tasks, files and evidence by the decisions of the project owner (D06.1) |
 | 30 | 2026-10-23 | D06.1 screenshot cells to D08.1 task 3; GRUB font from DejaVu Sans, D08.1 task 4; D06.2, the static network cells (decisions of the project owner on D06.1) |
 | 31 | 2026-10-23 | D06.1 `review`; R-DESK-06 closed by D08.1 with its screenshot cells |
+| 32 | 2026-10-23 | D06.1 accepted (merged); D06.2 in progress |

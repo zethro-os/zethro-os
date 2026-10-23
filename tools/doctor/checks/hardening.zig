@@ -62,7 +62,9 @@ pub fn settings(c: *step.Ctx, r: *Report) !void {
         if (!std.mem.eql(u8, std.mem.trimEnd(u8, out.stdout, "\n"), "masked"))
             try r.add(.fail, id, "{s} is not masked", .{u});
     }
-    if (!hardening.sysstatEnabled(try c.read(hardening.sysstat_default) orelse ""))
+    const timer = try c.run(&.{ "systemctl", "is-enabled", "sysstat-collect.timer" });
+    if (!hardening.sysstatEnabled(try c.read(hardening.sysstat_default) orelse "") or
+        !std.mem.eql(u8, std.mem.trimEnd(u8, timer.stdout, "\n"), "enabled"))
         try r.add(.fail, id, "sysstat does not collect", .{});
     const acct = try c.run(&.{ "systemctl", "is-active", "acct.service" });
     if (!std.mem.eql(u8, std.mem.trimEnd(u8, acct.stdout, "\n"), "active"))

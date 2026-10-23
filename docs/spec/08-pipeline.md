@@ -1,6 +1,6 @@
 # 08 Pipeline, packages, updates, website
 
-Specification chapter 8. Revision 7, 2026-10-18. Depends on: 01-overview, 02-base, 03-installer.
+Specification chapter 8. Revision 8, 2026-10-23. Depends on: 01-overview, 02-base, 03-installer.
 
 `zig build` drives everything (D-08, D-09). The build machine is Debian 13 with Zig 0.17.0,
 QEMU (`qemu-system-x86`, `qemu-utils`, `ovmf`) and the Debian tools the builder calls:
@@ -31,7 +31,7 @@ The live image and Calamares (R-INST-06, release 2.0; L-02) have no pipeline ste
 |---|---|---|
 | 1 | Fetch Debian's netinst image for the pinned point release and verify its signature and checksum | PB-01 |
 | 2 | Fetch the packages of the local pool (Zethro packages and what stage 2 needs offline, 03-installer IN-07) once from `deb.debian.org`, each pinned by version and SHA-256 in `conf/packages/pool.lock`, with `curl` restricted to HTTPS; a cached file is used when its checksum matches the lock | PB-01 |
-| 3 | Unpack the image tree; add the preseed, the pool, the key, the boot menu and theme | - |
+| 3 | Unpack the image tree; add the preseed, the pool, the key, the boot menu and theme; from D06.1 the installer's templates and scripts (03-installer IN-08, IN-09), the tool `zethro-di` (IN-11), the second initrd packed from the installer skin and the boot menu skins (IN-12, 04-desktop BT-01) | - |
 | 4 | Rebuild the ISO (xorriso) with the same UEFI and BIOS boot layout as Debian's | PB-02 |
 | 5 | Boot the result in QEMU, UEFI and BIOS, install unattended, verify the system boots and the doctor passes | PB-03 |
 | 6 | Write `SHA256SUMS` and sign it; name the image `zethro-os-<version>-<edition>-amd64.iso`; `<version>` is the version in `build.zig.zon`; a release tag equals it | PB-04 |
@@ -92,3 +92,4 @@ there is no other host (D-12).
 | 5 | 2026-10-18 | Pool of IN-07, by decision of the project owner (D02.1); image build step 2 |
 | 6 | 2026-10-18 | `curl` for the pool; `zig build pkg` builds `zethro-setup` (D02.1) |
 | 7 | 2026-10-18 | Documents review round 2 (`evidence/docs-review-2.md`). Build machine tools; pkg names R-PIPE-04; RP-01 clause removed; website hosting; no live image step before 2.0 |
+| 8 | 2026-10-23 | Step 3: the installer's questions, `zethro-di`, the skin initrd (D06.1) |

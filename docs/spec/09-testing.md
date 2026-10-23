@@ -1,6 +1,6 @@
 # 09 Testing
 
-Specification chapter 9. Revision 20, 2026-10-23. Depends on: 01-overview, 03-installer,
+Specification chapter 9. Revision 21, 2026-10-23. Depends on: 01-overview, 03-installer,
 08-pipeline.
 
 ## 1. Kinds of test
@@ -37,10 +37,16 @@ static fresh. Full matrix nightly: every combination of the axes except (a) a de
 | MX-02 | A cell never reaches the network (03-installer IN-07): the runner logs every socket the emulator opens while the cell runs, and a socket on a non-loopback address fails the cell. Until D08.1 brings it into the runner, the log is kept by hand beside the check and named in the evidence (decision of the project owner, D03.1). |
 | MX-03 | A setting that trades durability for speed applies only to files the runner creates and deletes within one run: the cell's disk. Images, the pool, the cache and the repository are written with a flush, as before; a host crash during a run costs one rerun and nothing else (decision of the project owner, runner speed task). |
 | MX-04 | The audit of 07 HD-03 is the check `lynis`: the test sudoers entry also allows `/usr/sbin/lynis` on a test image; the cell runs `lynis audit system --quick` and prints the hardening index and every warning that `tests/lynis-accepted.list` does not name, with a reason, one per line `ID  # reason`; the list is compiled into the runner's command, so the command stays a constant. The check fails below an index of 80 or on a warning not in the list. |
+| MX-05 | Every cell audits the installer's questions (03-installer IN-10): its file expects the line `zethro-di: questions:` that the test late command prints and forbids `: none`, a question no preseed answers. |
+| MX-06 | The install time of R-INST-07 is measured in every cell: the runner writes to the log, when a console expectation is met, the seconds since the emulator started (`--- at N s: TEXT`). Stage 1 runs from the start to the installer's reboot, stage 2 from the installed system's kernel to the `verify` step. A cell's figures are QEMU's on the build machine; the reference box (R-BASE-04) is measured by the project owner. |
 
 Known gaps, by decision of the project owner in D01.2: the quick matrix is UEFI server and
 BIOS server, plain disk, DHCP, fresh. Encrypted cells enter with D06.1, which verifies the
-encryption path (an encrypted disk asks its passphrase at every boot). From D03.1 the BIOS
+encryption path (an encrypted disk asks its passphrase at every boot): from D06.1 the server
+test image installs encrypted and the desktop test image plain (03-installer IN-06), so the
+quick UEFI cell is `uefi-server-encrypted-fresh`, and `bios-server-fresh` of the full matrix
+becomes `bios-server-encrypted-fresh`; per-cell encryption arrives with the full matrix
+(D08.1). From D03.1 the BIOS
 cell is the desktop edition, `bios-desktop-fresh`, on DHCP: static cells enter with D06.1
 with the other network work; `bios-server-fresh` stays for the full matrix of D08.1.
 R-BASE-03 is measured on the smallest matrix cell of the edition: 2 GiB for the server, 8
@@ -56,13 +62,17 @@ smallest (decision of the project owner). From D05.1 both quick cells end with t
 One per cell, under `tests/matrix/`, in the format defined below, matched
 against the serial console of the installer and the first boot, then against the doctor's
 output over SSH. Every keyword matches a line containing the text, as a plain substring; none
-matches an exact line or a pattern. The five keywords:
+matches an exact line or a pattern. The six keywords:
 
 - `expect TEXT`: a line containing TEXT must appear, after the line that met the previous one.
 - `end TEXT`: the line containing TEXT ends the console phase as a pass.
 - `forbid TEXT`: a line containing TEXT fails the run (plain substring, no patterns).
 - `allow TEXT`: a line containing TEXT is exempt from every forbid; a comment gives the reason.
 - `timeout N`: seconds before the cell fails.
+- `unlock TEXT`: as `expect`; when the line is met, the runner types the cell's passphrase and
+  Enter on the serial console (03-installer IN-06). The passphrase comes from the file the
+  cell names, is never written to the log, and a cell without one cannot run a file that
+  has `unlock`.
 
 After `end`, the SSH phases and screenshots, in the order written: `ssh CHECK` runs one
 fixed command over SSH, and the `expect` lines that follow match its output; `screendump
@@ -86,7 +96,8 @@ The runner is `tools/matrix.zig`: starts QEMU with an argument vector, a private
 firmware variables, a fresh disk, the image on a virtual CD, the serial console on a pipe, and
 QEMU's user
 network with `restrict=on`, so the guest reaches the forwarded SSH port and nothing outside
-the host (03-installer IN-07: a cell never downloads); answers nothing (the preseed does);
+the host (03-installer IN-07: a cell never downloads); answers nothing (the preseed does) but
+the passphrase of an encrypted disk at boot (`unlock`);
 connects over SSH with a test key: the image builder generates the key per build; it exists
 only in test images; never committed (03-installer IN-06). It runs the doctor; takes
 screenshots over QMP when the cell asks; writes `zig-out/test/<cell>.log`. QEMU starts in its
@@ -135,6 +146,15 @@ DHCP client (UDP 68, 546) is a client, not a listening service (R-SEC-05). In a 
 doctor` runs stage 2 again and then the doctor through the test sudoers entry; both must
 pass.
 
+From D06.1 (release 0.6): R-INST-05 reads the header of each volume `/etc/crypttab` names
+(its `UUID=` source under `/dev/disk/by-uuid/`) and passes when each is LUKS2 (the magic
+`LUKS\xba\xbe` and version 2) and `/` is on one of them; a system without encrypted
+volumes passes as `plain disk` (question 4 answered no, 03-installer sec. 2). R-DESK-06
+reads back the boot skins of 03-installer ST-15 on the desktop (the drop-in, the GRUB theme
+in `/boot`, the Plymouth alternative) and is `not applicable` on the server; the installer's
+skin is verified by the screenshot cells (04 ID-03). R-INST-01 is verified by the matrix
+(MX-05).
+
 ## 6. Revisions
 
 | Rev | Date | Change |
@@ -159,3 +179,4 @@ pass.
 | 18 | 2026-10-19 | QEMU never outlives the runner: parent-death signal, own process group, cleanup on signals (decision of the project owner) |
 | 19 | 2026-10-19 | The screen checks `terminal`, `files`, `settings`, `light` (D03.2) |
 | 20 | 2026-10-23 | MX-04, the audit in the quick cells (D05.1) |
+| 21 | 2026-10-23 | `unlock`; MX-05, the question audit; MX-06, the install time; the encrypted server cells (D06.1 decisions) |

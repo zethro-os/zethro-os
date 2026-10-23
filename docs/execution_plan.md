@@ -1,6 +1,6 @@
 # Zethro OS Execution Plan
 
-Revision 26, 2026-10-23. Location: `docs/execution_plan.md`.
+Revision 29, 2026-10-23. Location: `docs/execution_plan.md`.
 
 The order in which Zethro OS is built and how each piece is checked and accepted. The
 working rules, the secure coding checklist and the test method are those of the Zethro
@@ -240,20 +240,20 @@ answer).
 | Field | Content |
 |---|---|
 | Read | 03 sec. 2 |
-| Files | `conf/preseed/zethro.cfg`, `conf/preseed/partman.recipe`, `tools/image.zig` (boot menu and theme), `theme/installer/`, `theme/grub/`, `theme/plymouth/`, `tests/matrix/*encrypted*.expect`, `tests/matrix/*screens*.expect` |
+| Files | `conf/preseed/zethro.cfg`, `conf/preseed/partman.recipe`, `tools/image.zig` (boot menu and theme), `theme/installer/`, `theme/grub/`, `theme/plymouth/`, `tests/matrix/*encrypted*.expect`, `tests/matrix/*screens*.expect`; by the owner's decisions also `conf/preseed/zethro.templates`, `encrypt.sh`, `sshkey.sh`, `test.cfg`, `tools/installer.zig` (`zethro-di`), `tools/imagefiles.zig`, `image_build.zig`, `cpio.zig`, `theme.zig`, `theme_gen.zig`, `expect.zig`, `runner.zig`, `matrix.zig`, `tools/setup/steps/desktop.zig`, `tools/setup/interfaces.zig`, `tools/doctor/checks/`, `docs/guides/install.md` |
 | Closes | R-INST-01, R-INST-05, R-DESK-06 |
 | Security | SC-01, SC-02 |
 
 | # | Task |
 |---|---|
-| 1 | Only the six questions; SSH key import validated; encryption path verified; the partition recipe test of `tools/partman.zig` extended to 16, 32, 120, 1024 and 8192 GiB (03-installer IN-01 then names these sizes). |
-| 2 | Installer identity: GRUB boot menu theme, installer banner, sidebar and GTK theme file, Plymouth first-boot theme, all generated from `design.zon` (04 sec. 2.1); screenshot cells at the language, disk and progress screens. |
-| 3 | Installation time measured on the reference box. |
+| 1 | Only the six questions, in the installer's order, the encryption question Zethro's own (03-installer IN-08); the SSH key pasted and validated (IN-09); encryption path verified, without the erase; the question audit (IN-10); the partition recipe test of `tools/partman.zig` extended to 16, 32, 120, 1024 and 8192 GiB (03-installer IN-01 then names these sizes). |
+| 2 | Installer identity: the image's boot menus, GRUB on UEFI and isolinux on BIOS; the installer banner and GTK theme files in a second initrd (IN-12); the installed system's GRUB theme, timeout and `splash` in one drop-in, and the Plymouth theme (ST-15), all generated from `design.zon` (04 sec. 2.1); screenshot cells at the language, disk and progress screens. |
+| 3 | Installation time measured in the cells (09-testing MX-06); the reference box measured by the project owner, one row in the evidence. |
 | 4 | The NP-01 migration of bonds, bridges, VLANs and static IPv6 into the netplan file (06-network NP-01; decision of the project owner, D02.1). |
 
 | Evidence |
 |---|
-| T: encrypted and plain cells, UEFI and BIOS; the runner counts the debconf questions shown in `/var/log/installer/syslog` of the installed system and fails above six |
+| T: encrypted and plain cells, UEFI and BIOS; each cell audits the questions of the installer (03-installer IN-10, 09-testing MX-05) and fails on one that no preseed answers |
 | H: installation under 15 minutes on the reference box |
 
 ### D07.1 Packages, repository, `zethro-update`, reproducible build
@@ -374,3 +374,4 @@ own plan exists.
 | 26 | 2026-10-23 | D05.1 in progress, from `dev/D04.1` before D04.1 is merged (instruction of the project owner) |
 | 27 | 2026-10-23 | D05.1 `review`; its Files row names what the owner's answers added |
 | 28 | 2026-10-23 | D04.1 and D05.1 accepted (merged); D06.1 in progress |
+| 29 | 2026-10-23 | D06.1 tasks, files and evidence by the decisions of the project owner (D06.1) |

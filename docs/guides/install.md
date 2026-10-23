@@ -1,0 +1,35 @@
+# Install guide
+
+Zethro OS installs in two stages (03-installer): Debian's installer with the Zethro answers,
+then `zethro-setup` on the first boot. Boot the image and choose **Install Zethro OS
+desktop** or **Install Zethro OS server**; stage 1 needs no network.
+
+## The six questions
+
+| # | Question | Note |
+|---|---|---|
+| 1 | Language | Debian then asks the country, and the time zone where the country has several |
+| 2 | Keyboard | From the language by default |
+| 3 | User | Full name, user name, password twice; the user administers the system with `sudo`, root stays locked |
+| 4 | Encrypt the disk | Yes by default; the passphrase is asked after question 5 and at every boot |
+| 5 | Disk | The whole disk is used: GPT, `/boot`, LVM with `/` and 2 GiB of swap |
+| 6 | SSH public key | Optional: paste one line, such as the content of `~/.ssh/id_ed25519.pub`; leave it empty to skip |
+
+Without a key, SSH accepts the password until the first key is in `~/.ssh/authorized_keys`;
+from then on, keys only (06-network SS-02).
+
+## A disk that held data
+
+With encryption, the installer does not overwrite the disk with random data first, so the
+install takes minutes rather than hours. On a disk that held data, the old blocks stay
+readable outside the encrypted volume until they are written over. Wipe such a disk before
+the install, from any live system:
+
+```
+$ sudo blkdiscard /dev/sdX        # a solid-state disk
+$ sudo shred -n 1 -v /dev/sdX     # a rotating disk
+```
+
+`/dev/sdX` is the whole disk, not a partition; check the name with `lsblk` first, since
+both commands destroy everything on it. The expert entry of the boot menu, **Install
+(expert, all questions)**, asks every question Debian has, the erase among them.

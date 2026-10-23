@@ -91,19 +91,21 @@ without touching the others; verified by the doctor and by Lynis.
 | HD-10 | The doctor reports `SecureBoot enabled` from `mokutil --sb-state` on UEFI and nothing on BIOS. |
 | HD-11 | `apparmor-profiles` is not installed: it is Debian's set of extra, experimental profiles, 44 of which load in complain mode (E, D05.1), which R-SEC-02 forbids. Every package's own profile stays, in the mode its package ships. |
 | HD-12 | Debian's `/etc/default/sysstat` is written by the package from its debconf answer (V, sysstat 12.7.5-2 `postinst`, through `ucf`), and once the file exists the package's `config` script takes the answer from it (V, `config`; E, D05.1: a later `dpkg-reconfigure` left it `false`). So the `apt` step of `zethro-setup` gives the answers of `/etc/zethro/debconf-selections` to `debconf-set-selections` before it installs anything (03-installer ST-09), and no Debian-owned file is edited (STANDARD CF-04). An administrator's later answer stays; the doctor reports it. |
-| HD-13 | Every Lynis suggestion that is not taken is listed in sec. 4.1 with its reason. |
+| HD-13 | The server's sshd jail of fail2ban takes the limits of 06-network SS-06, `maxretry = 5`, `findtime = 10m`, `bantime = 1h`, from `/etc/fail2ban/jail.d/zethro.conf`, which fail2ban reads after Debian's `jail.conf` and `jail.d/defaults-debian.conf`; Debian's files stay as shipped (CF-04). The doctor reads the three values back with `fail2ban-client get sshd`. |
+| HD-14 | Every Lynis suggestion that is not taken is listed in sec. 4.1 with its reason. |
 
 ### 4.1 Lynis suggestions not taken
 
 | Lynis test | Suggestion | Reason |
 |---|---|---|
+| - (R-SEC-02) | Profiles in complain mode | Debian's `apparmor` 4.1.0-1 ships 23 profiles in complain mode (V, `flags=(complain)` in 19 files of `/etc/apparmor.d/`; E, D05.1): `Xorg`, `plasmashell`, `plasmashell//QtWebEngineProcess`, `sbuild`, `sbuild-abort`, `sbuild-adduser`, `sbuild-apt`, `sbuild-checkpackages`, `sbuild-clean`, `sbuild-createchroot`, `sbuild-destroychroot`, `sbuild-distupgrade`, `sbuild-hold`, `sbuild-shell`, `sbuild-unhold`, `sbuild-update`, `sbuild-upgrade`, `transmission-cli`, `transmission-daemon`, `transmission-gtk`, `transmission-qt`, `unix-chkpwd`, `unprivileged_userns`. They stay as Debian ships them: no disable links, no enforce mode, which Debian has not tested. Decision of the project owner, D05.1. |
 | USB-1000 | USB storage disabled | Both editions install and back up from USB sticks; the strict profile of R-SEC-10 limits USB devices with USBGuard instead (HD-04). Decision of the project owner, D05.1. |
 | HRDN-7222 | Compilers for root only | Developer tools for every user are part of the product (R-TOOL-01 to R-TOOL-03). Decision of the project owner, D05.1. |
 | ACCT-9628 | auditd | Part of the strict profile (HD-04), not of the default install. Decision of the project owner, D05.1. |
 | FINT-4350 | A file integrity tool (AIDE) | Its database must be renewed after every update, which unattended upgrades make daily (R-SEC-03); `debsums` checks the package files. Decision of the project owner, D05.1. |
 | HRDN-7230 | A malware scanner | A resident scanner and its signatures do not fit the memory limits of R-BASE-03. Decision of the project owner, D05.1. |
-| DEB-0810 | `apt-listbugs` | Without a terminal, its apt hook answers no: it aborts an installation when the bug tracker cannot be reached and holds back an upgrade that has a release-critical bug open, so unattended security updates would stop (R-SEC-03) (V, apt-listbugs 0.1.47 `logic.rb`). Open question to the project owner, D05.1. |
-| PKGS-7394 | `apt-show-versions` | Its maintainer script builds a cache from apt's package lists and fails without them (V, apt-show-versions 0.22.15+nmu1 `postinst`; E, D05.1: "No information about packages!"), so an installation without network, the test image's among them, stops at stage 2 (03-installer ST-05). Open question to the project owner, D05.1. |
+| DEB-0810 | `apt-listbugs` | Its apt hook conflicts with the unattended security updates of R-SEC-03: without a terminal it answers no, so it aborts an installation when the bug tracker cannot be reached and holds back an upgrade that has a release-critical bug open (V, apt-listbugs 0.1.47 `logic.rb`). Decision of the project owner, D05.1. |
+| PKGS-7394 | `apt-show-versions` | Its maintainer script builds a cache from apt's package lists and fails without them (V, apt-show-versions 0.22.15+nmu1 `postinst`; E, D05.1: "No information about packages!"), so an installation without network, the test image's among them, stops at stage 2 (03-installer ST-05); offline installations are the norm. Decision of the project owner, D05.1. |
 | SSH-7408 | Port other than 22 | SSH listens on port 22 (06-network SS-01). |
 | KRNL-6000 | Further sysctl keys of Lynis's profile | Not proposed in D05.1: `kernel.modules_disabled=1` stops every later module load, USB and Wi-Fi among them; `kernel.perf_event_paranoid` above 2 stops `perf` for developers (R-TOOL-02); the forwarding, ARP and ICMP keys keep the kernel's defaults, which are already off or harmless on a host that does not route. |
 | AUTH-9230, AUTH-9286, AUTH-9328 | Hashing rounds, password ages and umask in `/etc/login.defs` | A Debian-owned file (STANDARD CF-04); the umask 027 comes from the PAM profile of HD-08, which Lynis does not read. |
@@ -118,7 +120,7 @@ without touching the others; verified by the doctor and by Lynis.
 | LOGG-2190 | Deleted files still in use | A passing state of the running system, not a setting. |
 | NAME-4028 | A DNS domain name | Addresses come from DHCP (06-network); no domain is configured. |
 | TOOL-5002 | Automation tools | `zethro-setup` is the system's configuration tool; Lynis does not know it. |
-| DEB-0880 | `jail.local` for fail2ban (server); fail2ban (desktop) | Zethro edits no file of fail2ban; Debian's `jail.d/defaults-debian.conf` enables the sshd jail. The desktop has no fail2ban (06-network SS-06). |
+| DEB-0880 | `jail.local` for fail2ban (server); fail2ban (desktop) | The server's jail settings are in `jail.d/zethro.conf` (HD-13), which updates leave alone as they would a `jail.local`. The desktop has no fail2ban (06-network SS-06). |
 | PRNT-2307 | Stricter CUPS configuration (desktop) | CUPS's files keep the modes Debian gives them (CF-04). |
 
 ## 5. Secure coding checklist for own code
@@ -150,3 +152,4 @@ configuration generator and Zig tool. The classes that occur here:
 | 10 | 2026-10-23 | Sec. 4.1: `apt-show-versions` not installed (E, D05.1) |
 | 11 | 2026-10-23 | HD-12: the debconf answers given before the install (E, D05.1) |
 | 12 | 2026-10-23 | Sec. 4.1: every remaining Lynis suggestion of D05.1 with its reason (HD-13) |
+| 13 | 2026-10-23 | Owner decisions of D05.1: sec. 4.1 the 23 complain-mode profiles, `apt-listbugs` and `apt-show-versions` decided; HD-13 the fail2ban jail; the listing rule of revision 8 renumbered HD-14 |

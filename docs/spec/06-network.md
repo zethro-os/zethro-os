@@ -60,7 +60,7 @@ Wi-Fi managed by NetworkManager on the desktop, nothing else.
 | SS-03 | Post-quantum key exchange (`sntrup761x25519-sha512`) is preferred first in the list; the client configuration does the same. |
 | SS-04 | Any of these may be relaxed in `/etc/zethro/local/10-zethro.conf`, which `10-zethro.conf` includes before its own settings; sshd keeps the first value it reads, so the local value wins. A file sorted after `10-zethro.conf` in `/etc/ssh/sshd_config.d/` relaxes nothing. The guide shows the X11 case. |
 | SS-05 | Logs go to the journal; the doctor shows the last ten failed logins. |
-| SS-06 | fail2ban is not on the desktop edition, which is not expected to face the internet. |
+| SS-06 | fail2ban is not on the desktop edition, which is not expected to face the internet. On the server the limits come from `/etc/fail2ban/jail.d/zethro.conf` (07-security HD-13). |
 
 ## 6. Revisions
 
@@ -72,3 +72,4 @@ Wi-Fi managed by NetworkManager on the desktop, nothing else.
 | 4 | 2026-10-18 | NP-01: the limit of the migration (D02.1) |
 | 5 | 2026-10-18 | Documents review round 2 (`evidence/docs-review-2.md`). Resolver setting names; SS-01 citation; SS-04 local file |
 | 6 | 2026-10-23 | SS-04: no TCP or socket forwarding, two sessions, two missed keep-alives (D05.1 answers) |
+| 7 | 2026-10-23 | SS-06: the file of the jail limits (D05.1 decisions) |

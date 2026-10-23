@@ -140,7 +140,7 @@ order it is built is in `docs/execution_plan.md`.
 | ID | Requirement | Pri | Rel | Src | Chk | St |
 |---|---|---|---|---|---|---|
 | R-SEC-01 | nftables firewall: inbound closed except SSH; outbound open; logging of dropped connections rate-limited. | M | 0.2 | S-08 | T | P |
-| R-SEC-02 | AppArmor enforced with Debian's profiles; no profile in complain mode on a fresh install. | M | 0.5 | S-08 | T | O |
+| R-SEC-02 | AppArmor enforced with Debian's profiles; no profile in complain mode that Debian ships in enforce mode, on a fresh install. Note: Debian's `apparmor` 4.1.0-1 ships 23 profiles in complain mode (E, D05.1); they stay as Debian ships them (07-security sec. 4.1). | M | 0.5 | S-08 | T | O |
 | R-SEC-03 | Security updates install automatically daily; kernel updates are applied with a reboot notice, never a forced reboot. | M | 0.2 | S-08 | T | P |
 | R-SEC-04 | Kernel and system hardening settings of 07-security (sysctl, module blacklist, core dumps, ptrace scope, mount options) applied and verified. | M | 0.5 | S-08 | A, T | O |
 | R-SEC-05 | No service listening on a non-loopback address on a fresh install except SSH (`systemd-resolved` on 127.0.0.53 and `systemd-timesyncd`, client only, are the exceptions of D-07); `zethro-doctor` lists listening sockets and fails on an unknown one. | M | 0.2 | S-08 | T | D |
@@ -239,3 +239,4 @@ order it is built is in `docs/execution_plan.md`.
 | 16 | 2026-10-23 | States after D04.1: R-TOOL-02, R-TOOL-03, R-TOOL-04, R-TOOL-05 in progress. No requirement text changed. |
 | 17 | 2026-10-23 | By decision of the project owner (D04.1 answers): R-TOOL-05 binds every installed command-line tool. Lite XL, a graphical editor, has no manual page and no option but its files to open (05-shell-tools DV-03, V), so it is outside the rule. |
 | 18 | 2026-10-23 | By decision of the project owner (D04.1 cells): R-BASE-03 server disk 2560 MiB, measured without the test image's pool; desktop unchanged. |
+| 19 | 2026-10-23 | By decision of the project owner (D05.1 decisions): R-SEC-02, no profile in complain mode that Debian ships in enforce mode. |

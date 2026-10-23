@@ -20,8 +20,10 @@
 # dependency of theirs is a library of GTK 3.
 # V, D05.1: libpam-pwquality, not on DVD-1, with libpwquality1, libpwquality-common and
 # libcrack2 at the versions DVD-1 carries, both editions (02-base PK-13).
-# V, D05.1 answers: acct, sysstat and apt-show-versions from the same signed index, both
-# editions, their dependencies on DVD-1 (02-base PK-13); apparmor-profiles removed (07 HD-11).
+# V, D05.1 answers: acct and sysstat from the same signed index, both editions (02-base
+# PK-13); apparmor-profiles removed (07 HD-11). E, D05.1: stage 2 has the pool, not DVD-1, so
+# the pool adds what they need that a stage-1 system lacks, at the versions DVD-1 carries:
+# libsensors5, libsensors-config and lsb-base.
 
 Package: acct
 Version: 6.6.4-8
@@ -34,12 +36,6 @@ Version: 4.1.0-1
 Filename: pool/main/a/apparmor/apparmor-utils_4.1.0-1_all.deb
 Size: 113400
 SHA256: 1f01704e8cffb596ac1d72914ac82c794f98681a5edaf86e84a5f0335d46dbd4
-
-Package: apt-show-versions
-Version: 0.22.15+nmu1
-Filename: pool/main/a/apt-show-versions/apt-show-versions_0.22.15+nmu1_all.deb
-Size: 27660
-SHA256: 683cd506fedc0672feaca1d87a90d194e79e22f3784ef5dfcbf059ce059afca6
 
 Package: bat
 Version: 0.25.0-2+b2
@@ -445,6 +441,18 @@ Filename: pool/main/l/lksctp-tools/libsctp1_1.0.21+dfsg-1_amd64.deb
 Size: 25760
 SHA256: 0a21ab1b6bcb8277ae62b20f41dc29bbbf87e8cd5899c93d29ebfa1f17a0e811
 
+Package: libsensors-config
+Version: 1:3.6.2-2
+Filename: pool/main/l/lm-sensors/libsensors-config_3.6.2-2_all.deb
+Size: 16236
+SHA256: 3056da80c7d963af795dab480ab6f6f4b154ad4ac39f522dc52d17c834fea253
+
+Package: libsensors5
+Version: 1:3.6.2-2
+Filename: pool/main/l/lm-sensors/libsensors5_3.6.2-2_amd64.deb
+Size: 37492
+SHA256: f0a994a6d7cfa695dea5343d0d1ba7eed796c0ad920c7282998b95f60049c4f6
+
 Package: libsort-naturally-perl
 Version: 1.03-4
 Filename: pool/main/libs/libsort-naturally-perl/libsort-naturally-perl_1.03-4_all.deb
@@ -488,6 +496,12 @@ Filename: pool/main/liby/libyaml/libyaml-0-2_0.2.5-2_amd64.deb
 Size: 52524
 SHA256: 8a5475402801de445a17887bb72d03613565a6a84b216b4b606d1462c613eeb2
 Edition: server
+
+Package: lsb-base
+Version: 11.6
+Filename: pool/main/l/lsb/lsb-base_11.6_all.deb
+Size: 4584
+SHA256: f8bedd167280e76636df3a1bc023cd2906d458916c1af4c1d7912c5b971fc642
 
 Package: lsb-release
 Version: 12.1-1

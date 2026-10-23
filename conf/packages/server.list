@@ -63,7 +63,6 @@ debsums  # PK-13 R-SEC-06 package integrity audit
 acct  # PK-13 R-SEC-06 07-security sec. 4 Accounting
 sysstat  # PK-13 R-SEC-06 07-security sec. 4 Accounting, HD-12
 apt-listchanges  # PK-13 R-SEC-06 07-security sec. 4 Package tools
-apt-show-versions  # PK-13 R-SEC-06 07-security sec. 4 Package tools
 
 # Shell and tools, PK-14, 02-base sec. 2
 zsh  # PK-14 R-TOOL-01

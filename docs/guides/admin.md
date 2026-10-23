@@ -18,20 +18,22 @@ kernel.yama.ptrace_scope = 0
 ```
 
 Apply it with `sudo systemctl restart systemd-sysctl` and check it with `sysctl -n
-kernel.yama.ptrace_scope`. `kernel.kexec_load_disabled = 1` cannot be undone on a running
+kernel.yama.ptrace_scope`. The same way, `kernel.sysrq = 176` gives back the SysRq keys for
+sync, remount read-only and reboot. `kernel.kexec_load_disabled = 1` cannot be undone on a running
 system: set it to 0 in such a file and reboot.
 
 ## Kernel modules
 
-`/etc/modprobe.d/zethro-blacklist.conf` refuses ten modules. To allow one, for example the
-UDF file system of a DVD:
+`/etc/modprobe.d/zethro-blacklist.conf` refuses twelve modules, FireWire among them. To allow
+one, for example the UDF file system of a DVD:
 
 ```
 # /etc/modprobe.d/90-local-udf.conf
 install udf /sbin/modprobe --ignore-install udf
 ```
 
-`sudo modprobe udf` then loads it.
+`sudo modprobe udf` then loads it. A FireWire device needs `firewire-ohci` allowed, and a
+FireWire disk `firewire-sbp2` too, each in such a file.
 
 ## Core dumps
 
@@ -96,6 +98,32 @@ The masked services of 07-security sec. 4 come back with, for example:
 $ sudo systemctl unmask cups.service cups.socket cups.path
 $ sudo systemctl enable --now cups.socket
 ```
+
+## SSH
+
+The limits of the server live in `/etc/ssh/sshd_config.d/10-zethro.conf`, which reads
+`/etc/zethro/local/10-zethro.conf` first; sshd keeps the first value it reads, so a line in
+the local file wins (06-network SS-04). To forward ports and X11 again, and to open more
+than two sessions over one connection:
+
+```
+# /etc/zethro/local/10-zethro.conf
+AllowTcpForwarding yes
+X11Forwarding yes
+MaxSessions 10
+```
+
+then `sudo sshd -t && sudo systemctl reload ssh`.
+
+## Accounting
+
+`acct` records every process and `sysstat` collects every ten minutes. To stop both:
+
+```
+$ sudo systemctl disable --now acct.service sysstat-collect.timer
+```
+
+`zethro-setup` leaves both units as they are; `zethro-doctor` reports them as changed.
 
 ## Firewall
 

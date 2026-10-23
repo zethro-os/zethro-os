@@ -46,6 +46,8 @@ pub const Check = enum {
     files,
     settings,
     light,
+    /// 09-testing MX-04: the audit.
+    lynis,
 };
 
 /// One step after the console phase: a command over SSH with its expectations, or a

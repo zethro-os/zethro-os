@@ -55,6 +55,7 @@ pub const files = [_][2][]const u8{
     .{ "conf_pam_faillock_preauth", "conf/pam/zethro-faillock-preauth.conf" },
     .{ "conf_pam_faillock", "conf/pam/zethro-faillock.conf" },
     .{ "conf_pam_umask", "conf/pam/zethro-umask.conf" },
+    .{ "lynis_accepted", "tests/lynis-accepted.list" },
     .{ "conf_xfce_xsession", "conf/xsession/56zethro-xdg.sh" },
     .{ "conf_xsession_wallpaper", "conf/xsession/57zethro-wallpaper.sh" },
     .{ "conf_lightdm", "conf/lightdm/50-zethro.conf" },

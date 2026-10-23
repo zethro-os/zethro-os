@@ -65,6 +65,8 @@ pub fn classify(path: []const u8) Kind {
             if (std.mem.eql(u8, base, e)) return .example;
     }
     if (std.mem.eql(u8, base, ".gitignore")) return .config;
+    // 09-testing MX-04: Lynis test IDs with reasons, not packages.
+    if (std.mem.eql(u8, path, "tests/lynis-accepted.list")) return .config;
     const ext = std.fs.path.extension(base);
     if (std.mem.startsWith(u8, path, "docs/brief/") and std.mem.eql(u8, ext, ".html"))
         return .generated_html;

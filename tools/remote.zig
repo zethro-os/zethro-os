@@ -22,6 +22,7 @@ pub fn command(check: expect.Check) []const []const u8 {
         .files => &.{comptime session_env ++ open("thunar", "thunar", "files")},
         .settings => &.{comptime session_env ++ settings},
         .light => &.{session_env ++ light},
+        .lynis => &.{lynis_audit},
     };
 }
 
@@ -38,6 +39,42 @@ const session_wait = "for i in $(seq 30); do " ++
     "{ print $1 }'); do t=$(loginctl show-session $s -p Type --value); " ++
     "if [ \"$t\" = x11 ]; then sleep 60; echo \"session: $t tester\"; exit 0; fi; done; " ++
     "sleep 1; done; exit 1";
+
+/// 09-testing MX-04: Lynis through the test entry, judged in the guest from its screen, as
+/// its report file is root's and the test user may not read it: the hardening index, and
+/// each warning of the Warnings section whose ID `tests/lynis-accepted.list` does not name.
+const lynis_audit = "sudo -n /usr/sbin/lynis audit system --quick --no-colors 2>&1 | " ++
+    "awk -v ok='" ++ accepted(@embedFile("lynis_accepted")) ++ "' " ++
+    "'/Hardening index/ { for (i = 1; i <= NF; i++) if ($i ~ /^[0-9]+$/) { h = $i; break } } " ++
+    "/^ *Warnings \\(/ { w = 1; next } /^ *Suggestions \\(/ { w = 0 } " ++
+    "w && match($0, /\\[[A-Z]+-[0-9]+\\]/) { id = substr($0, RSTART + 1, RLENGTH - 2); " ++
+    "if (index(ok, \" \" id \" \") == 0) { print \"lynis: warning \" id \" not accepted\"; " ++
+    "bad = 1 } } " ++
+    "END { print \"lynis: index \" h; if (h < 80 || bad) exit 1 }'";
+
+/// The test IDs of an accepted list, each between spaces; a line that is neither a comment,
+/// blank nor `ID  # reason` with an ID of capitals, a dash and digits is a compile error.
+fn accepted(comptime list: []const u8) []const u8 {
+    comptime {
+        @setEvalBranchQuota(100_000);
+        var out: []const u8 = " ";
+        var lines = std.mem.splitScalar(u8, list, '\n');
+        while (lines.next()) |line| {
+            if (line.len == 0 or line[0] == '#') continue;
+            const id = std.mem.sliceTo(line, ' ');
+            const dash = std.mem.indexOfScalar(u8, id, '-') orelse
+                @compileError("no ID: " ++ line);
+            for (id[0..dash]) |ch| if (!std.ascii.isUpper(ch))
+                @compileError("bad ID: " ++ line);
+            for (id[dash + 1 ..]) |ch| if (!std.ascii.isDigit(ch))
+                @compileError("bad ID: " ++ line);
+            if (!std.mem.startsWith(u8, line[id.len..], "  # "))
+                @compileError("no reason: " ++ line);
+            out = out ++ id ++ " ";
+        }
+        return out;
+    }
+}
 
 const stage_files = [_][]const u8{ "cat", "/etc/zethro/edition", "/etc/zethro/stage" };
 const sbin_setup = "/usr/sbin/zethro-setup";

@@ -40,7 +40,16 @@ pub const Options = struct {
     skin: []const u8,
     /// The installer's tool `zethro-di` (03-installer IN-11).
     di: []const u8,
+    /// 08-pipeline PB-01: `SOURCE_DATE_EPOCH`, the commit date, from the environment.
+    epoch: ?[]const u8 = null,
 };
+
+/// The decimal seconds of `SOURCE_DATE_EPOCH`, at most ten digits, or null.
+pub fn epochOf(s: []const u8) ?[]const u8 {
+    if (s.len == 0 or s.len > 10) return null;
+    for (s) |c| if (!std.ascii.isDigit(c)) return null;
+    return s;
+}
 
 pub const ArgError = args.Error;
 
@@ -144,12 +153,21 @@ pub fn xorrisoArgv(
     base_iso: []const u8,
     out: []const u8,
     maps: []const Map,
+    epoch: ?[]const u8,
 ) ![]const []const u8 {
     var argv: std.ArrayList([]const u8) = .empty;
     try argv.appendSlice(arena, &.{
         "xorriso", "-indev", base_iso, "-outdev", out, "-boot_image", "any", "replay",
     });
     for (maps) |m| try argv.appendSlice(arena, &.{ "-map", m.from, m.to });
+    // PB-01: what the build wrote, dated by the commit; xorriso takes the rest of its dates
+    // from SOURCE_DATE_EPOCH itself.
+    if (epoch) |e| {
+        const date = try std.fmt.allocPrint(arena, "={s}", .{e});
+        try argv.appendSlice(arena, &.{ "-alter_date_r", "b", date });
+        for (maps) |m| try argv.append(arena, m.to);
+        try argv.append(arena, "--");
+    }
     return argv.items;
 }
 
@@ -159,11 +177,12 @@ pub fn main(init: std.process.Init) !u8 {
     var stdout: std.Io.File.Writer = .init(.stdout(), init.io, &buf);
     const w = &stdout.interface;
     const argv = try init.minimal.args.toSlice(arena);
-    const o = parseArgs(argv[1..]) catch |err| {
+    var o = parseArgs(argv[1..]) catch |err| {
         try w.print("image: {t}\n{s}", .{ err, usage });
         try w.flush();
         return 2;
     };
+    if (init.environ_map.get("SOURCE_DATE_EPOCH")) |e| o.epoch = epochOf(e) orelse return 2;
     build.run(init.gpa, arena, init.io, w, o) catch |err| {
         try w.print("image: failed: {t}\n", .{err});
         try w.flush();

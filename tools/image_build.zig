@@ -68,7 +68,7 @@ pub fn run(
     const part = try std.fmt.allocPrint(arena, "{s}.part", .{out});
     cwd.deleteFile(io, part) catch |err| if (err != error.FileNotFound) return err;
     const maps = try mapsOf(arena, stage, o);
-    _ = try runTool(gpa, arena, io, w, try image.xorrisoArgv(arena, o.base, part, &maps));
+    _ = try runTool(gpa, arena, io, w, try image.xorrisoArgv(arena, o.base, part, &maps, o.epoch));
     try Io.Dir.rename(cwd, part, cwd, out, io);
     try writeSums(gpa, arena, io, out);
     try w.print("image: {s}\n", .{out});

@@ -81,6 +81,9 @@ test "banner and splash: the mark nested, at the sizes of BT-01" {
     try testing.expect(has(b, "fill=\"#15121F\""));
     try testing.expect(has(b, "stroke=\"#7B5CD6\""));
     try testing.expect(!has(b, "<?xml"));
+    // BT-01, BT-04: the wordmark, Zethro in the text colour, OS in muted, Inter Medium.
+    try testing.expect(has(b, "font-family=\"Inter\" font-weight=\"500\""));
+    try testing.expect(has(b, "fill=\"#ECE8F4\">Zethro <tspan fill=\"#A79FB8\">OS</tspan></text>"));
     const s = try render(splash, .{ sheet.variants.dark, mark_svg });
     defer testing.allocator.free(s);
     try testing.expect(has(s, "width=\"640\" height=\"480\""));

@@ -304,6 +304,7 @@ test {
     _ = gen;
     _ = raster;
     _ = boot;
+    _ = @import("theme_font.zig");
 }
 
 const testing = std.testing;

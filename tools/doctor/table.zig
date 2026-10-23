@@ -14,6 +14,13 @@ pub const entries = [_]Entry{
     .{ .id = "R-INST-02", .kind = .runtime, .note = "stage files and SSH" },
     .{ .id = "R-INST-03", .kind = .runtime, .note = "the marker of a passed stage 2" },
     .{ .id = "R-INST-04", .kind = .matrix, .note = "a stock Debian cell, nightly (D08.1)" },
+    .{ .id = "R-INST-01", .kind = .matrix, .note = "the question audit of every cell (MX-05)" },
+    .{ .id = "R-INST-05", .kind = .runtime, .note = "/ on LUKS2, or a plain disk" },
+    .{
+        .id = "R-DESK-06",
+        .kind = .runtime,
+        .note = "the boot skins; the installer's by screenshots",
+    },
     .{ .id = "R-TOOL-01", .kind = .runtime, .note = "zsh, its configuration, Starship" },
     .{ .id = "R-TOOL-02", .kind = .runtime, .note = "each tool of 05 sec. 3, its settings" },
     .{ .id = "R-TOOL-03", .kind = .runtime, .note = "zig version equals the pin, /opt/zig" },

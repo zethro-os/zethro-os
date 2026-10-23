@@ -35,6 +35,9 @@ pub const Kind = enum {
     artwork,
     /// key=value files with no line continuation (`.theme`): no column limit.
     keyvalue,
+    /// The installer's debconf templates (`conf/preseed/*.templates`, 03-installer IN-08):
+    /// ASCII and columns, no SPDX line, since the template parser takes no comments.
+    templates,
     license,
     binary,
     /// The sample programs of `examples/` (05-shell-tools DV-01): C, Python and a Makefile,
@@ -68,6 +71,11 @@ pub fn classify(path: []const u8) Kind {
     // 09-testing MX-04: Lynis test IDs with reasons, not packages.
     if (std.mem.eql(u8, path, "tests/lynis-accepted.list")) return .config;
     const ext = std.fs.path.extension(base);
+    if (std.mem.eql(u8, ext, ".templates"))
+        return if (std.mem.eql(u8, std.fs.path.dirname(path) orelse "", "conf/preseed"))
+            .templates
+        else
+            .forbidden;
     if (std.mem.startsWith(u8, path, "docs/brief/") and std.mem.eql(u8, ext, ".html"))
         return .generated_html;
     const suffixes = [_]struct { []const u8, Kind }{
@@ -115,6 +123,7 @@ fn needsSpdx(kind: Kind) bool {
 fn hasColumns(kind: Kind) bool {
     return switch (kind) {
         .zig, .zon, .list, .expect, .shell, .config, .markdown, .license, .example => true,
+        .templates => true,
         else => false,
     };
 }
@@ -272,6 +281,8 @@ test "classify by exception, directory and suffix" {
         .{ "conf/editors/skel.nanorc", .config },
         .{ "conf/editors/lite-xl.desktop", .config },
         .{ "conf/mc/default.ini", .config },
+        .{ "conf/preseed/zethro.templates", .templates },
+        .{ "conf/zethro.templates", .forbidden },
         .{ "examples/hello.c", .example },
         .{ "examples/hello.py", .example },
         .{ "examples/Makefile", .example },

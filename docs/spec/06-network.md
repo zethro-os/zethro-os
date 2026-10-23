@@ -1,6 +1,6 @@
 # 06 Network
 
-Specification chapter 6. Revision 5, 2026-10-18. Depends on: 01-overview, 02-base.
+Specification chapter 6. Revision 8, 2026-10-23. Depends on: 01-overview, 02-base.
 
 Netplan is the one place the network is configured (D-06). The classic commands are present
 so nothing a person expects is missing.
@@ -22,10 +22,11 @@ Wi-Fi managed by NetworkManager on the desktop, nothing else.
 
 | # | Rule |
 |---|---|
-| NP-01 | Debian's own `/etc/network/interfaces` is left empty except `lo`; a system that had interfaces there is migrated by `zethro-setup` into the netplan file, with the original kept as `interfaces.zethro-backup`. The migration covers DHCP and static IPv4; bonds, bridges, VLANs and static IPv6 stop the step and leave the file untouched (decision of the project owner, D02.1; the rest in D06.1). |
+| NP-01 | Debian's own `/etc/network/interfaces` is left empty except `lo`; a system that had interfaces there is migrated by `zethro-setup` into the netplan file, with the original kept as `interfaces.zethro-backup`. The migration covers DHCP and static IPv4 (D02.1) and, from D06.1, static IPv6, bonds, bridges and VLANs (decision of the project owner, D02.1); anything else stops the step and leaves the file untouched (NP-05). |
 | NP-02 | `netplan try` is the documented way to change a configuration; the guides never tell a user to edit NetworkManager or networkd files. |
 | NP-03 | A file with a syntax error is rejected by `netplan generate` with the line number and the running configuration stays (R-NET-03); the doctor runs `netplan generate` as a check. |
 | NP-04 | Hostname from the installer; `/etc/hosts` with the hostname on `127.0.1.1` as Debian does; mDNS off on the server; on the desktop avahi serves it on the local network (07, Services). |
+| NP-05 | What NP-01 migrates (D06.1), each option to its netplan key: `inet static` and `inet6 static` with `address` (with a prefix length, or `netmask` as a dotted mask for IPv4 or a length for IPv6), `gateway` (a default route) and `dns-nameservers`, both families on one interface merged into one entry; `inet manual` only for an interface that is a member of a bond or bridge or the link of a VLAN, which then gets no address of its own; a bond, named by `bond-slaves` with its members (or `bond-master` on each member), with `bond-mode` (`mode`), `bond-miimon` (`mii-monitor-interval`), `bond-primary` (`primary`), `bond-lacp-rate` (`lacp-rate`) and `bond-xmit-hash-policy` (`transmit-hash-policy`); a bridge with `bridge_ports` or `bridge-ports` (`interfaces`, `none` for none), `bridge_stp` (`stp`) and `bridge_fd` (`forward-delay`); a VLAN named `<link>.<id>`, or any name with `vlan-raw-device`, its ID from the digits after the last dot or `vlan` (`id`, 1 to 4094, `link`). The method of a bond, bridge or VLAN is `dhcp`, `static` or `manual` as for any interface. Members are written under `ethernets` with DHCP off. Refused: hooks (`up`, `down`, `pre-up`, `post-down` and the like), `source-directory`, `mapping`, other methods and options, a member or link that is not configured in the file, an interface in two bonds or bridges. |
 
 ## 3. Name resolution and time
 
@@ -73,3 +74,4 @@ Wi-Fi managed by NetworkManager on the desktop, nothing else.
 | 5 | 2026-10-18 | Documents review round 2 (`evidence/docs-review-2.md`). Resolver setting names; SS-01 citation; SS-04 local file |
 | 6 | 2026-10-23 | SS-04: no TCP or socket forwarding, two sessions, two missed keep-alives (D05.1 answers) |
 | 7 | 2026-10-23 | SS-06: the file of the jail limits (D05.1 decisions) |
+| 8 | 2026-10-23 | NP-01 and NP-05: static IPv6, bonds, bridges, VLANs migrated (D06.1) |

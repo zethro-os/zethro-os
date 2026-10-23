@@ -210,7 +210,7 @@ test "sshd: the settings of SS-01 to SS-05; root login fails, passwords warn" {
 test "netplan and generate: the managed file with its mode; generate must pass" {
     var t = try fake.Root.init();
     defer t.deinit();
-    try step.install(&t.ctx, try net_step.netplan(&t.ctx, &.{}));
+    try step.install(&t.ctx, try net_step.netplan(&t.ctx, .{}));
     var r = report(t);
     try netplan(&t.ctx, &r);
     try generate(&t.ctx, &r);

@@ -9,8 +9,8 @@
 
 const std = @import("std");
 const Io = std.Io;
-const pkglist = @import("pkglist.zig");
-const base = @import("base.zig");
+pub const pkglist = @import("pkglist.zig");
+pub const base = @import("base.zig");
 
 pub const Edition = pkglist.Edition;
 
@@ -55,48 +55,100 @@ pub fn select(
     return .{ .install = in, .pending = try pending.toOwnedSlice(gpa) };
 }
 
+/// The test values of one test image (IN-06): the overlay of `conf/preseed/test.cfg`, the
+/// test public key as the answer of question 6 (IN-09), and the passphrase of question 4, or
+/// null for a plain install. Both are generated per build and checked here, since each ends
+/// up on one preseed line.
+pub const Test = struct {
+    overlay: []const u8,
+    key: []const u8,
+    passphrase: ?[]const u8,
+};
+
+pub const PreseedError = error{BadTestValue} || Io.Writer.Error;
+
 /// One edition's preseed for one firmware: the shared file, then the package include with
-/// the firmware's boot loader last (02-base PK-05) and the late command; with
-/// `test_overlay`, the overlay, the test key and the test sudoers entry follow (IN-06).
+/// the firmware's boot loader last (02-base PK-05) and the late command, which asks question
+/// 6 after `late.sh` (IN-09); with `test_values`, the overlay, questions 4 and 6 answered, the
+/// test sudoers entry, and the question audit last (IN-06, IN-10).
 pub fn preseed(
     w: *Io.Writer,
     common: []const u8,
     edition: Edition,
+    firmware: []const u8,
     install: []const []const u8,
     boot: []const []const u8,
-    test_overlay: ?[]const u8,
-) !void {
+    test_values: ?Test,
+) PreseedError!void {
+    if (test_values) |t| try checkTest(t);
     try w.writeAll(common);
     try w.print("\n# Edition {t}: written by tools/image.zig (IN-02, IN-03).\n", .{edition});
     try w.writeAll("d-i pkgsel/include string");
     for (install) |name| try w.print(" {s}", .{name});
     for (boot) |name| try w.print(" {s}", .{name});
     try w.writeAll("\n");
-    if (test_overlay) |overlay| try w.print("\n{s}\n", .{overlay});
-    try w.print("d-i preseed/late_command string sh /cdrom/preseed/late.sh {t}", .{edition});
-    // IN-06: the test key for the user of conf/preseed/test.cfg; test images only.
-    if (test_overlay != null) try w.writeAll(" && mkdir -p /target/home/tester/.ssh" ++
-        " && cp /cdrom/zethro/test_key.pub /target/home/tester/.ssh/authorized_keys" ++
-        " && in-target chown -R tester:tester /home/tester/.ssh" ++
-        " && in-target chmod 700 /home/tester/.ssh" ++
-        " && cp /cdrom/zethro/90-zethro-test /target/etc/sudoers.d/90-zethro-test" ++
-        " && chmod 0440 /target/etc/sudoers.d/90-zethro-test" ++
-        " && in-target visudo -cf /etc/sudoers.d/90-zethro-test");
-    // IN-06: the desktop test image logs the test user in after the greeter has shown.
-    if (test_overlay != null and edition == .desktop) try w.writeAll(
-        " && mkdir -p /target/etc/lightdm/lightdm.conf.d" ++
-            " && cp /cdrom/zethro/90-zethro-test.conf /target/etc/lightdm/lightdm.conf.d/",
+    if (test_values) |t| {
+        try w.print("\n{s}\n", .{t.overlay});
+        try w.writeAll("# IN-06: question 4 with the passphrase of this build; question 6," ++
+            " the test key.\n");
+        try w.print("d-i zethro/encrypt boolean {}\n", .{t.passphrase != null});
+        if (t.passphrase) |p| try w.print(
+            "d-i partman-crypto/passphrase password {s}\n" ++
+                "d-i partman-crypto/passphrase-again password {s}\n",
+            .{ p, p },
+        );
+        try w.print("d-i zethro/ssh-key string {s}\n", .{t.key});
+    }
+    try w.print(
+        "d-i preseed/late_command string sh /cdrom/preseed/late.sh {t}" ++
+            " && sh /cdrom/preseed/sshkey.sh",
+        .{edition},
     );
+    if (test_values != null) {
+        // IN-06: the test sudoers entry, checked by visudo.
+        try w.writeAll(" && cp /cdrom/zethro/90-zethro-test /target/etc/sudoers.d/90-zethro-test" ++
+            " && chmod 0440 /target/etc/sudoers.d/90-zethro-test" ++
+            " && in-target visudo -cf /etc/sudoers.d/90-zethro-test");
+        // IN-06: the desktop test image logs the test user in after the greeter has shown.
+        if (edition == .desktop) try w.writeAll(
+            " && mkdir -p /target/etc/lightdm/lightdm.conf.d" ++
+                " && cp /cdrom/zethro/90-zethro-test.conf /target/etc/lightdm/lightdm.conf.d/",
+        );
+        // IN-10: the audit last, on the product and the test preseed of this image.
+        try w.print(
+            " && /tmp/zethro-di questions /var/log/syslog /cdrom/preseed/zethro-{t}-{s}.cfg" ++
+                " /cdrom/preseed/zethro-{t}-{s}-test.cfg >/dev/console 2>&1",
+            .{ edition, firmware, edition, firmware },
+        );
+    }
     try w.writeAll("\n");
 }
 
-pub const Menu = struct { edition: Edition, testing: bool };
+/// The key one line of printable ASCII; the passphrase 24 to 64 letters and digits.
+fn checkTest(t: Test) error{BadTestValue}!void {
+    if (t.key.len == 0) return error.BadTestValue;
+    for (t.key) |c| if (c < 0x20 or c > 0x7e) return error.BadTestValue;
+    const p = t.passphrase orelse return;
+    if (p.len < 24 or p.len > 64) return error.BadTestValue;
+    for (p) |c| if (!std.ascii.isAlphanumeric(c)) return error.BadTestValue;
+}
+
+pub const Menu = struct {
+    edition: Edition,
+    testing: bool,
+    /// `MAJOR.MINOR`, in the isolinux title (04 sec. 2.1).
+    version: []const u8,
+};
 
 const kernel = "/install.amd/vmlinuz";
 /// IN-06: the unattended test install runs the text frontend on the first serial port and
 /// passes the console to the installed system (the options after `---`).
-const test_options = "auto=true priority=critical DEBIAN_FRONTEND=text console=ttyS0,115200n8" ++
-    " --- console=ttyS0,115200n8";
+/// IN-10: it also logs the debconf protocol for the question audit.
+const test_options = "auto=true priority=critical DEBIAN_FRONTEND=text DEBCONF_DEBUG=developer" ++
+    " console=ttyS0,115200n8 --- console=ttyS0,115200n8";
+/// IN-12: the graphical entries load the skin after Debian's initrd.
+const gtk_initrd = "/install.amd/gtk/initrd.gz";
+const skin_initrd = "/install.amd/gtk/zethro-skin.cpio";
 
 const Entry = union(enum) { testing: Edition, install: Edition, expert, rescue };
 
@@ -113,7 +165,7 @@ fn menuEntries(menu: Menu) [5]?Entry {
     };
 }
 
-fn title(w: *Io.Writer, e: Entry) !void {
+pub fn title(w: *Io.Writer, e: Entry) !void {
     switch (e) {
         .testing => |ed| try w.print("Install Zethro OS {t}, unattended test", .{ed}),
         .install => |ed| try w.print("Install Zethro OS {t}", .{ed}),
@@ -122,8 +174,11 @@ fn title(w: *Io.Writer, e: Entry) !void {
     }
 }
 
-fn initrd(e: Entry) []const u8 {
-    return if (e == .testing) "/install.amd/initrd.gz" else "/install.amd/gtk/initrd.gz";
+/// The initrds of an entry, joined by `sep`: the text installer for the test entry, the
+/// graphical one with the skin after it for the rest (IN-12).
+pub fn initrd(w: *Io.Writer, e: Entry, sep: []const u8) !void {
+    if (e == .testing) return w.writeAll("/install.amd/initrd.gz");
+    try w.print("{s}{s}{s}", .{ gtk_initrd, sep, skin_initrd });
 }
 
 /// Kernel options; `recipe` names the firmware, whose preseed (PK-05) and partition recipe
@@ -137,16 +192,32 @@ fn options(w: *Io.Writer, e: Entry, recipe: []const u8) !void {
         ),
         .install => |ed| try w.print(
             "auto=true preseed/file=/cdrom/preseed/zethro-{t}-{s}.cfg {s}{s}.recipe " ++
-                "vga=788 --- quiet",
+                "theme=dark vga=788 --- quiet",
             .{ ed, recipe, recipe_file, recipe },
         ),
-        .expert => try w.writeAll("priority=low vga=788 ---"),
-        .rescue => try w.writeAll("rescue/enable=true vga=788 --- quiet"),
+        .expert => try w.writeAll("priority=low theme=dark vga=788 ---"),
+        .rescue => try w.writeAll("rescue/enable=true theme=dark vga=788 --- quiet"),
     }
 }
 
-/// `/boot/grub/grub.cfg` for UEFI boots.
+/// `/boot/grub/grub.cfg` for UEFI boots: on a product image Debian's graphical terminal and
+/// the Zethro theme of the image (04 sec. 2.1, BT-01); on a test image the serial console.
 pub fn grubMenu(w: *Io.Writer, menu: Menu) !void {
+    if (!menu.testing) try w.writeAll(
+        \\if loadfont $prefix/font.pf2 ; then
+        \\  set gfxmode=1024x768,800x600,auto
+        \\  set gfxpayload=keep
+        \\  insmod efi_gop
+        \\  insmod efi_uga
+        \\  insmod video_bochs
+        \\  insmod video_cirrus
+        \\  insmod gfxterm
+        \\  insmod png
+        \\  terminal_output gfxterm
+        \\fi
+        \\set theme=/boot/grub/zethro/theme.txt
+        \\
+    );
     if (menu.testing) try w.writeAll(
         \\serial --unit=0 --speed=115200
         \\terminal_input serial console
@@ -161,7 +232,9 @@ pub fn grubMenu(w: *Io.Writer, menu: Menu) !void {
         try title(w, e);
         try w.print("' {{\n    linux {s} ", .{kernel});
         try options(w, e, "uefi");
-        try w.print("\n    initrd {s}\n}}\n", .{initrd(e)});
+        try w.writeAll("\n    initrd ");
+        try initrd(w, e, " ");
+        try w.writeAll("\n}\n");
     }
 }
 
@@ -169,13 +242,18 @@ pub fn grubMenu(w: *Io.Writer, menu: Menu) !void {
 pub fn isolinuxMenu(w: *Io.Writer, menu: Menu) !void {
     if (menu.testing) {
         try w.writeAll("serial 0 115200\ndefault entry0\ntimeout 30\nprompt 0\n");
-    } else try w.writeAll("ui vesamenu.c32\nmenu title Zethro OS installer\ntimeout 0\n");
+    } else try w.print(
+        "ui vesamenu.c32\ninclude zethro.cfg\nmenu title Zethro OS {s}\ntimeout 0\n",
+        .{menu.version},
+    );
     var i: usize = 0;
     for (menuEntries(menu)) |slot| {
         const e = slot orelse continue;
         try w.print("label entry{d}\n    menu label ", .{i});
         try title(w, e);
-        try w.print("\n    kernel {s}\n    append initrd={s} ", .{ kernel, initrd(e) });
+        try w.print("\n    kernel {s}\n    append initrd=", .{kernel});
+        try initrd(w, e, ",");
+        try w.writeAll(" ");
         try options(w, e, "bios");
         try w.writeAll("\n");
         i += 1;
@@ -205,178 +283,6 @@ pub fn pendingList(w: *Io.Writer, pending: []const []const u8) !void {
     for (pending) |name| try w.print("{s}\n", .{name});
 }
 
-const testing = std.testing;
-
-fn render(comptime f: anytype, args: anytype) ![]u8 {
-    var out: Io.Writer.Allocating = .init(testing.allocator);
-    errdefer out.deinit();
-    try @call(.auto, f, .{&out.writer} ++ args);
-    return out.toOwnedSlice();
-}
-
-fn has(text: []const u8, part: []const u8) bool {
-    return std.mem.indexOf(u8, text, part) != null;
-}
-
-test "poolName reads the package name of a pool path" {
-    try testing.expectEqualStrings("curl", poolName("/pool/main/c/curl/curl_8.14.1-2_amd64.deb").?);
-    try testing.expectEqualStrings("g++", poolName("/pool/main/g/gcc/g++_14.2.0-19_amd64.deb").?);
-    try testing.expect(poolName("/pool/main/c/curl/curl_8.14.1-2_amd64.udeb") == null);
-    try testing.expect(poolName("/pool/main/c/curl/Curl;rm_1_amd64.deb") == null);
-    try testing.expect(poolName("/pool/main/c/curl/README") == null);
-}
-
-test "select splits by the pool and skips this repository's packages" {
-    var n: usize = 0;
-    const list = try pkglist.parse(testing.allocator,
-        \\curl  # R-NET-02
-        \\nmap  # R-NET-02
-        \\zethro-setup  # R-INST-02
-    , &n);
-    defer list.deinit(testing.allocator);
-    var pool: std.StringHashMapUnmanaged(void) = .empty;
-    defer pool.deinit(testing.allocator);
-    try pool.put(testing.allocator, "curl", {});
-    try pool.put(testing.allocator, "zethro-setup", {});
-    const s = try select(testing.allocator, &.{list}, &pool);
-    defer s.deinit(testing.allocator);
-    try testing.expectEqual(@as(usize, 1), s.install.len);
-    try testing.expectEqualStrings("curl", s.install[0]);
-    try testing.expectEqual(@as(usize, 1), s.pending.len);
-    try testing.expectEqualStrings("nmap", s.pending[0]);
-}
-
-test "preseed: shared part, package include, late command; no test content by default" {
-    const p = try render(
-        preseed,
-        .{
-            "d-i passwd/root-login boolean false\n",
-            .server,
-            &[_][]const u8{ "curl", "nano" },
-            &[_][]const u8{ "grub-efi-amd64-signed", "shim-signed" },
-            null,
-        },
-    );
-    defer testing.allocator.free(p);
-    try testing.expect(std.mem.startsWith(u8, p, "d-i passwd/root-login boolean false\n"));
-    // PK-05: the firmware's boot loader follows the edition's packages.
-    try testing.expect(
-        has(p, "d-i pkgsel/include string curl nano grub-efi-amd64-signed shim-signed\n"),
-    );
-    try testing.expect(
-        has(p, "d-i preseed/late_command string sh /cdrom/preseed/late.sh server\n"),
-    );
-    try testing.expect(!has(p, "test_key"));
-}
-
-test "preseed with the test overlay installs the test key after late.sh" {
-    const p = try render(
-        preseed,
-        .{
-            "",
-            .desktop,
-            &[_][]const u8{"curl"},
-            &[_][]const u8{"grub-pc"},
-            "d-i passwd/username string tester\n",
-        },
-    );
-    defer testing.allocator.free(p);
-    try testing.expect(has(p, "d-i passwd/username string tester\n"));
-    try testing.expect(has(p, "late_command string sh /cdrom/preseed/late.sh desktop && "));
-    try testing.expect(
-        has(p, "/cdrom/zethro/test_key.pub /target/home/tester/.ssh/authorized_keys"),
-    );
-    // IN-06: the test user may run zethro-setup alone; the file is checked by visudo.
-    try testing.expect(has(p, " && cp /cdrom/zethro/90-zethro-test /target/etc/sudoers.d/"));
-    try testing.expect(has(p, " && in-target visudo -cf /etc/sudoers.d/90-zethro-test"));
-    // IN-06: on the desktop test image the test user logs in after the greeter has shown.
-    try testing.expect(has(p, " && mkdir -p /target/etc/lightdm/lightdm.conf.d" ++
-        " && cp /cdrom/zethro/90-zethro-test.conf /target/etc/lightdm/lightdm.conf.d/"));
-}
-
-test "the server test image has no autologin" {
-    const p = try render(
-        preseed,
-        .{ "", .server, &[_][]const u8{"curl"}, &[_][]const u8{"grub-pc"}, "x\n" },
-    );
-    defer testing.allocator.free(p);
-    try testing.expect(has(p, "90-zethro-test /target/etc/sudoers.d/"));
-    try testing.expect(!has(p, "lightdm"));
-}
-
-test "grub menu: both editions, expert and rescue; the test entry only in test images" {
-    const g = try render(grubMenu, .{Menu{ .edition = .server, .testing = false }});
-    defer testing.allocator.free(g);
-    try testing.expect(has(g, "menuentry 'Install Zethro OS server'"));
-    try testing.expect(has(g, "menuentry 'Install Zethro OS desktop'"));
-    try testing.expect(has(g, "menuentry 'Install (expert, all questions)'"));
-    try testing.expect(has(g, "menuentry 'Rescue'"));
-    try testing.expect(
-        std.mem.indexOf(u8, g, "'Install Zethro OS server'").? <
-            std.mem.indexOf(u8, g, "'Install Zethro OS desktop'").?,
-    );
-    try testing.expect(has(g, "preseed/file=/cdrom/preseed/zethro-server-uefi.cfg"));
-    try testing.expect(
-        has(g, "partman-auto/expert_recipe_file=/cdrom/preseed/partman-uefi.recipe"),
-    );
-    try testing.expect(!has(g, "console=ttyS0"));
-    try testing.expect(!has(g, "set timeout"));
-    const t = try render(grubMenu, .{Menu{ .edition = .server, .testing = true }});
-    defer testing.allocator.free(t);
-    try testing.expect(has(t, "set timeout=3"));
-    try testing.expect(has(t, "terminal_output serial console"));
-    try testing.expect(has(t, "preseed/file=/cdrom/preseed/zethro-server-uefi-test.cfg"));
-    try testing.expect(has(t, "priority=critical"));
-    try testing.expect(has(t, "--- console=ttyS0,115200n8"));
-}
-
-test "isolinux menu: BIOS recipe; desktop image lists desktop first" {
-    const m = try render(isolinuxMenu, .{Menu{ .edition = .desktop, .testing = false }});
-    defer testing.allocator.free(m);
-    try testing.expect(
-        has(m, "partman-auto/expert_recipe_file=/cdrom/preseed/partman-bios.recipe"),
-    );
-    try testing.expect(
-        std.mem.indexOf(u8, m, "Install Zethro OS desktop").? <
-            std.mem.indexOf(u8, m, "Install Zethro OS server").?,
-    );
-    try testing.expect(!has(m, "serial 0"));
-    const t = try render(isolinuxMenu, .{Menu{ .edition = .desktop, .testing = true }});
-    defer testing.allocator.free(t);
-    try testing.expect(std.mem.startsWith(u8, t, "serial 0 115200\n"));
-    try testing.expect(has(t, "timeout 30"));
-    try testing.expect(has(t, "preseed/file=/cdrom/preseed/zethro-desktop-bios-test.cfg"));
-    try testing.expect(has(t, "preseed/file=/cdrom/preseed/zethro-desktop-bios.cfg"));
-}
-
-test "sources name the live mirror and the security origin" {
-    const b: base.Base = .{
-        .suite = "trixie",
-        .release = "13.7",
-        .components = &.{ "main", "non-free-firmware" },
-        .mirror = "https://deb.debian.org/debian",
-        .security_mirror = "https://security.debian.org/debian-security",
-        .snapshot_mirror = "https://snapshot.debian.org/archive/debian",
-        .snapshot = "20260913T000000Z",
-        .image = .{
-            .name = "debian-13.0.0-amd64-DVD-1.iso",
-            .sha256 = "c998fe73ca8dbce235f189a2a92873bf0a8f70b0982f361629a18a0f38b6fe92",
-        },
-    };
-    const s = try render(sources, .{b});
-    defer testing.allocator.free(s);
-    try testing.expect(
-        has(s, "URIs: https://deb.debian.org/debian\nSuites: trixie trixie-updates\n" ++
-            "Components: main non-free-firmware\n"),
-    );
-    try testing.expect(
-        has(s, "URIs: https://security.debian.org/debian-security\nSuites: trixie-security\n"),
-    );
-    try testing.expect(has(s, "Signed-By: /usr/share/keyrings/debian-archive-keyring.gpg\n"));
-}
-
-test "pending list: one name per line" {
-    const p = try render(pendingList, .{&[_][]const u8{ "nmap", "tmux" }});
-    defer testing.allocator.free(p);
-    try testing.expect(std.mem.endsWith(u8, p, "nmap\ntmux\n"));
+test {
+    _ = @import("imagefiles_test.zig");
 }

@@ -282,9 +282,9 @@ fn expectLayout(firmware: Firmware, disk_bytes: u64) !void {
     try testing.expect(root + 4 * 1024 * mib >= disk_bytes - 64 * mib);
 }
 
-test "IN-01: 16 GiB, 256 GiB and 8 TiB disks on UEFI and BIOS" {
+test "IN-01: 16, 32, 120, 256 and 1024 GiB and 8 TiB disks on UEFI and BIOS" {
     const gib: u64 = 1024 * 1024 * 1024;
-    for ([_]u64{ 16 * gib, 256 * gib, 8 * 1024 * gib }) |disk| {
+    for ([_]u64{ 16 * gib, 32 * gib, 120 * gib, 256 * gib, 1024 * gib, 8 * 1024 * gib }) |disk| {
         try expectLayout(.uefi, disk);
         try expectLayout(.bios, disk);
     }

@@ -1,31 +1,50 @@
 // SPDX-License-Identifier: BSD-2-Clause
-//! The migration of 06-network NP-01: reads Debian's `/etc/network/interfaces` and gives
-//! the netplan entries for what it configured, so the netplan file takes over. Covered:
-//! `inet dhcp`, `inet6 dhcp` and `inet6 auto` (the default of the netplan file already
-//! covers them) and `inet static` with `address`, `netmask`, `gateway` and
-//! `dns-nameservers`. Anything else (bonds, bridges, VLANs, hooks, `source` lines) is
-//! refused, so the step stops and the file stays as it is.
+//! The migration of 06-network NP-01 and NP-05: reads Debian's `/etc/network/interfaces` and
+//! gives the netplan entries for what it configured, so the netplan file takes over. Covered:
+//! DHCP and SLAAC (the default of the netplan file already covers a plain interface), static
+//! IPv4 and IPv6 with `address`, `netmask`, `gateway` and `dns-nameservers`, bonds, bridges
+//! and VLANs with the options NP-05 names. Anything else (hooks, `mapping`, other methods
+//! and options) is refused, so the step stops and the file stays as it is.
 //!
 //! Invariants: an interface name passes the allow-list of the kernel's names (SC-02);
-//! addresses are written only after `std.net` parsed them.
+//! addresses are written only after they parsed; every option value written is one of a
+//! fixed set or a number that parsed.
 
 const std = @import("std");
 const Io = std.Io;
 
 pub const max_ifaces = 32;
 
+/// One entry of netplan's `ethernets`, or the addressing of a bond, bridge or VLAN.
 pub const Static = struct {
     name: []const u8,
-    /// Address with its prefix length, e.g. `192.0.2.10/24`.
-    address: []const u8,
-    gateway: ?[]const u8,
-    dns: []const []const u8,
+    dhcp4: bool = false,
+    dhcp6: bool = false,
+    /// Each with its prefix length, IPv4 first, e.g. `192.0.2.10/24`.
+    addresses: []const []const u8 = &.{},
+    gateway4: ?[]const u8 = null,
+    gateway6: ?[]const u8 = null,
+    dns: []const []const u8 = &.{},
+};
+
+pub const Param = struct { key: []const u8, value: []const u8 };
+
+pub const Bond = struct { iface: Static, members: []const []const u8, params: []const Param };
+pub const Bridge = struct { iface: Static, ports: []const []const u8, params: []const Param };
+pub const Vlan = struct { iface: Static, id: u16, link: []const u8 };
+
+/// What the netplan file gets beside its catch-all entries.
+pub const Migrated = struct {
+    ethernets: []const Static = &.{},
+    bonds: []const Bond = &.{},
+    bridges: []const Bridge = &.{},
+    vlans: []const Vlan = &.{},
 };
 
 pub const Config = struct {
     /// Interfaces other than `lo` that the file configured.
     names: []const []const u8,
-    statics: []const Static,
+    migrated: Migrated,
 
     /// True when the file configures nothing but `lo`.
     pub fn empty(c: Config) bool {
@@ -35,10 +54,65 @@ pub const Config = struct {
 
 pub const Error = error{ OutOfMemory, Unmigratable, BadName, BadAddress };
 
-/// Parses the file. Slices borrow from `text`, except the addresses built in `arena`.
+const Method = enum { none, dhcp, auto, static, manual };
+
+/// Bond options of NP-05 in the order netplan's `parameters` are written.
+pub const bond_keys = [_][2][]const u8{
+    .{ "bond-mode", "mode" },
+    .{ "bond-miimon", "mii-monitor-interval" },
+    .{ "bond-lacp-rate", "lacp-rate" },
+    .{ "bond-xmit-hash-policy", "transmit-hash-policy" },
+    .{ "bond-primary", "primary" },
+};
+const bond_modes = [_][]const u8{
+    "balance-rr",  "active-backup", "balance-xor", "broadcast", "802.3ad", "balance-tlb",
+    "balance-alb",
+};
+const hash_policies = [_][]const u8{ "layer2", "layer2+3", "layer3+4", "encap2+3", "encap3+4" };
+
+/// Everything the file says of one interface, over its `iface` stanzas.
+pub const Rec = struct {
+    name: []const u8,
+    v4: Method = .none,
+    v6: Method = .none,
+    addresses: std.ArrayList([]const u8) = .empty,
+    gateway4: ?[]const u8 = null,
+    gateway6: ?[]const u8 = null,
+    dns: std.ArrayList([]const u8) = .empty,
+    slaves: ?std.ArrayList([]const u8) = null,
+    master: ?[]const u8 = null,
+    bond: [bond_keys.len]?[]const u8 = @splat(null),
+    ports: ?std.ArrayList([]const u8) = null,
+    stp: ?bool = null,
+    fd: ?[]const u8 = null,
+    raw_device: ?[]const u8 = null,
+
+    pub fn isBond(r: Rec) bool {
+        return r.slaves != null;
+    }
+
+    pub fn hasBondOptions(r: Rec) bool {
+        for (r.bond) |b| if (b != null) return true;
+        return false;
+    }
+
+    pub fn addressed(r: Rec) bool {
+        return r.addresses.items.len > 0;
+    }
+};
+
+/// The stanza being read: its interface, family and the static address so far.
+const Stanza = struct {
+    rec: *Rec,
+    inet6: bool,
+    method: Method,
+    address: ?[]const u8 = null,
+    netmask: ?[]const u8 = null,
+};
+
+/// Parses the file. Slices borrow from `text`, except what is built in `arena`.
 pub fn parse(arena: std.mem.Allocator, text: []const u8) Error!Config {
-    var names: std.ArrayList([]const u8) = .empty;
-    var statics: std.ArrayList(Static) = .empty;
+    var recs: std.ArrayList(*Rec) = .empty;
     var cur: ?Stanza = null;
     var it = std.mem.splitScalar(u8, text, '\n');
     while (it.next()) |raw| {
@@ -47,106 +121,197 @@ pub fn parse(arena: std.mem.Allocator, text: []const u8) Error!Config {
         var words = std.mem.tokenizeAny(u8, line, " \t");
         const key = words.next().?;
         if (std.mem.eql(u8, key, "iface")) {
-            if (cur) |s| try s.finish(arena, &statics);
-            cur = try Stanza.start(&words);
-            if (!cur.?.loopback) try addName(arena, &names, cur.?.name);
+            if (cur) |s| try finish(arena, s);
+            cur = try start(arena, &recs, &words);
         } else if (std.mem.eql(u8, key, "auto") or std.mem.startsWith(u8, key, "allow-")) {
-            while (words.next()) |n| {
-                if (!validName(n)) return error.BadName;
-            }
+            while (words.next()) |n| if (!validName(n)) return error.BadName;
         } else if (std.mem.eql(u8, key, "source")) {
             const arg = words.next() orelse return error.Unmigratable;
             if (!std.mem.eql(u8, arg, "/etc/network/interfaces.d/*")) return error.Unmigratable;
         } else if (cur) |*s| {
-            try s.option(arena, key, &words);
+            try option(arena, s, key, &words);
         } else return error.Unmigratable;
     }
-    if (cur) |s| try s.finish(arena, &statics);
-    if (names.items.len > max_ifaces) return error.Unmigratable;
-    return .{ .names = names.items, .statics = statics.items };
+    if (cur) |s| try finish(arena, s);
+    if (recs.items.len > max_ifaces) return error.Unmigratable;
+    return resolve(arena, recs.items);
 }
 
-fn addName(arena: std.mem.Allocator, names: *std.ArrayList([]const u8), n: []const u8) !void {
-    for (names.items) |o| if (std.mem.eql(u8, o, n)) return;
-    try names.append(arena, n);
+pub fn find(recs: []const *Rec, name: []const u8) ?*Rec {
+    for (recs) |r| if (std.mem.eql(u8, r.name, name)) return r;
+    return null;
 }
 
-/// One `iface` stanza and the options read so far.
-const Stanza = struct {
-    name: []const u8,
-    loopback: bool = false,
-    static: bool = false,
-    address: ?[]const u8 = null,
-    netmask: ?u6 = null,
-    gateway: ?[]const u8 = null,
-    dns: std.ArrayList([]const u8) = .empty,
+fn start(
+    arena: std.mem.Allocator,
+    recs: *std.ArrayList(*Rec),
+    words: *std.mem.TokenIterator(u8, .any),
+) Error!?Stanza {
+    const name = words.next() orelse return error.Unmigratable;
+    if (!validName(name)) return error.BadName;
+    const family = words.next() orelse return error.Unmigratable;
+    const method_text = words.next() orelse return error.Unmigratable;
+    if (words.next() != null) return error.Unmigratable;
+    const inet = std.mem.eql(u8, family, "inet");
+    if (!inet and !std.mem.eql(u8, family, "inet6")) return error.Unmigratable;
+    if (inet and std.mem.eql(u8, method_text, "loopback")) {
+        if (!std.mem.eql(u8, name, "lo")) return error.Unmigratable;
+        return null;
+    }
+    const method = std.meta.stringToEnum(Method, method_text) orelse return error.Unmigratable;
+    if (method == .none or (inet and method == .auto)) return error.Unmigratable;
+    const rec = find(recs.items, name) orelse blk: {
+        const r = try arena.create(Rec);
+        r.* = .{ .name = name };
+        try recs.append(arena, r);
+        break :blk r;
+    };
+    const slot = if (inet) &rec.v4 else &rec.v6;
+    if (slot.* != .none) return error.Unmigratable;
+    slot.* = method;
+    return .{ .rec = rec, .inet6 = !inet, .method = method };
+}
 
-    fn start(words: *std.mem.TokenIterator(u8, .any)) Error!Stanza {
-        const name = words.next() orelse return error.Unmigratable;
-        if (!validName(name)) return error.BadName;
-        const family = words.next() orelse return error.Unmigratable;
-        const method = words.next() orelse return error.Unmigratable;
+pub fn one(words: *std.mem.TokenIterator(u8, .any)) Error![]const u8 {
+    const v = words.next() orelse return error.Unmigratable;
+    if (words.next() != null) return error.Unmigratable;
+    return v;
+}
+
+fn names(
+    arena: std.mem.Allocator,
+    words: *std.mem.TokenIterator(u8, .any),
+) Error!std.ArrayList([]const u8) {
+    var out: std.ArrayList([]const u8) = .empty;
+    const first = words.next() orelse return error.Unmigratable;
+    if (std.mem.eql(u8, first, "none")) {
         if (words.next() != null) return error.Unmigratable;
-        const inet = std.mem.eql(u8, family, "inet");
-        const inet6 = std.mem.eql(u8, family, "inet6");
-        if (inet and std.mem.eql(u8, method, "loopback") and std.mem.eql(u8, name, "lo"))
-            return .{ .name = name, .loopback = true };
-        if (inet and std.mem.eql(u8, method, "dhcp")) return .{ .name = name };
-        if (inet6 and (std.mem.eql(u8, method, "dhcp") or std.mem.eql(u8, method, "auto")))
-            return .{ .name = name };
-        if (inet and std.mem.eql(u8, method, "static")) return .{ .name = name, .static = true };
+        return out;
+    }
+    var v: ?[]const u8 = first;
+    while (v) |n| : (v = words.next()) {
+        if (!validName(n)) return error.BadName;
+        try out.append(arena, n);
+    }
+    return out;
+}
+
+fn option(
+    arena: std.mem.Allocator,
+    s: *Stanza,
+    key: []const u8,
+    words: *std.mem.TokenIterator(u8, .any),
+) Error!void {
+    const r = s.rec;
+    const static_keys = [_][]const u8{ "address", "netmask", "gateway", "dns-nameservers" };
+    for (static_keys) |k| if (std.mem.eql(u8, key, k) and s.method != .static)
+        return error.Unmigratable;
+    if (std.mem.eql(u8, key, "address")) {
+        if (s.address != null) return error.Unmigratable;
+        s.address = try one(words);
+    } else if (std.mem.eql(u8, key, "netmask")) {
+        s.netmask = try one(words);
+    } else if (std.mem.eql(u8, key, "gateway")) {
+        const g = try one(words);
+        try checkAddress(g, s.inet6);
+        if (s.inet6) r.gateway6 = g else r.gateway4 = g;
+    } else if (std.mem.eql(u8, key, "dns-nameservers")) {
+        var v: ?[]const u8 = words.next() orelse return error.Unmigratable;
+        while (v) |a| : (v = words.next()) {
+            checkAddress(a, false) catch try checkAddress(a, true);
+            try r.dns.append(arena, a);
+        }
+    } else if (std.mem.eql(u8, key, "bond-slaves")) {
+        if (r.slaves != null) return error.Unmigratable;
+        r.slaves = try names(arena, words);
+    } else if (std.mem.eql(u8, key, "bond-master")) {
+        const m = try one(words);
+        if (!validName(m)) return error.BadName;
+        r.master = m;
+    } else if (std.mem.eql(u8, key, "bridge_ports") or std.mem.eql(u8, key, "bridge-ports")) {
+        if (r.ports != null) return error.Unmigratable;
+        r.ports = try names(arena, words);
+    } else if (std.mem.eql(u8, key, "bridge_stp") or std.mem.eql(u8, key, "bridge-stp")) {
+        const v = try one(words);
+        const on = oneOf(v, &.{ "on", "yes", "true" });
+        if (!on and !oneOf(v, &.{ "off", "no", "false" })) return error.Unmigratable;
+        r.stp = on;
+    } else if (std.mem.eql(u8, key, "bridge_fd") or std.mem.eql(u8, key, "bridge-fd")) {
+        const v = try one(words);
+        const n = std.fmt.parseUnsigned(u8, v, 10) catch return error.Unmigratable;
+        if (n > 30) return error.Unmigratable;
+        r.fd = v;
+    } else if (std.mem.eql(u8, key, "vlan-raw-device") or std.mem.eql(u8, key, "vlan_raw_device")) {
+        const v = try one(words);
+        if (!validName(v)) return error.BadName;
+        r.raw_device = v;
+    } else {
+        for (bond_keys, 0..) |b, i| if (std.mem.eql(u8, key, b[0])) {
+            r.bond[i] = try bondValue(i, try one(words));
+            return;
+        };
         return error.Unmigratable;
     }
+}
 
-    fn option(
-        s: *Stanza,
-        arena: std.mem.Allocator,
-        key: []const u8,
-        words: *std.mem.TokenIterator(u8, .any),
-    ) Error!void {
-        if (!s.static) return error.Unmigratable;
-        const value = words.next() orelse return error.Unmigratable;
-        if (std.mem.eql(u8, key, "address")) {
-            s.address = value;
-        } else if (std.mem.eql(u8, key, "netmask")) {
-            s.netmask = try maskBits(value);
-        } else if (std.mem.eql(u8, key, "gateway")) {
-            _ = try ip4(value);
-            s.gateway = value;
-        } else if (std.mem.eql(u8, key, "dns-nameservers")) {
-            var v: ?[]const u8 = value;
-            while (v) |a| : (v = words.next()) {
-                _ = try ip4(a);
-                try s.dns.append(arena, a);
-            }
-            return;
-        } else return error.Unmigratable;
-        if (words.next() != null) return error.Unmigratable;
-    }
+pub fn oneOf(v: []const u8, set: []const []const u8) bool {
+    for (set) |x| if (std.mem.eql(u8, v, x)) return true;
+    return false;
+}
 
-    fn finish(s: Stanza, arena: std.mem.Allocator, statics: *std.ArrayList(Static)) Error!void {
-        if (!s.static) return;
-        const addr = s.address orelse return error.Unmigratable;
-        const slash = std.mem.indexOfScalar(u8, addr, '/');
-        const host = if (slash) |i| addr[0..i] else addr;
-        _ = try ip4(host);
-        const bits: u6 = if (slash) |i| blk: {
-            if (s.netmask != null) return error.BadAddress;
-            const n = std.fmt.parseUnsigned(u6, addr[i + 1 ..], 10) catch return error.BadAddress;
-            break :blk n;
-        } else s.netmask orelse return error.BadAddress;
-        if (bits > 32) return error.BadAddress;
-        try statics.append(arena, .{
-            .name = s.name,
-            .address = try std.fmt.allocPrint(arena, "{s}/{d}", .{ host, bits }),
-            .gateway = s.gateway,
-            .dns = s.dns.items,
-        });
+/// The value of bond option `i` as netplan takes it.
+fn bondValue(i: usize, v: []const u8) Error![]const u8 {
+    switch (i) {
+        0 => {
+            if (oneOf(v, &bond_modes)) return v;
+            const n = std.fmt.parseUnsigned(u8, v, 10) catch return error.Unmigratable;
+            return if (n < bond_modes.len) bond_modes[n] else error.Unmigratable;
+        },
+        1 => {
+            const n = std.fmt.parseUnsigned(u32, v, 10) catch return error.Unmigratable;
+            return if (n <= 1_000_000) v else error.Unmigratable;
+        },
+        2 => {
+            if (oneOf(v, &.{ "slow", "0" })) return "slow";
+            if (oneOf(v, &.{ "fast", "1" })) return "fast";
+            return error.Unmigratable;
+        },
+        3 => return if (oneOf(v, &hash_policies)) v else error.Unmigratable,
+        else => return if (validName(v)) v else error.BadName,
     }
-};
+}
+
+/// The stanza's static address with its prefix length, after the address and mask parsed.
+fn finish(arena: std.mem.Allocator, maybe: ?Stanza) Error!void {
+    const s = maybe orelse return;
+    if (s.method != .static) return;
+    const addr = s.address orelse return error.Unmigratable;
+    const slash = std.mem.indexOfScalar(u8, addr, '/');
+    const host = if (slash) |i| addr[0..i] else addr;
+    try checkAddress(host, s.inet6);
+    const max: u8 = if (s.inet6) 128 else 32;
+    const bits: u8 = if (slash) |i| blk: {
+        if (s.netmask != null) return error.BadAddress;
+        break :blk std.fmt.parseUnsigned(u8, addr[i + 1 ..], 10) catch return error.BadAddress;
+    } else if (s.netmask) |m| blk: {
+        if (s.inet6) break :blk std.fmt.parseUnsigned(u8, m, 10) catch return error.BadAddress;
+        break :blk try maskBits(m);
+    } else return error.BadAddress;
+    if (bits > max) return error.BadAddress;
+    try s.rec.addresses.append(arena, try std.fmt.allocPrint(arena, "{s}/{d}", .{ host, bits }));
+}
+
+fn checkAddress(text: []const u8, inet6: bool) Error!void {
+    if (inet6) {
+        _ = std.Io.net.Ip6Address.parse(text, 0) catch return error.BadAddress;
+    } else _ = try ip4(text);
+}
+
+/// The roles of the interfaces read (`interfaces_resolve.zig`).
+const resolve = @import("interfaces_resolve.zig").resolve;
 
 /// Kernel interface names: 1 to 15 bytes of `[A-Za-z0-9_.-]`.
-fn validName(n: []const u8) bool {
+pub fn validName(n: []const u8) bool {
     if (n.len == 0 or n.len > 15) return false;
     for (n) |c| if (!std.ascii.isAlphanumeric(c) and std.mem.indexOfScalar(u8, "_.-", c) == null)
         return false;
@@ -168,32 +333,16 @@ fn ip4(s: []const u8) Error!u32 {
 }
 
 /// The prefix length of a contiguous netmask.
-fn maskBits(s: []const u8) Error!u6 {
+fn maskBits(s: []const u8) Error!u8 {
     const m = try ip4(s);
-    const bits: u6 = @intCast(@popCount(m));
+    const bits: u8 = @intCast(@popCount(m));
     const want: u32 = if (bits == 0) 0 else ~@as(u32, 0) << @intCast(32 - @as(u32, bits));
     if (m != want) return error.BadAddress;
     return bits;
 }
 
-/// The netplan `ethernets` entries of the static interfaces, indented for the file.
-pub fn writeStatics(w: *Io.Writer, statics: []const Static) Io.Writer.Error!void {
-    for (statics) |s| {
-        try w.print(
-            "    {s}:\n      dhcp4: false\n      addresses: [{s}]\n",
-            .{ s.name, s.address },
-        );
-        if (s.gateway) |g| try w.print(
-            "      routes:\n        - to: default\n          via: {s}\n",
-            .{g},
-        );
-        if (s.dns.len > 0) {
-            try w.writeAll("      nameservers:\n        addresses: [");
-            for (s.dns, 0..) |d, i| try w.print("{s}{s}", .{ if (i > 0) ", " else "", d });
-            try w.writeAll("]\n");
-        }
-    }
-}
+/// The netplan entries of `m` (`interfaces_write.zig`).
+pub const write = @import("interfaces_write.zig").write;
 
 /// The file NP-01 leaves: loopback only.
 pub const loopback =
@@ -203,90 +352,6 @@ pub const loopback =
     \\
 ;
 
-const testing = std.testing;
-
-test "the installer's DHCP file migrates to the default" {
-    var a: std.heap.ArenaAllocator = .init(testing.allocator);
-    defer a.deinit();
-    const c = try parse(a.allocator(),
-        \\# This file describes the network interfaces available on your system
-        \\source /etc/network/interfaces.d/*
-        \\
-        \\# The loopback network interface
-        \\auto lo
-        \\iface lo inet loopback
-        \\
-        \\# The primary network interface
-        \\allow-hotplug enp0s2
-        \\iface enp0s2 inet dhcp
-        \\iface enp0s2 inet6 auto
-        \\
-    );
-    try testing.expect(!c.empty());
-    try testing.expectEqualStrings("enp0s2", c.names[0]);
-    try testing.expectEqual(@as(usize, 0), c.statics.len);
-}
-
-test "loopback only is empty" {
-    var a: std.heap.ArenaAllocator = .init(testing.allocator);
-    defer a.deinit();
-    try testing.expect((try parse(a.allocator(), loopback)).empty());
-}
-
-test "a static address with netmask, gateway and DNS becomes a netplan entry" {
-    var a: std.heap.ArenaAllocator = .init(testing.allocator);
-    defer a.deinit();
-    const c = try parse(a.allocator(),
-        \\auto eth0
-        \\iface eth0 inet static
-        \\    address 192.0.2.10
-        \\    netmask 255.255.255.0
-        \\    gateway 192.0.2.1
-        \\    dns-nameservers 192.0.2.53 192.0.2.54
-        \\
-    );
-    try testing.expectEqual(@as(usize, 1), c.statics.len);
-    try testing.expectEqualStrings("192.0.2.10/24", c.statics[0].address);
-    var out: Io.Writer.Allocating = .init(testing.allocator);
-    defer out.deinit();
-    try writeStatics(&out.writer, c.statics);
-    try testing.expectEqualStrings(
-        \\    eth0:
-        \\      dhcp4: false
-        \\      addresses: [192.0.2.10/24]
-        \\      routes:
-        \\        - to: default
-        \\          via: 192.0.2.1
-        \\      nameservers:
-        \\        addresses: [192.0.2.53, 192.0.2.54]
-        \\
-    , out.written());
-}
-
-test "address with a prefix length, no gateway" {
-    var a: std.heap.ArenaAllocator = .init(testing.allocator);
-    defer a.deinit();
-    const c = try parse(a.allocator(), "iface ens3 inet static\n address 10.0.0.2/8\n");
-    try testing.expectEqualStrings("10.0.0.2/8", c.statics[0].address);
-    try testing.expect(c.statics[0].gateway == null);
-}
-
-test "what is not covered is refused" {
-    var a: std.heap.ArenaAllocator = .init(testing.allocator);
-    defer a.deinit();
-    const arena = a.allocator();
-    const unmigratable = [_][]const u8{
-        "iface br0 inet dhcp\n bridge_ports eth0\n",
-        "iface eth0 inet manual\n",
-        "iface eth0 inet6 static\n address ::1\n",
-        "iface eth0 inet static\n up ip link\n",
-        "source-directory /etc/x\n",
-    };
-    for (unmigratable) |text| try testing.expectError(error.Unmigratable, parse(arena, text));
-    try testing.expectError(error.BadName, parse(arena, "iface e;th0 inet dhcp\n"));
-    const bad = [_][]const u8{
-        "iface eth0 inet static\n address 999.1.1.1/24\n",
-        "iface eth0 inet static\n address 10.0.0.1\n netmask 255.0.255.0\n",
-    };
-    for (bad) |text| try testing.expectError(error.BadAddress, parse(arena, text));
+test {
+    _ = @import("interfaces_test.zig");
 }

@@ -1,6 +1,6 @@
 # 04 Desktop and look
 
-Specification chapter 4. Revision 9, 2026-10-23. Depends on: 01-overview, 02-base, 09-testing.
+Specification chapter 4. Revision 11, 2026-10-23. Depends on: 01-overview, 02-base, 09-testing.
 
 Xfce 4.20 (D-02), themed as Zethro (D-03). The goal: a mouse user is at home in one minute,
 and the screen looks like it was designed this decade.
@@ -71,9 +71,10 @@ spiral is drawn once, large and at 16 percent opacity, in the upper right.
 
 | Step | Skin |
 |---|---|
-| Boot menu of the installer image | GRUB theme: dark background with the gradient, the mark at the top left, entries in GRUB's own bitmap font, `unicode.pf2` built from DejaVu Sans (Inter is not available in GRUB), highlight in accent soft, footer `Zethro OS <version>` |
-| Debian installer (graphical) | The installer's banner and sidebar replaced by Zethro's: the mark, a violet progress bar in amber during long steps, the palette applied through the installer's GTK theme file; the steps list in the sidebar renamed to plain words (Language, Keyboard, Disk, Encryption, User, Install) |
-| First boot (`zethro-setup`) | Plymouth: the mark drawn arc by arc, outside in, once; progress text in muted; no scrolling log unless Escape is pressed |
+| Boot menu of the installer image | Two menus, the same mark and palette (decision of the project owner, D06.1). UEFI boots GRUB: a GRUB theme, dark background with the gradient, the mark at the top left, entries in GRUB's bitmap font, highlight in accent soft, footer `Zethro OS <version>`. BIOS boots isolinux: `vesamenu` with a 640x480 background of the same gradient and mark, the entries in its own font, the highlight in accent and the title `Zethro OS <version>` |
+| Boot menu of the installed system | The same GRUB theme, 3 s timeout (sec. 1 Boot), desktop edition |
+| Debian installer (graphical) | The installer's banner replaced by Zethro's: the mark and the wordmark on the background colour, dark and light; the palette applied through the installer's GTK theme files, the progress bar in amber. The installer has no sidebar and no list of steps: it shows one question at a time under the banner (V, the GTK frontend of cdebconf in Debian 13.0), so there is none to rename (decision of the project owner, D06.1) |
+| Boot (Plymouth) | The mark drawn arc by arc, outside in, once; messages in muted; no scrolling log unless Escape is pressed. Desktop edition, from the boot after stage 2, which installs it (03-installer ST-15) |
 | Login | LightDM greeter: the wallpaper, a centred translucent card with the user name, the mark above it |
 | Desktop | Wallpaper, panel, menus, windows per section 1 |
 | Website | The same tokens; the mark as favicon and header |
@@ -82,7 +83,11 @@ spiral is drawn once, large and at 16 percent opacity, in the upper right.
 |---|---|
 | ID-01 | The mark and wordmark are SVG in `theme/mark/`, with a license; raster versions are generated at build time, never drawn by hand twice. |
 | ID-02 | Every skin above is generated from `design.zon` by `tools/theme.zig`, so a colour change propagates to all of them in one commit. |
-| ID-03 | The installer skin is tested by the screenshot cells of the matrix at the language, disk and progress screens. |
+| ID-03 | The installer skin is tested by the screenshot cells of the matrix at the language, disk and progress screens, from D08.1 (task 3; decision of the project owner, D06.1). |
+| BT-01 | `tools/theme.zig` also writes the installer skin under `zig-out/installer-skin/`: in `initrd/`, the tree of the second initrd of 03-installer IN-12, `usr/share/graphics/logo_installer.png` and `logo_installer_dark.png` (800x75, the size of Debian's banner, V) and the GTK 2 theme files `usr/share/themes/Clearlooks/gtk-2.0/gtkrc` (light) and `usr/share/themes/dark/gtk-2.0/gtkrc` (dark), the two themes the installer's GTK frontend loads (V); the banner carries the mark and the wordmark, `Zethro` in the text colour and `OS` in muted, Inter Medium, as `theme/mark/README.md` sets them; in `grub/`, the GRUB theme of the image; in `isolinux/`, `zethro.png`, the 640x480 background of `vesamenu`. The image builder packs `initrd/` and puts the rest in place (08-pipeline sec. 2). |
+| BT-02 | GRUB themes use the font the base image and Debian's GRUB carry, GNU Unifont (`font.pf2` on the image, `unicode.pf2` on the installed system, V), not one built from DejaVu Sans, until D08.1 builds that font (task 4; decision of the project owner, D06.1). |
+| BT-03 | `zethro-theme` carries the boot skins of the installed system: the GRUB theme in `usr/share/zethro/theme/grub/` (`theme.txt`, the background, the highlight pieces, the mark) and the Plymouth theme `usr/share/plymouth/themes/zethro/` (`zethro.plymouth`, `zethro.script` and one image per arc), a script theme of Plymouth's `script` plugin; it shows the passphrase prompt of an encrypted disk as a field of dots under the mark, and its text (messages, the prompt) is drawn by `plymouth-label` (02-base PK-19). Stage 2 puts them to use (03-installer ST-15). |
+| BT-04 | The wordmark's font comes from the pool, never from the build machine: `tools/theme.zig` takes `fonts-inter` 4.1+ds-1 from the cache (`--font-deb`), checks it against its SHA-256 in `conf/packages/pool.lock` before reading it (SC-07), takes `Inter-Medium.otf` out of its `data.tar.xz` in memory, writes it to `zig-out/fonts/` with a fontconfig file that names that directory alone, and points fontconfig there for its own process (`FONTCONFIG_FILE`), so librsvg draws the text with that font and no other. Nothing is installed on the build machine (decision of the project owner, D06.1). |
 | ID-04 | No Z monogram anywhere in the identity: not as a mark, icon, watermark or wallpaper motif. The letter has been a war marking since 2022 and the project will not carry it. The spiral is the only mark. |
 
 | # | Rule |
@@ -140,3 +145,5 @@ on; vsync on; no animation longer than 150 ms.
 | 7 | 2026-10-19 | LK-01, LK-03 notes; sec. 2.2, where the theme lives (D03.2) |
 | 8 | 2026-10-23 | LK-04 licences; TH-02 `theme/out/` ignored; TH-03 set 1 in both variants; TH-04 limit L-06 (D03.2 answers) |
 | 9 | 2026-10-23 | TH-05: Orchis and the fonts from the pool (D03.2 answers, in D04.1) |
+| 10 | 2026-10-23 | Sec. 2.1: both boot menus, the installed system's menu, the installer's banner without a sidebar, Plymouth from the boot after stage 2; BT-01 to BT-03 (D06.1 decisions) |
+| 11 | 2026-10-23 | The wordmark on the installer's banner; BT-04, its font from the pool; BT-02 and ID-03 to D08.1 (decisions of the project owner on D06.1) |

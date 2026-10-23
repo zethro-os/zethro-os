@@ -25,8 +25,8 @@ const resolved_body = step.body(@embedFile("conf_resolved"));
 pub const step_def: step.Step = .{ .name = "network", .check = check, .apply = apply };
 
 /// The netplan file of the edition (06 sec. 2): the repository's file with the renderer of
-/// 06 sec. 1, then the static interfaces NP-01 migrated.
-pub fn netplan(c: *step.Ctx, statics: []const interfaces.Static) !step.Managed {
+/// 06 sec. 1, then what NP-01 and NP-05 migrated.
+pub fn netplan(c: *step.Ctx, migrated: interfaces.Migrated) !step.Managed {
     var out: std.Io.Writer.Allocating = .init(c.arena);
     const server_renderer = "  renderer: networkd\n";
     const at = comptime std.mem.indexOf(u8, netplan_body, server_renderer).?;
@@ -34,7 +34,7 @@ pub fn netplan(c: *step.Ctx, statics: []const interfaces.Static) !step.Managed {
     const desktop_renderer = "  renderer: NetworkManager\n";
     try out.writer.writeAll(if (c.edition == .server) server_renderer else desktop_renderer);
     try out.writer.writeAll(netplan_body[at + server_renderer.len ..]);
-    try interfaces.writeStatics(&out.writer, statics);
+    try interfaces.write(&out.writer, migrated);
     return .{
         .path = netplan_path,
         .rule = "R-NET-01",
@@ -95,12 +95,12 @@ pub fn units(edition: step.Edition) []const []const u8 {
     };
 }
 
-/// The static interfaces to carry: from the interfaces file before the migration, from its
-/// backup after.
-fn carried(c: *step.Ctx, live: ?interfaces.Config) ![]const interfaces.Static {
-    if (live) |cfg| if (!cfg.empty()) return cfg.statics;
-    const backup = try c.read(backup_path) orelse return &.{};
-    return (try interfaces.parse(c.arena, backup)).statics;
+/// What to carry into the netplan file: from the interfaces file before the migration, from
+/// its backup after.
+fn carried(c: *step.Ctx, live: ?interfaces.Config) !interfaces.Migrated {
+    if (live) |cfg| if (!cfg.empty()) return cfg.migrated;
+    const backup = try c.read(backup_path) orelse return .{};
+    return (try interfaces.parse(c.arena, backup)).migrated;
 }
 
 fn stubLinked(c: *step.Ctx) !bool {
@@ -186,13 +186,13 @@ fn enabled(t: *fake.Root) !void {
 test "netplan: renderer by edition, every Ethernet interface by DHCP, mode 0600" {
     var t = try fake.Root.init();
     defer t.deinit();
-    const s = try netplan(&t.ctx, &.{});
+    const s = try netplan(&t.ctx, .{});
     try testing.expectEqual(@as(std.posix.mode_t, 0o600), s.mode);
     try testing.expect(std.mem.indexOf(u8, s.body, "  renderer: networkd\n") != null);
     try testing.expect(std.mem.indexOf(u8, s.body, "dhcp4: true") != null);
     try testing.expect(std.mem.indexOf(u8, s.body, "dhcp6: true") != null);
     t.ctx.edition = .desktop;
-    const d = try netplan(&t.ctx, &.{});
+    const d = try netplan(&t.ctx, .{});
     try testing.expect(std.mem.indexOf(u8, d.body, "  renderer: NetworkManager\n") != null);
     try testing.expect(std.mem.indexOf(u8, d.body, "networkd") == null);
 }

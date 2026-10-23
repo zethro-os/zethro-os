@@ -38,6 +38,7 @@ const Opt = enum {
     key,
     port,
     user,
+    passphrase,
 };
 
 const usage =
@@ -45,7 +46,7 @@ const usage =
     \\              --firmware uefi|bios
     \\              --cpus N --memory MIB --disk GIB --out DIR --run TMPFS-DIR
     \\              [--timeout SECONDS]
-    \\              [--key FILE --port N --user NAME]
+    \\              [--key FILE --port N --user NAME] [--passphrase FILE]
     \\
 ;
 
@@ -74,6 +75,7 @@ pub fn parseArgs(argv: []const []const u8) ArgError!Cell {
         .out = try args.path(try args.need(raw.get(.out))),
         .run = try absolute(try args.path(try args.need(raw.get(.run)))),
         .timeout_s = if (raw.get(.timeout)) |t| try args.int(u32, t, 1, 3600) else null,
+        .passphrase = if (raw.get(.passphrase)) |p| try args.path(p) else null,
         .ssh = if (ssh_given == 0) null else .{
             .key = try args.path(raw.get(.key).?),
             .port = try args.int(u16, raw.get(.port).?, 1024, 65535),
@@ -100,6 +102,32 @@ pub fn sumsLookup(sums: []const u8, image: []const u8) ?[]const u8 {
     return null;
 }
 
+/// The passphrase in the file of `--passphrase`: one line of 24 to 64 letters and digits,
+/// the form the image builder writes (03-installer IN-06), so it is one line on the console.
+pub fn passphraseOf(text: []const u8) ArgError![]const u8 {
+    const p = if (std.mem.endsWith(u8, text, "\n")) text[0 .. text.len - 1] else text;
+    if (p.len < 24 or p.len > 64) return error.BadValue;
+    for (p) |c| if (!std.ascii.isAlphanumeric(c)) return error.BadValue;
+    return p;
+}
+
+/// The image's SHA-256, given or from the line of the sums file that names the image.
+fn readSha256(io: std.Io, arena: std.mem.Allocator, cell: Cell) ![32]u8 {
+    switch (cell.sha256) {
+        .hex => |h| return h,
+        .sums => |f| {
+            const text = try std.Io.Dir.cwd().readFileAlloc(io, f, arena, .limited(1 << 16));
+            return args.sha256(sumsLookup(text, cell.image) orelse return error.NoLineForImage);
+        },
+    }
+}
+
+/// The passphrase of an encrypted cell, from the file `--passphrase` named, or null.
+fn readPassphrase(io: std.Io, arena: std.mem.Allocator, cell: Cell) !?[]const u8 {
+    const f = cell.passphrase orelse return null;
+    return try passphraseOf(try std.Io.Dir.cwd().readFileAlloc(io, f, arena, .limited(128)));
+}
+
 pub fn main(init: std.process.Init) !u8 {
     const arena = init.arena.allocator();
     var buf: [4096]u8 = undefined;
@@ -111,25 +139,15 @@ pub fn main(init: std.process.Init) !u8 {
         try w.flush();
         return 2;
     };
-    const sha256 = switch (cell.sha256) {
-        .hex => |h| h,
-        .sums => |f| blk: {
-            const cwd = std.Io.Dir.cwd();
-            const text = cwd.readFileAlloc(init.io, f, arena, .limited(1 << 16)) catch |err| {
-                try w.print("could not run {s}: {s}: {t}\n", .{ cell.name, f, err });
-                try w.flush();
-                return 2;
-            };
-            const hex = sumsLookup(text, cell.image) orelse "";
-            break :blk args.sha256(hex) catch {
-                try w.print(
-                    "could not run {s}: {s} has no line for {s}\n",
-                    .{ cell.name, f, cell.image },
-                );
-                try w.flush();
-                return 2;
-            };
-        },
+    const sha256 = readSha256(init.io, arena, cell) catch |err| {
+        try w.print("could not run {s}: the image's SHA-256: {t}\n", .{ cell.name, err });
+        try w.flush();
+        return 2;
+    };
+    const passphrase = readPassphrase(init.io, arena, cell) catch |err| {
+        try w.print("could not run {s}: {s}: {t}\n", .{ cell.name, cell.passphrase.?, err });
+        try w.flush();
+        return 2;
     };
     const work = try qemu.Work.init(arena, cell);
     const machine = host.probe(init.io);
@@ -152,6 +170,7 @@ pub fn main(init: std.process.Init) !u8 {
         .qemu_txt = work.qemu_txt,
         .qmp = work.qmp,
         .screen_stem = work.screen_stem,
+        .passphrase = passphrase,
     });
     try w.flush();
     return status;
@@ -302,4 +321,39 @@ test "parseArgs takes the run directory of the throwaway disk, an absolute path"
     for ([_][]const u8{ "zig-out/run", "/a,b", "" }) |bad|
         try testing.expectError(error.BadValue, parseArgs(&withArg("--run", bad)));
     try testing.expectError(error.MissingOption, parseArgs(base_args[0 .. base_args.len - 2]));
+}
+
+test "parseArgs takes the passphrase file of an encrypted cell (09-testing sec. 3, unlock)" {
+    try testing.expect((try parseArgs(&base_args)).passphrase == null);
+    const c = try parseArgs(&(base_args ++ [_][]const u8{
+        "--passphrase", "/store/zethro/cache/test-key-server/passphrase",
+    }));
+    try testing.expectEqualStrings(
+        "/store/zethro/cache/test-key-server/passphrase",
+        c.passphrase.?,
+    );
+    try testing.expectError(
+        error.BadValue,
+        parseArgs(&(base_args ++ [_][]const u8{ "--passphrase", "a b" })),
+    );
+}
+
+test "passphraseOf: the file's one line of letters and digits, 24 to 64 of them" {
+    try testing.expectEqualStrings(
+        "0123456789abcdef01234567",
+        try passphraseOf("0123456789abcdef01234567\n"),
+    );
+    try testing.expectEqualStrings(
+        "0123456789abcdef01234567",
+        try passphraseOf("0123456789abcdef01234567"),
+    );
+    const bad = [_][]const u8{
+        "",
+        "short\n",
+        "0123456789abcdef0123456 7\n",
+        "0123456789abcdef01234567\n\n",
+        "0123456789abcdef01234567;\n",
+        "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0\n",
+    };
+    for (bad) |b| try testing.expectError(error.BadValue, passphraseOf(b));
 }

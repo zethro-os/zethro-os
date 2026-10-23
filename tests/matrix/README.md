@@ -16,13 +16,17 @@ over SSH running stage 2 again, which must change nothing, and the doctor, which
 
 | Cell | Firmware | CPUs, memory | Disk, network |
 |---|---|---|---|
-| `uefi-server-fresh` | UEFI, Secure Boot on | 8, 2 GiB | 16 GiB plain, DHCP |
+| `uefi-server-encrypted-fresh` | UEFI, Secure Boot on | 8, 2 GiB | 16 GiB encrypted, DHCP |
 | `bios-desktop-fresh` | BIOS | 8, 8 GiB | 16 GiB plain, DHCP |
 
 The desktop cell also sees the greeter and the test user's session (IN-06 autologin) and
 saves both screens, then, after the doctor, the terminal, the file manager and the settings
 in the dark theme and the settings again in the light one (04 LK-06).
-`bios-server-fresh.expect` stays for the full matrix (D08.1).
+`bios-server-encrypted-fresh.expect` stays for the full matrix (D08.1). From D06.1 the server
+test image installs encrypted with a passphrase generated per build, which the runner reads
+from `<cache>/test-key-server/passphrase` (`--passphrase`) and types at each `unlock` line;
+every cell prints the installer's question audit (03-installer IN-10) and the log marks
+the seconds at which each console expectation was met (09-testing MX-06).
 
 Both test images build at once, and each cell starts when its image is ready, so the two
 cells run side by side (09-testing sec. 3, speed). The cell disks live on `<cache>/run`,
@@ -40,7 +44,7 @@ the desktop cell 1800 s (`--timeout`); the runner verifies
 the image against the `.sha256` file the builder writes beside it (`--sums`, SC-07). Without
 `-Dbase` and `-Dcache` the quick matrix is reported as not run and `check` fails
 (docs/PROCESS.md rule 11).
-Encrypted and static cells are known gaps until D06.1.
+Static cells are a known gap (09-testing sec. 2).
 
 ## Expectation files
 
@@ -54,6 +58,7 @@ line, `#` starts a comment:
 | `forbid TEXT` | No line may contain TEXT |
 | `allow TEXT` | A line containing TEXT is exempt from every `forbid`, built-in ones included |
 | `timeout N` | Seconds for the whole run, 1 to 3600; default 60 |
+| `unlock TEXT` | As `expect`; when met, the runner types the cell's passphrase (`--passphrase FILE`) and a newline on the serial console; the passphrase is never logged |
 | `ssh CHECK` | After `end`, any number of times: the runner connects over SSH and runs the fixed command of CHECK, `doctor` (`sudo -n /usr/sbin/zethro-setup && sudo -n /usr/sbin/zethro-doctor`, through the test sudoers entry), `stage` (`cat /etc/zethro/edition /etc/zethro/stage`), `setup` (the same, then `sudo -n /usr/sbin/zethro-setup`), `greeter` (waits up to 240 s for LightDM's greeter session, looking each second, then 5 s for it to draw) `session` (waits up to 30 s, LightDM's autologin delay, for the test user's graphical session, looking each second, then 60 s idle), `terminal`, `files`, `settings` (each closes the others, starts that application in the session, waits up to 20 s for it and 3 s for its window; `terminal` first prints the GTK theme in use), `light` (sets the light variant, `Zethro-Light`, and prints the theme in use) `lynis` (runs `lynis audit system --quick` through the test entry and judges its screen in the guest: prints `lynis: index N` and each warning not in `tests/lynis-accepted.list`; exit 1 below 80 or on such a warning, 09-testing MX-04) or `locked` (prints the test user's binding of Super+L, then waits up to 60 s for LightDM's greeter beside the test user's session on seat0, then 5 s for it to draw; the cell presses the key with `sendkey` first); the `expect` lines that follow match its output, and its exit status must be 0 |
 | `sendkey KEYS` | After `end`, between SSH phases: the keys pressed together over QMP (`send-key`), one to three QEMU key names of `a-z`, `0-9`, `_`, joined by `-` |
 | `screendump NAME` | After `end`, between SSH phases: the screen saved over QMP as `<cell>-NAME.png`; NAME is 1 to 32 of `a-z`, `0-9`, `-` |

@@ -15,6 +15,7 @@ const step = @import("setup/step.zig");
 const table = @import("doctor/table.zig");
 const report = @import("doctor/report.zig");
 const upstream = @import("upstream.zig");
+const boot_checks = @import("doctor/checks/boot.zig");
 const base = @import("doctor/checks/base.zig");
 const network = @import("doctor/checks/network.zig");
 const shell = @import("doctor/checks/shell.zig");
@@ -58,6 +59,8 @@ pub const checks = [_]struct { []const u8, Check }{
     .{ "R-BASE-03", resources.resources },
     .{ "R-INST-02", base.stage },
     .{ "R-INST-03", base.marker },
+    .{ "R-INST-05", boot_checks.luks },
+    .{ "R-DESK-06", boot_checks.skins },
     .{ "R-TOOL-01", shell.shell },
     .{ "R-TOOL-02", tools.present },
     .{ "R-TOOL-03", tools.zig },

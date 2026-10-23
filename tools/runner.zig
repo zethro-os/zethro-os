@@ -2,10 +2,9 @@
 //! Runs one matrix cell (09-testing sec. 3): verifies the image against its SHA-256 (SC-07),
 //! prepares a private copy of the firmware variables and a fresh disk on the run tmpfs
 //! (MX-03), starts the emulator, follows its serial console through a pipe and the
-//! expectation file, then runs the file's phases in order,
-//! each fixed command over SSH (`remote.zig`) and each screenshot or key press over QMP
-//! (`qmp.zig`), and
-//! reports in the manner of kernel 04-build-test sec. 7.3.
+//! expectation file, typing the passphrase at `unlock`, then runs the file's phases in order,
+//! each command over SSH (`remote.zig`), each screenshot or key press over QMP (`qmp.zig`),
+//! and reports in the manner of kernel 04-build-test sec. 7.3.
 //!
 //! Invariants: the emulator's process group is killed on every path out of a run, signals
 //! included (`cleanup.zig`), and the cell's directory on the run tmpfs removed after it;
@@ -52,6 +51,8 @@ pub const Plan = struct {
     /// The QMP socket and the start of each screenshot's file name (09-testing sec. 3).
     qmp: []const u8,
     screen_stem: []const u8,
+    /// The passphrase typed at each `unlock` line, never logged (09-testing sec. 3).
+    passphrase: ?[]const u8 = null,
 };
 
 /// Runs `plan` and writes the report to `w`. Returns the exit status: 0 passed, 1 failed,
@@ -70,13 +71,8 @@ pub fn run(
     const spec = expect.parse(gpa, text, &line_no) catch |err|
         return cannotRun(w, plan.name, "{s}:{d}: {t}", .{ plan.expect, line_no, err });
     defer spec.deinit(gpa);
-    if (spec.hasSsh() and plan.ssh == null)
-        return cannotRun(
-            w,
-            plan.name,
-            "{s} has an SSH phase but the cell has no SSH options",
-            .{plan.expect},
-        );
+    if (mismatch(&spec, plan)) |why|
+        return cannotRun(w, plan.name, "{s} {s}", .{ plan.expect, why });
     const same = sha256.matches(gpa, io, .cwd(), plan.image, plan.sha256) catch |err|
         return cannotRun(w, plan.name, "{s}: {t}", .{ plan.image, err });
     if (!same) return cannotRun(
@@ -94,14 +90,14 @@ pub fn run(
     prepare(gpa, io, plan) catch |err|
         return cannotRun(w, plan.name, "preparing {s}: {t}", .{ plan.out, err });
     defer Io.Dir.cwd().deleteTree(io, plan.run_dir) catch {};
-
     const qemu_out = Io.Dir.cwd().createFile(io, plan.qemu_txt, .{}) catch |err|
         return cannotRun(w, plan.name, "{s}: {t}", .{ plan.qemu_txt, err });
     defer qemu_out.close(io);
     // 09-testing sec. 3: QEMU dies with the runner, in its own group, cleaned up on signals.
     var child = std.process.spawn(io, .{
         .argv = try std.mem.concat(arena, []const u8, &.{ &cleanup.pdeathsig, plan.qemu }),
-        .stdin = .ignore,
+        // The serial console's input, for the passphrase of an encrypted cell.
+        .stdin = if (plan.passphrase != null) .pipe else .ignore,
         .stdout = .pipe,
         .stderr = .{ .file = qemu_out },
         .pgid = 0,
@@ -110,11 +106,23 @@ pub fn run(
     const console = child.stdout.?;
     child.stdout = null;
     defer console.close(io);
+    const keyboard = child.stdin;
+    child.stdin = null;
+    defer if (keyboard) |k| k.close(io);
     defer child.kill(io);
     cleanup.arm(child.id.?, plan.disk, plan.run_dir) catch |err|
         return cannotRun(w, plan.name, "{s}: {t}", .{ plan.run_dir, err });
     defer cleanup.disarm();
-    return boot(gpa, arena, io, w, plan, &spec, &child, console);
+    return boot(gpa, arena, io, w, plan, &spec, &child, console, keyboard);
+}
+
+/// What the expectation file needs and the cell lacks, or null.
+fn mismatch(spec: *const expect.Spec, plan: Plan) ?[]const u8 {
+    if (spec.hasSsh() and plan.ssh == null)
+        return "has an SSH phase but the cell has no SSH options";
+    if (spec.hasUnlock() and plan.passphrase == null)
+        return "has an unlock line but the cell has no passphrase";
+    return null;
 }
 
 /// The two phases and the verdict, with the emulator running.
@@ -127,6 +135,7 @@ fn boot(
     spec: *const expect.Spec,
     child: *std.process.Child,
     console: Io.File,
+    keyboard: ?Io.File,
 ) !u8 {
     const log_file = try Io.Dir.cwd().createFile(io, plan.log, .{});
     defer log_file.close(io);
@@ -139,7 +148,9 @@ fn boot(
     var sink: Sink = .{ .log = &log.interface, .matcher = .console(spec) };
     const start = Io.Timestamp.now(io, .awake);
     const deadline = start.addDuration(.fromSeconds(limitSeconds(spec.timeout_s, plan.timeout_s)));
-    var failure = try consolePhase(io, console.handle, spec, &sink, &raw.interface, deadline);
+    const input: Input = .{ .file = keyboard, .passphrase = plan.passphrase, .start = start };
+    const fd = console.handle;
+    var failure = try consolePhase(io, fd, spec, &sink, &raw.interface, deadline, input);
     // The rest of the console goes to the raw log until the emulator ends, so the guest
     // never waits on a full pipe while the phases run.
     var drain = try io.concurrent(serial.drain, .{ console.handle, &raw.interface });
@@ -204,8 +215,13 @@ fn prepare(gpa: std.mem.Allocator, io: Io, plan: Plan) !void {
     if (!res.term.success()) return error.QemuImgFailed;
 }
 
+/// The console's input, the passphrase typed at `unlock`, the start of the run (MX-06).
+const Input = struct { file: ?Io.File, passphrase: ?[]const u8, start: Io.Timestamp };
+
 /// Follows the console on `fd` until the `end` text, a forbidden line, the end of the
-/// emulator or the deadline, copying it to `raw`; each line is matched as it arrives.
+/// emulator or the deadline, copying it to `raw`; each line is matched as it arrives. Each
+/// expectation met is logged with the seconds since the start (09-testing MX-06), and each
+/// `unlock` line met is answered with the passphrase on `input`, which is never logged.
 /// Returns the reason of a failure, or null.
 fn consolePhase(
     io: Io,
@@ -214,8 +230,10 @@ fn consolePhase(
     sink: *Sink,
     raw: *Io.Writer,
     deadline: Io.Timestamp,
+    input: Input,
 ) !?[]const u8 {
     var splitter: expect.LineSplitter = .{};
+    var typed: usize = 0;
     var buf: [64 * 1024]u8 = undefined;
     var total: u64 = 0;
     while (true) {
@@ -234,8 +252,19 @@ fn consolePhase(
         total += n;
         if (total > max_log) return "log reached 64 MiB";
         try raw.writeAll(buf[0..n]);
+        const before = sink.matcher.next;
         try splitter.feed(buf[0..n], sink);
         if (sink.matcher.pending()) |want| _ = try splitter.flushIfContains(want, sink);
+        const seconds = input.start.durationTo(Io.Timestamp.now(io, .awake)).toSeconds();
+        for (spec.console[before..sink.matcher.next]) |met|
+            try sink.log.print("--- at {d} s: {s}\n", .{ seconds, met });
+        for (0..expect.unlocksDue(spec.unlocks, sink.matcher.next, typed)) |_| {
+            try sink.log.writeAll("--- unlock: passphrase typed on the serial console\n");
+            const file = input.file orelse return "unlock without the console's input";
+            try file.writeStreamingAll(io, input.passphrase.?);
+            try file.writeStreamingAll(io, "\n");
+            typed += 1;
+        }
         // The log on disk follows the console while the cell runs, for whoever watches it.
         try sink.log.flush();
         if (sink.forbidden != null) return "forbidden line";
@@ -331,20 +360,20 @@ const Sink = struct {
     }
 };
 
-const Tail = struct {
+pub const Tail = struct {
     buf: [tail_lines][expect.max_line]u8 = undefined,
     len: [tail_lines]usize = @splat(0),
     next: usize = 0,
     count: usize = 0,
 
-    fn push(t: *Tail, text: []const u8) void {
+    pub fn push(t: *Tail, text: []const u8) void {
         @memcpy(t.buf[t.next][0..text.len], text);
         t.len[t.next] = text.len;
         t.next = (t.next + 1) % tail_lines;
         t.count = @min(t.count + 1, tail_lines);
     }
 
-    fn write(t: *const Tail, w: *Io.Writer) !void {
+    pub fn write(t: *const Tail, w: *Io.Writer) !void {
         for (0..t.count) |k| {
             const i = (t.next + tail_lines - t.count + k) % tail_lines;
             try w.print("    {s}\n", .{t.buf[i][0..t.len[i]]});
@@ -352,21 +381,6 @@ const Tail = struct {
     }
 };
 
-const testing = std.testing;
-
-test "tail keeps the last 40 lines in order" {
-    var t: Tail = .{};
-    var name: [8]u8 = undefined;
-    for (0..45) |i| t.push(try std.fmt.bufPrint(&name, "l{d}", .{i}));
-    var out: [1024]u8 = undefined;
-    var w: Io.Writer = .fixed(&out);
-    try t.write(&w);
-    try testing.expect(std.mem.startsWith(u8, w.buffered(), "    l5\n    l6\n"));
-    try testing.expect(std.mem.endsWith(u8, w.buffered(), "    l44\n"));
-}
-
-test "limitSeconds takes the shorter of the file's and the cell's limit" {
-    try testing.expectEqual(@as(u32, 900), limitSeconds(3600, 900));
-    try testing.expectEqual(@as(u32, 300), limitSeconds(300, 900));
-    try testing.expectEqual(@as(u32, 3600), limitSeconds(3600, null));
+test {
+    _ = @import("runner_test.zig");
 }

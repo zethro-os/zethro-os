@@ -5,6 +5,10 @@
 # and the doctor over SSH, which measures the idle session (04-desktop sec. 4, R-BASE-03).
 timeout 3600
 expect Linux version
+# 03-installer IN-10, 09-testing MX-05: the question audit of the test late command, on the
+# console; a question no preseed answers fails the cell.
+expect zethro-di: questions:
+forbid : none
 expect reboot: Restarting system
 # Stage 2 on the first boot, before the display manager and the login prompt (ST-08).
 expect zethro-setup: apt: applied
@@ -43,6 +47,10 @@ expect ok   R-BASE-03 memory in use
 expect ok   R-BASE-03 no process above
 expect ok   R-INST-02
 expect ok   R-INST-03
+expect ok   R-INST-05 plain disk
+expect ok   R-DESK-06 GRUB drop-in
+expect ok   R-DESK-06 GRUB theme in /boot/grub/themes/zethro
+expect ok   R-DESK-06 Plymouth theme zethro
 expect ok   R-TOOL-01
 expect ok   R-TOOL-02
 expect ok   R-TOOL-03

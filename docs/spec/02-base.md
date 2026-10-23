@@ -1,6 +1,6 @@
 # 02 Base system and packages
 
-Specification chapter 2. Revision 15, 2026-10-23. Depends on: 01-overview.
+Specification chapter 2. Revision 18, 2026-10-23. Depends on: 01-overview.
 
 Debian 13 "trixie", released 2025-08-09, kernel 6.12 LTS, GCC 14.2, Python 3.13, Xfce 4.20,
 supported for five years (Debian release announcement).
@@ -60,7 +60,7 @@ Desktop list adds:
 |---|---|---|
 | PK-17 | Desktop | `xfce4` (4.20), `xfce4-goodies` subset: `xfce4-terminal`, `xfce4-whiskermenu-plugin`, `xfce4-pulseaudio-plugin`, `xfce4-power-manager`, `xfce4-power-manager-plugins` (2), `xfce4-screenshooter`, `thunar-archive-plugin`, `xfce4-genmon-plugin` (the reboot notice, 07 sec. 3); `lightdm`, `lightdm-gtk-greeter`, `light-locker` (3); `xorg`; `network-manager`, `network-manager-gnome`; `blueman`; `pipewire`, `pipewire-pulse`, `wireplumber`; `cups`, `system-config-printer` |
 | PK-18 | Applications | `firefox-esr`, `thunar`, `mousepad`, `ristretto`, `atril`, `file-roller`, `galculator`, `xfce4-settings` |
-| PK-19 | Look | `zethro-theme` (04), `orchis-gtk-theme`, `papirus-icon-theme`, `fonts-inter`, `fonts-jetbrains-mono`, `fonts-noto-color-emoji`, `plymouth-themes` (4) |
+| PK-19 | Look | `zethro-theme` (04), `orchis-gtk-theme`, `papirus-icon-theme`, `fonts-inter`, `fonts-jetbrains-mono`, `fonts-noto-color-emoji`, `plymouth-label` (4) |
 | - | Editors | Lite XL from upstream (05), not a package |
 
 The desktop list holds PK-17 and PK-18 from D03.1; PK-19, the look, enters with the theme
@@ -73,7 +73,9 @@ through LightDM, whose greeter unlocks (decision of the project owner, D03.1; V,
 (4) V, D03.2: Debian 13 has no `materia-gtk-theme`; DVD-1 carries `papirus-icon-theme` and
 `fonts-noto-color-emoji`, not `fonts-inter` or `fonts-jetbrains-mono`, which the pool would
 bring. From D03.2 the desktop list holds `zethro-theme`, `papirus-icon-theme` and
-`fonts-noto-color-emoji`; `plymouth-themes` waits for the Plymouth skin (D06.1). From D04.1,
+`fonts-noto-color-emoji`; `plymouth-themes` waited for the Plymouth skin, which D06.1 made a theme
+of its own, so the list names `plymouth-label` instead, the text of that theme (04 BT-03; V, D06.1:
+on DVD-1, 24.004.60-5, as `plymouth`). From D04.1,
 by decision of the project owner (D03.2 answers), the pool of IN-07 brings `fonts-inter`
 4.1+ds-1, `fonts-jetbrains-mono` 2.304+ds-5 and `orchis-gtk-theme` 2024-11-03+ds-1, the
 Material base theme Debian 13 ships in place of Materia (04 TH-05); V: their dependencies
@@ -125,3 +127,4 @@ it links into `/usr/local/bin`.
 | 15 | 2026-10-23 | PK-13 `libpam-pwquality`, `mokutil`; PK-17 `xfce4-genmon-plugin` (D05.1) |
 | 16 | 2026-10-23 | PK-13 without `apparmor-profiles`; `acct`, `sysstat`, `apt-listchanges`, `apt-show-versions` (D05.1 answers) |
 | 17 | 2026-10-23 | PK-13 without `apt-show-versions` (07 sec. 4.1, E, D05.1) |
+| 18 | 2026-10-23 | PK-19 `plymouth-label` for `plymouth-themes` (D06.1) |

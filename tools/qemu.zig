@@ -33,6 +33,8 @@ pub const Cell = struct {
     /// The tmpfs directory of the cell's throwaway disk (09-testing MX-03).
     run: []const u8,
     ssh: ?Ssh,
+    /// The file of the passphrase an encrypted cell types at `unlock` (09-testing sec. 3).
+    passphrase: ?[]const u8 = null,
 };
 
 /// What the runner found on the host: KVM it may open.

@@ -34,6 +34,10 @@ pub const Options = struct {
     theme: ?[]const u8,
     /// The `zethro-examples` package for the pool (05-shell-tools DV-01).
     examples: []const u8,
+    /// The installer skin of `zig build theme` (04-desktop BT-01, 03-installer IN-12).
+    skin: []const u8,
+    /// The installer's tool `zethro-di` (03-installer IN-11).
+    di: []const u8,
 };
 
 pub const ArgError = args.Error;
@@ -50,18 +54,21 @@ const Opt = enum {
     doctor,
     examples,
     theme,
+    skin,
+    di,
 };
 
 const usage =
     \\usage: image --base ISO --sha256 HEX --cache DIR --edition server|desktop
     \\             --version MAJOR.MINOR --variant product|test --root DIR --setup DEB
-    \\             --doctor DEB --examples DEB [--theme DEB (desktop)]
+    \\             --doctor DEB --examples DEB --skin DIR --di FILE
+    \\             [--theme DEB (desktop)]
     \\
 ;
 
 /// Parses `--name value` pairs: base, sha256, cache, edition (server|desktop), version
-/// (`MAJOR.MINOR`), variant (product|test), root, setup, doctor, examples; theme on the
-/// desktop only.
+/// (`MAJOR.MINOR`), variant (product|test), root, setup, doctor, examples, skin, di; theme
+/// on the desktop only.
 pub fn parseArgs(argv: []const []const u8) ArgError!Options {
     const raw = try args.pairs(Opt, argv);
     const variant = try args.need(raw.get(.variant));
@@ -84,6 +91,8 @@ pub fn parseArgs(argv: []const []const u8) ArgError!Options {
         .doctor = try args.path(try args.need(raw.get(.doctor))),
         .theme = if (raw.get(.theme)) |t| try args.path(t) else null,
         .examples = try args.path(try args.need(raw.get(.examples))),
+        .skin = try args.path(try args.need(raw.get(.skin))),
+        .di = try args.path(try args.need(raw.get(.di))),
     };
 }
 
@@ -184,6 +193,8 @@ const good_args = [_][]const u8{
     "--setup",    "zig-out/pkg/zethro-setup_0.1.0_amd64.deb",
     "--doctor",   "zig-out/pkg/zethro-doctor_0.1.0_amd64.deb",
     "--examples", "zig-out/pkg/zethro-examples_0.1.0_all.deb",
+    "--skin",     "zig-out/installer-skin",
+    "--di",       "zig-out/bin/zethro-di",
 };
 
 fn withArg(name: []const u8, value: []const u8) [good_args.len][]const u8 {
@@ -209,7 +220,15 @@ test "parseArgs: the theme package with the desktop, never with the server" {
 test "parseArgs: the examples package on both editions (05-shell-tools DV-01)" {
     const o = try parseArgs(&good_args);
     try testing.expectEqualStrings("zig-out/pkg/zethro-examples_0.1.0_all.deb", o.examples);
+    try testing.expectError(error.MissingOption, parseArgs(good_args[0 .. good_args.len - 6]));
+}
+
+test "parseArgs: the installer skin and zethro-di (03-installer IN-11, IN-12)" {
+    const o = try parseArgs(&good_args);
+    try testing.expectEqualStrings("zig-out/installer-skin", o.skin);
+    try testing.expectEqualStrings("zig-out/bin/zethro-di", o.di);
     try testing.expectError(error.MissingOption, parseArgs(good_args[0 .. good_args.len - 2]));
+    try testing.expectError(error.BadValue, parseArgs(&withArg("--skin", "a b")));
 }
 
 test "parseArgs accepts a complete build" {

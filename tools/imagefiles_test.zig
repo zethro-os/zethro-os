@@ -1,0 +1,285 @@
+// SPDX-License-Identifier: BSD-2-Clause
+//! Unit tests of `imagefiles.zig` (03-installer sec. 1 and 2), kept
+//! apart so each file stays within STANDARD CS-04.
+
+const std = @import("std");
+const Io = std.Io;
+const mod = @import("imagefiles.zig");
+const Menu = mod.Menu;
+const Test = mod.Test;
+const base = mod.base;
+const grubMenu = mod.grubMenu;
+const initrd = mod.initrd;
+const isolinuxMenu = mod.isolinuxMenu;
+const pendingList = mod.pendingList;
+const pkglist = mod.pkglist;
+const poolName = mod.poolName;
+const preseed = mod.preseed;
+const select = mod.select;
+const sources = mod.sources;
+const title = mod.title;
+
+const testing = std.testing;
+
+fn render(comptime f: anytype, args: anytype) ![]u8 {
+    var out: Io.Writer.Allocating = .init(testing.allocator);
+    errdefer out.deinit();
+    try @call(.auto, f, .{&out.writer} ++ args);
+    return out.toOwnedSlice();
+}
+
+fn has(text: []const u8, part: []const u8) bool {
+    return std.mem.indexOf(u8, text, part) != null;
+}
+
+test "poolName reads the package name of a pool path" {
+    try testing.expectEqualStrings("curl", poolName("/pool/main/c/curl/curl_8.14.1-2_amd64.deb").?);
+    try testing.expectEqualStrings("g++", poolName("/pool/main/g/gcc/g++_14.2.0-19_amd64.deb").?);
+    try testing.expect(poolName("/pool/main/c/curl/curl_8.14.1-2_amd64.udeb") == null);
+    try testing.expect(poolName("/pool/main/c/curl/Curl;rm_1_amd64.deb") == null);
+    try testing.expect(poolName("/pool/main/c/curl/README") == null);
+}
+
+test "select splits by the pool and skips this repository's packages" {
+    var n: usize = 0;
+    const list = try pkglist.parse(testing.allocator,
+        \\curl  # R-NET-02
+        \\nmap  # R-NET-02
+        \\zethro-setup  # R-INST-02
+    , &n);
+    defer list.deinit(testing.allocator);
+    var pool: std.StringHashMapUnmanaged(void) = .empty;
+    defer pool.deinit(testing.allocator);
+    try pool.put(testing.allocator, "curl", {});
+    try pool.put(testing.allocator, "zethro-setup", {});
+    const s = try select(testing.allocator, &.{list}, &pool);
+    defer s.deinit(testing.allocator);
+    try testing.expectEqual(@as(usize, 1), s.install.len);
+    try testing.expectEqualStrings("curl", s.install[0]);
+    try testing.expectEqual(@as(usize, 1), s.pending.len);
+    try testing.expectEqualStrings("nmap", s.pending[0]);
+}
+
+test "preseed: shared part, package include, late command with question 6; no test content" {
+    const p = try render(
+        preseed,
+        .{
+            "d-i passwd/root-login boolean false\n",
+            .server,
+            "uefi",
+            &[_][]const u8{ "curl", "nano" },
+            &[_][]const u8{ "grub-efi-amd64-signed", "shim-signed" },
+            null,
+        },
+    );
+    defer testing.allocator.free(p);
+    try testing.expect(std.mem.startsWith(u8, p, "d-i passwd/root-login boolean false\n"));
+    // PK-05: the firmware's boot loader follows the edition's packages.
+    try testing.expect(
+        has(p, "d-i pkgsel/include string curl nano grub-efi-amd64-signed shim-signed\n"),
+    );
+    // IN-09: question 6 follows late.sh in the product's own late command.
+    try testing.expect(has(p, "d-i preseed/late_command string sh /cdrom/preseed/late.sh server" ++
+        " && sh /cdrom/preseed/sshkey.sh\n"));
+    try testing.expect(!has(p, "zethro/encrypt"));
+    try testing.expect(!has(p, "zethro-di questions"));
+    try testing.expect(!has(p, "sudoers"));
+}
+
+const test_key = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDspKOONs+2wA4/zM2kCj+iNgQApNJvbj0TabkYIx2qO";
+
+test "preseed of an encrypted test image: question 4 with its passphrase, question 6, the audit" {
+    const p = try render(
+        preseed,
+        .{
+            "",
+            .server,
+            "uefi",
+            &[_][]const u8{"curl"},
+            &[_][]const u8{"grub-efi-amd64-signed"},
+            Test{
+                .overlay = "d-i passwd/username string tester\n",
+                .key = test_key,
+                .passphrase = "0123456789abcdef0123456789abcdef",
+            },
+        },
+    );
+    defer testing.allocator.free(p);
+    try testing.expect(has(p, "d-i passwd/username string tester\n"));
+    try testing.expect(has(p, "d-i zethro/encrypt boolean true\n"));
+    try testing.expect(has(p, "d-i partman-crypto/passphrase password " ++
+        "0123456789abcdef0123456789abcdef\n"));
+    try testing.expect(has(p, "d-i partman-crypto/passphrase-again password " ++
+        "0123456789abcdef0123456789abcdef\n"));
+    // IN-06, IN-09: the test key is the answer of question 6, not a file copied in place.
+    try testing.expect(has(p, "d-i zethro/ssh-key string " ++ test_key ++ "\n"));
+    try testing.expect(!has(p, "test_key.pub"));
+    try testing.expect(has(p, "late_command string sh /cdrom/preseed/late.sh server" ++
+        " && sh /cdrom/preseed/sshkey.sh && "));
+    // IN-06: the test user may run zethro-setup alone; the file is checked by visudo.
+    try testing.expect(has(p, " && cp /cdrom/zethro/90-zethro-test /target/etc/sudoers.d/"));
+    try testing.expect(has(p, " && in-target visudo -cf /etc/sudoers.d/90-zethro-test"));
+    // IN-10: the audit is the last command, on the product and the test preseed of the image.
+    try testing.expect(std.mem.endsWith(u8, p, " && /tmp/zethro-di questions /var/log/syslog" ++
+        " /cdrom/preseed/zethro-server-uefi.cfg /cdrom/preseed/zethro-server-uefi-test.cfg" ++
+        " >/dev/console 2>&1\n"));
+    try testing.expect(!has(p, "lightdm"));
+}
+
+test "preseed of a plain test image: question 4 no, no passphrase; desktop autologin" {
+    const p = try render(
+        preseed,
+        .{
+            "",
+            .desktop,
+            "bios",
+            &[_][]const u8{"curl"},
+            &[_][]const u8{"grub-pc"},
+            Test{ .overlay = "x\n", .key = test_key, .passphrase = null },
+        },
+    );
+    defer testing.allocator.free(p);
+    try testing.expect(has(p, "d-i zethro/encrypt boolean false\n"));
+    try testing.expect(!has(p, "partman-crypto/passphrase"));
+    // IN-06: on the desktop test image the test user logs in after the greeter has shown.
+    try testing.expect(has(p, " && mkdir -p /target/etc/lightdm/lightdm.conf.d" ++
+        " && cp /cdrom/zethro/90-zethro-test.conf /target/etc/lightdm/lightdm.conf.d/"));
+    try testing.expect(has(p, " /cdrom/preseed/zethro-desktop-bios-test.cfg >/dev/console"));
+}
+
+test "preseed refuses a key or passphrase that would break its line" {
+    const bad = [_]Test{
+        .{ .overlay = "", .key = test_key ++ "\nd-i x/y string z", .passphrase = null },
+        .{ .overlay = "", .key = test_key, .passphrase = "short" },
+        .{ .overlay = "", .key = test_key, .passphrase = "0123456789abcdef0123456789abcdef x" },
+    };
+    for (bad) |t| {
+        var out: Io.Writer.Allocating = .init(testing.allocator);
+        defer out.deinit();
+        try testing.expectError(
+            error.BadTestValue,
+            preseed(&out.writer, "", .server, "uefi", &.{}, &.{}, t),
+        );
+    }
+}
+
+test "grub menu: both editions, expert and rescue; the test entry only in test images" {
+    const g = try render(
+        grubMenu,
+        .{Menu{ .edition = .server, .testing = false, .version = "0.6" }},
+    );
+    defer testing.allocator.free(g);
+    try testing.expect(has(g, "menuentry 'Install Zethro OS server'"));
+    try testing.expect(has(g, "menuentry 'Install Zethro OS desktop'"));
+    try testing.expect(has(g, "menuentry 'Install (expert, all questions)'"));
+    try testing.expect(has(g, "menuentry 'Rescue'"));
+    try testing.expect(
+        std.mem.indexOf(u8, g, "'Install Zethro OS server'").? <
+            std.mem.indexOf(u8, g, "'Install Zethro OS desktop'").?,
+    );
+    try testing.expect(has(g, "preseed/file=/cdrom/preseed/zethro-server-uefi.cfg"));
+    try testing.expect(
+        has(g, "partman-auto/expert_recipe_file=/cdrom/preseed/partman-uefi.recipe"),
+    );
+    try testing.expect(!has(g, "console=ttyS0"));
+    try testing.expect(!has(g, "set timeout"));
+    const t = try render(
+        grubMenu,
+        .{Menu{ .edition = .server, .testing = true, .version = "0.6" }},
+    );
+    defer testing.allocator.free(t);
+    try testing.expect(has(t, "set timeout=3"));
+    try testing.expect(has(t, "terminal_output serial console"));
+    try testing.expect(has(t, "preseed/file=/cdrom/preseed/zethro-server-uefi-test.cfg"));
+    try testing.expect(has(t, "priority=critical"));
+    try testing.expect(has(t, "--- console=ttyS0,115200n8"));
+}
+
+test "grub menu: the theme of 04 sec. 2.1 and the skin initrd on every graphical entry" {
+    const g = try render(
+        grubMenu,
+        .{Menu{ .edition = .server, .testing = false, .version = "0.6" }},
+    );
+    defer testing.allocator.free(g);
+    // BT-01: Debian's graphical terminal set-up, then the theme from the image.
+    try testing.expect(has(g, "if loadfont $prefix/font.pf2 ; then\n"));
+    try testing.expect(has(g, "  terminal_output gfxterm\n"));
+    try testing.expect(has(g, "set theme=/boot/grub/zethro/theme.txt\n"));
+    // IN-12: Debian's initrd first, the skin after it; the dark variant.
+    const both = "    initrd /install.amd/gtk/initrd.gz /install.amd/gtk/zethro-skin.cpio\n";
+    try testing.expectEqual(@as(usize, 4), std.mem.count(u8, g, both));
+    try testing.expectEqual(@as(usize, 4), std.mem.count(u8, g, " theme=dark "));
+    // IN-10: the test entry logs the debconf protocol; it runs the text frontend, no skin.
+    const t = try render(
+        grubMenu,
+        .{Menu{ .edition = .desktop, .testing = true, .version = "0.6" }},
+    );
+    defer testing.allocator.free(t);
+    try testing.expect(has(t, " DEBCONF_DEBUG=developer "));
+    try testing.expectEqual(@as(usize, 1), std.mem.count(u8, t, "DEBCONF_DEBUG"));
+    try testing.expect(has(t, "    initrd /install.amd/initrd.gz\n"));
+    try testing.expect(!has(t, "set theme="));
+}
+
+test "isolinux menu: BIOS recipe; desktop image lists desktop first; the skin" {
+    const m = try render(
+        isolinuxMenu,
+        .{Menu{ .edition = .desktop, .testing = false, .version = "0.6" }},
+    );
+    defer testing.allocator.free(m);
+    try testing.expect(
+        has(m, "partman-auto/expert_recipe_file=/cdrom/preseed/partman-bios.recipe"),
+    );
+    try testing.expect(
+        std.mem.indexOf(u8, m, "Install Zethro OS desktop").? <
+            std.mem.indexOf(u8, m, "Install Zethro OS server").?,
+    );
+    try testing.expect(!has(m, "serial 0"));
+    // 04 sec. 2.1: vesamenu with the skin's settings and the version in the title.
+    try testing.expect(std.mem.startsWith(u8, m, "ui vesamenu.c32\ninclude zethro.cfg\n" ++
+        "menu title Zethro OS 0.6\n"));
+    try testing.expectEqual(@as(usize, 4), std.mem.count(u8, m, "append initrd=" ++
+        "/install.amd/gtk/initrd.gz,/install.amd/gtk/zethro-skin.cpio "));
+    const t = try render(
+        isolinuxMenu,
+        .{Menu{ .edition = .desktop, .testing = true, .version = "0.6" }},
+    );
+    defer testing.allocator.free(t);
+    try testing.expect(std.mem.startsWith(u8, t, "serial 0 115200\n"));
+    try testing.expect(has(t, "timeout 30"));
+    try testing.expect(has(t, "preseed/file=/cdrom/preseed/zethro-desktop-bios-test.cfg"));
+    try testing.expect(has(t, "preseed/file=/cdrom/preseed/zethro-desktop-bios.cfg"));
+    try testing.expect(has(t, "append initrd=/install.amd/initrd.gz preseed/file"));
+}
+
+test "sources name the live mirror and the security origin" {
+    const b: base.Base = .{
+        .suite = "trixie",
+        .release = "13.7",
+        .components = &.{ "main", "non-free-firmware" },
+        .mirror = "https://deb.debian.org/debian",
+        .security_mirror = "https://security.debian.org/debian-security",
+        .snapshot_mirror = "https://snapshot.debian.org/archive/debian",
+        .snapshot = "20260913T000000Z",
+        .image = .{
+            .name = "debian-13.0.0-amd64-DVD-1.iso",
+            .sha256 = "c998fe73ca8dbce235f189a2a92873bf0a8f70b0982f361629a18a0f38b6fe92",
+        },
+    };
+    const s = try render(sources, .{b});
+    defer testing.allocator.free(s);
+    try testing.expect(
+        has(s, "URIs: https://deb.debian.org/debian\nSuites: trixie trixie-updates\n" ++
+            "Components: main non-free-firmware\n"),
+    );
+    try testing.expect(
+        has(s, "URIs: https://security.debian.org/debian-security\nSuites: trixie-security\n"),
+    );
+    try testing.expect(has(s, "Signed-By: /usr/share/keyrings/debian-archive-keyring.gpg\n"));
+}
+
+test "pending list: one name per line" {
+    const p = try render(pendingList, .{&[_][]const u8{ "nmap", "tmux" }});
+    defer testing.allocator.free(p);
+    try testing.expect(std.mem.endsWith(u8, p, "nmap\ntmux\n"));
+}

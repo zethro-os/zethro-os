@@ -21,6 +21,7 @@ const sha256 = @import("sha256.zig");
 const image_pool = @import("image_pool.zig");
 const poollock = @import("poollock.zig");
 const upstream = @import("upstream.zig");
+const cpio = @import("cpio.zig");
 
 const max_conf = 1 << 20;
 const max_tool_output = 64 << 20;
@@ -39,11 +40,8 @@ pub fn run(
     if (!try sha256.matches(gpa, io, .cwd(), o.base, o.sha256)) return error.BaseChecksumMismatch;
     try w.print("image: base {s}: SHA-256 verified\n", .{o.base});
 
-    const stage = try std.fmt.allocPrint(
-        arena,
-        "{s}/stage-{t}-{t}",
-        .{ o.cache, o.edition, o.variant },
-    );
+    const stage_name = try std.fmt.allocPrint(arena, "stage-{t}-{t}", .{ o.edition, o.variant });
+    const stage = try join(arena, o.cache, stage_name);
     const cwd = Io.Dir.cwd();
     try cwd.deleteTree(io, stage);
     for ([_][]const u8{ "preseed", "zethro" }) |sub|
@@ -57,28 +55,39 @@ pub fn run(
         &.{ "xorriso", "-indev", o.base, "-find", "/pool", "-name", "*.deb" },
     );
     const pool = try image.poolNames(arena, listing);
-    const pending = try writePreseeds(gpa, arena, io, root, stage, o, &pool, w);
+    const test_values = if (o.variant == .testing)
+        try testValues(gpa, arena, io, w, root, o, stage)
+    else
+        null;
+    const pending = try writePreseeds(gpa, arena, io, root, stage, o, &pool, test_values, w);
     try writeFixed(arena, io, root, stage, o, pin, pending);
+    try writeSkin(arena, io, stage, o);
     try stagePool(gpa, arena, io, w, root, stage, o, pin);
-    if (o.variant == .testing) try testKey(gpa, arena, io, w, o, stage);
 
-    const out = try std.fmt.allocPrint(
-        arena,
-        "{s}/{s}",
-        .{ o.cache, try image.outputName(arena, o) },
-    );
+    const out = try join(arena, o.cache, try image.outputName(arena, o));
     const part = try std.fmt.allocPrint(arena, "{s}.part", .{out});
     cwd.deleteFile(io, part) catch |err| if (err != error.FileNotFound) return err;
-    const maps = [_]image.Map{
-        .{ .from = try join(arena, stage, "preseed"), .to = "/preseed" },
-        .{ .from = try join(arena, stage, "zethro"), .to = "/zethro" },
-        .{ .from = try join(arena, stage, "grub.cfg"), .to = "/boot/grub/grub.cfg" },
-        .{ .from = try join(arena, stage, "isolinux.cfg"), .to = "/isolinux/isolinux.cfg" },
-    };
+    const maps = try mapsOf(arena, stage, o);
     _ = try runTool(gpa, arena, io, w, try image.xorrisoArgv(arena, o.base, part, &maps));
     try Io.Dir.rename(cwd, part, cwd, out, io);
     try writeSums(gpa, arena, io, out);
     try w.print("image: {s}\n", .{out});
+}
+
+/// What the stage tree and the skin add to the base image.
+fn mapsOf(arena: std.mem.Allocator, stage: []const u8, o: image.Options) ![8]image.Map {
+    const skin_initrd = "/install.amd/gtk/zethro-skin.cpio";
+    return .{
+        .{ .from = try join(arena, stage, "preseed"), .to = "/preseed" },
+        .{ .from = try join(arena, stage, "zethro"), .to = "/zethro" },
+        .{ .from = try join(arena, stage, "grub.cfg"), .to = "/boot/grub/grub.cfg" },
+        .{ .from = try join(arena, stage, "isolinux.cfg"), .to = "/isolinux/isolinux.cfg" },
+        // 03-installer IN-12, 04-desktop BT-01: the skin initrd and the boot menus' skins.
+        .{ .from = try join(arena, stage, "zethro-skin.cpio"), .to = skin_initrd },
+        .{ .from = try join(arena, o.skin, "grub"), .to = "/boot/grub/zethro" },
+        .{ .from = try join(arena, o.skin, "isolinux/zethro.png"), .to = "/isolinux/zethro.png" },
+        .{ .from = try join(arena, o.skin, "isolinux/zethro.cfg"), .to = "/isolinux/zethro.cfg" },
+    };
 }
 
 /// The pool (03-installer IN-02, IN-07): the Zethro packages on every image, the locked
@@ -139,10 +148,10 @@ fn writePreseeds(
     stage: []const u8,
     o: image.Options,
     pool: *const std.StringHashMapUnmanaged(void),
+    test_values: ?imagefiles.Test,
     w: *Io.Writer,
 ) ![]const []const u8 {
     const common = try root.readFileAlloc(io, "conf/preseed/zethro.cfg", arena, .limited(max_conf));
-    const overlay = try root.readFileAlloc(io, "conf/preseed/test.cfg", arena, .limited(max_conf));
     var pending: []const []const u8 = &.{};
     const boot = [_][]const []const u8{
         try bootList(arena, io, root, "uefi.list", pool),
@@ -155,15 +164,15 @@ fn writePreseeds(
             "image: {t}: {d} packages from the image, {d} pending\n",
             .{ edition, sel.install.len, sel.pending.len },
         );
-        const variants: []const ?[]const u8 = if (o.variant == .testing and edition == o.edition)
-            &.{ null, overlay }
+        const variants: []const ?imagefiles.Test = if (test_values != null and edition == o.edition)
+            &.{ null, test_values }
         else
             &.{null};
-        for (variants) |test_overlay| for ([_][]const u8{ "uefi", "bios" }, boot) |fw, pkgs| {
+        for (variants) |tv| for ([_][]const u8{ "uefi", "bios" }, boot) |fw, pkgs| {
             var text: Io.Writer.Allocating = .init(arena);
-            try imagefiles.preseed(&text.writer, common, edition, sel.install, pkgs, test_overlay);
+            try imagefiles.preseed(&text.writer, common, edition, fw, sel.install, pkgs, tv);
             const name = try std.fmt.allocPrint(arena, "{s}/preseed/zethro-{t}-{s}{s}.cfg", .{
-                stage, edition, fw, if (test_overlay != null) "-test" else "",
+                stage, edition, fw, if (tv != null) "-test" else "",
             });
             try Io.Dir.cwd().writeFile(io, .{ .sub_path = name, .data = text.written() });
             _ = try runTool(gpa, arena, io, w, &.{ "debconf-set-selections", "--checkonly", name });
@@ -228,7 +237,11 @@ fn writeFixed(
     pin: base.Base,
     pending: []const []const u8,
 ) !void {
-    const menu: imagefiles.Menu = .{ .edition = o.edition, .testing = o.variant == .testing };
+    const menu: imagefiles.Menu = .{
+        .edition = o.edition,
+        .testing = o.variant == .testing,
+        .version = o.version,
+    };
     const recipe = try root.readFileAlloc(
         io,
         "conf/preseed/partman.recipe",
@@ -244,8 +257,15 @@ fn writeFixed(
             text,
         );
     }
-    const late = try root.readFileAlloc(io, "conf/preseed/late.sh", arena, .limited(max_conf));
-    try put(io, try join(arena, stage, "preseed/late.sh"), late);
+    // IN-05, IN-08, IN-09: the scripts of the preseed's commands and the Zethro questions.
+    for ([_][]const u8{ "late.sh", "encrypt.sh", "sshkey.sh", "zethro.templates" }) |f| {
+        const from = try std.fmt.allocPrint(arena, "conf/preseed/{s}", .{f});
+        const data = try root.readFileAlloc(io, from, arena, .limited(max_conf));
+        try put(io, try std.fmt.allocPrint(arena, "{s}/preseed/{s}", .{ stage, f }), data);
+    }
+    // IN-11: the installer's tool.
+    const di = try Io.Dir.cwd().readFileAlloc(io, o.di, arena, .limited(max_tool_output));
+    try put(io, try join(arena, stage, "zethro/zethro-di"), di);
     var text: Io.Writer.Allocating = .init(arena);
     try imagefiles.grubMenu(&text.writer, menu);
     try put(io, try join(arena, stage, "grub.cfg"), text.written());
@@ -261,21 +281,25 @@ fn writeFixed(
 }
 
 /// IN-06: a fresh key pair per build under `cache/test-key-<edition>`, so the two test images
-/// of one build keep their own pairs, whose public half goes to the
-/// image, and the test sudoers entry.
-fn testKey(
+/// of one build keep their own pairs; the public half becomes the answer of question 6. The
+/// server test image installs encrypted, with a passphrase generated per build and kept
+/// beside the key for the cell (09-testing sec. 3, `unlock`); it enters only the generated
+/// test preseed. The test sudoers entry and, on the desktop, the autologin go to the stage.
+fn testValues(
     gpa: std.mem.Allocator,
     arena: std.mem.Allocator,
     io: Io,
     w: *Io.Writer,
+    root: Io.Dir,
     o: image.Options,
     stage: []const u8,
-) !void {
+) !imagefiles.Test {
     const dir = try std.fmt.allocPrint(arena, "{s}/test-key-{t}", .{ o.cache, o.edition });
     const key = try join(arena, dir, "id_ed25519");
+    const secret = try join(arena, dir, "passphrase");
     const cwd = Io.Dir.cwd();
     try cwd.createDirPath(io, dir);
-    for ([_][]const u8{ key, try join(arena, dir, "id_ed25519.pub") }) |p|
+    for ([_][]const u8{ key, try join(arena, dir, "id_ed25519.pub"), secret }) |p|
         cwd.deleteFile(io, p) catch |err| if (err != error.FileNotFound) return err;
     _ = try runTool(
         gpa,
@@ -290,10 +314,50 @@ fn testKey(
         arena,
         .limited(4096),
     );
-    try put(io, try join(arena, stage, "zethro/test_key.pub"), public);
+    const passphrase: ?[]const u8 = if (o.edition == .server) blk: {
+        var bytes: [16]u8 = undefined;
+        try io.randomSecure(&bytes);
+        const hex = try std.fmt.allocPrint(arena, "{x}", .{&bytes});
+        try put(io, secret, hex);
+        break :blk hex;
+    } else null;
     try put(io, try join(arena, stage, "zethro/90-zethro-test"), testimage.sudoers);
     if (o.edition == .desktop)
         try put(io, try join(arena, stage, "zethro/90-zethro-test.conf"), testimage.autologin);
+    return .{
+        .overlay = try root.readFileAlloc(io, "conf/preseed/test.cfg", arena, .limited(max_conf)),
+        .key = std.mem.trimEnd(u8, public, "\n"),
+        .passphrase = passphrase,
+    };
+}
+
+/// IN-12: the tree `initrd/` of the skin packed as the second initrd, entries sorted, each
+/// directory before what it holds.
+fn writeSkin(arena: std.mem.Allocator, io: Io, stage: []const u8, o: image.Options) !void {
+    var dir = try Io.Dir.cwd().openDir(io, try join(arena, o.skin, "initrd"), .{ .iterate = true });
+    defer dir.close(io);
+    var walker = try dir.walk(arena);
+    defer walker.deinit();
+    var entries: std.ArrayList(cpio.Entry) = .empty;
+    while (try walker.next(io)) |e| {
+        const path = try arena.dupe(u8, e.path);
+        switch (e.kind) {
+            .directory => try entries.append(arena, .{ .path = path, .data = null }),
+            .file => try entries.append(arena, .{
+                .path = path,
+                .data = try dir.readFileAlloc(io, path, arena, .limited(max_conf)),
+            }),
+            else => return error.UnexpectedSkinEntry,
+        }
+    }
+    std.mem.sort(cpio.Entry, entries.items, {}, entryLess);
+    var out: Io.Writer.Allocating = .init(arena);
+    try cpio.write(&out.writer, entries.items);
+    try put(io, try join(arena, stage, "zethro-skin.cpio"), out.written());
+}
+
+fn entryLess(_: void, a: cpio.Entry, b: cpio.Entry) bool {
+    return std.mem.order(u8, a.path, b.path) == .lt;
 }
 
 /// Runs a tool and returns its standard output; a failure shows the tool's standard error,

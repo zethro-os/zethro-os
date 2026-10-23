@@ -1,14 +1,27 @@
 # SPDX-License-Identifier: BSD-2-Clause
-# Quick matrix cell (09-testing sec. 2): BIOS, server, 8 CPUs, 8 GiB, plain disk, DHCP,
-# fresh. SeaBIOS prints nothing on the serial console; the first line is the installer's
-# kernel. Unattended install (IN-06), reboot, stage 2, then stage 2 again and the doctor
-# over SSH.
+# Quick matrix cell (09-testing sec. 2): UEFI with Secure Boot, server, 2 CPUs, 2 GiB, encrypted
+# disk, DHCP, fresh. The test image installs unattended on the serial console (IN-06),
+# reboots into the installed system, runs stage 2, then stage 2 again and the doctor over SSH.
 timeout 3600
+# E: the empty disk boots first by design (bootindex 1); OVMF reports it before the CD.
+allow BdsDxe: failed to load Boot0002 "UEFI Misc Device"
+# V: Debian's 25_bli asks for the bli module, which Debian's signed GRUB lacks; Secure Boot
+# refuses bli.mod and GRUB boots on. Removed when stage 2 applies 03-installer ST-07 (D02.1).
+allow error: prohibited by secure boot policy.
+expect BdsDxe: starting Boot
 expect Linux version
+# 03-installer IN-10, 09-testing MX-05: the question audit of the test late command, on the
+# console; a question no preseed answers fails the cell.
+expect zethro-di: questions:
+forbid : none
 expect reboot: Restarting system
+# 03-installer IN-06: the server test image is encrypted; the passphrase prompt of the
+# initramfs is the console's (plymouth.enable=0), and the cell types the passphrase there.
+unlock Please unlock disk
 # Stage 2 runs on the first boot, before the login prompt, and reports on the console
 # (03-installer ST-08); offline, from the image's pool (IN-07).
 expect zethro-setup: apt: applied
+expect zethro-setup: grub: applied
 expect zethro-setup: upstream: applied
 expect zethro-setup: shell: applied
 expect zethro-setup: network: applied
@@ -37,6 +50,8 @@ expect ok   R-BASE-02
 expect ok   R-BASE-03
 expect ok   R-INST-02
 expect ok   R-INST-03
+expect ok   R-INST-05 / on LUKS2
+expect ok   R-DESK-06 not applicable on the server
 expect ok   R-TOOL-01
 expect ok   R-TOOL-02
 expect ok   R-TOOL-03

@@ -12,6 +12,8 @@
 
 const std = @import("std");
 const step = @import("../step.zig");
+/// ST-15: the boot part of the step.
+pub const boot = @import("boot.zig");
 
 pub const step_def: step.Step = .{ .name = "desktop", .check = check, .apply = apply };
 
@@ -67,12 +69,17 @@ fn shN(c: *step.Ctx, candidate: []const u8) anyerror![]const []const u8 {
 pub fn check(c: *step.Ctx) !bool {
     if (c.edition == .server) return true;
     for (files) |m| if (!try step.current(c, m)) return false;
-    return true;
+    return boot.check(c);
 }
 
 pub fn apply(c: *step.Ctx) !void {
     if (c.edition == .server) return;
     for (files) |m| if (!try step.current(c, m)) try step.install(c, m);
+    try boot.apply(c);
+}
+
+test {
+    _ = boot;
 }
 
 const testing = std.testing;
@@ -249,6 +256,11 @@ test "desktop: every file written, the fragment checked by sh -n, Debian's files
     t.ctx.edition = .desktop;
     const debian_panel = "etc/xdg/xfce4/panel/default.xml";
     try t.write(debian_panel, "<channel name=\"xfce4-panel\"/>\n");
+    inline for (boot.theme_files) |f| try t.write(boot.theme_source ++ "/" ++ f, f);
+    try t.fake.answer(
+        "update-alternatives --query default.plymouth",
+        "Value: " ++ boot.plymouth_theme ++ "\n",
+    );
     try testing.expect(!try check(&t.ctx));
     try apply(&t.ctx);
     for (files) |m| try testing.expect(try step.current(&t.ctx, m));

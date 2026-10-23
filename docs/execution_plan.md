@@ -1,6 +1,6 @@
 # Zethro OS Execution Plan
 
-Revision 26, 2026-10-23. Location: `docs/execution_plan.md`.
+Revision 31, 2026-10-23. Location: `docs/execution_plan.md`.
 
 The order in which Zethro OS is built and how each piece is checked and accepted. The
 working rules, the secure coding checklist and the test method are those of the Zethro
@@ -25,9 +25,10 @@ kernel project, kept as they are; this document restates what the distribution n
 | D02.2 | 0.2 | Shell, firewall, updates, `zethro-doctor` | M | `accepted` |
 | D03.1 | 0.3 | Desktop edition: Xfce and layout | M | `accepted` |
 | D03.2 | 0.3 | Theme: design sheet, GTK, icons, fonts, wallpaper, boot and login | L | `accepted` |
-| D04.1 | 0.4 | Developer set, upstream extras, examples | M | `review` |
-| D05.1 | 0.5 | Hardening settings, AppArmor, Lynis | L | `review` |
-| D06.1 | 0.6 | Installer polish: questions, encryption, UEFI and BIOS, installer skin | L | `planned` |
+| D04.1 | 0.4 | Developer set, upstream extras, examples | M | `accepted` |
+| D05.1 | 0.5 | Hardening settings, AppArmor, Lynis | L | `accepted` |
+| D06.1 | 0.6 | Installer polish: questions, encryption, UEFI and BIOS, installer skin | L | `review` |
+| D06.2 | 0.6 | Static network cells | M | `planned` |
 | D07.1 | 0.7 | Packages, repository, `zethro-update`, reproducible build | L | `planned` |
 | D08.1 | 0.8 | Full matrix, screenshots, hardware checklist | M | `planned` |
 | D09.1 | 0.9 | Website and guides | M | `planned` |
@@ -240,21 +241,38 @@ answer).
 | Field | Content |
 |---|---|
 | Read | 03 sec. 2 |
-| Files | `conf/preseed/zethro.cfg`, `conf/preseed/partman.recipe`, `tools/image.zig` (boot menu and theme), `theme/installer/`, `theme/grub/`, `theme/plymouth/`, `tests/matrix/*encrypted*.expect`, `tests/matrix/*screens*.expect` |
-| Closes | R-INST-01, R-INST-05, R-DESK-06 |
+| Files | `conf/preseed/zethro.cfg`, `conf/preseed/partman.recipe`, `tools/image.zig` (boot menu and theme), `theme/installer/`, `theme/grub/`, `theme/plymouth/`, `tests/matrix/*encrypted*.expect`, `tests/matrix/*screens*.expect`; by the owner's decisions also `conf/preseed/zethro.templates`, `encrypt.sh`, `sshkey.sh`, `test.cfg`, `tools/installer.zig` (`zethro-di`), `tools/imagefiles.zig`, `image_build.zig`, `cpio.zig`, `theme.zig`, `theme_gen.zig`, `expect.zig`, `runner.zig`, `matrix.zig`, `tools/setup/steps/desktop.zig`, `tools/setup/interfaces.zig`, `tools/doctor/checks/`, `docs/guides/install.md` |
+| Closes | R-INST-01, R-INST-05; R-DESK-06 moves to D08.1 with its screenshot cells |
 | Security | SC-01, SC-02 |
 
 | # | Task |
 |---|---|
-| 1 | Only the six questions; SSH key import validated; encryption path verified; the partition recipe test of `tools/partman.zig` extended to 16, 32, 120, 1024 and 8192 GiB (03-installer IN-01 then names these sizes). |
-| 2 | Installer identity: GRUB boot menu theme, installer banner, sidebar and GTK theme file, Plymouth first-boot theme, all generated from `design.zon` (04 sec. 2.1); screenshot cells at the language, disk and progress screens. |
-| 3 | Installation time measured on the reference box. |
+| 1 | Only the six questions, in the installer's order, the encryption question Zethro's own (03-installer IN-08); the SSH key pasted and validated (IN-09); encryption path verified, without the erase; the question audit (IN-10); the partition recipe test of `tools/partman.zig` extended to 16, 32, 120, 1024 and 8192 GiB (03-installer IN-01 then names these sizes). |
+| 2 | Installer identity: the image's boot menus, GRUB on UEFI and isolinux on BIOS; the installer banner with the mark and wordmark and the GTK theme files in a second initrd (IN-12); the installed system's GRUB theme, timeout and `splash` in one drop-in, and the Plymouth theme (ST-15), all generated from `design.zon` (04 sec. 2.1). The screenshot cells move to D08.1 task 3 (decision of the project owner, D06.1). |
+| 3 | Installation time measured in the cells (09-testing MX-06); the reference box measured by the project owner, one row in the evidence. |
 | 4 | The NP-01 migration of bonds, bridges, VLANs and static IPv6 into the netplan file (06-network NP-01; decision of the project owner, D02.1). |
 
 | Evidence |
 |---|
-| T: encrypted and plain cells, UEFI and BIOS; the runner counts the debconf questions shown in `/var/log/installer/syslog` of the installed system and fails above six |
+| T: encrypted and plain cells, UEFI and BIOS; each cell audits the questions of the installer (03-installer IN-10, 09-testing MX-05) and fails on one that no preseed answers |
 | H: installation under 15 minutes on the reference box |
+
+### D06.2 Static network cells
+
+| Field | Content |
+|---|---|
+| Read | 06 sec. 2; 09 sec. 2 |
+| Files | `tests/matrix/*static*.expect`, `conf/preseed/test.cfg` (static address), `tools/imagefiles.zig`, `tools/qemu.zig` |
+| Closes | - |
+| Security | SC-02 |
+
+| # | Task |
+|---|---|
+| 1 | The static cells of 09-testing sec. 2: the BIOS desktop of the quick matrix installs with a static address through netplan instead of DHCP, the test image answering the installer's network questions; the doctor's R-NET-01 and R-NET-03 read the static entry back (decision of the project owner, D06.1). |
+
+| Evidence |
+|---|
+| T: the static quick cell passes; the netplan file names the address the test preseed set |
 
 ### D07.1 Packages, repository, `zethro-update`, reproducible build
 
@@ -283,13 +301,15 @@ answer).
 |---|---|
 | Read | 09 |
 | Files | `tests/matrix/` (all cells), `tools/matrix.zig` (screenshots, nightly report), `tools/runner.zig` (connection log), `tests/hardware.md` |
-| Closes | R-BASE-04, R-BASE-05, R-SEC-07; rules MX-01 and MX-02 of 09-testing |
+| Closes | R-BASE-04, R-BASE-05, R-SEC-07, R-DESK-06; rules MX-01 and MX-02 of 09-testing |
 | Security | SC-05 |
 
 | # | Task |
 |---|---|
 | 1 | The UEFI cells reboot after stage 2: the expectation format and the runner take an allow for the first boot and a forbid for the second, so the GRUB `bli` line of 03-installer ST-07 is allowed on the first boot and forbidden on the second; stage 1 stays Debian's (decision of the project owner, D02.1). |
 | 2 | The connection log becomes part of every cell: the runner watches the emulator's sockets while the cell runs, logs each one, and fails the cell when the emulator opens a socket on a non-loopback address (09-testing MX-02; decision of the project owner, D03.1, after a cell run by hand with a runner older than `restrict=on` reached the network). |
+| 3 | The screenshot cells of 04-desktop ID-03, moved from D06.1: the graphical installer writes nothing to the serial line, so the runner takes QEMU screendumps at timed points after the serial line goes quiet, at the language, disk and progress screens (decision of the project owner, D06.1). |
+| 4 | GRUB's font built from DejaVu Sans, as 04-desktop sec. 2.1 first named it, in place of Unifont (BT-02; decision of the project owner, D06.1). |
 
 | Evidence |
 |---|
@@ -334,7 +354,7 @@ own plan exists.
 |---|---|
 | BASE | 01: D01.1; 02: D01.1; 03: D03.1; 04: D08.1; 05: D08.1; 06: D02.2 |
 | INST | 01: D06.1; 02: D02.1; 03: D02.1; 04: D02.1; 05: D06.1; 06: D20.x |
-| DESK | 01: D03.1; 02: D03.2; 03: D03.1; 04: D03.1; 05: D03.2; 06: D06.1 |
+| DESK | 01: D03.1; 02: D03.2; 03: D03.1; 04: D03.1; 05: D03.2; 06: D08.1 |
 | TOOL | 01: D02.2; 02: D04.1; 03: D04.1; 04: D04.1; 05: D04.1 |
 | NET | 01: D02.1; 02: D02.2; 03: D02.1; 04: D02.1; 05: D02.1 |
 | SEC | 01: D02.2; 02: D05.1; 03: D02.2; 04: D05.1; 05: D02.2; 06: D05.1; 07: D08.1; 08: D07.1; 09: D01.1; 10: D10.1 |
@@ -373,3 +393,7 @@ own plan exists.
 | 25 | 2026-10-23 | D04.1 `review` |
 | 26 | 2026-10-23 | D05.1 in progress, from `dev/D04.1` before D04.1 is merged (instruction of the project owner) |
 | 27 | 2026-10-23 | D05.1 `review`; its Files row names what the owner's answers added |
+| 28 | 2026-10-23 | D04.1 and D05.1 accepted (merged); D06.1 in progress |
+| 29 | 2026-10-23 | D06.1 tasks, files and evidence by the decisions of the project owner (D06.1) |
+| 30 | 2026-10-23 | D06.1 screenshot cells to D08.1 task 3; GRUB font from DejaVu Sans, D08.1 task 4; D06.2, the static network cells (decisions of the project owner on D06.1) |
+| 31 | 2026-10-23 | D06.1 `review`; R-DESK-06 closed by D08.1 with its screenshot cells |

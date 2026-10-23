@@ -15,6 +15,11 @@ desktop** or **Install Zethro OS server**; stage 1 needs no network.
 | 5 | Disk | The whole disk is used: GPT, `/boot`, LVM with `/` and 2 GiB of swap |
 | 6 | SSH public key | Optional: paste one line, such as the content of `~/.ssh/id_ed25519.pub`; leave it empty to skip |
 
+Question 5 offers the disks in the installer's order and preselects the first, which is not
+always the largest: check the size shown before going on. On a BIOS computer with several
+disks, Debian may then ask where to install GRUB, when its guess is not the disk of question
+5; choose that disk.
+
 Without a key, SSH accepts the password until the first key is in `~/.ssh/authorized_keys`;
 from then on, keys only (06-network SS-02).
 

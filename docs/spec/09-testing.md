@@ -1,6 +1,6 @@
 # 09 Testing
 
-Specification chapter 9. Revision 21, 2026-10-23. Depends on: 01-overview, 03-installer,
+Specification chapter 9. Revision 22, 2026-10-23. Depends on: 01-overview, 03-installer,
 08-pipeline.
 
 ## 1. Kinds of test
@@ -47,7 +47,7 @@ test image installs encrypted and the desktop test image plain (03-installer IN-
 quick UEFI cell is `uefi-server-encrypted-fresh`, and `bios-server-fresh` of the full matrix
 becomes `bios-server-encrypted-fresh`; per-cell encryption arrives with the full matrix
 (D08.1). From D03.1 the BIOS
-cell is the desktop edition, `bios-desktop-fresh`, on DHCP: static cells enter with D06.1
+cell is the desktop edition, `bios-desktop-fresh`, on DHCP: static cells enter with D06.2
 with the other network work; `bios-server-fresh` stays for the full matrix of D08.1.
 R-BASE-03 is measured on the smallest matrix cell of the edition: 2 GiB for the server, 8
 GiB for the desktop, which has no 2 GiB cell. Until D02.2 brings `zethro-doctor`, the SSH
@@ -180,3 +180,4 @@ skin is verified by the screenshot cells (04 ID-03). R-INST-01 is verified by th
 | 19 | 2026-10-19 | The screen checks `terminal`, `files`, `settings`, `light` (D03.2) |
 | 20 | 2026-10-23 | MX-04, the audit in the quick cells (D05.1) |
 | 21 | 2026-10-23 | `unlock`; MX-05, the question audit; MX-06, the install time; the encrypted server cells (D06.1 decisions) |
+| 22 | 2026-10-23 | Static cells with D06.2, not D06.1 (decision of the project owner on D06.1) |

@@ -1,6 +1,6 @@
 # Zethro OS Execution Plan
 
-Revision 29, 2026-10-23. Location: `docs/execution_plan.md`.
+Revision 30, 2026-10-23. Location: `docs/execution_plan.md`.
 
 The order in which Zethro OS is built and how each piece is checked and accepted. The
 working rules, the secure coding checklist and the test method are those of the Zethro
@@ -28,6 +28,7 @@ kernel project, kept as they are; this document restates what the distribution n
 | D04.1 | 0.4 | Developer set, upstream extras, examples | M | `accepted` |
 | D05.1 | 0.5 | Hardening settings, AppArmor, Lynis | L | `accepted` |
 | D06.1 | 0.6 | Installer polish: questions, encryption, UEFI and BIOS, installer skin | L | `in progress` |
+| D06.2 | 0.6 | Static network cells | M | `planned` |
 | D07.1 | 0.7 | Packages, repository, `zethro-update`, reproducible build | L | `planned` |
 | D08.1 | 0.8 | Full matrix, screenshots, hardware checklist | M | `planned` |
 | D09.1 | 0.9 | Website and guides | M | `planned` |
@@ -247,7 +248,7 @@ answer).
 | # | Task |
 |---|---|
 | 1 | Only the six questions, in the installer's order, the encryption question Zethro's own (03-installer IN-08); the SSH key pasted and validated (IN-09); encryption path verified, without the erase; the question audit (IN-10); the partition recipe test of `tools/partman.zig` extended to 16, 32, 120, 1024 and 8192 GiB (03-installer IN-01 then names these sizes). |
-| 2 | Installer identity: the image's boot menus, GRUB on UEFI and isolinux on BIOS; the installer banner and GTK theme files in a second initrd (IN-12); the installed system's GRUB theme, timeout and `splash` in one drop-in, and the Plymouth theme (ST-15), all generated from `design.zon` (04 sec. 2.1); screenshot cells at the language, disk and progress screens. |
+| 2 | Installer identity: the image's boot menus, GRUB on UEFI and isolinux on BIOS; the installer banner with the mark and wordmark and the GTK theme files in a second initrd (IN-12); the installed system's GRUB theme, timeout and `splash` in one drop-in, and the Plymouth theme (ST-15), all generated from `design.zon` (04 sec. 2.1). The screenshot cells move to D08.1 task 3 (decision of the project owner, D06.1). |
 | 3 | Installation time measured in the cells (09-testing MX-06); the reference box measured by the project owner, one row in the evidence. |
 | 4 | The NP-01 migration of bonds, bridges, VLANs and static IPv6 into the netplan file (06-network NP-01; decision of the project owner, D02.1). |
 
@@ -255,6 +256,23 @@ answer).
 |---|
 | T: encrypted and plain cells, UEFI and BIOS; each cell audits the questions of the installer (03-installer IN-10, 09-testing MX-05) and fails on one that no preseed answers |
 | H: installation under 15 minutes on the reference box |
+
+### D06.2 Static network cells
+
+| Field | Content |
+|---|---|
+| Read | 06 sec. 2; 09 sec. 2 |
+| Files | `tests/matrix/*static*.expect`, `conf/preseed/test.cfg` (static address), `tools/imagefiles.zig`, `tools/qemu.zig` |
+| Closes | - |
+| Security | SC-02 |
+
+| # | Task |
+|---|---|
+| 1 | The static cells of 09-testing sec. 2: the BIOS desktop of the quick matrix installs with a static address through netplan instead of DHCP, the test image answering the installer's network questions; the doctor's R-NET-01 and R-NET-03 read the static entry back (decision of the project owner, D06.1). |
+
+| Evidence |
+|---|
+| T: the static quick cell passes; the netplan file names the address the test preseed set |
 
 ### D07.1 Packages, repository, `zethro-update`, reproducible build
 
@@ -290,6 +308,8 @@ answer).
 |---|---|
 | 1 | The UEFI cells reboot after stage 2: the expectation format and the runner take an allow for the first boot and a forbid for the second, so the GRUB `bli` line of 03-installer ST-07 is allowed on the first boot and forbidden on the second; stage 1 stays Debian's (decision of the project owner, D02.1). |
 | 2 | The connection log becomes part of every cell: the runner watches the emulator's sockets while the cell runs, logs each one, and fails the cell when the emulator opens a socket on a non-loopback address (09-testing MX-02; decision of the project owner, D03.1, after a cell run by hand with a runner older than `restrict=on` reached the network). |
+| 3 | The screenshot cells of 04-desktop ID-03, moved from D06.1: the graphical installer writes nothing to the serial line, so the runner takes QEMU screendumps at timed points after the serial line goes quiet, at the language, disk and progress screens (decision of the project owner, D06.1). |
+| 4 | GRUB's font built from DejaVu Sans, as 04-desktop sec. 2.1 first named it, in place of Unifont (BT-02; decision of the project owner, D06.1). |
 
 | Evidence |
 |---|
@@ -375,3 +395,4 @@ own plan exists.
 | 27 | 2026-10-23 | D05.1 `review`; its Files row names what the owner's answers added |
 | 28 | 2026-10-23 | D04.1 and D05.1 accepted (merged); D06.1 in progress |
 | 29 | 2026-10-23 | D06.1 tasks, files and evidence by the decisions of the project owner (D06.1) |
+| 30 | 2026-10-23 | D06.1 screenshot cells to D08.1 task 3; GRUB font from DejaVu Sans, D08.1 task 4; D06.2, the static network cells (decisions of the project owner on D06.1) |

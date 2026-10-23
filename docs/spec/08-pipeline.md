@@ -1,6 +1,6 @@
 # 08 Pipeline, packages, updates, website
 
-Specification chapter 8. Revision 8, 2026-10-23. Depends on: 01-overview, 02-base, 03-installer.
+Specification chapter 8. Revision 9, 2026-10-24. Depends on: 01-overview, 02-base, 03-installer.
 
 `zig build` drives everything (D-08, D-09). The build machine is Debian 13 with Zig 0.17.0,
 QEMU (`qemu-system-x86`, `qemu-utils`, `ovmf`) and the Debian tools the builder calls:
@@ -15,7 +15,7 @@ boot loader or file system tool is called.
 | `zig build image -Dedition=desktop` | The installer image (03-installer sec. 1) for one edition; both without the option |
 | `zig build tools` | The Zethro tools as static Zig binaries |
 | `zig build pkg` | The packages of R-PIPE-04 with `dpkg-deb`, from `pkg/`; `zethro-setup` from D02.1 |
-| `zig build repo` | The `zethro` apt repository: pool, `Packages`, `Release`, signed `InRelease` |
+| `zig build repo` | The `zethro` apt repository: pool, `Packages`, `Release`, signed `InRelease` (RP-05); only with `-Dsigning-key` (PB-04) |
 | `zig build test` | Unit tests of the tools and the configuration validators |
 | `zig build lint` | Lint of scripts, configuration and documents, and `zig fmt --check`; the part of `check` that GitHub Actions runs (added in D01.1) |
 | `zig build check` | Lint of scripts and configuration, unit tests, preseed validation, the quick QEMU matrix |
@@ -29,7 +29,7 @@ The live image and Calamares (R-INST-06, release 2.0; L-02) have no pipeline ste
 
 | Step | Action | Rule |
 |---|---|---|
-| 1 | Fetch Debian's netinst image for the pinned point release and verify its signature and checksum | PB-01 |
+| 1 | Fetch Debian's netinst image for the pinned point release and verify its signature and checksum | PB-01, PB-05 |
 | 2 | Fetch the packages of the local pool (Zethro packages and what stage 2 needs offline, 03-installer IN-07) once from `deb.debian.org`, each pinned by version and SHA-256 in `conf/packages/pool.lock`, with `curl` restricted to HTTPS; a cached file is used when its checksum matches the lock | PB-01 |
 | 3 | Unpack the image tree; add the preseed, the pool, the key, the boot menu and theme; from D06.1 the installer's templates and scripts (03-installer IN-08, IN-09), the tool `zethro-di` (IN-11), the second initrd packed from the installer skin and the boot menu skins (IN-12, 04-desktop BT-01) | - |
 | 4 | Rebuild the ISO (xorriso) with the same UEFI and BIOS boot layout as Debian's | PB-02 |
@@ -38,10 +38,11 @@ The live image and Calamares (R-INST-06, release 2.0; L-02) have no pipeline ste
 
 | # | Rule |
 |---|---|
-| PB-01 | Every input is pinned: Debian point release, snapshot date, package versions, upstream archive checksums. Two builds from the same commit produce identical images (R-PIPE-02); timestamps and identifiers in the image come from the commit date. |
+| PB-01 | Every input is pinned: Debian point release, snapshot date, package versions, upstream archive checksums. Two builds from the same commit produce identical images (R-PIPE-02); timestamps and identifiers in the image come from the commit date. From D07.1 the commit date of `HEAD` is the `SOURCE_DATE_EPOCH` of every step: the file times in the packages, the cpio of the skin and the ISO's dates and volume identifiers; the repository's `Release` takes it as its `Date`. `InRelease` is signed at build time and is in no image. |
 | PB-02 | The image boots on UEFI (with Secure Boot, since Debian's signed components are reused unchanged) and BIOS. |
 | PB-03 | No image is published that did not install and verify itself in the emulator. |
-| PB-04 | Signing uses a key kept on the build machine, never in the repository; `zig build release` fails without it. |
+| PB-04 | Signing uses a key kept on the build machine, never in the repository; `zig build release` fails without it. From D07.1 the key is a GnuPG home directory holding one secret signing key, given as `-Dsigning-key=<dir>`; `zig build repo`, a product image (its `zethro-keyring`) and `release` fail without it. The matrix signs with a test key generated per build in `<cache>/test-signing-key` (Ed25519, no passphrase), which only test images trust (SC-10). The project owner creates the release key before D10.1 (decision of the project owner, D07.1). |
+| PB-05 | Every download of the build is recorded in `<cache>/fetch/fetch.log`, one line per file: the UTC time, the URL, the size, the SHA-256 and what it was checked against. The netinst image comes from `cdimage.debian.org` with its `SHA256SUMS`, whose `SHA256SUMS.sign` is checked against Debian's CD signing key `DF9B9C49EAA9298432589D76DA87E80D6294BE9B` of the build machine's `debian-role-keys` (package `debian-keyring`) before the image's SHA-256 is (decision of the project owner, D07.1). |
 
 ## 3. Packages and repository
 
@@ -52,12 +53,16 @@ The live image and Calamares (R-INST-06, release 2.0; L-02) have no pipeline ste
 | `zethro-update` | The updater |
 | `zethro-theme` | GTK overrides, icon overrides, wallpapers, terminal scheme, Plymouth, GRUB and LightDM themes, fonts configuration |
 | `zethro-examples` | The example programs and the guides as manual pages |
+| `zethro-keyring` | The repository's public key, `/usr/share/keyrings/zethro-archive-keyring.pgp`, and the source `/etc/apt/sources.list.d/zethro.sources` |
 
 | # | Rule |
 |---|---|
 | RP-01 | Packages are built by `dpkg-deb` from `pkg/<name>/` with a `DEBIAN/control` that pins the Zethro version. |
-| RP-02 | The repository is one suite `zethro` with components `main`; its `InRelease` is signed; the public key ships in the image and in the `zethro-keyring` package; apt verifies before install (R-SEC-08). |
+| RP-02 | The repository is one suite `zethro` with components `main`; its `InRelease` is signed; the public key ships in the image and in the `zethro-keyring` package; apt verifies before install (R-SEC-08). The source names the address of RP-04 with `Signed-By` the keyring file; `late.sh` installs `zethro-keyring` in stage 1 (03-installer IN-05). |
 | RP-03 | A release is a tag; the repository holds every release's packages so an old system can update step by step. |
+| RP-04 | `conf/repo.zon` holds the repository's address, `https://repo.zethro.invalid/` until the project owner supplies the domain at D10.1; everything that needs the address reads it there. A test image's late command replaces the source with the runner's file server (09-testing MX-09) (decision of the project owner, D07.1). |
+| RP-05 | `zig build repo` writes `zig-out/repo/`: `pool/main/<first letter>/<name>/<file>.deb`; `dists/zethro/main/binary-amd64/Packages`, each package's control fields with `Filename`, `Size` and `SHA256`; `dists/zethro/Release` with `Origin` and `Label` `Zethro OS`, `Suite` and `Codename` `zethro`, the version, `Date` from the commit date, `Architectures: amd64 all`, `Components: main` and the SHA-256 of each index; and `InRelease`, `Release` clear-signed by `gpg` with the key of PB-04. |
+| RP-06 | apt verification on the build machine, in `zig build check`: `apt-get update`, with a private state directory and the repository as a `file:` source, accepts the repository with its key and refuses it with a key generated for the check (decision of the project owner, D07.1). |
 
 ## 4. `zethro-update`
 
@@ -93,3 +98,4 @@ there is no other host (D-12).
 | 6 | 2026-10-18 | `curl` for the pool; `zig build pkg` builds `zethro-setup` (D02.1) |
 | 7 | 2026-10-18 | Documents review round 2 (`evidence/docs-review-2.md`). Build machine tools; pkg names R-PIPE-04; RP-01 clause removed; website hosting; no live image step before 2.0 |
 | 8 | 2026-10-23 | Step 3: the installer's questions, `zethro-di`, the skin initrd (D06.1) |
+| 9 | 2026-10-24 | PB-01 the commit date; PB-04 `-Dsigning-key` and the test key; PB-05 the fetch log and the netinst; `zethro-keyring`; RP-04 to RP-06 (D07.1 decisions) |

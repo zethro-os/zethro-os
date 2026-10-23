@@ -1,6 +1,6 @@
 # 02 Base system and packages
 
-Specification chapter 2. Revision 18, 2026-10-23. Depends on: 01-overview.
+Specification chapter 2. Revision 19, 2026-10-24. Depends on: 01-overview.
 
 Debian 13 "trixie", released 2025-08-09, kernel 6.12 LTS, GCC 14.2, Python 3.13, Xfce 4.20,
 supported for five years (Debian release announcement).
@@ -10,7 +10,7 @@ supported for five years (Debian release announcement).
 | Item | Value |
 |---|---|
 | Suite | `trixie` (Debian 13), components `main contrib non-free non-free-firmware` |
-| Mirror for builds | `deb.debian.org` through a snapshot date pinned in `conf/base.zon`, so a build is repeatable; the installed system uses `deb.debian.org` live |
+| Mirror for builds | `deb.debian.org` through a snapshot date pinned in `conf/base.zon`, so a build is repeatable; the installed system uses `deb.debian.org` live and, from D07.1, the `zethro` repository of 08-pipeline RP-02 |
 | Kernel | Debian's `linux-image-amd64` (6.12 LTS); tuned editions are release 2.0 |
 | Firmware | `firmware-linux`, `firmware-iwlwifi`, `firmware-realtek`, `firmware-amd-graphics`, `intel-microcode`, `amd64-microcode` |
 | Init | systemd as Debian ships it; no service enabled that the chapters do not name |
@@ -128,3 +128,4 @@ it links into `/usr/local/bin`.
 | 16 | 2026-10-23 | PK-13 without `apparmor-profiles`; `acct`, `sysstat`, `apt-listchanges`, `apt-show-versions` (D05.1 answers) |
 | 17 | 2026-10-23 | PK-13 without `apt-show-versions` (07 sec. 4.1, E, D05.1) |
 | 18 | 2026-10-23 | PK-19 `plymouth-label` for `plymouth-themes` (D06.1) |
+| 19 | 2026-10-24 | Mirror: the `zethro` repository (D07.1) |

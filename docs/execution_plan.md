@@ -26,7 +26,7 @@ kernel project, kept as they are; this document restates what the distribution n
 | D03.1 | 0.3 | Desktop edition: Xfce and layout | M | `accepted` |
 | D03.2 | 0.3 | Theme: design sheet, GTK, icons, fonts, wallpaper, boot and login | L | `accepted` |
 | D04.1 | 0.4 | Developer set, upstream extras, examples | M | `review` |
-| D05.1 | 0.5 | Hardening settings, AppArmor, Lynis | L | `in progress` |
+| D05.1 | 0.5 | Hardening settings, AppArmor, Lynis | L | `review` |
 | D06.1 | 0.6 | Installer polish: questions, encryption, UEFI and BIOS, installer skin | L | `planned` |
 | D07.1 | 0.7 | Packages, repository, `zethro-update`, reproducible build | L | `planned` |
 | D08.1 | 0.8 | Full matrix, screenshots, hardware checklist | M | `planned` |
@@ -219,7 +219,7 @@ answer).
 | Field | Content |
 |---|---|
 | Read | 07 sec. 1, 4, 5 |
-| Files | `tools/setup/steps/security.zig` (hardening part), `conf/sysctl.d/`, `conf/modprobe.d/`, `conf/sudoers.d/`, `conf/pam/`, `conf/systemd/`, `tests/lynis-accepted.list`, `docs/guides/admin.md` (relax instructions) |
+| Files | `tools/setup/steps/security.zig` (hardening part), `conf/sysctl.d/`, `conf/modprobe.d/`, `conf/sudoers.d/`, `conf/pam/`, `conf/systemd/`, `tests/lynis-accepted.list`, `docs/guides/admin.md` (relax instructions); by the owner's answers also `tools/setup/steps/hardening.zig`, `mounts.zig`, `apt.zig` (debconf answers), `ssh.zig` (fail2ban jail), `conf/debconf/`, `conf/fail2ban/`, `conf/ssh/`, `tools/doctor/checks/hardening.zig`, `network.zig` |
 | Closes | R-SEC-02, R-SEC-04, R-SEC-06 |
 | Security | SC-06, SC-08, SC-10, SC-12, SC-13 |
 
@@ -372,3 +372,4 @@ own plan exists.
 | 24 | 2026-10-23 | D03.2 accepted (merged); D04.1 in progress |
 | 25 | 2026-10-23 | D04.1 `review` |
 | 26 | 2026-10-23 | D05.1 in progress, from `dev/D04.1` before D04.1 is merged (instruction of the project owner) |
+| 27 | 2026-10-23 | D05.1 `review`; its Files row names what the owner's answers added |

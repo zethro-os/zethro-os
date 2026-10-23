@@ -54,8 +54,10 @@ test "serveAll: two requests on one connection, a file and a missing one, then a
     var tmp = testing.tmpDir(.{});
     defer tmp.cleanup();
     try tmp.dir.createDirPath(testing.io, "dists/zethro");
-    const release = .{ .sub_path = "dists/zethro/Release", .data = "Suite: zethro\n" };
-    try tmp.dir.writeFile(testing.io, release);
+    try tmp.dir.writeFile(testing.io, .{
+        .sub_path = "dists/zethro/Release",
+        .data = "Suite: zethro\n",
+    });
     const input = "GET /dists/zethro/Release HTTP/1.1\r\nHost: 10.0.2.100\r\n\r\n" ++
         "HEAD /dists/zethro/Missing HTTP/1.1\r\nHost: 10.0.2.100\r\n\r\n" ++
         "GET /../x HTTP/1.1\r\n\r\n" ++

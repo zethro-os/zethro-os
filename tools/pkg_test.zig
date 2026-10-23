@@ -133,9 +133,9 @@ test "the keyring: its public key and the address, no binary, architecture all (
     // Both or neither, and only for the keyring.
     try testing.expectError(error.MissingOption, parseArgs(k[0..10]));
     try testing.expectError(error.MissingOption, parseArgs(k[0..8] ++ k[10..12]));
-    var url = k;
-    url[11] = "https://repo.zethro.invalid";
-    try testing.expectError(error.BadValue, parseArgs(&url));
+    var bad_url = k;
+    bad_url[11] = "https://repo.zethro.invalid";
+    try testing.expectError(error.BadValue, parseArgs(&bad_url));
     const doctor_key = good ++ [_][]const u8{ "--key", "k.pgp", "--url", "http://10.0.2.100/" };
     try testing.expectError(error.BadValue, parseArgs(&doctor_key));
     var out: Io.Writer.Allocating = .init(testing.allocator);

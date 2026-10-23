@@ -29,3 +29,8 @@ cp -r /cdrom/zethro/pool /target/var/lib/zethro/
 for deb in /target/var/lib/zethro/pool/zethro-*_amd64.deb; do
 	in-target dpkg -i "/var/lib/zethro/pool/${deb##*/}"
 done
+
+# 08-pipeline RP-02: the zethro source and its key.
+for deb in /target/var/lib/zethro/pool/zethro-keyring_*_all.deb; do
+	in-target dpkg -i "/var/lib/zethro/pool/${deb##*/}"
+done

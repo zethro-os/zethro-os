@@ -23,6 +23,15 @@ pub fn command(check: expect.Check) []const []const u8 {
         .settings => &.{comptime session_env ++ settings},
         .light => &.{session_env ++ light},
         .lynis => &.{lynis_audit},
+        // 09-testing MX-09: the arguments the test sudoers entry names, word for word.
+        .repo => &.{
+            "sudo",                                                        "-n",
+            "/usr/bin/apt-get",                                            "-o",
+            "Dir::Etc::SourceList=/etc/apt/sources.list.d/zethro.sources", "-o",
+            "Dir::Etc::SourceParts=-",                                     "update",
+            "&&",                                                          "apt-cache",
+            "policy",                                                      "zethro-keyring",
+        },
     };
 }
 

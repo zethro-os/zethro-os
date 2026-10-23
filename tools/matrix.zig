@@ -40,6 +40,8 @@ const Opt = enum {
     user,
     passphrase,
     guest,
+    repo,
+    serve,
 };
 
 const usage =
@@ -47,7 +49,8 @@ const usage =
     \\              --firmware uefi|bios
     \\              --cpus N --memory MIB --disk GIB --out DIR --run TMPFS-DIR
     \\              [--timeout SECONDS]
-    \\              [--key FILE --port N --user NAME [--guest 10.0.2.N]] [--passphrase FILE]
+    \\              [--key FILE --port N --user NAME [--guest 10.0.2.N]
+    \\               [--repo DIR --serve BIN]] [--passphrase FILE]
     \\
 ;
 
@@ -61,6 +64,9 @@ pub fn parseArgs(argv: []const []const u8) ArgError!Cell {
     for ([_]Opt{ .key, .port, .user }) |o| ssh_given += @intFromBool(raw.get(o) != null);
     if (ssh_given != 0 and ssh_given != 3) return error.MissingOption;
     if (ssh_given == 0 and raw.get(.guest) != null) return error.MissingOption;
+    const repo_given = @as(u8, @intFromBool(raw.get(.repo) != null)) +
+        @intFromBool(raw.get(.serve) != null);
+    if (repo_given == 1 or (repo_given == 2 and ssh_given == 0)) return error.MissingOption;
     const sha, const sums = .{ raw.get(.sha256), raw.get(.sums) };
     if (sha != null and sums != null) return error.BadValue;
     return .{
@@ -78,6 +84,11 @@ pub fn parseArgs(argv: []const []const u8) ArgError!Cell {
         .run = try absolute(try args.path(try args.need(raw.get(.run)))),
         .timeout_s = if (raw.get(.timeout)) |t| try args.int(u32, t, 1, 3600) else null,
         .passphrase = if (raw.get(.passphrase)) |p| try args.path(p) else null,
+        // 09-testing MX-09: one word each of QEMU's guestfwd.
+        .repo = if (repo_given == 0) null else .{
+            .dir = try absolute(try args.path(raw.get(.repo).?)),
+            .serve = try absolute(try args.path(raw.get(.serve).?)),
+        },
         .ssh = if (ssh_given == 0) null else .{
             .key = try args.path(raw.get(.key).?),
             .port = try args.int(u16, raw.get(.port).?, 1024, 65535),

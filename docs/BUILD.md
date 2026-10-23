@@ -1,6 +1,6 @@
 # Building Zethro OS
 
-Revision 7, 2026-10-19. How to build and test this repository on the build machine
+Revision 8, 2026-10-24. How to build and test this repository on the build machine
 (08-pipeline sec. 1). `zig build` is the only entry point (STANDARD LG-04).
 
 ## 1. Build machine
@@ -23,6 +23,9 @@ of the build machine on the date of this document (V, `dpkg -l`).
 | Test key | `openssh-client` (`ssh-keygen`) | IN-06 |
 | Pool fetch, once | `curl` | `tools/image_pool.zig`, a locked file missing from the cache (IN-07) |
 | Debian packages | `dpkg` (`dpkg-deb`) | `tools/pkg.zig`, `zethro-setup` (RP-01) |
+| Repository signing | `gnupg` (`gpg`, `gpgconf`) | `tools/repo.zig`: the test key, `InRelease` (PB-04, RP-05) |
+| apt verification | `apt` (`apt-get`, `sqv`) | `repo verify`, in `check` (RP-06) |
+| Commit date | `git` | `SOURCE_DATE_EPOCH` of packages and images (PB-01) |
 
 Zig 0.17.0 is installed from the official archive, verified before unpacking (SC-07):
 
@@ -43,15 +46,16 @@ tmpfs directory given with `-Drun`.
 
 | Command | Does | State |
 |---|---|---|
-| `zig build` | Builds the tools `lint`, `matrix`, `image`, `pkg`, `zethro-setup` and `zethro-doctor` into `zig-out/bin` | Works |
+| `zig build` | Builds the tools `lint`, `matrix`, `image`, `pkg`, `repo`, `zethro-setup` and `zethro-doctor` into `zig-out/bin` | Works |
 | `zig build tools` | `zethro-setup` and `zethro-doctor`; the updater arrives with D07.1 | Works |
 | `zig build theme` | The theme tree of 04 TH-01 under `zig-out/theme/` | Works |
 | `zig build pkg` | `zig-out/pkg/zethro-setup_<version>_amd64.deb`, `zethro-doctor_<version>_amd64.deb` and `zethro-theme_<version>_all.deb` | Works |
 | `zig build test` | Unit tests of every file under `tools/` | Works |
 | `zig build lint` | Lint of the whole tree and `zig fmt --check` | Works |
-| `zig build image -Dbase=<base image> -Dcache=<dir> [-Dedition=server] [-Dtest=true]` | The installer image of one edition, both without `-Dedition`; with `-Dtest` also the test image (IN-06) | Works |
-| `zig build check -Dbase=<base image> -Dcache=<dir> [-Drun=<tmpfs dir>]` | `lint`, `test`, both test images and the quick matrix, each step as soon as its inputs exist | Works; without the two options it fails as not run |
-| `zig build repo`, `matrix`, `site`, `release` | 08-pipeline sec. 1 | Fail, naming the increment that brings them |
+| `zig build image -Dbase=<base image> -Dcache=<dir> -Dsigning-key=<GnuPG home> [-Dedition=server] [-Dtest=true]` | The installer image of one edition, both without `-Dedition`; with `-Dtest` also the test image (IN-06). A product image carries the keyring of `-Dsigning-key` and fails without it (08-pipeline PB-04) | Works |
+| `zig build check -Dbase=<base image> -Dcache=<dir> [-Drun=<tmpfs dir>]` | `lint`, `test`, the per-build test key in `<cache>/test-signing-key`, the test repository `zig-out/test-repo` and its apt check (RP-06), both test images and the quick matrix, each step as soon as its inputs exist | Works; without the two options it fails as not run |
+| `zig build repo -Dsigning-key=<GnuPG home>` | The `zethro` repository in `zig-out/repo`, signed (RP-05); the key directory's path at most 87 bytes, for gpg-agent's socket | Works; fails without the key |
+| `zig build matrix`, `site`, `release` | 08-pipeline sec. 1 | Fail, naming the increment that brings them |
 
 Binaries target x86-64-v3 and are built ReleaseSafe (LG-01, STYLE A7).
 

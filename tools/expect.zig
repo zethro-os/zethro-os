@@ -48,6 +48,8 @@ pub const Check = enum {
     light,
     /// 09-testing MX-04: the audit.
     lynis,
+    /// 09-testing MX-09: the zethro repository from the runner's file server.
+    repo,
 };
 
 /// One step after the console phase: a command over SSH with its expectations, or a

@@ -34,6 +34,8 @@ pub const Options = struct {
     theme: ?[]const u8,
     /// The `zethro-examples` package for the pool (05-shell-tools DV-01).
     examples: []const u8,
+    /// The `zethro-keyring` package for the pool (08-pipeline RP-02).
+    keyring: []const u8,
     /// The installer skin of `zig build theme` (04-desktop BT-01, 03-installer IN-12).
     skin: []const u8,
     /// The installer's tool `zethro-di` (03-installer IN-11).
@@ -53,6 +55,7 @@ const Opt = enum {
     setup,
     doctor,
     examples,
+    keyring,
     theme,
     skin,
     di,
@@ -61,13 +64,13 @@ const Opt = enum {
 const usage =
     \\usage: image --base ISO --sha256 HEX --cache DIR --edition server|desktop
     \\             --version MAJOR.MINOR --variant product|test --root DIR --setup DEB
-    \\             --doctor DEB --examples DEB --skin DIR --di FILE
+    \\             --doctor DEB --examples DEB --keyring DEB --skin DIR --di FILE
     \\             [--theme DEB (desktop)]
     \\
 ;
 
 /// Parses `--name value` pairs: base, sha256, cache, edition (server|desktop), version
-/// (`MAJOR.MINOR`), variant (product|test), root, setup, doctor, examples, skin, di; theme
+/// (`MAJOR.MINOR`), variant (product|test), root, setup, doctor, examples, keyring, skin, di; theme
 /// on the desktop only.
 pub fn parseArgs(argv: []const []const u8) ArgError!Options {
     const raw = try args.pairs(Opt, argv);
@@ -91,6 +94,7 @@ pub fn parseArgs(argv: []const []const u8) ArgError!Options {
         .doctor = try args.path(try args.need(raw.get(.doctor))),
         .theme = if (raw.get(.theme)) |t| try args.path(t) else null,
         .examples = try args.path(try args.need(raw.get(.examples))),
+        .keyring = try args.path(try args.need(raw.get(.keyring))),
         .skin = try args.path(try args.need(raw.get(.skin))),
         .di = try args.path(try args.need(raw.get(.di))),
     };

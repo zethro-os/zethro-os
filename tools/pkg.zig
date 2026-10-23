@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: BSD-2-Clause
 //! `zig build pkg` (08-pipeline sec. 1 and 3, RP-01): the Debian packages of the Zethro tools,
 //! `zethro-setup` with its unit (03-installer ST-08), `zethro-doctor` (09-testing sec. 5) and
-//! `zethro-theme`, the tree of `tools/theme.zig` (04-desktop TH-01),
-//! each by `dpkg-deb` from a tree written under the output
+//! `zethro-theme`, the tree of `tools/theme.zig` (04-desktop TH-01), and `zethro-keyring`,
+//! the repository's public key and source (08-pipeline RP-02), each by `dpkg-deb` from a tree
+//! written under the output
 //! directory. The setup unit is enabled by a link in `multi-user.target.wants` inside the
 //! package, so no package has a maintainer script (07-security sec. 5).
 //!
@@ -15,8 +16,15 @@ const std = @import("std");
 const Io = std.Io;
 const args = @import("args.zig");
 const pkglist = @import("pkglist.zig");
+const keyring = @import("keyring.zig");
 
-pub const Package = enum { @"zethro-setup", @"zethro-doctor", @"zethro-theme", @"zethro-examples" };
+pub const Package = enum {
+    @"zethro-setup",
+    @"zethro-doctor",
+    @"zethro-theme",
+    @"zethro-examples",
+    @"zethro-keyring",
+};
 
 /// A file of the repository and where the package installs it, with its mode.
 pub const File = struct { from: []const u8, to: []const u8, mode: std.posix.mode_t };
@@ -72,7 +80,20 @@ pub fn spec(p: Package) Spec {
             .arch = "all",
             .section = "devel",
         },
+        .@"zethro-keyring" => .{
+            .files = &.{},
+            .enabled = &.{},
+            .depends = "apt",
+            .description = "Zethro OS repository key\n The public key of the zethro apt " ++
+                "repository and its source (08-pipeline RP-02).",
+            .arch = "all",
+        },
     };
+}
+
+/// `DEBIAN/conffiles`: the keyring's source, so a local change is kept on upgrade.
+pub fn conffiles(p: Package) []const u8 {
+    return if (p == .@"zethro-keyring") "/" ++ keyring.sources_path ++ "\n" else "";
 }
 
 const unit_dir = "usr/lib/systemd/system";
@@ -101,9 +122,12 @@ pub const Options = struct {
     version: []const u8,
     /// Directory the tree and the package are written to.
     out: []const u8,
+    /// The keyring's public key file and the repository's address (RP-02, RP-04).
+    key: ?[]const u8 = null,
+    url: ?[]const u8 = null,
 };
 
-const Opt = enum { name, exe, tree, root, version, out };
+const Opt = enum { name, exe, tree, root, version, out, key, url };
 
 pub fn parseArgs(argv: []const []const u8) args.Error!Options {
     const raw = try args.pairs(Opt, argv);
@@ -115,6 +139,12 @@ pub fn parseArgs(argv: []const []const u8) args.Error!Options {
     const wants_exe = name == .@"zethro-setup" or name == .@"zethro-doctor";
     if (wants_tree != (raw.get(.tree) != null)) return error.MissingOption;
     if (wants_exe != (raw.get(.exe) != null)) return error.BadValue;
+    const wants_key = name == .@"zethro-keyring";
+    const key_given = raw.get(.key) != null or raw.get(.url) != null;
+    if (!wants_key and key_given) return error.BadValue;
+    if (wants_key and (raw.get(.key) == null or raw.get(.url) == null)) return error.MissingOption;
+    const url = raw.get(.url);
+    if (url) |u| if (!keyring.validUrl(u)) return error.BadValue;
     return .{
         .name = name,
         .exe = if (raw.get(.exe)) |e| try args.path(e) else null,
@@ -122,6 +152,8 @@ pub fn parseArgs(argv: []const []const u8) args.Error!Options {
         .root = try args.path(try args.need(raw.get(.root))),
         .version = version,
         .out = try args.path(try args.need(raw.get(.out))),
+        .key = if (raw.get(.key)) |k| try args.path(k) else null,
+        .url = url,
     };
 }
 
@@ -164,6 +196,15 @@ fn build(gpa: std.mem.Allocator, arena: std.mem.Allocator, io: Io, o: Options) !
     }
     if (o.tree) |t| try copyTree(arena, io, cwd, t, root);
     for (s.files) |f| try copy(io, src, f.from, root, f.to, f.mode);
+    if (o.key) |k| {
+        // RP-02: the public key and the source naming it, a conffile.
+        try copy(io, cwd, k, root, keyring.key_path, 0o644);
+        var text: Io.Writer.Allocating = .init(arena);
+        try keyring.sources(&text.writer, o.url.?);
+        try root.createDirPath(io, std.fs.path.dirname(keyring.sources_path).?);
+        try place(io, root, keyring.sources_path, text.written(), 0o644);
+        try place(io, root, "DEBIAN/conffiles", conffiles(o.name), 0o644);
+    }
     for (s.enabled) |unit| {
         // ST-08: enabled by the package itself, no maintainer script.
         try root.createDirPath(io, unit_dir ++ "/multi-user.target.wants");

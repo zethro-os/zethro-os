@@ -6,14 +6,14 @@
 //! place when complete (ZT-05).
 //!
 //! Every tool runs by argument vector (ZT-03). Writes happen only under the cache directory
-//! (SC-11); for a test image (IN-06) the key pair is generated there and only the public half
-//! enters the image.
+//! (SC-11); a test image's key pair is made there, only the public half in the image (IN-06).
 
 const std = @import("std");
 const Io = std.Io;
 const image = @import("image.zig");
 const imagefiles = @import("imagefiles.zig");
 const testimage = @import("testimage.zig");
+const keyring = @import("keyring.zig");
 const pkglist = @import("pkglist.zig");
 const partman = @import("partman.zig");
 const base = @import("base.zig");
@@ -116,9 +116,9 @@ fn stagePool(
         .cache_pool = try join(arena, o.cache, "archive/pool"),
         .mirror = pin.mirror,
         .debs = if (o.theme) |t|
-            &.{ o.setup, o.doctor, o.examples, t }
+            &.{ o.setup, o.doctor, o.examples, o.keyring, t }
         else
-            &.{ o.setup, o.doctor, o.examples },
+            &.{ o.setup, o.doctor, o.examples, o.keyring },
         .archives = extras,
         .cache_upstream = try join(arena, o.cache, "archive/upstream"),
         .out = try join(arena, stage, "zethro/pool"),
@@ -137,9 +137,8 @@ fn writeSums(gpa: std.mem.Allocator, arena: std.mem.Allocator, io: Io, out: []co
     try Io.Dir.rename(Io.Dir.cwd(), tmp, Io.Dir.cwd(), sums, io);
 }
 
-/// The preseed of both editions (product), and of the image's edition with the test overlay
-/// for a test image; each validated by `debconf-set-selections --checkonly`. Returns the
-/// image edition's pending packages.
+/// The preseed of both editions, and of the image's edition with the test overlay for a test
+/// image; each validated by `debconf-set-selections --checkonly`. Returns the pending list.
 fn writePreseeds(
     gpa: std.mem.Allocator,
     arena: std.mem.Allocator,
@@ -322,6 +321,8 @@ fn testValues(
         break :blk hex;
     } else null;
     try put(io, try join(arena, stage, "zethro/90-zethro-test"), testimage.sudoers);
+    // 09-testing MX-09: the zethro source naming the runner's file server.
+    try put(io, try join(arena, stage, "zethro/zethro-test.sources"), keyring.test_sources);
     if (o.edition == .desktop)
         try put(io, try join(arena, stage, "zethro/90-zethro-test.conf"), testimage.autologin);
     return .{
@@ -332,8 +333,7 @@ fn testValues(
     };
 }
 
-/// IN-12: the tree `initrd/` of the skin packed as the second initrd, entries sorted, each
-/// directory before what it holds.
+/// IN-12: the skin's `initrd/` packed as the second initrd, sorted, directories first.
 fn writeSkin(arena: std.mem.Allocator, io: Io, stage: []const u8, o: image.Options) !void {
     var dir = try Io.Dir.cwd().openDir(io, try join(arena, o.skin, "initrd"), .{ .iterate = true });
     defer dir.close(io);

@@ -48,7 +48,7 @@ line cites its group's rule first, then the requirement it serves (PK-01, PL-01)
 | PK-13 | Security | `apparmor`, `apparmor-utils` (not `apparmor-profiles`, 07 HD-11), `libpam-tmpdir`, `libpam-pwquality` (07 sec. 4 Login), `mokutil` (07 HD-10), `lynis`, `debsums`, `acct`, `sysstat` (07 sec. 4 Accounting), `apt-listchanges` (07 sec. 4 Package tools; not `apt-show-versions`, 07 sec. 4.1), `fail2ban` (server edition only: `server-only.list`, 06-network SS-06) |
 | PK-14 | Shell and tools | `zsh`, `zsh-autosuggestions`, `zsh-syntax-highlighting`, `fzf`, `bash-completion`, `nano`, `micro`, `mc`, `htop`, `tmux`, `tree`, `jq`, `ripgrep`, `fd-find`, `bat`, `unzip`, `zip`, `less`, `man-db`, `manpages`, `manpages-dev`, `file`, `lsof`, `strace`, `pciutils`, `usbutils`, `dmidecode`, `smartmontools` |
 | PK-15 | Development | `build-essential` (GCC 14, make), `gdb`, `gcc-doc`, `gdb-doc` (5), `pkg-config`, `git`, `python3`, `python3-pip`, `python3-venv`, `python3-dev`, `cmake`, `ninja-build` |
-| PK-16 | Zethro | `zethro-setup`, `zethro-doctor`, `zethro-update`, `zethro-examples` |
+| PK-16 | Zethro | `zethro-setup`, `zethro-doctor`, `zethro-update`, `zethro-examples`, `zethro-keyring` (08-pipeline RP-02, D07.1) |
 
 (1) V, Debian 13 archive, 2026-10-18: `dnsutils` is not a package in trixie;
 `bind9-dnsutils` provides `dig` and `nslookup` and the virtual name `dnsutils`, and pulls
@@ -128,4 +128,4 @@ it links into `/usr/local/bin`.
 | 16 | 2026-10-23 | PK-13 without `apparmor-profiles`; `acct`, `sysstat`, `apt-listchanges`, `apt-show-versions` (D05.1 answers) |
 | 17 | 2026-10-23 | PK-13 without `apt-show-versions` (07 sec. 4.1, E, D05.1) |
 | 18 | 2026-10-23 | PK-19 `plymouth-label` for `plymouth-themes` (D06.1) |
-| 19 | 2026-10-24 | Mirror: the `zethro` repository (D07.1) |
+| 19 | 2026-10-24 | Mirror: the `zethro` repository; PK-16 `zethro-keyring` (D07.1) |

@@ -11,6 +11,7 @@
 
 const std = @import("std");
 const Io = std.Io;
+const pkg = @import("pkg.zig");
 const poollock = @import("poollock.zig");
 const sha256 = @import("sha256.zig");
 const upstream = @import("upstream.zig");
@@ -182,10 +183,9 @@ pub fn zethroEntry(
     const name = std.fs.path.basename(deb);
     const cut = std.mem.indexOfScalar(u8, name, '_') orelse return error.BadZethroPackage;
     const package = name[0..cut];
-    const known = enum { @"zethro-setup", @"zethro-doctor", @"zethro-theme", @"zethro-examples" };
-    const which = std.meta.stringToEnum(known, package) orelse return error.BadZethroPackage;
-    // The theme and the examples have no binary: architecture all (TH-01, DV-01).
-    const all = which == .@"zethro-theme" or which == .@"zethro-examples";
+    const which = std.meta.stringToEnum(pkg.Package, package) orelse return error.BadZethroPackage;
+    // The theme, the examples and the keyring have no binary: architecture all.
+    const all = std.mem.eql(u8, pkg.spec(which).arch, "all");
     const suffix = if (all) "_all.deb" else "_amd64.deb";
     if (!std.mem.endsWith(u8, name, suffix)) return error.BadZethroPackage;
     const filename = try std.fmt.allocPrint(arena, "pool/main/z/{s}/{s}", .{ package, name });
@@ -267,6 +267,12 @@ test "zethroEntry reads the package and version from the file name" {
     const x = try tmp.dir.realPathFileAlloc(testing.io, ex, a.allocator());
     const xe = try zethroEntry(testing.allocator, a.allocator(), testing.io, x);
     try testing.expectEqualStrings("pool/main/z/zethro-examples/" ++ ex, xe.filename);
+    // The keyring: architecture all (08-pipeline RP-02).
+    const kr = "zethro-keyring_0.7.0_all.deb";
+    try tmp.dir.writeFile(testing.io, .{ .sub_path = kr, .data = "abc" });
+    const k = try tmp.dir.realPathFileAlloc(testing.io, kr, a.allocator());
+    const ke = try zethroEntry(testing.allocator, a.allocator(), testing.io, k);
+    try testing.expectEqualStrings("pool/main/z/zethro-keyring/" ++ kr, ke.filename);
 }
 
 test "upstreamSums: one sha256sum line per archive, by its file name" {

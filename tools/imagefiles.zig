@@ -125,6 +125,9 @@ pub fn preseed(
         try w.writeAll(" && cp /cdrom/zethro/90-zethro-test /target/etc/sudoers.d/90-zethro-test" ++
             " && chmod 0440 /target/etc/sudoers.d/90-zethro-test" ++
             " && in-target visudo -cf /etc/sudoers.d/90-zethro-test");
+        // 09-testing MX-09: the zethro source names the runner's file server.
+        try w.writeAll(" && cp /cdrom/zethro/zethro-test.sources" ++
+            " /target/etc/apt/sources.list.d/zethro.sources");
         // IN-06: the desktop test image logs the test user in after the greeter has shown.
         if (edition == .desktop) try w.writeAll(
             " && mkdir -p /target/etc/lightdm/lightdm.conf.d" ++

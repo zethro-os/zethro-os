@@ -156,6 +156,7 @@ test "preseed of a static test image: the installer's network questions, 09-test
         "d-i netcfg/get_ipaddress string 10.0.2.20\n" ++
         "d-i netcfg/get_netmask string 255.255.255.0\n" ++
         "d-i netcfg/get_gateway string 10.0.2.2\n" ++
+        "d-i netcfg/get_nameservers string 127.0.0.1\n" ++
         "d-i netcfg/confirm_static boolean true\n";
     try testing.expect(has(p, want));
     // After the overlay, before the late command, which stays the last line.

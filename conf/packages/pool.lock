@@ -18,6 +18,8 @@
 # GTK 2, so the pool adds gnome-themes-extra, its -data, gtk2-engines-murrine, -pixbuf,
 # libgtk2.0-0t64 and libgtk2.0-common, at the versions DVD-1 also carries; every other
 # dependency of theirs is a library of GTK 3.
+# V, D05.1: libpam-pwquality, not on DVD-1, with libpwquality1, libpwquality-common and
+# libcrack2 at the versions DVD-1 carries, both editions (02-base PK-13).
 
 Package: apparmor-profiles
 Version: 4.1.0-1
@@ -237,6 +239,12 @@ Filename: pool/main/l/lapack/libblas3_3.12.1-6_amd64.deb
 Size: 159604
 SHA256: 4af245ecafc30bfa1de9d20af02fec96654ead2f06b1dac40cb03fc9eb0bfbe6
 
+Package: libcrack2
+Version: 2.9.6-5.2+b1
+Filename: pool/main/c/cracklib2/libcrack2_2.9.6-5.2+b1_amd64.deb
+Size: 44380
+SHA256: 62cfdabce5cbf25350507185180cc278ee774d2f8bc269d7fe6025b5421858d6
+
 Package: libdbus-1-3
 Version: 1.16.2-2
 Filename: pool/main/d/dbus/libdbus-1-3_1.16.2-2_amd64.deb
@@ -350,6 +358,12 @@ Filename: pool/main/n/netplan.io/libnetplan1_1.1.2-7_amd64.deb
 Size: 127152
 SHA256: 007b5541494d01127d367385cff32caf976c3cf3e4300554d34b1579d5461180
 
+Package: libpam-pwquality
+Version: 1.4.5-5
+Filename: pool/main/libp/libpwquality/libpam-pwquality_1.4.5-5_amd64.deb
+Size: 13100
+SHA256: e4a5f2d64d6ce1ffefe232e11ec2ac6590eb1c8b6a6687a6fe78e3abda56a109
+
 Package: libpam-systemd
 Version: 257.13-1~deb13u1
 Filename: pool/main/s/systemd/libpam-systemd_257.13-1~deb13u1_amd64.deb
@@ -374,6 +388,18 @@ Version: 0.636-1+b3
 Filename: pool/main/libp/libproc-processtable-perl/libproc-processtable-perl_0.636-1+b3_amd64.deb
 Size: 42300
 SHA256: 530c59cfded80f6287ca2b0cc65cb40a447f0a94ae065cb781655d464334cd22
+
+Package: libpwquality-common
+Version: 1.4.5-5
+Filename: pool/main/libp/libpwquality/libpwquality-common_1.4.5-5_all.deb
+Size: 51856
+SHA256: fd4faa77458c41c98507c94762e8a4fd663d8caf7d05865aba3f653c32d25d76
+
+Package: libpwquality1
+Version: 1.4.5-5
+Filename: pool/main/libp/libpwquality/libpwquality1_1.4.5-5_amd64.deb
+Size: 13172
+SHA256: 95a68fdd6edbc942799fdc5ae5e206b6d5cc2842bfc2903d8d11361c9bc4bb7b
 
 Package: libpython3.13
 Version: 3.13.5-2+deb13u5

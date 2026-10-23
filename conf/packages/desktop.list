@@ -14,6 +14,7 @@ xfce4-pulseaudio-plugin  # PK-17 R-DESK-01 04-desktop sec. 1 Panel (sound)
 xfce4-power-manager  # PK-17 R-DESK-01 04-desktop sec. 1 Panel (battery)
 xfce4-power-manager-plugins  # PK-17 R-DESK-01 04-desktop sec. 1 Panel (the battery plugin)
 xfce4-screenshooter  # PK-17 R-DESK-03 04-desktop sec. 3 Screenshots
+xfce4-genmon-plugin  # PK-17 R-SEC-03 07-security sec. 3 reboot notice
 thunar-archive-plugin  # PK-17 R-DESK-03 04-desktop sec. 3 Files
 lightdm  # PK-17 R-DESK-01 04-desktop sec. 1 Login
 lightdm-gtk-greeter  # PK-17 R-DESK-01 04-desktop sec. 1 Login

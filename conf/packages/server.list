@@ -57,6 +57,8 @@ apparmor  # PK-13 R-SEC-02
 apparmor-utils  # PK-13 R-SEC-02
 apparmor-profiles  # PK-13 R-SEC-02
 libpam-tmpdir  # PK-13 R-SEC-04 07-security sec. 4 Login
+libpam-pwquality  # PK-13 R-SEC-04 07-security sec. 4 Login
+mokutil  # PK-13 R-SEC-04 07-security HD-10
 lynis  # PK-13 R-SEC-06
 debsums  # PK-13 R-SEC-06 package integrity audit
 

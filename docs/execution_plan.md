@@ -1,6 +1,6 @@
 # Zethro OS Execution Plan
 
-Revision 32, 2026-10-23. Location: `docs/execution_plan.md`.
+Revision 33, 2026-10-23. Location: `docs/execution_plan.md`.
 
 The order in which Zethro OS is built and how each piece is checked and accepted. The
 working rules, the secure coding checklist and the test method are those of the Zethro
@@ -261,18 +261,21 @@ answer).
 
 | Field | Content |
 |---|---|
-| Read | 06 sec. 2; 09 sec. 2 |
-| Files | `tests/matrix/*static*.expect`, `conf/preseed/test.cfg` (static address), `tools/imagefiles.zig`, `tools/qemu.zig` |
+| Read | 06 sec. 2; 09 sec. 2 and 3 |
+| Files | `tests/matrix/bios-desktop-static-fresh.expect` (from `bios-desktop-fresh.expect`), `tests/matrix/README.md`, `conf/preseed/zethro.cfg`, `conf/preseed/test.cfg` (comment), `tools/imagefiles.zig` and `image_build.zig` (the static answers of the desktop test image), `tools/qemu.zig` and `matrix.zig` (`--guest`), `tools/doctor/checks/network.zig`, `build.zig`, `build_data.zig` |
 | Closes | - |
 | Security | SC-02 |
 
 | # | Task |
 |---|---|
 | 1 | The static cells of 09-testing sec. 2: the BIOS desktop of the quick matrix installs with a static address through netplan instead of DHCP, the test image answering the installer's network questions; the doctor's R-NET-01 and R-NET-03 read the static entry back (decision of the project owner, D06.1). |
+| 2 | 06 NP-01: the product preseed sets `netcfg/target_network_config` to `ifupdown`, so the desktop's address reaches the interfaces file and the migration (decision of the project owner, D06.2). |
+| 3 | 09 MX-07: 4 CPUs a cell, at most three cells at once, the quick matrix measured before and after (decision of the project owner, D06.2). |
 
 | Evidence |
 |---|
 | T: the static quick cell passes; the netplan file names the address the test preseed set |
+| T: the quick matrix's wall time and stage times at 8 and at 4 CPUs a cell |
 
 ### D07.1 Packages, repository, `zethro-update`, reproducible build
 
@@ -398,3 +401,4 @@ own plan exists.
 | 30 | 2026-10-23 | D06.1 screenshot cells to D08.1 task 3; GRUB font from DejaVu Sans, D08.1 task 4; D06.2, the static network cells (decisions of the project owner on D06.1) |
 | 31 | 2026-10-23 | D06.1 `review`; R-DESK-06 closed by D08.1 with its screenshot cells |
 | 32 | 2026-10-23 | D06.1 accepted (merged); D06.2 in progress |
+| 33 | 2026-10-23 | D06.2 tasks 2 and 3 and its files, by the decisions of the project owner (D06.2) |

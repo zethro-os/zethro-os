@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: BSD-2-Clause
-//! Doctor checks of 07-security sec. 4: AppArmor enabled, no profile in complain mode,
+//! Doctor checks of 07-security sec. 4: AppArmor enabled, no profile in complain mode but
+//! those Debian ships in complain mode (sec. 4.1),
 //! Debian's Firefox profile loaded on the desktop (R-SEC-02, HD-09); and every hardening
 //! setting read back from the running system, not from its file (R-SEC-04, HD-01, HD-06):
 //! each sysctl key by `sysctl -n`, each blacklisted module refused by `modprobe -n`, the
@@ -10,6 +11,24 @@ const std = @import("std");
 const step = @import("../../setup/step.zig");
 const Report = @import("../report.zig").Report;
 const hardening = @import("../../setup/steps/hardening.zig");
+
+/// 07-security sec. 4.1: the profiles Debian's `apparmor` 4.1.0-1 ships in complain mode
+/// (V, `flags=(complain)` in its files; E, D05.1); R-SEC-02 allows these alone.
+pub const debian_complain = [_][]const u8{
+    "Xorg",                "plasmashell",          "plasmashell//QtWebEngineProcess",
+    "sbuild",              "sbuild-abort",         "sbuild-adduser",
+    "sbuild-apt",          "sbuild-checkpackages", "sbuild-clean",
+    "sbuild-createchroot", "sbuild-destroychroot", "sbuild-distupgrade",
+    "sbuild-hold",         "sbuild-shell",         "sbuild-unhold",
+    "sbuild-update",       "sbuild-upgrade",       "transmission-cli",
+    "transmission-daemon", "transmission-gtk",     "transmission-qt",
+    "unix-chkpwd",         "unprivileged_userns",
+};
+
+fn shippedInComplain(name: []const u8) bool {
+    for (debian_complain) |d| if (std.mem.eql(u8, d, name)) return true;
+    return false;
+}
 
 pub fn apparmor(c: *step.Ctx, r: *Report) !void {
     const id = "R-SEC-02";
@@ -26,18 +45,26 @@ pub fn apparmor(c: *step.Ctx, r: *Report) !void {
     if (profiles != .object) return r.add(.fail, id, "aa-status profiles are no object", .{});
     const before = r.count(.fail);
     var enforce: usize = 0;
+    var shipped: usize = 0;
     var it = profiles.object.iterator();
     while (it.next()) |e| {
         const m = if (e.value_ptr.* == .string) e.value_ptr.string else "";
         if (std.mem.eql(u8, m, "enforce")) enforce += 1;
-        if (std.mem.eql(u8, m, "complain"))
-            try r.add(.fail, id, "{s} in complain mode", .{e.key_ptr.*});
+        if (!std.mem.eql(u8, m, "complain")) continue;
+        if (shippedInComplain(e.key_ptr.*)) {
+            shipped += 1;
+        } else try r.add(.fail, id, "{s} in complain mode", .{e.key_ptr.*});
     }
     if (c.edition == .desktop and profiles.object.get("firefox") == null)
         try r.add(.fail, id, "Debian's firefox profile is not loaded", .{});
     if (enforce == 0) try r.add(.fail, id, "no profile enforced", .{});
     if (r.count(.fail) == before)
-        try r.add(.ok, id, "{d} profiles enforced, none in complain", .{enforce});
+        try if (shipped == 0)
+            r.add(.ok, id, "{d} profiles enforced, none in complain", .{enforce})
+        else
+            r.add(.ok, id, "{d} profiles enforced; {d} in complain as Debian ships them", .{
+                enforce, shipped,
+            });
 }
 
 pub fn settings(c: *step.Ctx, r: *Report) !void {

@@ -84,6 +84,28 @@ pub fn sshd(c: *step.Ctx, r: *Report) !void {
     if (r.count(.fail) == before) try r.add(.ok, id, "sshd: keys, no root, modern algorithms", .{});
 }
 
+/// R-NET-04: sshd's configuration, then on the server its fail2ban jail.
+pub fn ssh(c: *step.Ctx, r: *Report) !void {
+    try sshd(c, r);
+    try jail(c, r);
+}
+
+/// 07-security HD-13: the server's sshd jail, as fail2ban reports it running.
+pub fn jail(c: *step.Ctx, r: *Report) !void {
+    if (c.edition != .server) return;
+    const id = "R-NET-04";
+    const want = [_][2][]const u8{
+        .{ "maxretry", "5" }, .{ "findtime", "600" }, .{ "bantime", "3600" },
+    };
+    for (want) |w| {
+        const out = try c.run(&.{ "fail2ban-client", "get", "sshd", w[0] });
+        const have = std.mem.trimEnd(u8, out.stdout, "\n");
+        if (!out.ok or !std.mem.eql(u8, have, w[1]))
+            return r.add(.fail, id, "fail2ban sshd jail: {s} is not {s} (SS-06)", .{ w[0], w[1] });
+    }
+    try r.add(.ok, id, "fail2ban sshd jail: maxretry 5, findtime 600, bantime 3600", .{});
+}
+
 /// The value of `key` in the output of `sshd -T`, one `key value` per line.
 fn value(text: []const u8, key: []const u8) ?[]const u8 {
     var lines = std.mem.splitScalar(u8, text, '\n');

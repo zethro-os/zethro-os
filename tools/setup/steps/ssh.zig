@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: BSD-2-Clause
 //! Step 5 `network`, SSH part, as its own step (06-network sec. 5, R-NET-04, SS-01 to
-//! SS-05; 03-installer ST-09): the server drop-in with the local file included first, the
-//! client drop-in, the RSA host key removed, and the service reloaded. Password login stays
+//! SS-06; 03-installer ST-09): the server drop-in with the local file included first, the
+//! client drop-in, the RSA host key removed, and the service reloaded; on the server edition
+//! the sshd jail of fail2ban (07-security HD-13). Password login stays
 //! on until an administrator, a member of `sudo`, has a public key (SS-02).
 //!
 //! Invariants: the server file takes effect only after `sshd -t` accepted the whole
@@ -97,8 +98,17 @@ fn sshG(c: *step.Ctx, candidate: []const u8) anyerror![]const []const u8 {
     return c.arena.dupe([]const u8, &.{ "ssh", "-G", "-F", candidate, "localhost" });
 }
 
+/// SS-06, 07-security HD-13: the server's jail limits. No validator for a lone jail file; a
+/// unit test parses it (CF-02).
+pub const jail: step.Managed = .{
+    .path = "etc/fail2ban/jail.d/zethro.conf",
+    .rule = "SS-06",
+    .body = step.body(@embedFile("conf_fail2ban_jail")),
+};
+
 pub fn check(c: *step.Ctx) !bool {
     if (!try step.current(c, try server(c))) return false;
+    if (c.edition == .server and !try step.current(c, jail)) return false;
     if (!try step.current(c, client)) return false;
     return try c.read(rsa_key) == null and try c.read(rsa_key ++ ".pub") == null;
 }
@@ -109,6 +119,10 @@ pub fn apply(c: *step.Ctx) !void {
     for ([_][]const u8{ rsa_key, rsa_key ++ ".pub" }) |p|
         c.root.deleteFile(c.io, p) catch |err| if (err != error.FileNotFound) return err;
     _ = try c.must(&.{ "systemctl", "try-reload-or-restart", "ssh.service" });
+    if (c.edition == .server and !try step.current(c, jail)) {
+        try step.install(c, jail);
+        _ = try c.must(&.{ "systemctl", "try-reload-or-restart", "fail2ban.service" });
+    }
 }
 
 const testing = std.testing;

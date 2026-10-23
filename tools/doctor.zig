@@ -66,7 +66,7 @@ pub const checks = [_]struct { []const u8, Check }{
     .{ "R-NET-01", network.netplan },
     .{ "R-NET-02", network.commands },
     .{ "R-NET-03", network.generate },
-    .{ "R-NET-04", network.sshd },
+    .{ "R-NET-04", network.ssh },
     .{ "R-NET-05", network.resolver },
     .{ "R-SEC-01", security.firewall },
     .{ "R-SEC-02", hardening.apparmor },

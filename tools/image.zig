@@ -193,6 +193,7 @@ const good_args = [_][]const u8{
     "--setup",    "zig-out/pkg/zethro-setup_0.1.0_amd64.deb",
     "--doctor",   "zig-out/pkg/zethro-doctor_0.1.0_amd64.deb",
     "--examples", "zig-out/pkg/zethro-examples_0.1.0_all.deb",
+    "--keyring",  "zig-out/pkg/zethro-keyring_0.1.0_all.deb",
     "--skin",     "zig-out/installer-skin",
     "--di",       "zig-out/bin/zethro-di",
 };
@@ -221,6 +222,21 @@ test "parseArgs: the examples package on both editions (05-shell-tools DV-01)" {
     const o = try parseArgs(&good_args);
     try testing.expectEqualStrings("zig-out/pkg/zethro-examples_0.1.0_all.deb", o.examples);
     try testing.expectError(error.MissingOption, parseArgs(good_args[0 .. good_args.len - 6]));
+}
+
+test "parseArgs: the keyring package on every image (08-pipeline RP-02)" {
+    const o = try parseArgs(&good_args);
+    try testing.expectEqualStrings("zig-out/pkg/zethro-keyring_0.1.0_all.deb", o.keyring);
+    var without: [good_args.len - 2][]const u8 = undefined;
+    var n: usize = 0;
+    for (0..good_args.len / 2) |i| {
+        if (std.mem.eql(u8, good_args[2 * i], "--keyring")) continue;
+        without[n] = good_args[2 * i];
+        without[n + 1] = good_args[2 * i + 1];
+        n += 2;
+    }
+    try testing.expectError(error.MissingOption, parseArgs(&without));
+    try testing.expectError(error.BadValue, parseArgs(&withArg("--keyring", "a,b")));
 }
 
 test "parseArgs: the installer skin and zethro-di (03-installer IN-11, IN-12)" {

@@ -119,6 +119,9 @@ test "preseed of an encrypted test image: question 4 with its passphrase, questi
     // IN-06: the test user may run zethro-setup alone; the file is checked by visudo.
     try testing.expect(has(p, " && cp /cdrom/zethro/90-zethro-test /target/etc/sudoers.d/"));
     try testing.expect(has(p, " && in-target visudo -cf /etc/sudoers.d/90-zethro-test"));
+    // 09-testing MX-09: the zethro source names the runner's file server, after late.sh.
+    try testing.expect(has(p, " && cp /cdrom/zethro/zethro-test.sources" ++
+        " /target/etc/apt/sources.list.d/zethro.sources"));
     // IN-10: the audit is the last command, on the product and the test preseed of the image.
     try testing.expect(std.mem.endsWith(u8, p, " && /tmp/zethro-di questions /var/log/syslog" ++
         " /cdrom/preseed/zethro-server-uefi.cfg /cdrom/preseed/zethro-server-uefi-test.cfg" ++

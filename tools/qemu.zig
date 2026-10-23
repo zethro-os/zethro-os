@@ -240,6 +240,18 @@ test "qemuArgv for BIOS has no flash; SSH forwards a loopback port only" {
     try testing.expect(contains(argv, "user,id=n0,restrict=on,hostfwd=tcp:127.0.0.1:10022-:22"));
 }
 
+test "qemuArgv: the repository at 10.0.2.100:80, the runner's server per connection (MX-09)" {
+    var arena: std.heap.ArenaAllocator = .init(testing.allocator);
+    defer arena.deinit();
+    var c = test_cell;
+    c.ssh = .{ .key = "k", .port = 10022, .user = "tester" };
+    c.repo = .{ .dir = "/w/zig-out/test-repo", .serve = "/w/zig-out/bin/repo-serve" };
+    const argv = try qemuArgv(arena.allocator(), c, try Work.init(arena.allocator(), c), kvm);
+    const net = "user,id=n0,restrict=on,hostfwd=tcp:127.0.0.1:10022-:22," ++
+        "guestfwd=tcp:10.0.2.100:80-cmd:/w/zig-out/bin/repo-serve /w/zig-out/test-repo";
+    try testing.expect(contains(argv, net));
+}
+
 test "qemuArgv: a static cell's SSH goes to its own address (09-testing MX-08)" {
     var arena: std.heap.ArenaAllocator = .init(testing.allocator);
     defer arena.deinit();

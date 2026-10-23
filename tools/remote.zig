@@ -157,6 +157,19 @@ test "command: fixed commands per check" {
     try testing.expectEqualSlices([]const u8, &.{ "&&", "sudo", "-n", sbin_setup }, setup[3..]);
 }
 
+test "command: the repository check, apt-get update of the zethro source, then the policy" {
+    // 09-testing MX-09: the arguments the test sudoers entry names, word for word.
+    const want = [_][]const u8{
+        "sudo",                                                        "-n",
+        "/usr/bin/apt-get",                                            "-o",
+        "Dir::Etc::SourceList=/etc/apt/sources.list.d/zethro.sources", "-o",
+        "Dir::Etc::SourceParts=-",                                     "update",
+        "&&",                                                          "apt-cache",
+        "policy",                                                      "zethro-keyring",
+    };
+    try testing.expectEqualSlices([]const u8, &want, command(.repo));
+}
+
 test "command: the greeter and session waits are fixed text without sudo" {
     for ([_]expect.Check{ .greeter, .session }) |check| {
         const argv = command(check);

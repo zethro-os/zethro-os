@@ -41,6 +41,7 @@ xfce4-settings  # PK-18 R-DESK-03 04-desktop sec. 3 Settings
 zethro-theme  # PK-19 R-DESK-02 04-desktop sec. 2 TH-01
 papirus-icon-theme  # PK-19 R-DESK-02 04-desktop sec. 2 Icons
 fonts-noto-color-emoji  # PK-19 R-DESK-02 04-desktop sec. 2 Type
+plymouth-label  # PK-19 R-DESK-06 04-desktop BT-03, the text of the Plymouth theme
 fonts-inter  # PK-19 R-DESK-02 04-desktop sec. 2 Type, TH-05
 fonts-jetbrains-mono  # PK-19 R-DESK-02 04-desktop sec. 2 Type, TH-05
 orchis-gtk-theme  # PK-19 R-DESK-02 04-desktop TH-05 base theme

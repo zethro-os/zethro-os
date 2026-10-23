@@ -81,6 +81,9 @@ ssh locked
 expect super-l: xflock4
 expect screen: locked
 screendump locked
+# 07-security HD-03, 09-testing MX-04: the audit, last, on the finished system.
+ssh lynis
+expect lynis: index
 forbid FAIL R-
 # A stage 2 step that fails ends the cell at once instead of at the time limit.
 forbid : FAIL

@@ -115,6 +115,17 @@ MaxSessions 10
 
 then `sudo sshd -t && sudo systemctl reload ssh`.
 
+On the server, fail2ban bans an address for an hour after five failed logins within ten
+minutes, from `/etc/fail2ban/jail.d/zethro.conf`. A file that sorts later wins:
+
+```
+# /etc/fail2ban/jail.d/zz-local.conf
+[sshd]
+maxretry = 10
+```
+
+then `sudo systemctl reload fail2ban` and `sudo fail2ban-client get sshd maxretry`.
+
 ## Accounting
 
 `acct` records every process and `sysstat` collects every ten minutes. To stop both:

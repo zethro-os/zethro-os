@@ -317,7 +317,7 @@ test "xorrisoArgv replays the base boot records and maps the stage tree" {
     const argv = try xorrisoArgv(arena.allocator(), "/srv/base.iso", "/srv/cache/out.iso", &.{
         .{ .from = "/srv/cache/stage/preseed", .to = "/preseed" },
         .{ .from = "/srv/cache/stage/grub.cfg", .to = "/boot/grub/grub.cfg" },
-    });
+    }, null);
     const want = [_][]const u8{
         "xorriso",                   "-indev",              "/srv/base.iso",
         "-outdev",                   "/srv/cache/out.iso",  "-boot_image",
@@ -327,4 +327,23 @@ test "xorrisoArgv replays the base boot records and maps the stage tree" {
     };
     try testing.expectEqual(want.len, argv.len);
     for (want, argv) |a, b| try testing.expectEqualStrings(a, b);
+}
+
+test "xorrisoArgv with the commit date: every mapped path dated by it (08-pipeline PB-01)" {
+    var arena: std.heap.ArenaAllocator = .init(testing.allocator);
+    defer arena.deinit();
+    const maps = [_]Map{
+        .{ .from = "/srv/cache/stage/preseed", .to = "/preseed" },
+        .{ .from = "/srv/cache/stage/zethro", .to = "/zethro" },
+    };
+    const argv = try xorrisoArgv(arena.allocator(), "/b.iso", "/o.iso", &maps, "1792800000");
+    const tail = [_][]const u8{ "-alter_date_r", "b", "=1792800000", "/preseed", "/zethro", "--" };
+    try testing.expectEqual(8 + 6 + tail.len, argv.len);
+    for (tail, argv[argv.len - tail.len ..]) |a, b| try testing.expectEqualStrings(a, b);
+}
+
+test "epochOf: the decimal seconds of SOURCE_DATE_EPOCH, or none" {
+    try testing.expectEqualStrings("1792800000", epochOf("1792800000").?);
+    for ([_][]const u8{ "", "-1", "17928 00000", "=1", "0x10", "12345678901" }) |bad|
+        try testing.expect(epochOf(bad) == null);
 }

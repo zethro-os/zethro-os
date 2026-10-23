@@ -1,6 +1,6 @@
 # Zethro OS Execution Plan
 
-Revision 36, 2026-10-24. Location: `docs/execution_plan.md`.
+Revision 37, 2026-10-24. Location: `docs/execution_plan.md`.
 
 The order in which Zethro OS is built and how each piece is checked and accepted. The
 working rules, the secure coding checklist and the test method are those of the Zethro
@@ -28,8 +28,8 @@ kernel project, kept as they are; this document restates what the distribution n
 | D04.1 | 0.4 | Developer set, upstream extras, examples | M | `accepted` |
 | D05.1 | 0.5 | Hardening settings, AppArmor, Lynis | L | `accepted` |
 | D06.1 | 0.6 | Installer polish: questions, encryption, UEFI and BIOS, installer skin | L | `accepted` |
-| D06.2 | 0.6 | Static network cells | M | `review` |
-| D07.1 | 0.7 | Packages, repository, `zethro-update`, reproducible build | L | `planned` |
+| D06.2 | 0.6 | Static network cells | M | `accepted` |
+| D07.1 | 0.7 | Packages, repository, `zethro-update`, reproducible build | L | `in progress` |
 | D08.1 | 0.8 | Full matrix, screenshots, hardware checklist | M | `planned` |
 | D09.1 | 0.9 | Website and guides | M | `planned` |
 | D10.1 | 1.0 | Release: signing, mirror, point-release process | S | `planned` |
@@ -406,3 +406,4 @@ own plan exists.
 | 34 | 2026-10-24 | D06.2 `review` |
 | 35 | 2026-10-24 | D06.2 task 4, SH-04 in the 4-CPU cells (decisions of the project owner on D06.2); in progress |
 | 36 | 2026-10-24 | D06.2 `review` |
+| 37 | 2026-10-24 | D06.2 accepted (merged); D07.1 in progress |

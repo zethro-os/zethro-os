@@ -1,0 +1,24 @@
+Template: zethro/encrypt
+Type: boolean
+Default: true
+Description: Encrypt the disk?
+ The whole system, swap included, goes into one LUKS2 volume, unlocked by a
+ passphrase at every boot. The passphrase is asked after the disk is chosen.
+ .
+ Without encryption, anyone who holds the disk can read it.
+
+Template: zethro/ssh-key
+Type: string
+Description: SSH public key (optional):
+ Paste one public key to log in over SSH with it, such as the line of
+ ~/.ssh/id_ed25519.pub on the computer you log in from.
+ .
+ Leave this empty to skip: SSH then accepts the password until a key is added
+ to ~/.ssh/authorized_keys.
+
+Template: zethro/ssh-key-invalid
+Type: error
+Description: Not an SSH public key
+ A key is one line: its type (ssh-ed25519, ecdsa-sha2-nistp256 and the like,
+ or ssh-rsa of at least 2048 bits), the key in Base64 and an optional comment.
+ Options before the type are not accepted.

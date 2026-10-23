@@ -375,3 +375,33 @@ test "matcher SSH phase uses its own expectations" {
     try testing.expect(m.feed("ok  R-SEC-05 listeners: ssh") == null);
     try testing.expect(m.done());
 }
+
+test "unlock is a console expectation that types the passphrase (09-testing sec. 3)" {
+    const s = try parseOk(
+        \\expect reboot: Restarting system
+        \\unlock Please unlock disk
+        \\expect zethro-setup: apt: applied
+        \\unlock Please unlock disk
+        \\end login:
+    );
+    defer s.deinit(testing.allocator);
+    try testing.expectEqual(@as(usize, 5), s.console.len);
+    try testing.expectEqualStrings("Please unlock disk", s.console[1]);
+    try testing.expectEqualSlices(usize, &.{ 1, 3 }, s.unlocks);
+    try testing.expect(s.hasUnlock());
+    const plain = try parseOk("end login:\n");
+    defer plain.deinit(testing.allocator);
+    try testing.expect(!plain.hasUnlock());
+    try expectParseError(error.Misplaced, 2, "end login:\nunlock Please unlock disk\n");
+    try expectParseError(error.BadText, 1, "unlock\n");
+}
+
+test "unlocksDue: one passphrase for each unlock line met and not yet answered" {
+    const unlocks = [_]usize{ 1, 3 };
+    try testing.expectEqual(@as(usize, 0), unlocksDue(&unlocks, 1, 0));
+    try testing.expectEqual(@as(usize, 1), unlocksDue(&unlocks, 2, 0));
+    try testing.expectEqual(@as(usize, 0), unlocksDue(&unlocks, 3, 1));
+    try testing.expectEqual(@as(usize, 1), unlocksDue(&unlocks, 4, 1));
+    try testing.expectEqual(@as(usize, 2), unlocksDue(&unlocks, 5, 0));
+    try testing.expectEqual(@as(usize, 0), unlocksDue(&unlocks, 5, 2));
+}

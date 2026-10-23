@@ -272,6 +272,8 @@ test "classify by exception, directory and suffix" {
         .{ "conf/editors/skel.nanorc", .config },
         .{ "conf/editors/lite-xl.desktop", .config },
         .{ "conf/mc/default.ini", .config },
+        .{ "conf/preseed/zethro.templates", .templates },
+        .{ "conf/zethro.templates", .forbidden },
         .{ "examples/hello.c", .example },
         .{ "examples/hello.py", .example },
         .{ "examples/Makefile", .example },

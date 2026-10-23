@@ -303,3 +303,25 @@ test "parseArgs takes the run directory of the throwaway disk, an absolute path"
         try testing.expectError(error.BadValue, parseArgs(&withArg("--run", bad)));
     try testing.expectError(error.MissingOption, parseArgs(base_args[0 .. base_args.len - 2]));
 }
+
+test "parseArgs takes the passphrase file of an encrypted cell (09-testing sec. 3, unlock)" {
+    try testing.expect((try parseArgs(&base_args)).passphrase == null);
+    const c = try parseArgs(&(base_args ++ [_][]const u8{
+        "--passphrase", "/store/zethro/cache/test-key-server/passphrase",
+    }));
+    try testing.expectEqualStrings("/store/zethro/cache/test-key-server/passphrase", c.passphrase.?);
+    try testing.expectError(
+        error.BadValue,
+        parseArgs(&(base_args ++ [_][]const u8{ "--passphrase", "a b" })),
+    );
+}
+
+test "passphraseOf: the file's one line of letters and digits, 24 to 64 of them" {
+    try testing.expectEqualStrings("0123456789abcdef01234567", try passphraseOf("0123456789abcdef01234567\n"));
+    try testing.expectEqualStrings("0123456789abcdef01234567", try passphraseOf("0123456789abcdef01234567"));
+    const bad = [_][]const u8{
+        "", "short\n", "0123456789abcdef0123456 7\n", "0123456789abcdef01234567\n\n",
+        "0123456789abcdef01234567;\n", "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0\n",
+    };
+    for (bad) |b| try testing.expectError(error.BadValue, passphraseOf(b));
+}

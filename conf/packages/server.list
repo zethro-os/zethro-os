@@ -55,12 +55,15 @@ nftables  # PK-12 R-SEC-01
 # Security, PK-13, 02-base sec. 2
 apparmor  # PK-13 R-SEC-02
 apparmor-utils  # PK-13 R-SEC-02
-apparmor-profiles  # PK-13 R-SEC-02
 libpam-tmpdir  # PK-13 R-SEC-04 07-security sec. 4 Login
 libpam-pwquality  # PK-13 R-SEC-04 07-security sec. 4 Login
 mokutil  # PK-13 R-SEC-04 07-security HD-10
 lynis  # PK-13 R-SEC-06
 debsums  # PK-13 R-SEC-06 package integrity audit
+acct  # PK-13 R-SEC-06 07-security sec. 4 Accounting
+sysstat  # PK-13 R-SEC-06 07-security sec. 4 Accounting, HD-12
+apt-listchanges  # PK-13 R-SEC-06 07-security sec. 4 Package tools
+apt-show-versions  # PK-13 R-SEC-06 07-security sec. 4 Package tools
 
 # Shell and tools, PK-14, 02-base sec. 2
 zsh  # PK-14 R-TOOL-01

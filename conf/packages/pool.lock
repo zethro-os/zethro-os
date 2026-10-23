@@ -20,18 +20,26 @@
 # dependency of theirs is a library of GTK 3.
 # V, D05.1: libpam-pwquality, not on DVD-1, with libpwquality1, libpwquality-common and
 # libcrack2 at the versions DVD-1 carries, both editions (02-base PK-13).
+# V, D05.1 answers: acct, sysstat and apt-show-versions from the same signed index, both
+# editions, their dependencies on DVD-1 (02-base PK-13); apparmor-profiles removed (07 HD-11).
 
-Package: apparmor-profiles
-Version: 4.1.0-1
-Filename: pool/main/a/apparmor/apparmor-profiles_4.1.0-1_all.deb
-Size: 50792
-SHA256: 86c8a5540f9b7afb9f64f20605926fc94043c12aff92ee32bd93d01c9fa71f10
+Package: acct
+Version: 6.6.4-8
+Filename: pool/main/a/acct/acct_6.6.4-8_amd64.deb
+Size: 102204
+SHA256: ba85c12dacb2338444a4e7179f4866ecab412ad57063ccc9cf38ed69eaff48de
 
 Package: apparmor-utils
 Version: 4.1.0-1
 Filename: pool/main/a/apparmor/apparmor-utils_4.1.0-1_all.deb
 Size: 113400
 SHA256: 1f01704e8cffb596ac1d72914ac82c794f98681a5edaf86e84a5f0335d46dbd4
+
+Package: apt-show-versions
+Version: 0.22.15+nmu1
+Filename: pool/main/a/apt-show-versions/apt-show-versions_0.22.15+nmu1_all.deb
+Size: 27660
+SHA256: 683cd506fedc0672feaca1d87a90d194e79e22f3784ef5dfcbf059ce059afca6
 
 Package: bat
 Version: 0.25.0-2+b2
@@ -669,6 +677,12 @@ Version: 6.13+ds-1
 Filename: pool/main/s/strace/strace_6.13+ds-1_amd64.deb
 Size: 1422560
 SHA256: cae290b67cf835350a2cde58ca332256fba475784b3e02a9a8677d73eaf47511
+
+Package: sysstat
+Version: 12.7.5-2
+Filename: pool/main/s/sysstat/sysstat_12.7.5-2_amd64.deb
+Size: 623380
+SHA256: c98cffd845aa5e53ef853c9f4e5f1b82774b830f9caa14f00de06ff04b7e7752
 
 Package: systemd
 Version: 257.13-1~deb13u1

@@ -2,15 +2,16 @@
 //! The hardening part of step 6 `security` (07-security sec. 4, R-SEC-04; 03-installer
 //! ST-14): one file per setting, the `proc` group and the two lines of `/etc/fstab` for
 //! `/dev/shm` and `/proc` (HD-07), the faillock and umask profiles enabled through
-//! `pam-auth-update` (HD-08), and the service masks of the edition.
+//! `pam-auth-update` (HD-08), sysstat enabled through its debconf answer (HD-12), and the
+//! service masks of the edition.
 //!
-//! Invariants: every file is replaced by rename after its validator accepted it (ST-02);
-//! `/etc/fstab` keeps every line but the block this module writes, after the comment that
-//! names HD-07; the mounts change at the next boot, never under a running system.
+//! The mounts of HD-07 and the `proc` group are in `mounts.zig`.
+//!
+//! Invariants: every file is replaced by rename after its validator accepted it (ST-02).
 
 const std = @import("std");
 const step = @import("../step.zig");
-const users = @import("../users.zig");
+const mounts = @import("mounts.zig");
 
 pub const kernel: step.Managed = .{
     .path = "etc/sysctl.d/50-zethro-kernel.conf",
@@ -59,7 +60,29 @@ pub const files = [_]step.Managed{
         .rule = "R-SEC-04",
         .body = step.body(@embedFile("conf_pwquality")),
     },
+    selections,
 } ++ profiles;
+
+/// HD-12: the debconf answers the packages' maintainer scripts turn into their own files.
+pub const selections: step.Managed = .{
+    .path = "etc/zethro/debconf-selections",
+    .rule = "HD-12",
+    .body = step.body(@embedFile("conf_debconf")),
+    .validate = debconfCheck,
+};
+/// Debian's file, which sysstat's maintainer script writes from `sysstat/enable`.
+pub const sysstat_default = "etc/default/sysstat";
+
+fn debconfCheck(c: *step.Ctx, candidate: []const u8) anyerror![]const []const u8 {
+    return c.arena.dupe([]const u8, &.{ "debconf-set-selections", "--checkonly", candidate });
+}
+
+/// A line `ENABLED="true"` in the text of `/etc/default/sysstat`.
+pub fn sysstatEnabled(text: []const u8) bool {
+    var lines = std.mem.splitScalar(u8, text, '\n');
+    while (lines.next()) |line| if (std.mem.eql(u8, line, "ENABLED=\"true\"")) return true;
+    return false;
+}
 
 /// HD-08: the profiles Debian lacks, by the name `pam-auth-update` knows them under.
 pub const profiles = [_]step.Managed{
@@ -97,84 +120,6 @@ pub const masked_server = [_][]const u8{
     "bluetooth.service",
 };
 
-pub const fstab = "etc/fstab";
-/// HD-07: the comment that opens the block of `/etc/fstab` this module owns.
-pub const fstab_mark = "# zethro-setup 07-security HD-07: /dev/shm and /proc; edit " ++
-    "/etc/zethro/local/fstab instead";
-
-/// The block for a `proc` group of ID `gid`.
-pub fn fstabBlock(c: *step.Ctx, gid: u32) ![]const u8 {
-    const lines = "{s}\n" ++
-        "tmpfs /dev/shm tmpfs rw,nosuid,nodev,noexec,mode=1777 0 0\n" ++
-        "proc /proc proc rw,nosuid,nodev,noexec,relatime,hidepid=2,gid={d} 0 0\n";
-    return std.fmt.allocPrint(c.arena, lines, .{ fstab_mark, gid });
-}
-
-/// `text` without the HD-07 block, then the block for `gid`.
-pub fn fstabText(c: *step.Ctx, text: []const u8, gid: u32) ![]const u8 {
-    var out: std.Io.Writer.Allocating = .init(c.arena);
-    var lines = std.mem.splitScalar(u8, std.mem.trimEnd(u8, text, "\n"), '\n');
-    var skip: usize = 0;
-    while (lines.next()) |line| {
-        if (std.mem.eql(u8, line, fstab_mark)) {
-            skip = 2;
-            continue;
-        }
-        if (skip > 0) {
-            skip -= 1;
-            continue;
-        }
-        try out.writer.print("{s}\n", .{line});
-    }
-    try out.writer.writeAll(try fstabBlock(c, gid));
-    return out.written();
-}
-
-fn findmnt(c: *step.Ctx, candidate: []const u8) anyerror![]const []const u8 {
-    return c.arena.dupe([]const u8, &.{ "findmnt", "--verify", "--tab-file", candidate });
-}
-
-/// The ID of the group `proc`, or null.
-pub fn procGid(c: *step.Ctx) !?u32 {
-    const group = try c.read("etc/group") orelse return null;
-    var lines = std.mem.splitScalar(u8, group, '\n');
-    while (lines.next()) |line| {
-        var f = std.mem.splitScalar(u8, line, ':');
-        if (!std.mem.eql(u8, f.first(), "proc")) continue;
-        _ = f.next();
-        return std.fmt.parseUnsigned(u32, f.next() orelse return null, 10) catch null;
-    }
-    return null;
-}
-
-/// The members of `proc` that HD-07 asks for: the administrators and, on the desktop, polkit.
-fn procMembers(c: *step.Ctx) ![]const []const u8 {
-    var out: std.ArrayList([]const u8) = .empty;
-    for (try users.admins(c)) |a| try out.append(c.arena, a.name);
-    if (c.edition == .desktop) try out.append(c.arena, "polkitd");
-    return out.items;
-}
-
-fn inGroup(c: *step.Ctx, user: []const u8) !bool {
-    const group = try c.read("etc/group") orelse return false;
-    var lines = std.mem.splitScalar(u8, group, '\n');
-    while (lines.next()) |line| {
-        if (!std.mem.startsWith(u8, line, "proc:")) continue;
-        const members = line[std.mem.lastIndexOfScalar(u8, line, ':').? + 1 ..];
-        var it = std.mem.splitScalar(u8, members, ',');
-        while (it.next()) |m| if (std.mem.eql(u8, m, user)) return true;
-    }
-    return false;
-}
-
-/// ST-14: the options of HD-07 on the running system, so they hold before the next boot.
-fn remount(c: *step.Ctx, gid: u32) !void {
-    _ = try c.must(&.{ "mount", "-o", "remount,nosuid,nodev,noexec", "/tmp" });
-    _ = try c.must(&.{ "mount", "-o", "remount,nosuid,nodev,noexec", "/dev/shm" });
-    const proc = try std.fmt.allocPrint(c.arena, "remount,hidepid=2,gid={d}", .{gid});
-    _ = try c.must(&.{ "mount", "-o", proc, "/proc" });
-}
-
 fn masks(c: *step.Ctx) []const []const u8 {
     return if (c.edition == .server) &(masked_both ++ masked_server) else &masked_both;
 }
@@ -195,12 +140,9 @@ fn pamEnabled(c: *step.Ctx) !bool {
 pub fn check(c: *step.Ctx) !bool {
     for (files) |m| if (!try step.current(c, m)) return false;
     if (!try pamEnabled(c)) return false;
-    const gid = try procGid(c) orelse return false;
-    for (try procMembers(c)) |u| if (!try inGroup(c, u)) return false;
-    const have = try c.read(fstab) orelse "";
-    if (!std.mem.eql(u8, have, try fstabText(c, have, gid))) return false;
+    if (!try mounts.check(c)) return false;
     for (masks(c)) |u| if (!try isMasked(c, u)) return false;
-    return true;
+    return sysstatEnabled(try c.read(sysstat_default) orelse "");
 }
 
 pub fn apply(c: *step.Ctx) !void {
@@ -212,20 +154,14 @@ pub fn apply(c: *step.Ctx) !void {
     }
     if (sysctl_changed) _ = try c.must(&.{ "systemctl", "restart", "systemd-sysctl.service" });
     if (!try pamEnabled(c)) _ = try c.must(&pam_enable);
-    if (try procGid(c) == null) _ = try c.must(&.{ "groupadd", "--system", "proc" });
-    for (try procMembers(c)) |u| {
-        if (!try inGroup(c, u)) _ = try c.must(&.{ "usermod", "--append", "--groups", "proc", u });
-    }
-    const gid = try procGid(c) orelse return error.NoProcGroup;
-    const have = try c.read(fstab) orelse "";
-    const want = try fstabText(c, have, gid);
-    if (!std.mem.eql(u8, have, want)) {
-        try step.writeAtomic(c, fstab, want, 0o644, findmnt);
-        try remount(c, gid);
-    }
+    try mounts.apply(c);
     for (masks(c)) |u| if (!try isMasked(c, u)) {
         _ = try c.must(&.{ "systemctl", "mask", "--now", u });
     };
+    if (!sysstatEnabled(try c.read(sysstat_default) orelse "")) {
+        _ = try c.must(&.{ "debconf-set-selections", try c.abs(selections.path) });
+        _ = try c.must(&.{ "dpkg-reconfigure", "--frontend", "noninteractive", "sysstat" });
+    }
 }
 
 const testing = std.testing;
@@ -313,27 +249,12 @@ test "profiles: faillock before and after pam_unix, umask 027; pam-auth-update's
         try testing.expect(has(p.body, "\nName: ") and has(p.body, "\nDefault: yes\n"));
 }
 
-test "fstab: the block replaces the old one, every other line stays" {
-    var t = try fake.Root.init();
-    defer t.deinit();
-    const before = "UUID=1 / ext4 errors=remount-ro 0 1\n";
-    const once = try fstabText(&t.ctx, before, 996);
-    try testing.expect(std.mem.startsWith(u8, once, before ++ fstab_mark ++ "\n"));
-    const proc = "\nproc /proc proc rw,nosuid,nodev,noexec,relatime,hidepid=2,gid=996 0 0\n";
-    try testing.expect(has(once, proc));
-    try testing.expect(has(once, "\ntmpfs /dev/shm tmpfs rw,nosuid,nodev,noexec,mode=1777 0 0\n"));
-    try testing.expectEqualStrings(once, try fstabText(&t.ctx, once, 996));
-    const moved = try fstabText(&t.ctx, once, 990);
-    try testing.expect(has(moved, "gid=990") and !has(moved, "gid=996"));
-    try testing.expectEqual(@as(usize, 1), std.mem.count(u8, moved, fstab_mark));
-}
-
 /// A server after stage 1: one administrator, Debian's fstab and PAM files.
 fn stage1(t: *fake.Root) !void {
     t.ctx.edition = .server;
     try t.write("etc/group", "sudo:x:27:tester\n");
     try t.write("etc/passwd", "tester:x:1000:1000::/home/tester:/usr/bin/zsh\n");
-    try t.write(fstab, "UUID=1 / ext4 errors=remount-ro 0 1\n");
+    try t.write(mounts.fstab, "UUID=1 / ext4 errors=remount-ro 0 1\n");
     for (pam_lines) |l| try t.write(l[0], "# Debian\n");
     try t.write(sysstat_default, "ENABLED=\"false\"\n");
     const ok: step.Output = .{ .ok = true, .stdout = "", .stderr = "" };
@@ -364,7 +285,7 @@ test "apply on a server: files, sysctl reloaded, pam, the proc group, fstab, mas
     try testing.expect(t.fake.called("findmnt --verify --tab-file "));
     try testing.expect(t.fake.called("systemctl mask --now avahi-daemon.service"));
     try testing.expect(t.fake.called("systemctl mask --now rpcbind.socket"));
-    try testing.expect(has((try t.ctx.read(fstab)).?, "hidepid=2,gid=996"));
+    try testing.expect(has((try t.ctx.read(mounts.fstab)).?, "hidepid=2,gid=996"));
     try testing.expect(t.fake.called("mount -o remount,nosuid,nodev,noexec /tmp"));
     try testing.expect(t.fake.called("mount -o remount,nosuid,nodev,noexec /dev/shm"));
     try testing.expect(t.fake.called("mount -o remount,hidepid=2,gid=996 /proc"));
@@ -403,5 +324,5 @@ test "an fstab findmnt rejects stays as it was" {
     try t.fake.refuse("findmnt", "parse error");
     try testing.expectError(error.Invalid, apply(&t.ctx));
     const root = "UUID=1 / ext4 errors=remount-ro 0 1\n";
-    try testing.expectEqualStrings(root, (try t.ctx.read(fstab)).?);
+    try testing.expectEqualStrings(root, (try t.ctx.read(mounts.fstab)).?);
 }

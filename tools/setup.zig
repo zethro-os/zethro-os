@@ -189,6 +189,7 @@ test {
     _ = @import("setup/steps/editors.zig");
     _ = @import("setup/steps/examples.zig");
     _ = @import("setup/steps/hardening.zig");
+    _ = @import("setup/steps/mounts.zig");
     _ = @import("setup/steps/security.zig");
     _ = @import("setup/steps/desktop.zig");
     _ = @import("setup/users.zig");

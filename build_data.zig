@@ -52,6 +52,7 @@ pub const files = [_][2][]const u8{
     .{ "conf_tmp_mount", "conf/systemd/tmp-mount-zethro.conf" },
     .{ "conf_sudoers", "conf/sudoers.d/10-zethro.conf" },
     .{ "conf_pwquality", "conf/pam/pwquality-zethro.conf" },
+    .{ "conf_debconf", "conf/debconf/zethro-selections.conf" },
     .{ "conf_pam_faillock_preauth", "conf/pam/zethro-faillock-preauth.conf" },
     .{ "conf_pam_faillock", "conf/pam/zethro-faillock.conf" },
     .{ "conf_pam_umask", "conf/pam/zethro-umask.conf" },

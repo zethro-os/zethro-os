@@ -4,7 +4,7 @@
 //! setting read back from the running system, not from its file (R-SEC-04, HD-01, HD-06):
 //! each sysctl key by `sysctl -n`, each blacklisted module refused by `modprobe -n`, the
 //! files unchanged, the mount options of `/tmp`, `/dev/shm` and `/proc`, the PAM lines, the
-//! masks, and on UEFI the Secure Boot state (HD-10).
+//! masks, accounting by acct and sysstat (HD-12), and on UEFI the Secure Boot state (HD-10).
 
 const std = @import("std");
 const step = @import("../../setup/step.zig");
@@ -62,6 +62,11 @@ pub fn settings(c: *step.Ctx, r: *Report) !void {
         if (!std.mem.eql(u8, std.mem.trimEnd(u8, out.stdout, "\n"), "masked"))
             try r.add(.fail, id, "{s} is not masked", .{u});
     }
+    if (!hardening.sysstatEnabled(try c.read(hardening.sysstat_default) orelse ""))
+        try r.add(.fail, id, "sysstat does not collect", .{});
+    const acct = try c.run(&.{ "systemctl", "is-active", "acct.service" });
+    if (!std.mem.eql(u8, std.mem.trimEnd(u8, acct.stdout, "\n"), "active"))
+        try r.add(.fail, id, "process accounting is off", .{});
     if (r.count(.fail) == before) try r.add(.ok, id, "every setting of 07 sec. 4 in effect", .{});
     try secureBoot(c, r);
 }

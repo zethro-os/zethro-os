@@ -1,0 +1,108 @@
+# Administrator guide: relaxing a hardening setting
+
+Zethro OS ships closed and opens deliberately (07-security). Every setting of 07-security
+sec. 4 lives in its own file, so one can be relaxed without touching the others; this page
+says how, setting by setting (HD-02). Never edit a file that starts with `# Managed by
+zethro-setup`: the next run of `zethro-setup` puts it back. Add the file named here instead;
+`zethro-doctor` then reports the setting as changed, which is the point: the change is
+visible.
+
+## Kernel and network settings
+
+The files are `/etc/sysctl.d/50-zethro-kernel.conf` and `50-zethro-net.conf`. A file that
+sorts later wins:
+
+```
+# /etc/sysctl.d/90-local-ptrace.conf: let debuggers attach to any process of the same user
+kernel.yama.ptrace_scope = 0
+```
+
+Apply it with `sudo systemctl restart systemd-sysctl` and check it with `sysctl -n
+kernel.yama.ptrace_scope`. `kernel.kexec_load_disabled = 1` cannot be undone on a running
+system: set it to 0 in such a file and reboot.
+
+## Kernel modules
+
+`/etc/modprobe.d/zethro-blacklist.conf` refuses ten modules. To allow one, for example the
+UDF file system of a DVD:
+
+```
+# /etc/modprobe.d/90-local-udf.conf
+install udf /sbin/modprobe --ignore-install udf
+```
+
+`sudo modprobe udf` then loads it.
+
+## Core dumps
+
+`/etc/systemd/coredump.conf.d/zethro.conf` keeps none, `/etc/security/limits.d/50-zethro-core.conf`
+allows none. For one debugging session:
+
+```
+# /etc/systemd/coredump.conf.d/90-local.conf
+[Coredump]
+Storage=external
+ProcessSizeMax=2G
+```
+
+and `ulimit -c unlimited` in the shell, after a line `*  hard  core  unlimited` in
+`/etc/security/limits.d/90-local-core.conf` and a new login.
+
+## Mounts
+
+`/tmp` is `noexec`, from `/etc/systemd/system/tmp.mount.d/zethro.conf`. To run programs from
+it again:
+
+```
+# /etc/systemd/system/tmp.mount.d/90-local.conf
+[Mount]
+Options=mode=1777,strictatime,nosuid,nodev,size=50%%,nr_inodes=1m
+```
+
+then `sudo systemctl daemon-reload` and a reboot. `/dev/shm` and `/proc` take their options
+from the block of `/etc/fstab` after the line `# zethro-setup 07-security HD-07`, which
+`zethro-setup` writes back on every run. To let a user see every process, add the user to
+the group `proc` (`sudo usermod --append --groups proc <name>`, then a new login); the
+administrators are members already.
+
+## sudo
+
+`/etc/sudoers.d/10-zethro` sets five minutes of cached credentials, a pseudo-terminal, a log
+in `/var/log/sudo.log` and three tries. A later file wins; always write it with `visudo`:
+
+```
+$ sudo visudo -f /etc/sudoers.d/90-local
+Defaults timestamp_timeout=15
+```
+
+## Passwords and logins
+
+The minimum length is in `/etc/security/pwquality.conf.d/50-zethro.conf`; a later file
+there wins. The lock after five failed logins and the umask 027 are `pam-auth-update`
+profiles:
+
+```
+$ sudo pam-auth-update --disable zethro-faillock zethro-faillock-preauth
+$ sudo pam-auth-update --disable zethro-umask
+```
+
+`sudo faillock --user <name> --reset` unlocks an account at once.
+
+## Services
+
+The masked services of 07-security sec. 4 come back with, for example:
+
+```
+$ sudo systemctl unmask cups.service cups.socket cups.path
+$ sudo systemctl enable --now cups.socket
+```
+
+## Firewall
+
+Opening a port is one line in `/etc/zethro/local/nftables.conf` (07-security FW-01):
+
+```
+add rule inet zethro local tcp dport 80 accept
+```
+
+then `sudo systemctl reload nftables`.

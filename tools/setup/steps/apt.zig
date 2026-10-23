@@ -2,8 +2,8 @@
 //! Step 2 `apt` of 03-installer sec. 3 (IN-02, IN-07, ST-05, ST-08; 02-base PK-02, PK-03):
 //! Recommends off and the debconf answers given (07-security HD-12), then the edition's
 //! lists and the running firmware's boot loader list installed, from the pool of IN-07
-//! checked against its lock and from the configured sources when they answer; packages a previous run recorded and the lists no longer name
-//! are purged. Nothing is removed silently (ST-12): installs run with `--no-remove`, and a
+//! checked against its lock and from the configured sources when they answer; packages a
+//! previous run recorded and the lists no longer name are purged. Nothing is removed silently (ST-12): installs run with `--no-remove`, and a
 //! purge runs only when its simulation removes exactly the packages it names. Without the
 //! network, what neither the system nor the pool holds is recorded in
 //! `/var/lib/zethro/pending.list` and the next run tries again (ST-05).

@@ -72,7 +72,7 @@ without touching the others; verified by the doctor and by Lynis.
 | Login | `pam_pwquality` minimum 12 characters; `pam_faillock` 5 attempts, 10 minutes; umask 027; `libpam-tmpdir` | `/etc/security/pwquality.conf.d/50-zethro.conf`; the profiles `/usr/share/pam-configs/zethro-faillock`, `zethro-faillock-preauth` and `zethro-umask`, enabled by `pam-auth-update` (HD-08) |
 | AppArmor | Enforced; the profiles the installed packages ship, in the mode Debian ships them; `apparmor-profiles` is not installed (HD-11); Firefox under Debian's own profile (HD-09) | `/etc/apparmor.d/` as Debian ships, plus `zethro-doctor` verification |
 | Services | Masked: `avahi-daemon` (service and socket), `cups` (service, socket and path) and `bluetooth` on the server; `rpcbind` (service and socket) and `nfs-common` on both editions; the desktop keeps avahi, cups and bluetooth enabled as Debian ships them | `systemctl mask` by `zethro-setup` |
-| Accounting | Process accounting by `acct`, enabled as Debian ships it; `sysstat` collecting every ten minutes, enabled through its own debconf question `sysstat/enable`, which the package's maintainer script writes into `/etc/default/sysstat` (HD-12) | debconf, by `zethro-setup` |
+| Accounting | Process accounting by `acct`, enabled as Debian ships it; `sysstat` collecting every ten minutes, enabled through its own debconf question `sysstat/enable`, which the package's maintainer script writes into `/etc/default/sysstat` (HD-12) | `/etc/zethro/debconf-selections`, given to debconf by `zethro-setup` step `apt` |
 | Package tools | `apt-listchanges` (news of an upgrade) as Debian ships it | - |
 | Secure Boot | Debian's shim and signed kernel; the doctor reports `SecureBoot enabled` from `mokutil` | - |
 | Entropy | `rng-tools` not needed on 6.12; no check | - |
@@ -90,7 +90,7 @@ without touching the others; verified by the doctor and by Lynis.
 | HD-09 | Debian's AppArmor profile for Firefox, `/etc/apparmor.d/firefox` of apparmor 4.1.0-1, is `flags=(unconfined)` by design: it only grants the user namespaces Firefox needs (V). No enforcing Firefox profile exists in Debian 13; the doctor verifies that the profile is loaded and that no profile Debian ships in enforce mode runs in complain mode. |
 | HD-10 | The doctor reports `SecureBoot enabled` from `mokutil --sb-state` on UEFI and nothing on BIOS. |
 | HD-11 | `apparmor-profiles` is not installed: it is Debian's set of extra, experimental profiles, 44 of which load in complain mode (E, D05.1), which R-SEC-02 forbids. Every package's own profile stays, in the mode its package ships. |
-| HD-12 | Debian's `/etc/default/sysstat` is written by the package from its debconf answer (V, sysstat 12.7.5-2 `postinst`, through `ucf`); `zethro-setup` sets the answer with `debconf-set-selections` and runs `dpkg-reconfigure` when the file does not say `ENABLED="true"`, so no Debian-owned file is edited (STANDARD CF-04). |
+| HD-12 | Debian's `/etc/default/sysstat` is written by the package from its debconf answer (V, sysstat 12.7.5-2 `postinst`, through `ucf`), and once the file exists the package's `config` script takes the answer from it (V, `config`; E, D05.1: a later `dpkg-reconfigure` left it `false`). So the `apt` step of `zethro-setup` gives the answers of `/etc/zethro/debconf-selections` to `debconf-set-selections` before it installs anything (03-installer ST-09), and no Debian-owned file is edited (STANDARD CF-04). An administrator's later answer stays; the doctor reports it. |
 | HD-13 | Every Lynis suggestion that is not taken is listed in sec. 4.1 with its reason. |
 
 ### 4.1 Lynis suggestions not taken
@@ -133,3 +133,4 @@ configuration generator and Zig tool. The classes that occur here:
 | 8 | 2026-10-23 | Sec. 4 files; accept_ra; services; HD-06 to HD-10 (D05.1) |
 | 9 | 2026-10-23 | Owner answers to D05.1: `kernel.sysrq=0`, two kernel keys, FireWire, accounting, package tools; HD-11 `apparmor-profiles` not installed; HD-12, HD-13; sec. 4.1 |
 | 10 | 2026-10-23 | Sec. 4.1: `apt-show-versions` not installed (E, D05.1) |
+| 11 | 2026-10-23 | HD-12: the debconf answers given before the install (E, D05.1) |

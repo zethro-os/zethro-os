@@ -231,9 +231,6 @@ test "blacklist: each module refused and blacklisted; core dumps, /tmp, sudo, pw
     try testing.expectEqual(@as(std.posix.mode_t, 0o440), files[6].mode);
     try testing.expectEqualStrings("etc/sudoers.d/10-zethro", files[6].path);
     try testing.expect(has(files[7].body, "minlen = 12\n"));
-    // HD-12: the answer debconf-set-selections reads; Debian's file is left to the package.
-    try testing.expectEqualStrings("etc/zethro/debconf-selections", selections.path);
-    try testing.expect(has(selections.body, "\nsysstat sysstat/enable boolean true\n"));
 }
 
 test "profiles: faillock before and after pam_unix, umask 027; pam-auth-update's fields" {
@@ -256,10 +253,7 @@ fn stage1(t: *fake.Root) !void {
     try t.write("etc/passwd", "tester:x:1000:1000::/home/tester:/usr/bin/zsh\n");
     try t.write(mounts.fstab, "UUID=1 / ext4 errors=remount-ro 0 1\n");
     for (pam_lines) |l| try t.write(l[0], "# Debian\n");
-    try t.write(sysstat_default, "ENABLED=\"false\"\n");
     const ok: step.Output = .{ .ok = true, .stdout = "", .stderr = "" };
-    const enabled: fake.Creates = .{ .path = sysstat_default, .data = "ENABLED=\"true\"\n" };
-    try t.fake.onCreating("dpkg-reconfigure --frontend noninteractive sysstat", ok, enabled);
     const added = "sudo:x:27:tester\nproc:x:996:\n";
     try t.fake.onCreating("groupadd --system proc", ok, .{ .path = "etc/group", .data = added });
     const joined = "sudo:x:27:tester\nproc:x:996:tester\n";
@@ -289,19 +283,12 @@ test "apply on a server: files, sysctl reloaded, pam, the proc group, fstab, mas
     try testing.expect(t.fake.called("mount -o remount,nosuid,nodev,noexec /tmp"));
     try testing.expect(t.fake.called("mount -o remount,nosuid,nodev,noexec /dev/shm"));
     try testing.expect(t.fake.called("mount -o remount,hidepid=2,gid=996 /proc"));
-    try testing.expect(t.fake.called("debconf-set-selections --checkonly "));
-    try testing.expect(t.fake.called("debconf-set-selections /"));
-    try testing.expect(t.fake.called("dpkg-reconfigure --frontend noninteractive sysstat"));
-    try testing.expect(sysstatEnabled((try t.ctx.read(sysstat_default)).?));
+    // HD-12: the apt step gives sysstat its answer; this step never reconfigures it.
+    try testing.expect(!t.fake.called("dpkg-reconfigure"));
 }
 
-test "sysstat already enabled: no second reconfiguration" {
-    var t = try fake.Root.init();
-    defer t.deinit();
-    try stage1(t);
-    try t.write(sysstat_default, "# Debian\nENABLED=\"true\"\n");
-    try apply(&t.ctx);
-    try testing.expect(!t.fake.called("dpkg-reconfigure"));
+test "sysstatEnabled: the line Debian's maintainer script writes, nothing else" {
+    try testing.expect(sysstatEnabled("# Debian\nENABLED=\"true\"\n"));
     try testing.expect(!sysstatEnabled("ENABLED=\"false\"\n"));
     try testing.expect(!sysstatEnabled("#ENABLED=\"true\"\n"));
 }

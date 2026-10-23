@@ -287,6 +287,23 @@ test "apply installs the missing packages and the newer pool files, offline" {
     try testing.expect(try t.ctx.read(pending) == null);
     try testing.expect(try t.ctx.read(record) != null);
     try testing.expect(try step.current(&t.ctx, recommends));
+    // 07 HD-12: the answers validated, then given to debconf before apt installs.
+    try testing.expect(try step.current(&t.ctx, selections));
+    try testing.expect(t.fake.called("debconf-set-selections --checkonly "));
+    var given: ?usize = null;
+    var installs: ?usize = null;
+    for (t.fake.calls.items, 0..) |c, i| {
+        const want = "debconf-set-selections /";
+        if (given == null and std.mem.startsWith(u8, c, want)) given = i;
+        if (installs == null and std.mem.startsWith(u8, c, "apt-get install")) installs = i;
+    }
+    try testing.expect(given.? < installs.?);
+}
+
+test "selections: sysstat collects (07 HD-12)" {
+    try testing.expectEqualStrings("etc/zethro/debconf-selections", selections.path);
+    const answer = "\nsysstat sysstat/enable boolean true\n";
+    try testing.expect(std.mem.indexOf(u8, selections.body, answer) != null);
 }
 
 test "a pool file that does not match its lock stops the step before apt installs" {

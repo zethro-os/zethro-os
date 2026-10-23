@@ -166,7 +166,6 @@ test "unattended-upgrades: the security origin alone, daily, unused dependencies
 /// The state the hardening part finds once done: the proc group, the PAM lines, the masks.
 fn hardened(t: *fake.Root) !void {
     try t.write("etc/group", "proc:x:996:\n");
-    try t.write(hardening.sysstat_default, "ENABLED=\"true\"\n");
     for (hardening.pam_lines) |l| try t.write(l[0], l[1]);
     var all: std.Io.Writer.Allocating = .init(t.ctx.arena);
     for (hardening.pam_lines) |l| try all.writer.print("{s}\n", .{l[1]});

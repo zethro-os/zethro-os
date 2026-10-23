@@ -82,10 +82,12 @@ pub fn zig(c: *step.Ctx, r: *Report) !void {
 /// R-TOOL-04, DV-01: `make run` on a private copy of the examples prints the three greetings.
 pub fn examples(c: *step.Ctx, r: *Report) !void {
     const id = "R-TOOL-04";
-    const made = try c.must(&.{ "mktemp", "-d", "/tmp/zethro-doctor.XXXXXXXX" });
+    // /tmp is noexec (07 sec. 4); the examples run from /var/tmp (05 DV-01).
+    const made = try c.must(&.{ "mktemp", "-d", "/var/tmp/zethro-doctor.XXXXXXXX" });
     const dir = std.mem.trimEnd(u8, made.stdout, "\n");
-    const ours = std.mem.startsWith(u8, dir, "/tmp/zethro-doctor.");
-    if (!ours or std.mem.indexOfAny(u8, dir["/tmp/".len..], "/ ") != null) return error.BadTempDir;
+    const ours = std.mem.startsWith(u8, dir, "/var/tmp/zethro-doctor.");
+    if (!ours or std.mem.indexOfAny(u8, dir["/var/tmp/".len..], "/ ") != null)
+        return error.BadTempDir;
     defer _ = c.run(&.{ "rm", "-rf", "--", dir }) catch {};
     _ = try c.must(&.{ "cp", "-r", "/usr/share/zethro/examples/.", dir });
     const cache = try std.fmt.allocPrint(c.arena, "ZIG_GLOBAL_CACHE_DIR={s}/.zig-global", .{dir});
@@ -184,25 +186,25 @@ test "a missing tool, a changed setting, another Zig, a missing manual: each fai
 test "R-TOOL-04: built in a private directory, removed afterwards" {
     var t = try fake.Root.init();
     defer t.deinit();
-    try t.fake.answer("mktemp -d", "/tmp/zethro-doctor.AbCd1234\n");
+    try t.fake.answer("mktemp -d", "/var/tmp/zethro-doctor.AbCd1234\n");
     try t.fake.answer("env ", "Hello from C\nHello from Python\nHello from Zig\n");
     var r = report(t);
     try examples(&t.ctx, &r);
     try testing.expectEqual(@as(usize, 1), r.count(.ok));
     // Zig is in /usr/local/bin, which the doctor's fixed system path lacks (E, D04.1).
     try testing.expect(t.fake.called("env PATH=/usr/local/bin:/usr/bin:/bin "));
-    const copy = "cp -r /usr/share/zethro/examples/. /tmp/zethro-doctor.AbCd1234";
+    const copy = "cp -r /usr/share/zethro/examples/. /var/tmp/zethro-doctor.AbCd1234";
     try testing.expect(t.fake.called(copy));
-    try testing.expect(t.fake.called("rm -rf -- /tmp/zethro-doctor.AbCd1234"));
+    try testing.expect(t.fake.called("rm -rf -- /var/tmp/zethro-doctor.AbCd1234"));
 }
 
 test "R-TOOL-04: a failed build fails, and the directory is still removed" {
     var t = try fake.Root.init();
     defer t.deinit();
-    try t.fake.answer("mktemp -d", "/tmp/zethro-doctor.AbCd1234\n");
+    try t.fake.answer("mktemp -d", "/var/tmp/zethro-doctor.AbCd1234\n");
     try t.fake.refuse("env ", "cc: not found");
     var r = report(t);
     try examples(&t.ctx, &r);
     try testing.expectEqual(@as(usize, 1), r.count(.fail));
-    try testing.expect(t.fake.called("rm -rf -- /tmp/zethro-doctor.AbCd1234"));
+    try testing.expect(t.fake.called("rm -rf -- /var/tmp/zethro-doctor.AbCd1234"));
 }

@@ -1,0 +1,209 @@
+// SPDX-License-Identifier: BSD-2-Clause
+//! Doctor checks of 07-security sec. 4: AppArmor enabled, no profile in complain mode,
+//! Debian's Firefox profile loaded on the desktop (R-SEC-02, HD-09); and every hardening
+//! setting read back from the running system, not from its file (R-SEC-04, HD-01, HD-06):
+//! each sysctl key by `sysctl -n`, each blacklisted module refused by `modprobe -n`, the
+//! files unchanged, the mount options of `/tmp`, `/dev/shm` and `/proc`, the PAM lines, the
+//! masks, and on UEFI the Secure Boot state (HD-10).
+
+const std = @import("std");
+const step = @import("../../setup/step.zig");
+const Report = @import("../report.zig").Report;
+const hardening = @import("../../setup/steps/hardening.zig");
+
+pub fn apparmor(c: *step.Ctx, r: *Report) !void {
+    const id = "R-SEC-02";
+    const enabled = try c.run(&.{"aa-enabled"});
+    if (!enabled.ok or !std.mem.startsWith(u8, enabled.stdout, "Yes"))
+        return r.add(.fail, id, "AppArmor is not enabled", .{});
+    const out = try c.must(&.{ "aa-status", "--json" });
+    const parsed = std.json.parseFromSliceLeaky(std.json.Value, c.arena, out.stdout, .{}) catch
+        return r.add(.fail, id, "aa-status --json does not parse", .{});
+    const profiles = switch (parsed) {
+        .object => |o| o.get("profiles") orelse return r.add(.fail, id, "no profiles", .{}),
+        else => return r.add(.fail, id, "aa-status --json is no object", .{}),
+    };
+    if (profiles != .object) return r.add(.fail, id, "aa-status profiles are no object", .{});
+    const before = r.count(.fail);
+    var enforce: usize = 0;
+    var it = profiles.object.iterator();
+    while (it.next()) |e| {
+        const m = if (e.value_ptr.* == .string) e.value_ptr.string else "";
+        if (std.mem.eql(u8, m, "enforce")) enforce += 1;
+        if (std.mem.eql(u8, m, "complain"))
+            try r.add(.fail, id, "{s} in complain mode", .{e.key_ptr.*});
+    }
+    if (c.edition == .desktop and profiles.object.get("firefox") == null)
+        try r.add(.fail, id, "Debian's firefox profile is not loaded", .{});
+    if (enforce == 0) try r.add(.fail, id, "no profile enforced", .{});
+    if (r.count(.fail) == before)
+        try r.add(.ok, id, "{d} profiles enforced, none in complain", .{enforce});
+}
+
+pub fn settings(c: *step.Ctx, r: *Report) !void {
+    const id = "R-SEC-04";
+    const before = r.count(.fail);
+    for ([_][]const u8{ hardening.kernel.body, hardening.net.body }) |body| try sysctl(c, r, body);
+    try modules(c, r);
+    for (hardening.files) |m| if (!try step.current(c, m))
+        try r.add(.fail, id, "/{s} differs from 07-security", .{m.path});
+    try mounts(c, r);
+    for (hardening.pam_lines) |l| {
+        const text = try c.read(l[0]) orelse "";
+        if (std.mem.indexOf(u8, text, l[1]) == null)
+            try r.add(.fail, id, "/{s} lacks {s}", .{ l[0], l[1] });
+    }
+    const units = if (c.edition == .server)
+        &(hardening.masked_both ++ hardening.masked_server)
+    else
+        &hardening.masked_both;
+    for (units) |u| {
+        const out = try c.run(&.{ "systemctl", "is-enabled", u });
+        if (!std.mem.eql(u8, std.mem.trimEnd(u8, out.stdout, "\n"), "masked"))
+            try r.add(.fail, id, "{s} is not masked", .{u});
+    }
+    if (r.count(.fail) == before) try r.add(.ok, id, "every setting of 07 sec. 4 in effect", .{});
+    try secureBoot(c, r);
+}
+
+/// HD-06: each `key = value` line of `body` equals `sysctl -n key`.
+fn sysctl(c: *step.Ctx, r: *Report, body: []const u8) !void {
+    var lines = std.mem.splitScalar(u8, body, '\n');
+    while (lines.next()) |line| {
+        if (line.len == 0 or line[0] == '#') continue;
+        const eq = std.mem.indexOfScalar(u8, line, '=') orelse continue;
+        const key = std.mem.trim(u8, line[0..eq], " ");
+        const want = std.mem.trim(u8, line[eq + 1 ..], " ");
+        const out = try c.run(&.{ "sysctl", "-n", key });
+        if (!out.ok or !std.mem.eql(u8, std.mem.trimEnd(u8, out.stdout, "\n"), want))
+            try r.add(.fail, "R-SEC-04", "{s} is not {s}", .{ key, want });
+    }
+}
+
+/// Every `install <module> /bin/false` line: modprobe would run /bin/false for it.
+fn modules(c: *step.Ctx, r: *Report) !void {
+    var lines = std.mem.splitScalar(u8, hardening.files[2].body, '\n');
+    while (lines.next()) |line| {
+        if (!std.mem.startsWith(u8, line, "install ")) continue;
+        const module = std.mem.sliceTo(line["install ".len..], ' ');
+        const out = try c.run(&.{ "modprobe", "-n", "-v", module });
+        if (std.mem.indexOf(u8, out.stdout, "install /bin/false") == null)
+            try r.add(.fail, "R-SEC-04", "module {s} can be loaded", .{module});
+    }
+}
+
+/// HD-07: the options the kernel reports for each mount; `hidepid=2` reads back as
+/// `hidepid=invisible` on Linux 5.8 and later.
+fn mounts(c: *step.Ctx, r: *Report) !void {
+    const want = [_]struct { []const u8, []const []const u8 }{
+        .{ "/tmp", &.{ "nosuid", "nodev", "noexec" } },
+        .{ "/dev/shm", &.{ "nosuid", "nodev", "noexec" } },
+        .{ "/proc", &.{"hidepid=invisible"} },
+    };
+    for (want) |w| {
+        const out = try c.run(&.{ "findmnt", "-n", "-o", "OPTIONS", w[0] });
+        var have = std.mem.splitScalar(u8, std.mem.trimEnd(u8, out.stdout, "\n"), ',');
+        var found: usize = 0;
+        while (have.next()) |o| {
+            for (w[1]) |opt| found += @intFromBool(std.mem.eql(u8, o, opt));
+        }
+        if (found != w[1].len)
+            try r.add(.fail, "R-SEC-04", "{s} lacks {s}", .{ w[0], w[1][w[1].len - 1] });
+    }
+}
+
+/// HD-10: on UEFI, the state mokutil reports.
+fn secureBoot(c: *step.Ctx, r: *Report) !void {
+    if (c.firmware != .uefi) return;
+    const out = try c.run(&.{ "mokutil", "--sb-state" });
+    if (std.mem.indexOf(u8, out.stdout, "SecureBoot enabled") == null)
+        return r.add(.fail, "R-SEC-04", "Secure Boot is not enabled", .{});
+    try r.add(.ok, "R-SEC-04", "SecureBoot enabled", .{});
+}
+
+const testing = std.testing;
+const fake = @import("../../setup/fake.zig");
+
+fn report(t: *fake.Root) Report {
+    return .{ .arena = t.ctx.arena };
+}
+
+const aa_json = "{\"version\": \"2\", \"profiles\": {\"/usr/bin/man\": \"enforce\", " ++
+    "\"firefox\": \"unconfined\", \"lsb_release\": \"enforce\"}, \"processes\": {}}";
+
+test "R-SEC-02: enabled, enforced, none in complain; the firefox profile on the desktop" {
+    var t = try fake.Root.init();
+    defer t.deinit();
+    t.ctx.edition = .desktop;
+    try t.fake.answer("aa-enabled", "Yes\n");
+    try t.fake.answer("aa-status --json", aa_json);
+    var r = report(t);
+    try apparmor(&t.ctx, &r);
+    try testing.expectEqual(@as(usize, 0), r.count(.fail));
+    try testing.expectEqualStrings("2 profiles enforced, none in complain", r.lines.items[0].text);
+}
+
+test "R-SEC-02: a profile in complain mode fails, as does a missing firefox profile" {
+    var t = try fake.Root.init();
+    defer t.deinit();
+    t.ctx.edition = .desktop;
+    try t.fake.answer("aa-enabled", "Yes\n");
+    const json = "{\"profiles\": {\"x\": \"complain\", \"y\": \"enforce\"}}";
+    try t.fake.answer("aa-status --json", json);
+    var r = report(t);
+    try apparmor(&t.ctx, &r);
+    try testing.expectEqual(@as(usize, 2), r.count(.fail));
+}
+
+/// A server whose settings are in effect.
+fn hardened(t: *fake.Root) !void {
+    t.ctx.edition = .server;
+    t.ctx.firmware = .uefi;
+    for (hardening.files) |m| try step.install(&t.ctx, m);
+    for (hardening.pam_lines) |l| try t.write(l[0], l[1]);
+    var all: std.Io.Writer.Allocating = .init(t.ctx.arena);
+    for (hardening.pam_lines) |l| try all.writer.print("{s}\n", .{l[1]});
+    try t.write("etc/pam.d/common-auth", all.written());
+    for ([_][]const u8{ hardening.kernel.body, hardening.net.body }) |body| {
+        var lines = std.mem.splitScalar(u8, body, '\n');
+        while (lines.next()) |line| {
+            if (line.len == 0 or line[0] == '#') continue;
+            const eq = std.mem.indexOfScalar(u8, line, '=').?;
+            const key = std.mem.trim(u8, line[0..eq], " ");
+            const value = std.mem.trim(u8, line[eq + 1 ..], " ");
+            const cmd = try std.fmt.allocPrint(t.ctx.arena, "sysctl -n {s}", .{key});
+            try t.fake.answer(cmd, try std.fmt.allocPrint(t.ctx.arena, "{s}\n", .{value}));
+        }
+    }
+    try t.fake.answer("modprobe -n -v ", "install /bin/false\n");
+    try t.fake.answer("findmnt -n -o OPTIONS /tmp", "rw,nosuid,nodev,noexec,relatime\n");
+    try t.fake.answer("findmnt -n -o OPTIONS /dev/shm", "rw,nosuid,nodev,noexec\n");
+    const proc = "rw,nosuid,nodev,noexec,relatime,gid=996,hidepid=invisible\n";
+    try t.fake.answer("findmnt -n -o OPTIONS /proc", proc);
+    try t.fake.answer("systemctl is-enabled ", "masked\n");
+    try t.fake.answer("mokutil --sb-state", "SecureBoot enabled\n");
+}
+
+test "R-SEC-04: every setting read back; Secure Boot on UEFI" {
+    var t = try fake.Root.init();
+    defer t.deinit();
+    try hardened(t);
+    var r = report(t);
+    try settings(&t.ctx, &r);
+    try testing.expectEqual(@as(usize, 0), r.count(.fail));
+    try testing.expectEqual(@as(usize, 2), r.count(.ok));
+}
+
+test "R-SEC-04: a sysctl value, a loadable module, a mount option, a mask each fail" {
+    var t = try fake.Root.init();
+    defer t.deinit();
+    try hardened(t);
+    try t.fake.answer("sysctl -n kernel.kptr_restrict", "1\n");
+    try t.fake.answer("modprobe -n -v dccp", "insmod /lib/modules/dccp.ko\n");
+    try t.fake.answer("findmnt -n -o OPTIONS /tmp", "rw,nosuid,nodev\n");
+    try t.fake.answer("systemctl is-enabled cups.service", "disabled\n");
+    try t.fake.answer("mokutil --sb-state", "SecureBoot disabled\n");
+    var r = report(t);
+    try settings(&t.ctx, &r);
+    try testing.expectEqual(@as(usize, 5), r.count(.fail));
+}

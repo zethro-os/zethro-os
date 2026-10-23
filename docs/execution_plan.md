@@ -1,6 +1,6 @@
 # Zethro OS Execution Plan
 
-Revision 38, 2026-10-24. Location: `docs/execution_plan.md`.
+Revision 39, 2026-10-24. Location: `docs/execution_plan.md`.
 
 The order in which Zethro OS is built and how each piece is checked and accepted. The
 working rules, the secure coding checklist and the test method are those of the Zethro
@@ -284,7 +284,7 @@ answer).
 | Field | Content |
 |---|---|
 | Read | 08 sec. 1 to 3; 02 sec. 1; 03 sec. 1 and 2; 09 sec. 2 and 3 |
-| Files | `build.zig.zon` (0.7.0), `conf/repo.zon`, `tools/repo.zig`, `tools/pkg.zig` (`zethro-keyring`), `conf/apt/zethro.sources`, `conf/preseed/late.sh`, `tools/imagefiles.zig`, `tools/image_build.zig`, the runner's file server and `tools/qemu.zig`, `tests/matrix/*.expect`, `conf/base.zon` (task 7), `build.zig` |
+| Files | `build.zig.zon` (0.7.0), `conf/repo.zon`, `tools/repo.zig` and `repo_cmd.zig`, `tools/keyring.zig`, `tools/pkg.zig` (`zethro-keyring`), `conf/preseed/late.sh`, `tools/imagefiles.zig`, `tools/image_build.zig`, the runner's file server `tools/serve.zig` and `tools/qemu.zig`, `tools/doctor/checks/archive.zig`, `tests/matrix/*.expect`, `conf/base.zon` (task 7), `build.zig` and `build_pkg.zig` |
 | Closes | R-PIPE-02, R-PIPE-04 |
 | Security | SC-03, SC-07, SC-10, SC-11 |
 
@@ -431,3 +431,4 @@ own plan exists.
 | 36 | 2026-10-24 | D06.2 `review` |
 | 37 | 2026-10-24 | D06.2 accepted (merged); D07.1 in progress |
 | 38 | 2026-10-24 | D07.1 split: D07.1 packages, signed repository, keyring, apt verification, reproducible images; D07.2 `zethro-update` with undo and the update cell (decisions of the project owner, D07.1) |
+| 39 | 2026-10-24 | D07.1 Files as built |

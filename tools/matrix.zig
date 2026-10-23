@@ -273,6 +273,26 @@ test "parseArgs takes the SSH options as a group" {
     })));
 }
 
+test "parseArgs: --guest, an address of QEMU's user network, with the SSH options" {
+    const ssh = [_][]const u8{ "--key", "k", "--port", "10023", "--user", "tester" };
+    const c = try parseArgs(&(base_args ++ ssh ++ [_][]const u8{ "--guest", "10.0.2.20" }));
+    try testing.expectEqualStrings("10.0.2.20", c.ssh.?.guest.?);
+    try testing.expect((try parseArgs(&(base_args ++ ssh))).ssh.?.guest == null);
+    // The gateway, the name server, outside the network, or more than an address.
+    for ([_][]const u8{
+        "10.0.2.2", "10.0.2.3", "10.0.2.0",   "10.0.2.255", "10.0.3.20",  "10.0.2.020",
+        "10.0.2.",  "10.0.2.x", "10.0.2.256", "10.0.2.20:22", "10.0.2.20-",
+    }) |g| try testing.expectError(
+        error.BadValue,
+        parseArgs(&(base_args ++ ssh ++ [_][]const u8{ "--guest", g })),
+    );
+    // Without SSH there is nothing to forward.
+    try testing.expectError(
+        error.MissingOption,
+        parseArgs(&(base_args ++ [_][]const u8{ "--guest", "10.0.2.20" })),
+    );
+}
+
 test "parseArgs takes a sums file in place of the checksum, never both" {
     var a = base_args;
     a[6] = "--sums";

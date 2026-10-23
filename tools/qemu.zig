@@ -231,6 +231,16 @@ test "qemuArgv for BIOS has no flash; SSH forwards a loopback port only" {
     try testing.expect(contains(argv, "user,id=n0,restrict=on,hostfwd=tcp:127.0.0.1:10022-:22"));
 }
 
+test "qemuArgv: a static cell's SSH goes to its own address (09-testing MX-08)" {
+    var arena: std.heap.ArenaAllocator = .init(testing.allocator);
+    defer arena.deinit();
+    var c = test_cell;
+    c.ssh = .{ .key = "k", .port = 10023, .user = "tester", .guest = "10.0.2.20" };
+    const argv = try qemuArgv(arena.allocator(), c, try Work.init(arena.allocator(), c), kvm);
+    const fwd = "user,id=n0,restrict=on,hostfwd=tcp:127.0.0.1:10023-10.0.2.20:22";
+    try testing.expect(contains(argv, fwd));
+}
+
 test "qemuArgv: a QMP socket beside the cell's files, for screenshots (09-testing sec. 3)" {
     var arena: std.heap.ArenaAllocator = .init(testing.allocator);
     defer arena.deinit();

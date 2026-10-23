@@ -221,6 +221,34 @@ test "netplan and generate: the managed file with its mode; generate must pass" 
     try testing.expectEqual(@as(usize, 1), f.count(.fail));
 }
 
+const static_file = "auto enp0s2\niface enp0s2 inet static\n address 10.0.2.20/24\n" ++
+    " gateway 10.0.2.2\n dns-nameservers 10.0.2.3\n";
+
+test "netplan and generate read a static address back (06 NP-03, 09-testing MX-08)" {
+    var t = try fake.Root.init();
+    defer t.deinit();
+    const parsed = try @import("../../setup/interfaces.zig").parse(t.ctx.arena, static_file);
+    try step.install(&t.ctx, try net_step.netplan(&t.ctx, parsed.migrated));
+    var r = report(t);
+    try netplan(&t.ctx, &r);
+    try testing.expectEqual(@as(usize, 0), r.count(.fail));
+    try testing.expectEqualStrings("static 10.0.2.20/24 on enp0s2", r.lines.items[1].text);
+    // The name server's list is not an address of the interface.
+    try testing.expectEqual(@as(usize, 2), r.lines.items.len);
+    const ip = "ip -o address show dev enp0s2";
+    try t.fake.answer(ip, "2: enp0s2    inet 10.0.2.20/24 brd 10.0.2.255 scope global enp0s2\n");
+    var g = report(t);
+    try generate(&t.ctx, &g);
+    try testing.expectEqual(@as(usize, 0), g.count(.fail));
+    try testing.expectEqualStrings("10.0.2.20/24 in use on enp0s2", g.lines.items[1].text);
+    // DHCP's address on the interface instead of the static one fails.
+    try t.fake.answer(ip, "2: enp0s2    inet 10.0.2.15/24 brd 10.0.2.255 scope global enp0s2\n");
+    var f = report(t);
+    try generate(&t.ctx, &f);
+    try testing.expectEqual(@as(usize, 1), f.count(.fail));
+    try testing.expectEqualStrings("10.0.2.20/24 not on enp0s2", f.lines.items[1].text);
+}
+
 test "resolver: services active, stub link, drop-in; an inactive timesyncd fails" {
     var t = try fake.Root.init();
     defer t.deinit();

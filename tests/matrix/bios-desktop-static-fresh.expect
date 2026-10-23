@@ -1,7 +1,8 @@
 # SPDX-License-Identifier: BSD-2-Clause
-# Quick matrix cell (09-testing sec. 2): BIOS, desktop, 8 CPUs, 8 GiB, plain disk, DHCP,
-# fresh. Unattended install (IN-06), reboot, stage 2 with the desktop step; the greeter and
-# the test user's session (IN-06 autologin), each saved as a screenshot; then stage 2 again
+# Quick matrix cell (09-testing sec. 2): BIOS, desktop, 4 CPUs, 8 GiB, plain disk, static
+# address 10.0.2.20/24 (MX-08), fresh; the SSH phases reach the guest at that address only.
+# Unattended install (IN-06), reboot, stage 2 with the desktop step; the greeter and the test
+# user's session (IN-06 autologin), each saved as a screenshot; then stage 2 again
 # and the doctor over SSH, which measures the idle session (04-desktop sec. 4, R-BASE-03).
 timeout 3600
 expect Linux version
@@ -56,9 +57,12 @@ expect ok   R-TOOL-02
 expect ok   R-TOOL-03
 expect ok   R-TOOL-04
 expect ok   R-TOOL-05
-expect ok   R-NET-01
+expect ok   R-NET-01 netplan renders to NetworkManager
+# 06 NP-01, NP-03: the installer's static address, migrated into the netplan file and in use.
+expect ok   R-NET-01 static 10.0.2.20/24 on en
 expect ok   R-NET-02
-expect ok   R-NET-03
+expect ok   R-NET-03 netplan generate accepts
+expect ok   R-NET-03 10.0.2.20/24 in use on en
 expect ok   R-NET-04
 expect ok   R-NET-05
 expect ok   R-SEC-01

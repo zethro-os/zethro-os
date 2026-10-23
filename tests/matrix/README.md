@@ -16,8 +16,8 @@ over SSH running stage 2 again, which must change nothing, and the doctor, which
 
 | Cell | Firmware | CPUs, memory | Disk, network |
 |---|---|---|---|
-| `uefi-server-encrypted-fresh` | UEFI, Secure Boot on | 8, 2 GiB | 16 GiB encrypted, DHCP |
-| `bios-desktop-fresh` | BIOS | 8, 8 GiB | 16 GiB plain, DHCP |
+| `uefi-server-encrypted-fresh` | UEFI, Secure Boot on | 4, 2 GiB | 16 GiB encrypted, DHCP |
+| `bios-desktop-static-fresh` | BIOS | 4, 8 GiB | 16 GiB plain, static 10.0.2.20/24 |
 
 The desktop cell also sees the greeter and the test user's session (IN-06 autologin) and
 saves both screens, then, after the doctor, the terminal, the file manager and the settings
@@ -44,7 +44,10 @@ the desktop cell 1800 s (`--timeout`); the runner verifies
 the image against the `.sha256` file the builder writes beside it (`--sums`, SC-07). Without
 `-Dbase` and `-Dcache` the quick matrix is reported as not run and `check` fails
 (docs/PROCESS.md rule 11).
-Static cells are a known gap (09-testing sec. 2).
+Each cell has 4 CPUs, and at most three cells run at once (09-testing MX-07). The desktop
+test image installs with the static address 10.0.2.20/24 on QEMU's user network, whose DHCP
+would give 10.0.2.15; the runner forwards the cell's SSH port to that address (`--guest`) and
+the doctor reads it back from the netplan file and the interface (MX-08, 06 NP-03).
 
 ## Expectation files
 

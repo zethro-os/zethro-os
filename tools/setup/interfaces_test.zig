@@ -36,6 +36,24 @@ test "the installer's DHCP file migrates to the default" {
     try testing.expectEqual(@as(usize, 0), c.migrated.ethernets.len);
 }
 
+test "the installer's static file, as netcfg 1.197 writes it, migrates (09-testing MX-08)" {
+    var a: std.heap.ArenaAllocator = .init(testing.allocator);
+    defer a.deinit();
+    // V, the strings of /bin/netcfg 1.197: tab-indented options; no dns-* line without a
+    // name server, no dns-search without a domain.
+    const c = try parse(a.allocator(), "# This file describes the network interfaces" ++
+        " available on your system\n# and how to activate them. For more information," ++
+        " see interfaces(5).\n\nsource /etc/network/interfaces.d/*\n\n" ++
+        "# The loopback network interface\nauto lo\niface lo inet loopback\n\n" ++
+        "# The primary network interface\nallow-hotplug enp0s2\niface enp0s2 inet static\n" ++
+        "\taddress 10.0.2.20/24\n\tgateway 10.0.2.2\n");
+    const e = c.migrated.ethernets;
+    try testing.expectEqual(@as(usize, 1), e.len);
+    try testing.expectEqualStrings("enp0s2", e[0].name);
+    try testing.expectEqualStrings("10.0.2.20/24", e[0].addresses[0]);
+    try testing.expectEqualStrings("10.0.2.2", e[0].gateway4.?);
+}
+
 test "loopback only is empty" {
     var a: std.heap.ArenaAllocator = .init(testing.allocator);
     defer a.deinit();

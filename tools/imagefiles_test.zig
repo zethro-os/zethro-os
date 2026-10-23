@@ -145,6 +145,22 @@ test "preseed of a plain test image: question 4 no, no passphrase; desktop autol
     try testing.expect(has(p, " && mkdir -p /target/etc/lightdm/lightdm.conf.d" ++
         " && cp /cdrom/zethro/90-zethro-test.conf /target/etc/lightdm/lightdm.conf.d/"));
     try testing.expect(has(p, " /cdrom/preseed/zethro-desktop-bios-test.cfg >/dev/console"));
+    try testing.expect(!has(p, "netcfg/"));
+}
+
+test "preseed of a static test image: the installer's network questions, 09-testing MX-08" {
+    const t: Test = .{ .overlay = "x\n", .key = test_key, .passphrase = null, .static = true };
+    const p = try render(preseed, .{ "", .desktop, "bios", &[_][]const u8{}, &[_][]const u8{}, t });
+    defer testing.allocator.free(p);
+    const want = "d-i netcfg/disable_autoconfig boolean true\n" ++
+        "d-i netcfg/get_ipaddress string 10.0.2.20\n" ++
+        "d-i netcfg/get_netmask string 255.255.255.0\n" ++
+        "d-i netcfg/get_gateway string 10.0.2.2\n" ++
+        "d-i netcfg/confirm_static boolean true\n";
+    try testing.expect(has(p, want));
+    // After the overlay, before the late command, which stays the last line.
+    try testing.expect(std.mem.indexOf(u8, p, "x\n").? < std.mem.indexOf(u8, p, want).?);
+    try testing.expect(std.mem.indexOf(u8, p, want).? < std.mem.indexOf(u8, p, "late_command").?);
 }
 
 test "preseed refuses a key or passphrase that would break its line" {

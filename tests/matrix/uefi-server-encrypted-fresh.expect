@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: BSD-2-Clause
-# Quick matrix cell (09-testing sec. 2): UEFI with Secure Boot, server, 2 CPUs, 2 GiB, encrypted
+# Quick matrix cell (09-testing sec. 2): UEFI with Secure Boot, server, 4 CPUs, 2 GiB, encrypted
 # disk, DHCP, fresh. The test image installs unattended on the serial console (IN-06),
 # reboots into the installed system, runs stage 2, then stage 2 again and the doctor over SSH.
 timeout 3600

@@ -19,18 +19,22 @@ const base = @import("doctor/checks/base.zig");
 const network = @import("doctor/checks/network.zig");
 const shell = @import("doctor/checks/shell.zig");
 const tools = @import("doctor/checks/tools.zig");
+const hardening = @import("doctor/checks/hardening.zig");
+const notice = @import("doctor/notice.zig");
 const security = @import("doctor/checks/security.zig");
 const resources = @import("doctor/checks/resources.zig");
 const sec_step = @import("setup/steps/security.zig");
 
 /// What a run does: the checks, or, inside the empty network namespace the firewall check
 /// starts it in, load the managed ruleset and list it (07-security FW-03).
-pub const Mode = enum { checks, list_managed_ruleset };
+pub const Mode = enum { checks, list_managed_ruleset, reboot_notice };
 
 pub fn mode(args: []const []const u8) ?Mode {
     if (args.len == 0) return .checks;
     if (args.len == 1 and std.mem.eql(u8, args[0], "--list-managed-ruleset"))
         return .list_managed_ruleset;
+    // 07-security sec. 3: the top bar's reboot notice, for any user.
+    if (args.len == 1 and std.mem.eql(u8, args[0], "--reboot-notice")) return .reboot_notice;
     return null;
 }
 
@@ -62,10 +66,12 @@ pub const checks = [_]struct { []const u8, Check }{
     .{ "R-NET-01", network.netplan },
     .{ "R-NET-02", network.commands },
     .{ "R-NET-03", network.generate },
-    .{ "R-NET-04", network.sshd },
+    .{ "R-NET-04", network.ssh },
     .{ "R-NET-05", network.resolver },
     .{ "R-SEC-01", security.firewall },
+    .{ "R-SEC-02", hardening.apparmor },
     .{ "R-SEC-03", security.updates },
+    .{ "R-SEC-04", hardening.settings },
     .{ "R-SEC-05", security.listeners },
 };
 
@@ -129,10 +135,18 @@ pub fn main(init: std.process.Init) !u8 {
     var stdout: Io.File.Writer = .init(.stdout(), io, &out_buf);
     const out = &stdout.interface;
     const run_mode = mode((try init.minimal.args.toSlice(arena))[1..]) orelse {
-        try out.writeAll("usage: zethro-doctor\n");
+        try out.writeAll("usage: zethro-doctor [--reboot-notice]\n");
         try out.flush();
         return 3;
     };
+    if (run_mode == .reboot_notice) {
+        var boot = try Io.Dir.cwd().openDir(io, "/boot", .{ .iterate = true });
+        defer boot.close(io);
+        const uts = std.posix.uname();
+        try notice.write(arena, io, boot, std.mem.sliceTo(&uts.release, 0), out);
+        try out.flush();
+        return 0;
+    }
     if (std.os.linux.geteuid() != 0) {
         try out.writeAll("zethro-doctor: must run as root\n");
         try out.flush();
@@ -178,6 +192,8 @@ test {
     _ = @import("doctor/checks/base.zig");
     _ = @import("doctor/checks/network.zig");
     _ = @import("doctor/checks/shell.zig");
+    _ = @import("doctor/checks/hardening.zig");
+    _ = @import("doctor/notice.zig");
     _ = @import("doctor/checks/security.zig");
     _ = @import("doctor/checks/resources.zig");
     _ = @import("setup/users.zig");

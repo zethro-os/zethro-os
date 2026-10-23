@@ -1,6 +1,6 @@
 # 02 Base system and packages
 
-Specification chapter 2. Revision 14, 2026-10-23. Depends on: 01-overview.
+Specification chapter 2. Revision 15, 2026-10-23. Depends on: 01-overview.
 
 Debian 13 "trixie", released 2025-08-09, kernel 6.12 LTS, GCC 14.2, Python 3.13, Xfce 4.20,
 supported for five years (Debian release announcement).
@@ -45,7 +45,7 @@ line cites its group's rule first, then the requirement it serves (PK-01, PL-01)
 | PK-11 | System | `systemd`, `systemd-timesyncd`, `systemd-resolved`, `sudo`, `locales`, `tzdata`, `ca-certificates`, `apt-transport-https`, `gnupg`, `unattended-upgrades`, `needrestart`, `lvm2`, `cryptsetup`, `plymouth` |
 | PK-05 | Boot loader | UEFI: `grub-efi-amd64`, `grub-efi-amd64-signed`, `shim-signed`, `efibootmgr`; BIOS: `grub-pc` |
 | PK-12 | Network | `netplan.io`, `systemd-networkd` (part of systemd), `openssh-server`, `openssh-client`, `net-tools`, `iproute2`, `bind9-dnsutils` (1), `traceroute`, `mtr-tiny`, `tcpdump`, `nmap`, `netcat-openbsd`, `iperf3`, `ethtool`, `whois`, `curl`, `wget`, `rsync`, `iputils-ping`, `iputils-tracepath`, `nftables` |
-| PK-13 | Security | `apparmor`, `apparmor-utils`, `apparmor-profiles`, `libpam-tmpdir`, `lynis`, `debsums`, `fail2ban` (server edition only: `server-only.list`, 06-network SS-06) |
+| PK-13 | Security | `apparmor`, `apparmor-utils` (not `apparmor-profiles`, 07 HD-11), `libpam-tmpdir`, `libpam-pwquality` (07 sec. 4 Login), `mokutil` (07 HD-10), `lynis`, `debsums`, `acct`, `sysstat` (07 sec. 4 Accounting), `apt-listchanges` (07 sec. 4 Package tools; not `apt-show-versions`, 07 sec. 4.1), `fail2ban` (server edition only: `server-only.list`, 06-network SS-06) |
 | PK-14 | Shell and tools | `zsh`, `zsh-autosuggestions`, `zsh-syntax-highlighting`, `fzf`, `bash-completion`, `nano`, `micro`, `mc`, `htop`, `tmux`, `tree`, `jq`, `ripgrep`, `fd-find`, `bat`, `unzip`, `zip`, `less`, `man-db`, `manpages`, `manpages-dev`, `file`, `lsof`, `strace`, `pciutils`, `usbutils`, `dmidecode`, `smartmontools` |
 | PK-15 | Development | `build-essential` (GCC 14, make), `gdb`, `gcc-doc`, `gdb-doc` (5), `pkg-config`, `git`, `python3`, `python3-pip`, `python3-venv`, `python3-dev`, `cmake`, `ninja-build` |
 | PK-16 | Zethro | `zethro-setup`, `zethro-doctor`, `zethro-update`, `zethro-examples` |
@@ -58,7 +58,7 @@ Desktop list adds:
 
 | Rule | Group | Packages |
 |---|---|---|
-| PK-17 | Desktop | `xfce4` (4.20), `xfce4-goodies` subset: `xfce4-terminal`, `xfce4-whiskermenu-plugin`, `xfce4-pulseaudio-plugin`, `xfce4-power-manager`, `xfce4-power-manager-plugins` (2), `xfce4-screenshooter`, `thunar-archive-plugin`; `lightdm`, `lightdm-gtk-greeter`, `light-locker` (3); `xorg`; `network-manager`, `network-manager-gnome`; `blueman`; `pipewire`, `pipewire-pulse`, `wireplumber`; `cups`, `system-config-printer` |
+| PK-17 | Desktop | `xfce4` (4.20), `xfce4-goodies` subset: `xfce4-terminal`, `xfce4-whiskermenu-plugin`, `xfce4-pulseaudio-plugin`, `xfce4-power-manager`, `xfce4-power-manager-plugins` (2), `xfce4-screenshooter`, `thunar-archive-plugin`, `xfce4-genmon-plugin` (the reboot notice, 07 sec. 3); `lightdm`, `lightdm-gtk-greeter`, `light-locker` (3); `xorg`; `network-manager`, `network-manager-gnome`; `blueman`; `pipewire`, `pipewire-pulse`, `wireplumber`; `cups`, `system-config-printer` |
 | PK-18 | Applications | `firefox-esr`, `thunar`, `mousepad`, `ristretto`, `atril`, `file-roller`, `galculator`, `xfce4-settings` |
 | PK-19 | Look | `zethro-theme` (04), `orchis-gtk-theme`, `papirus-icon-theme`, `fonts-inter`, `fonts-jetbrains-mono`, `fonts-noto-color-emoji`, `plymouth-themes` (4) |
 | - | Editors | Lite XL from upstream (05), not a package |
@@ -122,3 +122,6 @@ it links into `/usr/local/bin`.
 | 12 | 2026-10-19 | PK-19 note (4): what D03.2 installs (D03.2) |
 | 13 | 2026-10-23 | PK-19 Orchis for Materia, the fonts from the pool (D03.2 answers); sec. 3 edition, layout and program of an archive; UP-05, UP-06 (D04.1) |
 | 14 | 2026-10-23 | PK-15 GCC and GDB manual pages (5); UP-02 the digest of a project without a checksum file (D04.1 answers) |
+| 15 | 2026-10-23 | PK-13 `libpam-pwquality`, `mokutil`; PK-17 `xfce4-genmon-plugin` (D05.1) |
+| 16 | 2026-10-23 | PK-13 without `apparmor-profiles`; `acct`, `sysstat`, `apt-listchanges`, `apt-show-versions` (D05.1 answers) |
+| 17 | 2026-10-23 | PK-13 without `apt-show-versions` (07 sec. 4.1, E, D05.1) |

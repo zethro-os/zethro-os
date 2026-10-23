@@ -20,6 +20,7 @@
         <value type="int" value="2"/>
         <value type="int" value="3"/>
         <value type="int" value="4"/>
+        <value type="int" value="12"/>
         <value type="int" value="5"/>
         <value type="int" value="6"/>
       </property>
@@ -60,6 +61,8 @@
       <property name="style" type="uint" value="0"/>
     </property>
     <!-- Top bar, right: sound and battery. -->
+    <!-- Top bar, right: the reboot notice, empty until a reboot is due (07-security sec. 3). -->
+    <property name="plugin-12" type="string" value="genmon"/>
     <property name="plugin-5" type="string" value="pulseaudio"/>
     <property name="plugin-6" type="string" value="power-manager-plugin"/>
     <!-- Bottom panel: menu, window buttons, tray, clock. -->

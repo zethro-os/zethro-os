@@ -48,7 +48,7 @@ Wi-Fi managed by NetworkManager on the desktop, nothing else.
 | Server | Enabled on both editions; listens on port 22 on all addresses | SS-01 |
 | Authentication | Public key only; `PasswordAuthentication no` once a key exists for the administrator; `PermitRootLogin no` | SS-02 |
 | Algorithms | Debian 13 defaults minus the legacy set: only `curve25519-sha256`, `sntrup761x25519-sha512`, AES-GCM and ChaCha20 ciphers, `ed25519` and `ecdsa` host keys; RSA host key removed | SS-03 |
-| Limits | `MaxAuthTries 3`, `LoginGraceTime 30`, `ClientAliveInterval 300`, `X11Forwarding no`, `AllowAgentForwarding no` by default | SS-04 |
+| Limits | `MaxAuthTries 3`, `LoginGraceTime 30`, `ClientAliveInterval 300`, `ClientAliveCountMax 2`, `TCPKeepAlive no` (the encrypted keep-alive above replaces it), `MaxSessions 2`; no forwarding: `X11Forwarding no`, `AllowAgentForwarding no`, `AllowTcpForwarding no`, `AllowStreamLocalForwarding no`; all by default, on both editions | SS-04 |
 | Banner | None (no information for a scanner) | - |
 | Logging | `LogLevel VERBOSE`, so key fingerprints are logged | SS-05 |
 | fail2ban | Server edition: the sshd jail, 5 failures within 10 minutes, ban 1 hour | SS-06 |
@@ -60,7 +60,7 @@ Wi-Fi managed by NetworkManager on the desktop, nothing else.
 | SS-03 | Post-quantum key exchange (`sntrup761x25519-sha512`) is preferred first in the list; the client configuration does the same. |
 | SS-04 | Any of these may be relaxed in `/etc/zethro/local/10-zethro.conf`, which `10-zethro.conf` includes before its own settings; sshd keeps the first value it reads, so the local value wins. A file sorted after `10-zethro.conf` in `/etc/ssh/sshd_config.d/` relaxes nothing. The guide shows the X11 case. |
 | SS-05 | Logs go to the journal; the doctor shows the last ten failed logins. |
-| SS-06 | fail2ban is not on the desktop edition, which is not expected to face the internet. |
+| SS-06 | fail2ban is not on the desktop edition, which is not expected to face the internet. On the server the limits come from `/etc/fail2ban/jail.d/zethro.conf` (07-security HD-13). |
 
 ## 6. Revisions
 
@@ -71,3 +71,5 @@ Wi-Fi managed by NetworkManager on the desktop, nothing else.
 | 3 | 2026-10-18 | LLMNR off (D02.1) |
 | 4 | 2026-10-18 | NP-01: the limit of the migration (D02.1) |
 | 5 | 2026-10-18 | Documents review round 2 (`evidence/docs-review-2.md`). Resolver setting names; SS-01 citation; SS-04 local file |
+| 6 | 2026-10-23 | SS-04: no TCP or socket forwarding, two sessions, two missed keep-alives (D05.1 answers) |
+| 7 | 2026-10-23 | SS-06: the file of the jail limits (D05.1 decisions) |

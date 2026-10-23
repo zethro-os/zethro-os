@@ -18,12 +18,18 @@
 # GTK 2, so the pool adds gnome-themes-extra, its -data, gtk2-engines-murrine, -pixbuf,
 # libgtk2.0-0t64 and libgtk2.0-common, at the versions DVD-1 also carries; every other
 # dependency of theirs is a library of GTK 3.
+# V, D05.1: libpam-pwquality, not on DVD-1, with libpwquality1, libpwquality-common and
+# libcrack2 at the versions DVD-1 carries, both editions (02-base PK-13).
+# V, D05.1 answers: acct and sysstat from the same signed index, both editions (02-base
+# PK-13); apparmor-profiles removed (07 HD-11). E, D05.1: stage 2 has the pool, not DVD-1, so
+# the pool adds what they need that a stage-1 system lacks, at the versions DVD-1 carries:
+# libsensors5, libsensors-config and lsb-base.
 
-Package: apparmor-profiles
-Version: 4.1.0-1
-Filename: pool/main/a/apparmor/apparmor-profiles_4.1.0-1_all.deb
-Size: 50792
-SHA256: 86c8a5540f9b7afb9f64f20605926fc94043c12aff92ee32bd93d01c9fa71f10
+Package: acct
+Version: 6.6.4-8
+Filename: pool/main/a/acct/acct_6.6.4-8_amd64.deb
+Size: 102204
+SHA256: ba85c12dacb2338444a4e7179f4866ecab412ad57063ccc9cf38ed69eaff48de
 
 Package: apparmor-utils
 Version: 4.1.0-1
@@ -237,6 +243,12 @@ Filename: pool/main/l/lapack/libblas3_3.12.1-6_amd64.deb
 Size: 159604
 SHA256: 4af245ecafc30bfa1de9d20af02fec96654ead2f06b1dac40cb03fc9eb0bfbe6
 
+Package: libcrack2
+Version: 2.9.6-5.2+b1
+Filename: pool/main/c/cracklib2/libcrack2_2.9.6-5.2+b1_amd64.deb
+Size: 44380
+SHA256: 62cfdabce5cbf25350507185180cc278ee774d2f8bc269d7fe6025b5421858d6
+
 Package: libdbus-1-3
 Version: 1.16.2-2
 Filename: pool/main/d/dbus/libdbus-1-3_1.16.2-2_amd64.deb
@@ -350,6 +362,12 @@ Filename: pool/main/n/netplan.io/libnetplan1_1.1.2-7_amd64.deb
 Size: 127152
 SHA256: 007b5541494d01127d367385cff32caf976c3cf3e4300554d34b1579d5461180
 
+Package: libpam-pwquality
+Version: 1.4.5-5
+Filename: pool/main/libp/libpwquality/libpam-pwquality_1.4.5-5_amd64.deb
+Size: 13100
+SHA256: e4a5f2d64d6ce1ffefe232e11ec2ac6590eb1c8b6a6687a6fe78e3abda56a109
+
 Package: libpam-systemd
 Version: 257.13-1~deb13u1
 Filename: pool/main/s/systemd/libpam-systemd_257.13-1~deb13u1_amd64.deb
@@ -374,6 +392,18 @@ Version: 0.636-1+b3
 Filename: pool/main/libp/libproc-processtable-perl/libproc-processtable-perl_0.636-1+b3_amd64.deb
 Size: 42300
 SHA256: 530c59cfded80f6287ca2b0cc65cb40a447f0a94ae065cb781655d464334cd22
+
+Package: libpwquality-common
+Version: 1.4.5-5
+Filename: pool/main/libp/libpwquality/libpwquality-common_1.4.5-5_all.deb
+Size: 51856
+SHA256: fd4faa77458c41c98507c94762e8a4fd663d8caf7d05865aba3f653c32d25d76
+
+Package: libpwquality1
+Version: 1.4.5-5
+Filename: pool/main/libp/libpwquality/libpwquality1_1.4.5-5_amd64.deb
+Size: 13172
+SHA256: 95a68fdd6edbc942799fdc5ae5e206b6d5cc2842bfc2903d8d11361c9bc4bb7b
 
 Package: libpython3.13
 Version: 3.13.5-2+deb13u5
@@ -410,6 +440,18 @@ Version: 1.0.21+dfsg-1
 Filename: pool/main/l/lksctp-tools/libsctp1_1.0.21+dfsg-1_amd64.deb
 Size: 25760
 SHA256: 0a21ab1b6bcb8277ae62b20f41dc29bbbf87e8cd5899c93d29ebfa1f17a0e811
+
+Package: libsensors-config
+Version: 1:3.6.2-2
+Filename: pool/main/l/lm-sensors/libsensors-config_3.6.2-2_all.deb
+Size: 16236
+SHA256: 3056da80c7d963af795dab480ab6f6f4b154ad4ac39f522dc52d17c834fea253
+
+Package: libsensors5
+Version: 1:3.6.2-2
+Filename: pool/main/l/lm-sensors/libsensors5_3.6.2-2_amd64.deb
+Size: 37492
+SHA256: f0a994a6d7cfa695dea5343d0d1ba7eed796c0ad920c7282998b95f60049c4f6
 
 Package: libsort-naturally-perl
 Version: 1.03-4
@@ -454,6 +496,12 @@ Filename: pool/main/liby/libyaml/libyaml-0-2_0.2.5-2_amd64.deb
 Size: 52524
 SHA256: 8a5475402801de445a17887bb72d03613565a6a84b216b4b606d1462c613eeb2
 Edition: server
+
+Package: lsb-base
+Version: 11.6
+Filename: pool/main/l/lsb/lsb-base_11.6_all.deb
+Size: 4584
+SHA256: f8bedd167280e76636df3a1bc023cd2906d458916c1af4c1d7912c5b971fc642
 
 Package: lsb-release
 Version: 12.1-1
@@ -643,6 +691,12 @@ Version: 6.13+ds-1
 Filename: pool/main/s/strace/strace_6.13+ds-1_amd64.deb
 Size: 1422560
 SHA256: cae290b67cf835350a2cde58ca332256fba475784b3e02a9a8677d73eaf47511
+
+Package: sysstat
+Version: 12.7.5-2
+Filename: pool/main/s/sysstat/sysstat_12.7.5-2_amd64.deb
+Size: 623380
+SHA256: c98cffd845aa5e53ef853c9f4e5f1b82774b830f9caa14f00de06ff04b7e7752
 
 Package: systemd
 Version: 257.13-1~deb13u1

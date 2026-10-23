@@ -45,7 +45,16 @@ pub const lightdm: step.Managed = .{
     .body = step.body(@embedFile("conf_lightdm")),
 };
 
-pub const files = [_]step.Managed{ panel, xfwm4, shortcuts, desktop, xsession, wallpaper, lightdm };
+/// 07-security sec. 3: the reboot notice of the top bar, plugin 12 of `panel`.
+pub const genmon: step.Managed = .{
+    .path = "etc/xdg/zethro/xfce4/panel/genmon-12.rc",
+    .rule = "R-SEC-03",
+    .body = step.body(@embedFile("conf_xfce_genmon")),
+};
+
+pub const files = [_]step.Managed{
+    panel, xfwm4, shortcuts, desktop, xsession, wallpaper, lightdm, genmon,
+};
 
 fn xml(comptime path: []const u8, comptime file: []const u8) step.Managed {
     return .{ .path = path, .rule = "LY-01", .body = step.body(file), .comment = .xml };

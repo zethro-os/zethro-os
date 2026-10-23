@@ -1,6 +1,6 @@
 # 09 Testing
 
-Specification chapter 9. Revision 19, 2026-10-19. Depends on: 01-overview, 03-installer,
+Specification chapter 9. Revision 20, 2026-10-23. Depends on: 01-overview, 03-installer,
 08-pipeline.
 
 ## 1. Kinds of test
@@ -36,6 +36,7 @@ static fresh. Full matrix nightly: every combination of the axes except (a) a de
 | MX-01 | The cell count stated here and the count `zig build matrix --list` prints agree; the lint checks it. The check arrives with D08.1. |
 | MX-02 | A cell never reaches the network (03-installer IN-07): the runner logs every socket the emulator opens while the cell runs, and a socket on a non-loopback address fails the cell. Until D08.1 brings it into the runner, the log is kept by hand beside the check and named in the evidence (decision of the project owner, D03.1). |
 | MX-03 | A setting that trades durability for speed applies only to files the runner creates and deletes within one run: the cell's disk. Images, the pool, the cache and the repository are written with a flush, as before; a host crash during a run costs one rerun and nothing else (decision of the project owner, runner speed task). |
+| MX-04 | The audit of 07 HD-03 is the check `lynis`: the test sudoers entry also allows `/usr/sbin/lynis` on a test image; the cell runs `lynis audit system --quick` and prints the hardening index and every warning that `tests/lynis-accepted.list` does not name, with a reason, one per line `ID  # reason`; the list is compiled into the runner's command, so the command stays a constant. The check fails below an index of 80 or on a warning not in the list. |
 
 Known gaps, by decision of the project owner in D01.2: the quick matrix is UEFI server and
 BIOS server, plain disk, DHCP, fresh. Encrypted cells enter with D06.1, which verifies the
@@ -47,7 +48,8 @@ GiB for the desktop, which has no 2 GiB cell. Until D02.2 brings `zethro-doctor`
 phase of a cell reads the edition and stage files instead of running the doctor, and from
 D02.1 runs `zethro-setup` a second time (`ssh setup`), which must report no change. From the
 runner speed task both quick cells have 8 CPUs; the server cell keeps 2 GiB, its edition's
-smallest (decision of the project owner).
+smallest (decision of the project owner). From D05.1 both quick cells end with the audit
+(`ssh lynis`, MX-04).
 
 ## 3. Expectation files
 
@@ -156,3 +158,4 @@ pass.
 | 17 | 2026-10-19 | Runner answers: the session waited for, at most 30 s, looked for each second; no huge pages (decision of the project owner) |
 | 18 | 2026-10-19 | QEMU never outlives the runner: parent-death signal, own process group, cleanup on signals (decision of the project owner) |
 | 19 | 2026-10-19 | The screen checks `terminal`, `files`, `settings`, `light` (D03.2) |
+| 20 | 2026-10-23 | MX-04, the audit in the quick cells (D05.1) |

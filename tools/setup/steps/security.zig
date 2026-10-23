@@ -5,13 +5,14 @@
 //! `nftables.service` through a drop-in, so Debian's `/etc/nftables.conf` stays as shipped
 //! (STANDARD CF-04), and the service enabled and loaded; unattended-upgrades limited to
 //! Debian's security origin, daily, with unused dependencies removed and no reboot;
-//! needrestart in list mode. AppArmor, sysctl, mounts and sudo arrive with D05.1.
+//! needrestart in list mode; and the hardening settings of sec. 4 (`hardening.zig`, D05.1).
 //!
 //! Invariants: the ruleset is loaded only after `nft -c` accepted the new file (ST-02); a
 //! rejected file leaves the running ruleset and the old file.
 
 const std = @import("std");
 const step = @import("../step.zig");
+const hardening = @import("hardening.zig");
 
 pub const step_def: step.Step = .{ .name = "security", .check = check, .apply = apply };
 
@@ -58,6 +59,7 @@ fn perlCheck(c: *step.Ctx, candidate: []const u8) anyerror![]const []const u8 {
 
 pub fn check(c: *step.Ctx) !bool {
     for (files) |m| if (!try step.current(c, m)) return false;
+    if (!try hardening.check(c)) return false;
     const enabled = try c.run(&.{ "systemctl", "is-enabled", "nftables.service" });
     const active = try c.run(&.{ "systemctl", "is-active", "nftables.service" });
     return std.mem.eql(u8, std.mem.trimEnd(u8, enabled.stdout, "\n"), "enabled") and
@@ -70,6 +72,7 @@ pub fn apply(c: *step.Ctx) !void {
     _ = try c.must(&.{ "systemctl", "daemon-reload" });
     _ = try c.must(&.{ "systemctl", "enable", "nftables.service" });
     _ = try c.must(&.{ "systemctl", "reload-or-restart", "nftables.service" });
+    if (!try hardening.check(c)) try hardening.apply(c);
 }
 
 const testing = std.testing;
@@ -160,9 +163,20 @@ test "unattended-upgrades: the security origin alone, daily, unused dependencies
     try testing.expect(has(needrestart.body, "$nrconf{restart} = 'l';"));
 }
 
+/// The state the hardening part finds once done: the proc group, the PAM lines, the masks.
+fn hardened(t: *fake.Root) !void {
+    try t.write("etc/group", "proc:x:996:\n");
+    for (hardening.pam_lines) |l| try t.write(l[0], l[1]);
+    var all: std.Io.Writer.Allocating = .init(t.ctx.arena);
+    for (hardening.pam_lines) |l| try all.writer.print("{s}\n", .{l[1]});
+    try t.write("etc/pam.d/common-auth", all.written());
+    try t.fake.answer("systemctl is-enabled ", "masked\n");
+}
+
 test "apply: each file checked by its consumer, then nftables enabled and loaded; check holds" {
     var t = try fake.Root.init();
     defer t.deinit();
+    try hardened(t);
     try testing.expect(!try check(&t.ctx));
     try apply(&t.ctx);
     try testing.expect(t.fake.called("nft -c -f "));

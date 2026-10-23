@@ -8,7 +8,8 @@ const std = @import("std");
 
 /// IN-06: `/etc/sudoers.d/90-zethro-test` of a test image.
 pub const sudoers = "# Test images only (03-installer IN-06; SC-10): stage 2 again, " ++
-    "the doctor.\ntester ALL=(root) NOPASSWD: /usr/sbin/zethro-setup, /usr/sbin/zethro-doctor\n";
+    "the doctor, the audit (09-testing MX-04).\ntester ALL=(root) NOPASSWD: " ++
+    "/usr/sbin/zethro-setup, /usr/sbin/zethro-doctor, /usr/sbin/lynis\n";
 
 /// IN-06: `/etc/lightdm/lightdm.conf.d/90-zethro-test.conf` of the desktop test image.
 pub const autologin = "# Test images only (03-installer IN-06; SC-10): the test user " ++
@@ -27,10 +28,11 @@ test "test autologin: the test user after 30 seconds of greeter, test images onl
     try testing.expect(has(s, "\n[Seat:*]\nautologin-user=tester\nautologin-user-timeout=30\n"));
 }
 
-test "test sudoers entry: one command, no password, test images only" {
+test "test sudoers entry: stage 2, the doctor and the audit, no password, test images only" {
     const s = sudoers;
     try testing.expect(std.mem.startsWith(u8, s, "# "));
-    const line = "\ntester ALL=(root) NOPASSWD: /usr/sbin/zethro-setup, /usr/sbin/zethro-doctor\n";
+    const line = "\ntester ALL=(root) NOPASSWD: /usr/sbin/zethro-setup, " ++
+        "/usr/sbin/zethro-doctor, /usr/sbin/lynis\n";
     try testing.expect(std.mem.endsWith(u8, s, line));
     try testing.expectEqual(@as(usize, 1), std.mem.count(u8, s, "NOPASSWD"));
 }

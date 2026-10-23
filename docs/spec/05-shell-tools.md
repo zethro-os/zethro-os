@@ -1,6 +1,6 @@
 # 05 Shell and developer tools
 
-Specification chapter 5. Revision 8, 2026-10-23. Depends on: 01-overview, 02-base.
+Specification chapter 5. Revision 9, 2026-10-23. Depends on: 01-overview, 02-base.
 
 ## 1. Shell
 
@@ -55,7 +55,7 @@ bash stays for scripts and is the `/bin/sh` of Debian (dash) untouched.
 
 | # | Rule |
 |---|---|
-| DV-01 | `/usr/share/zethro/examples` holds `hello.c`, `hello.py`, `hello.zig` and a `Makefile`, each with a comment that explains how it is built; `zethro-doctor` builds and runs all three (R-TOOL-04) in a private temporary directory it removes afterwards (07-security sec. 5). The package `zethro-examples` installs them (PK-16). |
+| DV-01 | `/usr/share/zethro/examples` holds `hello.c`, `hello.py`, `hello.zig` and a `Makefile`, each with a comment that explains how it is built; `zethro-doctor` builds and runs all three (R-TOOL-04) in a private temporary directory under `/var/tmp`, as `/tmp` is `noexec` (07 sec. 4), which it removes afterwards (07-security sec. 5). The package `zethro-examples` installs them (PK-16). |
 | DV-02 | No language runtime beyond Python and the C library is preinstalled; Node, Java, Go and Rust are one apt line each, listed in the user guide. |
 | DV-03 | Manual pages are installed for everything listed; `man` and `--help` are verified by the doctor (R-TOOL-05). The upstream extras ship no manual page (V, D04.1: none in the Zig, Lite XL or Starship archive); for them the doctor verifies the version option alone: `zig version`, `starship --version`. Lite XL, a graphical editor, has neither: any option opens the editor (V, 2.1.8), so R-TOOL-05, which binds command-line tools, does not reach it. The manual pages of GCC and GDB come from `gcc-doc` and `gdb-doc` (02-base PK-15 (5)). |
 | DV-04 | `/etc/gitconfig`, the system file of git, holds `init.defaultBranch main`, `pull.rebase true` and `color.ui auto`; the git package ships no `/etc/gitconfig` (V, git 2.47.2-0.2), so the file is Zethro's, not an edit. |
@@ -73,3 +73,4 @@ bash stays for scripts and is the `/bin/sh` of Debian (dash) untouched.
 | 6 | 2026-10-23 | ED-01 to ED-04; DV-01 temporary directory; DV-03 upstream extras; DV-04, DV-05 (D04.1) |
 | 7 | 2026-10-23 | ED-03 the font Lite XL ships; DV-03 Lite XL, GCC and GDB manual pages; DV-05 ASCII frames (D04.1) |
 | 8 | 2026-10-23 | DV-03 after R-TOOL-05 revision 17 and PK-15 (5) (D04.1 answers) |
+| 9 | 2026-10-23 | DV-01 the examples under `/var/tmp` (D05.1) |

@@ -1,6 +1,6 @@
 # Zethro OS Requirements Specification
 
-Revision 21, 2026-10-23. Location: `docs/REQUIREMENTS.md`.
+Revision 22, 2026-10-23. Location: `docs/REQUIREMENTS.md`.
 
 Zethro OS is a Debian-based system for desktops and servers. It is minimal, secure by
 default, familiar to a mouse user, complete for a developer at first boot, with a
@@ -96,11 +96,11 @@ order it is built is in `docs/execution_plan.md`.
 
 | ID | Requirement | Pri | Rel | Src | Chk | St |
 |---|---|---|---|---|---|---|
-| R-INST-01 | Stage 1: the Debian installer in graphical mode with a Zethro preseed asks only six questions: language, keyboard, user name and password, whether to encrypt, disk, and an optional SSH public key; everything else is preset. | M | 0.6 | S-04 | T | O |
+| R-INST-01 | Stage 1: the Debian installer in graphical mode with a Zethro preseed asks only six questions: language, keyboard, user name and password, whether to encrypt, disk, and an optional SSH public key; everything else is preset. | M | 0.6 | S-04 | T | D |
 | R-INST-02 | Stage 1 produces a minimal system that boots to a login with networking and SSH; stage 2 starts on first boot and needs no further input. | M | 0.2 | S-04 | T | D |
 | R-INST-03 | Stage 2 (`zethro-setup`) is idempotent: running it again on a finished system changes nothing and reports so. | M | 0.2 | S-04 | T | D |
 | R-INST-04 | Stage 2 runs on any Debian 13 system, not only on one installed by stage 1, and turns it into Zethro OS. | M | 0.2 | S-04 | T | P |
-| R-INST-05 | Full-disk encryption (LUKS2) is offered and verified. | M | 0.6 | S-08 | T | O |
+| R-INST-05 | Full-disk encryption (LUKS2) is offered and verified. | M | 0.6 | S-08 | T | D |
 | R-INST-06 | A live image with a graphical installer (Calamares) and the Zethro desktop. | M | 2.0 | S-04 | T | O |
 | R-INST-07 | Stage 1 completes within 15 minutes and stage 2 within 10 on the reference box. | S | 0.6 | S-04 | H | O |
 
@@ -113,7 +113,7 @@ order it is built is in `docs/execution_plan.md`.
 | R-DESK-03 | One application per job, preinstalled: terminal, file manager, text editor, browser, image viewer, document viewer, archive tool, settings. | M | 0.3 | S-01 | I | P |
 | R-DESK-04 | Screen scaling, keyboard layouts, Wi-Fi, Bluetooth, sound and printing work from the settings application without the terminal. | M | 0.3 | S-02 | H | O |
 | R-DESK-05 | The look is documented as a design sheet (colours, type, spacing, states) and the theme is generated from it. | S | 0.3 | S-03 | I |P |
-| R-DESK-06 | The Zethro mark, wordmark and palette appear at every step from the installer boot menu through the installer screens, first boot and login to the desktop, generated from the same design sheet. | M | 0.6 | S-03 | I, T | O |
+| R-DESK-06 | The Zethro mark, wordmark and palette appear at every step from the installer boot menu through the installer screens, first boot and login to the desktop, generated from the same design sheet. | M | 0.6 | S-03 | I, T | P |
 
 ### 4.4 TOOL: shell and developer set
 
@@ -242,3 +242,4 @@ order it is built is in `docs/execution_plan.md`.
 | 19 | 2026-10-23 | By decision of the project owner (D05.1 decisions): R-SEC-02, no profile in complain mode that Debian ships in enforce mode. |
 | 20 | 2026-10-23 | States after D05.1: R-SEC-02, R-SEC-04, R-SEC-06 done. No requirement text changed. |
 | 21 | 2026-10-23 | By decision of the project owner (D06.1 decisions): R-INST-01 names six questions, the sixth an optional SSH public key, in the installer's order; R-INST-07 without the mirror clause, since stage 1 installs from the image alone (03-installer IN-05); release 0.6 names the key. |
+| 22 | 2026-10-23 | States after D06.1: R-INST-01, R-INST-05 done; R-DESK-06 in progress, its screenshot cells in D08.1 (decision of the project owner). No requirement text changed. |

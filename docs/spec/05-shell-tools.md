@@ -1,6 +1,6 @@
 # 05 Shell and developer tools
 
-Specification chapter 5. Revision 9, 2026-10-23. Depends on: 01-overview, 02-base.
+Specification chapter 5. Revision 10, 2026-10-24. Depends on: 01-overview, 02-base.
 
 ## 1. Shell
 
@@ -24,7 +24,7 @@ bash stays for scripts and is the `/bin/sh` of Debian (dash) untouched.
 | SH-01 | The configuration lives in `/etc/zsh/zshrc.d/zethro-*.zsh` and is loaded by `/etc/zsh/zethro.zsh`; a user's `~/.zshrc` from `/etc/skel` holds one line that sources it and a comment that says where to put personal settings. V, D02.2: Debian's `/etc/zsh/zshrc` loads no `zshrc.d`, and it is not edited (STANDARD CF-04). |
 | SH-02 | Every alias and function is a single line with a comment; nothing shadows a standard command with different semantics. |
 | SH-03 | Non-interactive shells load nothing of this (scripts stay fast and predictable). |
-| SH-04 | A new shell opens in under 100 ms on the reference box (H) and in the 8-CPU matrix cell (T), measured on a user's second shell, since the first builds zsh's completion cache. |
+| SH-04 | A new shell opens in under 100 ms on the reference box (H) and in the 4-CPU matrix cells (T), both quick cells among them (09-testing MX-07; decision of the project owner, D06.2), measured on a user's second shell, since the first builds zsh's completion cache. |
 
 ## 2. Editors
 
@@ -74,3 +74,4 @@ bash stays for scripts and is the `/bin/sh` of Debian (dash) untouched.
 | 7 | 2026-10-23 | ED-03 the font Lite XL ships; DV-03 Lite XL, GCC and GDB manual pages; DV-05 ASCII frames (D04.1) |
 | 8 | 2026-10-23 | DV-03 after R-TOOL-05 revision 17 and PK-15 (5) (D04.1 answers) |
 | 9 | 2026-10-23 | DV-01 the examples under `/var/tmp` (D05.1) |
+| 10 | 2026-10-24 | SH-04 measured in the 4-CPU cells, both quick cells (D06.2 decisions) |

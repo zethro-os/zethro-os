@@ -1,6 +1,6 @@
 # Zethro OS Execution Plan
 
-Revision 34, 2026-10-24. Location: `docs/execution_plan.md`.
+Revision 35, 2026-10-24. Location: `docs/execution_plan.md`.
 
 The order in which Zethro OS is built and how each piece is checked and accepted. The
 working rules, the secure coding checklist and the test method are those of the Zethro
@@ -28,7 +28,7 @@ kernel project, kept as they are; this document restates what the distribution n
 | D04.1 | 0.4 | Developer set, upstream extras, examples | M | `accepted` |
 | D05.1 | 0.5 | Hardening settings, AppArmor, Lynis | L | `accepted` |
 | D06.1 | 0.6 | Installer polish: questions, encryption, UEFI and BIOS, installer skin | L | `accepted` |
-| D06.2 | 0.6 | Static network cells | M | `review` |
+| D06.2 | 0.6 | Static network cells | M | `in progress` |
 | D07.1 | 0.7 | Packages, repository, `zethro-update`, reproducible build | L | `planned` |
 | D08.1 | 0.8 | Full matrix, screenshots, hardware checklist | M | `planned` |
 | D09.1 | 0.9 | Website and guides | M | `planned` |
@@ -271,6 +271,7 @@ answer).
 | 1 | The static cells of 09-testing sec. 2: the BIOS desktop of the quick matrix installs with a static address through netplan instead of DHCP, the test image answering the installer's network questions; the doctor's R-NET-01 and R-NET-03 read the static entry back (decision of the project owner, D06.1). |
 | 2 | 06 NP-01: the product preseed sets `netcfg/target_network_config` to `ifupdown`, so the desktop's address reaches the interfaces file and the migration (decision of the project owner, D06.2). |
 | 3 | 09 MX-07: 4 CPUs a cell, at most three cells at once, the quick matrix measured before and after (decision of the project owner, D06.2). |
+| 4 | 05 SH-04: the shell start measured in the 4-CPU cells, both quick cells, limit 100 ms (decision of the project owner on D06.2). |
 
 | Evidence |
 |---|
@@ -403,3 +404,4 @@ own plan exists.
 | 32 | 2026-10-23 | D06.1 accepted (merged); D06.2 in progress |
 | 33 | 2026-10-23 | D06.2 tasks 2 and 3 and its files, by the decisions of the project owner (D06.2) |
 | 34 | 2026-10-24 | D06.2 `review` |
+| 35 | 2026-10-24 | D06.2 task 4, SH-04 in the 4-CPU cells (decisions of the project owner on D06.2); in progress |

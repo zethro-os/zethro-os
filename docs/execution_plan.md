@@ -25,9 +25,9 @@ kernel project, kept as they are; this document restates what the distribution n
 | D02.2 | 0.2 | Shell, firewall, updates, `zethro-doctor` | M | `accepted` |
 | D03.1 | 0.3 | Desktop edition: Xfce and layout | M | `accepted` |
 | D03.2 | 0.3 | Theme: design sheet, GTK, icons, fonts, wallpaper, boot and login | L | `accepted` |
-| D04.1 | 0.4 | Developer set, upstream extras, examples | M | `review` |
-| D05.1 | 0.5 | Hardening settings, AppArmor, Lynis | L | `review` |
-| D06.1 | 0.6 | Installer polish: questions, encryption, UEFI and BIOS, installer skin | L | `planned` |
+| D04.1 | 0.4 | Developer set, upstream extras, examples | M | `accepted` |
+| D05.1 | 0.5 | Hardening settings, AppArmor, Lynis | L | `accepted` |
+| D06.1 | 0.6 | Installer polish: questions, encryption, UEFI and BIOS, installer skin | L | `in progress` |
 | D07.1 | 0.7 | Packages, repository, `zethro-update`, reproducible build | L | `planned` |
 | D08.1 | 0.8 | Full matrix, screenshots, hardware checklist | M | `planned` |
 | D09.1 | 0.9 | Website and guides | M | `planned` |
@@ -373,3 +373,4 @@ own plan exists.
 | 25 | 2026-10-23 | D04.1 `review` |
 | 26 | 2026-10-23 | D05.1 in progress, from `dev/D04.1` before D04.1 is merged (instruction of the project owner) |
 | 27 | 2026-10-23 | D05.1 `review`; its Files row names what the owner's answers added |
+| 28 | 2026-10-23 | D04.1 and D05.1 accepted (merged); D06.1 in progress |

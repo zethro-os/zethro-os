@@ -150,6 +150,19 @@ test "R-SEC-02: enabled, enforced, none in complain; the firefox profile on the 
     try testing.expectEqualStrings("2 profiles enforced, none in complain", r.lines.items[0].text);
 }
 
+test "R-SEC-02: Debian's complain-mode profiles pass, as apparmor 4.1.0-1 ships them" {
+    var t = try fake.Root.init();
+    defer t.deinit();
+    try t.fake.answer("aa-enabled", "Yes\n");
+    const json = "{\"profiles\": {\"unix-chkpwd\": \"complain\", " ++
+        "\"plasmashell//QtWebEngineProcess\": \"complain\", \"y\": \"enforce\"}}";
+    try t.fake.answer("aa-status --json", json);
+    var r = report(t);
+    try apparmor(&t.ctx, &r);
+    try testing.expectEqual(@as(usize, 0), r.count(.fail));
+    try testing.expectEqual(@as(usize, 23), debian_complain.len);
+}
+
 test "R-SEC-02: a profile in complain mode fails, as does a missing firefox profile" {
     var t = try fake.Root.init();
     defer t.deinit();

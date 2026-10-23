@@ -45,7 +45,8 @@ expect ok   R-TOOL-05
 expect ok   R-NET-01
 expect ok   R-NET-02
 expect ok   R-NET-03
-expect ok   R-NET-04
+expect ok   R-NET-04 sshd:
+expect ok   R-NET-04 fail2ban sshd jail: maxretry 5, findtime 600, bantime 3600
 expect ok   R-NET-05
 expect ok   R-SEC-01
 expect ok   R-SEC-02

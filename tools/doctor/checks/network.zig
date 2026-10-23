@@ -215,3 +215,24 @@ test "resolver: services active, stub link, drop-in; an inactive timesyncd fails
     try resolver(&t.ctx, &f);
     try testing.expectEqual(@as(usize, 1), f.count(.fail));
 }
+
+test "jail: the server's sshd jail as 07 HD-13 sets it; the desktop has none" {
+    var t = try fake.Root.init();
+    defer t.deinit();
+    try t.fake.answer("fail2ban-client get sshd maxretry", "5\n");
+    try t.fake.answer("fail2ban-client get sshd findtime", "600\n");
+    try t.fake.answer("fail2ban-client get sshd bantime", "3600\n");
+    var r = report(t);
+    try jail(&t.ctx, &r);
+    try testing.expectEqual(@as(usize, 0), r.count(.fail));
+    const want = "fail2ban sshd jail: maxretry 5, findtime 600, bantime 3600";
+    try testing.expectEqualStrings(want, r.lines.items[0].text);
+    try t.fake.answer("fail2ban-client get sshd maxretry", "3\n");
+    var f = report(t);
+    try jail(&t.ctx, &f);
+    try testing.expectEqual(@as(usize, 1), f.count(.fail));
+    t.ctx.edition = .desktop;
+    var d = report(t);
+    try jail(&t.ctx, &d);
+    try testing.expectEqual(@as(usize, 0), d.lines.items.len);
+}

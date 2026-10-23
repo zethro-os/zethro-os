@@ -189,6 +189,7 @@ fn hardened(t: *fake.Root) !void {
     try t.fake.answer("mokutil --sb-state", "SecureBoot enabled\n");
     try t.write(hardening.sysstat_default, "ENABLED=\"true\"\n");
     try t.fake.answer("systemctl is-active acct.service", "active\n");
+    try t.fake.answer("systemctl is-enabled sysstat-collect.timer", "enabled\n");
 }
 
 test "R-SEC-04: every setting read back; Secure Boot on UEFI" {
@@ -215,4 +216,14 @@ test "R-SEC-04: a sysctl value, a module, a mount option, a mask, accounting eac
     var r = report(t);
     try settings(&t.ctx, &r);
     try testing.expectEqual(@as(usize, 7), r.count(.fail));
+}
+
+test "R-SEC-04: sysstat's timer disabled, as the guide relaxes it, fails" {
+    var t = try fake.Root.init();
+    defer t.deinit();
+    try hardened(t);
+    try t.fake.answer("systemctl is-enabled sysstat-collect.timer", "disabled\n");
+    var r = report(t);
+    try settings(&t.ctx, &r);
+    try testing.expectEqual(@as(usize, 1), r.count(.fail));
 }

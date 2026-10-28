@@ -1,6 +1,6 @@
 # Zethro OS Execution Plan
 
-Revision 40, 2026-10-28. Location: `docs/execution_plan.md`.
+Revision 41, 2026-10-29. Location: `docs/execution_plan.md`.
 
 The order in which Zethro OS is built and how each piece is checked and accepted. The
 working rules, the secure coding checklist and the test method are those of the Zethro
@@ -29,7 +29,7 @@ kernel project, kept as they are; this document restates what the distribution n
 | D05.1 | 0.5 | Hardening settings, AppArmor, Lynis | L | `accepted` |
 | D06.1 | 0.6 | Installer polish: questions, encryption, UEFI and BIOS, installer skin | L | `accepted` |
 | D06.2 | 0.6 | Static network cells | M | `accepted` |
-| D07.1 | 0.7 | Packages, signed repository, keyring, reproducible images | L | `in progress` |
+| D07.1 | 0.7 | Packages, signed repository, keyring, reproducible images | L | `review` |
 | D07.2 | 0.7 | `zethro-update` with undo; the update cell | M | `planned` |
 | D08.1 | 0.8 | Full matrix, screenshots, hardware checklist | M | `planned` |
 | D09.1 | 0.9 | Website and guides | M | `planned` |
@@ -433,3 +433,4 @@ own plan exists.
 | 38 | 2026-10-24 | D07.1 split: D07.1 packages, signed repository, keyring, apt verification, reproducible images; D07.2 `zethro-update` with undo and the update cell (decisions of the project owner, D07.1) |
 | 39 | 2026-10-24 | D07.1 Files as built |
 | 40 | 2026-10-28 | D07.1 task 7 and Files by the decisions of the project owner on D07.1: the mirror redirect, the pool in every image, B19 |
+| 41 | 2026-10-29 | D07.1 `review` |

@@ -1,6 +1,6 @@
 # 06 Network
 
-Specification chapter 6. Revision 9, 2026-10-23. Depends on: 01-overview, 02-base.
+Specification chapter 6. Revision 10, 2026-10-28. Depends on: 01-overview, 02-base.
 
 Netplan is the one place the network is configured (D-06). The classic commands are present
 so nothing a person expects is missing.
@@ -53,6 +53,7 @@ Wi-Fi managed by NetworkManager on the desktop, nothing else.
 | Banner | None (no information for a scanner) | - |
 | Logging | `LogLevel VERBOSE`, so key fingerprints are logged | SS-05 |
 | fail2ban | Server edition: the sshd jail, 5 failures within 10 minutes, ban 1 hour | SS-06 |
+| SS-07 | SSH is reached over the network only: `systemd-ssh-generator`, which offers SSH over `AF_VSOCK` and `AF_UNIX`, is masked by `/etc/systemd/system-generators/systemd-ssh-generator`, a link to `/dev/null` that `late.sh` writes in stage 1, before the first boot (03-installer IN-05). E, D07.1: with systemd 257.13 and the kernel 6.12.107 of the 13.7.0 netinst the generator prints `Failed to query local AF_VSOCK CID: Cannot assign requested address` and fails at every boot of a machine without a vsock transport. |
 
 | # | Rule |
 |---|---|
@@ -76,3 +77,4 @@ Wi-Fi managed by NetworkManager on the desktop, nothing else.
 | 7 | 2026-10-23 | SS-06: the file of the jail limits (D05.1 decisions) |
 | 8 | 2026-10-23 | NP-01 and NP-05: static IPv6, bonds, bridges, VLANs migrated (D06.1) |
 | 9 | 2026-10-23 | NP-01: the installer writes the interfaces file on both editions; NP-03: the doctor reads the static addresses back (D06.2) |
+| 10 | 2026-10-28 | SS-07: `systemd-ssh-generator` masked (D07.1) |

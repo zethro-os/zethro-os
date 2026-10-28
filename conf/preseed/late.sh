@@ -19,6 +19,11 @@ mkdir -p /target/etc/zethro
 printf '%s\n' "$edition" >/target/etc/zethro/edition
 printf '1\n' >/target/etc/zethro/stage
 
+# 06-network SS-07: SSH over the network only; the generator of SSH over AF_VSOCK masked
+# before the first boot.
+mkdir -p /target/etc/systemd/system-generators
+ln -sf /dev/null /target/etc/systemd/system-generators/systemd-ssh-generator
+
 # IN-05: the live sources of 02-base sec. 1, written by the image builder from conf/base.zon.
 cp /cdrom/zethro/debian.sources /target/etc/apt/sources.list.d/debian.sources
 

@@ -114,4 +114,15 @@ pub const quick_cells = [_]Cell{
         .timeout = "1800",
         .guest = "10.0.2.20",
     },
+    // 09-testing MX-10: the server test image, then zethro-update and its undo.
+    .{
+        .name = "uefi-server-encrypted-update",
+        .edition = .server,
+        .firmware = "uefi",
+        .cpus = "4",
+        .memory = "2048",
+        .port = "10024",
+        .timeout = "1500",
+        .encrypted = true,
+    },
 };

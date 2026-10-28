@@ -15,13 +15,25 @@ const epoch = @import("epoch.zig");
 const max_output = 1 << 20;
 const max_deb = 256 * 1024 * 1024;
 
-const Opt = enum { dir, @"key-dir", out, @"pkg-dir", keyring, version, epoch, repo, work, user };
+const Opt = enum {
+    dir,
+    @"key-dir",
+    out,
+    @"pkg-dir",
+    @"extra-dir",
+    keyring,
+    version,
+    epoch,
+    repo,
+    work,
+    user,
+};
 
 const usage =
     \\usage: repo key --dir DIR
     \\       repo pubkey --key-dir DIR --out FILE
     \\       repo build --key-dir DIR --pkg-dir DIR --keyring DEB --version V --out DIR
-    \\                  [--epoch SECONDS]
+    \\                  [--epoch SECONDS] [--extra-dir DIR]
     \\       repo verify --repo DIR --keyring FILE --work DIR --user NAME
     \\
 ;
@@ -94,6 +106,8 @@ const Build = struct {
     key_dir: []const u8,
     pkg_dir: []const u8,
     keyring: []const u8,
+    /// RP-07: every package of this directory too, the test version.
+    extra_dir: ?[]const u8 = null,
     version: []const u8,
     epoch: i64,
     out: []const u8,
@@ -114,6 +128,15 @@ fn debs(c: Ctx, b: Build) ![]const []const u8 {
         try list.append(c.arena, path);
     }
     try list.append(c.arena, b.keyring);
+    if (b.extra_dir) |x| {
+        var extra = try Io.Dir.cwd().openDir(c.io, x, .{ .iterate = true });
+        defer extra.close(c.io);
+        var all = extra.iterate();
+        while (try all.next(c.io)) |e| {
+            if (e.kind != .file or !std.mem.endsWith(u8, e.name, ".deb")) continue;
+            try list.append(c.arena, try std.fmt.allocPrint(c.arena, "{s}/{s}", .{ x, e.name }));
+        }
+    }
     std.mem.sort([]const u8, list.items, {}, struct {
         fn lt(_: void, x: []const u8, y: []const u8) bool {
             return std.mem.lessThan(u8, std.fs.path.basename(x), std.fs.path.basename(y));
@@ -239,6 +262,7 @@ fn command(c: Ctx, argv: []const []const u8) !void {
             .key_dir = try need(raw, .@"key-dir"),
             .pkg_dir = try need(raw, .@"pkg-dir"),
             .keyring = try need(raw, .keyring),
+            .extra_dir = if (raw.get(.@"extra-dir")) |x| try args.path(x) else null,
             .version = version,
             .epoch = try buildDate(c, raw.get(.epoch)),
             .out = try need(raw, .out),

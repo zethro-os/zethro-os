@@ -25,6 +25,7 @@ pub const Package = enum {
     @"zethro-theme",
     @"zethro-examples",
     @"zethro-keyring",
+    @"zethro-update",
 };
 
 /// A file of the repository and where the package installs it, with its mode.
@@ -80,6 +81,13 @@ pub fn spec(p: Package) Spec {
                 "with a Makefile, in /usr/share/zethro/examples (05-shell-tools DV-01).",
             .arch = "all",
             .section = "devel",
+        },
+        .@"zethro-update" => .{
+            .files = &.{},
+            .enabled = &.{},
+            .depends = "apt, zethro-setup, zethro-doctor, zethro-keyring",
+            .description = "Zethro OS updater\n Moves a system to the current release of the " ++
+                "zethro repository, and undoes it (08-pipeline sec. 4).",
         },
         .@"zethro-keyring" => .{
             .files = &.{},
@@ -140,7 +148,10 @@ pub fn parseArgs(argv: []const []const u8) args.Error!Options {
     const name = try args.oneOf(Package, try args.need(raw.get(.name)));
     // A binary for the tools, a tree for the theme, neither for the examples.
     const wants_tree = name == .@"zethro-theme";
-    const wants_exe = name == .@"zethro-setup" or name == .@"zethro-doctor";
+    const wants_exe = switch (name) {
+        .@"zethro-setup", .@"zethro-doctor", .@"zethro-update" => true,
+        else => false,
+    };
     if (wants_tree != (raw.get(.tree) != null)) return error.MissingOption;
     if (wants_exe != (raw.get(.exe) != null)) return error.BadValue;
     const wants_key = name == .@"zethro-keyring";

@@ -38,6 +38,8 @@ pub const Options = struct {
     examples: []const u8,
     /// The `zethro-keyring` package for the pool (08-pipeline RP-02).
     keyring: []const u8,
+    /// The `zethro-update` package for the pool (08-pipeline sec. 4).
+    update: []const u8,
     /// The installer skin of `zig build theme` (04-desktop BT-01, 03-installer IN-12).
     skin: []const u8,
     /// The installer's tool `zethro-di` (03-installer IN-11).
@@ -62,6 +64,7 @@ const Opt = enum {
     doctor,
     examples,
     keyring,
+    update,
     theme,
     skin,
     di,
@@ -70,7 +73,7 @@ const Opt = enum {
 const usage =
     \\usage: image --base ISO --sha256 HEX --cache DIR --edition server|desktop
     \\             --version MAJOR.MINOR --variant product|test --root DIR --setup DEB
-    \\             --doctor DEB --examples DEB --keyring DEB --skin DIR --di FILE
+    \\             --doctor DEB --examples DEB --keyring DEB --update DEB --skin DIR --di FILE
     \\             [--theme DEB (desktop)]
     \\
 ;
@@ -101,6 +104,7 @@ pub fn parseArgs(argv: []const []const u8) ArgError!Options {
         .theme = if (raw.get(.theme)) |t| try args.path(t) else null,
         .examples = try args.path(try args.need(raw.get(.examples))),
         .keyring = try args.path(try args.need(raw.get(.keyring))),
+        .update = try args.path(try args.need(raw.get(.update))),
         .skin = try args.path(try args.need(raw.get(.skin))),
         .di = try args.path(try args.need(raw.get(.di))),
     };
@@ -176,7 +180,7 @@ pub fn main(init: std.process.Init) !u8 {
     const argv = try init.minimal.args.toSlice(arena);
     // 08-pipeline PB-05: `image fetch-base --cache DIR --root DIR`, the base image once.
     if (argv.len == 6 and std.mem.eql(u8, argv[1], "fetch-base")) {
-        fetchBase(init, w, argv[2..]) catch |err| {
+        @import("fetch_base_run.zig").command(init, w, argv[2..]) catch |err| {
             try w.print("image: base: failed: {t}\n", .{err});
             try w.flush();
             return 1;
@@ -204,21 +208,6 @@ pub fn main(init: std.process.Init) !u8 {
     };
     try w.flush();
     return 0;
-}
-
-fn fetchBase(init: std.process.Init, w: *std.Io.Writer, argv: []const []const u8) !void {
-    const arena = init.arena.allocator();
-    const raw = try args.pairs(enum { cache, root }, argv);
-    const cache = try args.path(try args.need(raw.get(.cache)));
-    const root_path = try args.path(try args.need(raw.get(.root)));
-    var root = try std.Io.Dir.cwd().openDir(init.io, root_path, .{});
-    defer root.close(init.io);
-    const limit: std.Io.Limit = .limited(1 << 20);
-    const text = try root.readFileAllocOptions(init.io, "conf/base.zon", arena, limit, .of(u8), 0);
-    const pin = try base.parse(init.gpa, arena, text);
-    const run = @import("fetch_base_run.zig");
-    const iso = try run.ensure(init.gpa, arena, init.io, w, cache, pin.image);
-    try w.print("image: base: {s}\n", .{iso});
 }
 
 // The build sequence is reached only through `main`, which a test build does not analyse;

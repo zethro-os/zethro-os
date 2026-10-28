@@ -50,6 +50,10 @@ pub const Check = enum {
     lynis,
     /// 09-testing MX-09: the zethro repository from the runner's file server.
     repo,
+    /// 09-testing MX-10: zethro-update, its undo, and the Zethro packages with the release.
+    update,
+    undo,
+    versions,
 };
 
 /// One step after the console phase: a command over SSH with its expectations, or a

@@ -23,6 +23,10 @@ pub fn command(check: expect.Check) []const []const u8 {
         .settings => &.{comptime session_env ++ settings},
         .light => &.{session_env ++ light},
         .lynis => &.{lynis_audit},
+        // 09-testing MX-10: the two commands the test sudoers entry names.
+        .update => &.{ "sudo", "-n", "/usr/sbin/zethro-update" },
+        .undo => &.{ "sudo", "-n", "/usr/sbin/zethro-update", "--undo" },
+        .versions => &.{versions_list},
         // 09-testing MX-09: the arguments the test sudoers entry names, word for word.
         .repo => &.{
             "sudo",                                                        "-n",
@@ -84,6 +88,13 @@ fn accepted(comptime list: []const u8) []const u8 {
         return out;
     }
 }
+
+/// 09-testing MX-10: each installed `zethro-*` package with its version and `installed`, so
+/// a version never matches a longer one, then the release file.
+const versions_list = "dpkg-query -W -f '${db:Status-Abbrev} ${Package} ${Version}\\n' " ++
+    "'zethro-*' | " ++
+    "awk '$1 == \"ii\" { print $1, $2, $3, \"installed\" }' && " ++
+    "echo \"release $(cat /etc/zethro/release 2>/dev/null || echo none)\"";
 
 const stage_files = [_][]const u8{ "cat", "/etc/zethro/edition", "/etc/zethro/stage" };
 const sbin_setup = "/usr/sbin/zethro-setup";

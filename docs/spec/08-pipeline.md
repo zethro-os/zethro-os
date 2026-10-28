@@ -1,6 +1,6 @@
 # 08 Pipeline, packages, updates, website
 
-Specification chapter 8. Revision 10, 2026-10-28. Depends on: 01-overview, 02-base, 03-installer.
+Specification chapter 8. Revision 11, 2026-10-29. Depends on: 01-overview, 02-base, 03-installer.
 
 `zig build` drives everything (D-08, D-09). The build machine is Debian 13 with Zig 0.17.0,
 QEMU (`qemu-system-x86`, `qemu-utils`, `ovmf`) and the Debian tools the builder calls:
@@ -38,7 +38,7 @@ The live image and Calamares (R-INST-06, release 2.0; L-02) have no pipeline ste
 
 | # | Rule |
 |---|---|
-| PB-01 | Every input is pinned: Debian point release, snapshot date, package versions, upstream archive checksums. Two builds from the same commit produce identical images (R-PIPE-02); timestamps and identifiers in the image come from the commit date. From D07.1 the commit date of `HEAD` is the `SOURCE_DATE_EPOCH` of every step: the file times in the packages, the cpio of the skin and the ISO's dates and volume identifiers; the repository's `Release` takes it as its `Date`. `InRelease` is signed at build time and is in no image. |
+| PB-01 | Every input is pinned: Debian point release, snapshot date, package versions, upstream archive checksums. Two builds from the same commit produce identical images (R-PIPE-02); timestamps and identifiers in the image come from the commit date. From D07.1 the commit date of `HEAD` is the `SOURCE_DATE_EPOCH` of every step: the file times in the packages, the cpio of the skin and the ISO's dates and volume identifiers; the repository's `Release` takes it as its `Date`. Each tool reads it when it runs, `git log -1 --format=%ct` in the repository, never the build's configuration, so a step that needs no date runs without git (lint and unit tests in GitHub Actions); without git, or outside a repository, `SOURCE_DATE_EPOCH` given to the build stands for it. An image is not built without either; a package or the repository is, with the current time. `InRelease` is signed at build time and is in no image. |
 | PB-02 | The image boots on UEFI (with Secure Boot, since Debian's signed components are reused unchanged) and BIOS. |
 | PB-03 | No image is published that did not install and verify itself in the emulator. |
 | PB-04 | Signing uses a key kept on the build machine, never in the repository; `zig build release` fails without it. From D07.1 the key is a GnuPG home directory holding one secret signing key, given as `-Dsigning-key=<dir>`; `zig build repo`, a product image (its `zethro-keyring`) and `release` fail without it. The matrix signs with a test key generated per build in `<cache>/test-signing-key` (Ed25519, no passphrase), which only test images trust (SC-10). The project owner creates the release key before D10.1 (decision of the project owner, D07.1). |
@@ -100,3 +100,4 @@ there is no other host (D-12).
 | 8 | 2026-10-23 | Step 3: the installer's questions, `zethro-di`, the skin initrd (D06.1) |
 | 9 | 2026-10-24 | PB-01 the commit date; PB-04 `-Dsigning-key` and the test key; PB-05 the fetch log and the netinst; `zethro-keyring`; RP-04 to RP-06 (D07.1 decisions) |
 | 10 | 2026-10-28 | Steps 2 and 3: the pool in the image's repository; PB-05: the redirect to a mirror (D07.1 decisions) |
+| 11 | 2026-10-29 | PB-01: the commit date read by each tool when it runs, `SOURCE_DATE_EPOCH` without git (CI on D07.1) |

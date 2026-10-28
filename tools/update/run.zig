@@ -76,6 +76,18 @@ fn say(w: *Io.Writer, comptime f: []const u8, a: anytype) !void {
     try w.print("zethro-update: " ++ f ++ "\n", a);
 }
 
+/// ZU-05: the error lines of a failed apt command, escaped (SC-04).
+fn aptErrors(w: *Io.Writer, out: step.Output) !void {
+    for ([_][]const u8{ out.stderr, out.stdout }) |text| {
+        var lines = std.mem.splitScalar(u8, text, '\n');
+        while (lines.next()) |line| {
+            if (!std.mem.startsWith(u8, line, "E: ") and !std.mem.startsWith(u8, line, "dpkg: "))
+                continue;
+            try say(w, "apt: {f}", .{std.ascii.hexEscape(line, .upper)});
+        }
+    }
+}
+
 fn fail(w: *Io.Writer, comptime f: []const u8, a: anytype) !u8 {
     try say(w, "FAIL " ++ f, a);
     return 1;
@@ -163,7 +175,11 @@ fn update(c: *step.Ctx, w: *Io.Writer) !u8 {
     const upgrade = [_][]const u8{
         "apt-get", "full-upgrade", "-y", "-o", "Dpkg::Options::=--force-confold",
     };
-    if (!(try c.run(&upgrade)).ok) return fail(w, "apt-get full-upgrade", .{});
+    const up = try c.run(&upgrade);
+    if (!up.ok) {
+        try aptErrors(w, up);
+        return fail(w, "apt-get full-upgrade", .{});
+    }
     return finish(c, w, ch.list);
 }
 
@@ -186,7 +202,11 @@ fn undo(c: *step.Ctx, w: *Io.Writer) !u8 {
         try argv.append(c.arena, try std.fmt.allocPrint(c.arena, "{s}={s}", .{ name, version }));
         try say(w, "undo: {s} {s}", .{ name, version });
     }
-    if (!(try c.run(argv.items)).ok) return fail(w, "apt-get install", .{});
+    const in = try c.run(argv.items);
+    if (!in.ok) {
+        try aptErrors(w, in);
+        return fail(w, "apt-get install", .{});
+    }
     const code = try finish(c, w, &.{});
     if (code == 0) try c.root.deleteFile(c.io, previous_path);
     return code;

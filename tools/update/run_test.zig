@@ -150,6 +150,14 @@ test "update: a removal stops it; nothing to do is no change; a failing doctor i
     try testing.expectEqual(@as(u8, 0), same);
     try testing.expect(std.mem.endsWith(u8, out, "zethro-update: no change\n"));
     try testing.expect(try t.ctx.read(run.previous_path) == null);
+    // A failing apt shows its error lines (ZU-05).
+    const err = "E: Failed to fetch http://10.0.2.100/pool/x.deb  400  Bad Request\n";
+    try t.fake.on("apt-get full-upgrade -y", .{ .ok = false, .stdout = "", .stderr = err });
+    const apt_failed, const apt_out = try go(t, .update);
+    try testing.expectEqual(@as(u8, 1), apt_failed);
+    const shown = "zethro-update: apt: E: Failed to fetch http://10.0.2.100/pool/x.deb";
+    try testing.expect(has(apt_out, shown));
+    try t.fake.on("apt-get full-upgrade -y", .{ .ok = true, .stdout = "", .stderr = "" });
     try t.fake.answer("apt-get -s full-upgrade", simulation);
     try t.fake.on("/usr/sbin/zethro-doctor", .{ .ok = false, .stdout = "", .stderr = "" });
     const failing, _ = try go(t, .update);

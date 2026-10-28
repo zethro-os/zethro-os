@@ -15,6 +15,18 @@ test "requestLine: GET and HEAD of a safe path; anything else refused" {
     const deb = "/pool/main/z/zethro-setup/zethro-setup_0.7.0_amd64.deb";
     const h = try serve.requestLine("HEAD " ++ deb ++ " HTTP/1.1");
     try testing.expect(h.head);
+    // E, D07.2: apt writes `+` as `%2b`; an encoded allowed character is decoded first.
+    var buf: [256]u8 = undefined;
+    const line = "GET /pool/z/zethro-setup_0.7.0%2bt1_amd64.deb HTTP/1.1";
+    const enc = try serve.requestLineBuf(&buf, line);
+    try testing.expectEqualStrings("pool/z/zethro-setup_0.7.0+t1_amd64.deb", enc.path);
+    for ([_][]const u8{
+        "GET /dists%2fzethro/Release HTTP/1.1",
+        "GET /dists/%2e%2e/x HTTP/1.1",
+        "GET /dists/a%20b HTTP/1.1",
+        "GET /dists/a%2 HTTP/1.1",
+        "GET /dists/a%zz HTTP/1.1",
+    }) |bad| try testing.expectError(error.BadRequest, serve.requestLineBuf(&buf, bad));
     for ([_][]const u8{
         "POST /dists/zethro/InRelease HTTP/1.1",
         "GET /../etc/passwd HTTP/1.1",

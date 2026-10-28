@@ -61,16 +61,19 @@ Binaries target x86-64-v3 and are built ReleaseSafe (LG-01, STYLE A7).
 
 ## 3. The base image
 
-Until D07.1 the base image is `debian-13.0.0-amd64-DVD-1.iso`, SHA-256
-`c998fe73ca8dbce235f189a2a92873bf0a8f70b0982f361629a18a0f38b6fe92`, as published in
-Debian's signed `SHA256SUMS` for 13.0.0 and pinned in `conf/base.zon` (03-installer sec. 1).
-It is a local file, given with `-Dbase`. The builder checks the SHA-256 before it reads the
-image and stops on a mismatch. The only downloads are the pool of 03-installer IN-07: the
-packages of `conf/packages/pool.lock`, fetched once into `<cache>/archive/pool`, and the
-archives of `conf/upstream.zon` (02-base UP-04), fetched once into
-`<cache>/archive/upstream`; each is taken from there whenever its SHA-256 matches. A cell
-never downloads. Images, their `.sha256` files,
-stage trees and the test key pair are written under `-Dcache`, outside the repository.
+From D07.1 the base image is `debian-13.7.0-amd64-netinst.iso`, pinned with its SHA-256 in
+`conf/base.zon` (03-installer sec. 1). `zig build` fetches it once into
+`<cache>/fetch/netinst-13.7.0/` from `cdimage.debian.org`, following its redirect to a
+Debian mirror, and checks `SHA256SUMS.sign` against Debian's CD signing key of
+`debian-role-keys` (package `debian-keyring`), then the image against the signed
+`SHA256SUMS` and the pin (08-pipeline PB-05); `-Dbase` names another copy of the same file.
+The builder checks the SHA-256 again before it reads the image and stops on a mismatch. The
+other downloads are the pool of 03-installer IN-07, the packages of
+`conf/packages/pool.lock`, fetched once into `<cache>/archive/pool`, and the archives of
+`conf/upstream.zon` (02-base UP-04), fetched once into `<cache>/archive/upstream`; each is
+taken from there whenever its SHA-256 matches. Every download is a line of
+`<cache>/fetch/fetch.log`. A cell never downloads. Images, their `.sha256` files, stage
+trees and the test keys are written under `-Dcache`, outside the repository.
 
 ## 4. Output
 

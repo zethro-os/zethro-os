@@ -1,6 +1,6 @@
 # 08 Pipeline, packages, updates, website
 
-Specification chapter 8. Revision 9, 2026-10-24. Depends on: 01-overview, 02-base, 03-installer.
+Specification chapter 8. Revision 10, 2026-10-28. Depends on: 01-overview, 02-base, 03-installer.
 
 `zig build` drives everything (D-08, D-09). The build machine is Debian 13 with Zig 0.17.0,
 QEMU (`qemu-system-x86`, `qemu-utils`, `ovmf`) and the Debian tools the builder calls:
@@ -30,8 +30,8 @@ The live image and Calamares (R-INST-06, release 2.0; L-02) have no pipeline ste
 | Step | Action | Rule |
 |---|---|---|
 | 1 | Fetch Debian's netinst image for the pinned point release and verify its signature and checksum | PB-01, PB-05 |
-| 2 | Fetch the packages of the local pool (Zethro packages and what stage 2 needs offline, 03-installer IN-07) once from `deb.debian.org`, each pinned by version and SHA-256 in `conf/packages/pool.lock`, with `curl` restricted to HTTPS; a cached file is used when its checksum matches the lock | PB-01 |
-| 3 | Unpack the image tree; add the preseed, the pool, the key, the boot menu and theme; from D06.1 the installer's templates and scripts (03-installer IN-08, IN-09), the tool `zethro-di` (IN-11), the second initrd packed from the installer skin and the boot menu skins (IN-12, 04-desktop BT-01) | - |
+| 2 | Fetch the packages of the image's pool (what stage 1 installs beyond the netinst, 03-installer IN-07) once from `deb.debian.org`, each pinned by version and SHA-256 in `conf/packages/pool.lock`, with `curl` restricted to HTTPS; a cached file is used when its checksum matches the lock | PB-01 |
+| 3 | Unpack the image tree; add the pool to the image's package repository with its indexes (IN-07), the preseed, the Zethro packages, the key, the boot menu and theme; from D06.1 the installer's templates and scripts (03-installer IN-08, IN-09), the tool `zethro-di` (IN-11), the second initrd packed from the installer skin and the boot menu skins (IN-12, 04-desktop BT-01) | - |
 | 4 | Rebuild the ISO (xorriso) with the same UEFI and BIOS boot layout as Debian's | PB-02 |
 | 5 | Boot the result in QEMU, UEFI and BIOS, install unattended, verify the system boots and the doctor passes | PB-03 |
 | 6 | Write `SHA256SUMS` and sign it; name the image `zethro-os-<version>-<edition>-amd64.iso`; `<version>` is the version in `build.zig.zon`; a release tag equals it | PB-04 |
@@ -42,7 +42,7 @@ The live image and Calamares (R-INST-06, release 2.0; L-02) have no pipeline ste
 | PB-02 | The image boots on UEFI (with Secure Boot, since Debian's signed components are reused unchanged) and BIOS. |
 | PB-03 | No image is published that did not install and verify itself in the emulator. |
 | PB-04 | Signing uses a key kept on the build machine, never in the repository; `zig build release` fails without it. From D07.1 the key is a GnuPG home directory holding one secret signing key, given as `-Dsigning-key=<dir>`; `zig build repo`, a product image (its `zethro-keyring`) and `release` fail without it. The matrix signs with a test key generated per build in `<cache>/test-signing-key` (Ed25519, no passphrase), which only test images trust (SC-10). The project owner creates the release key before D10.1 (decision of the project owner, D07.1). |
-| PB-05 | Every download of the build is recorded in `<cache>/fetch/fetch.log`, one line per file: the UTC time, the URL, the size, the SHA-256 and what it was checked against. The netinst image comes from `cdimage.debian.org` with its `SHA256SUMS`, whose `SHA256SUMS.sign` is checked against Debian's CD signing key `DF9B9C49EAA9298432589D76DA87E80D6294BE9B` of the build machine's `debian-role-keys` (package `debian-keyring`) before the image's SHA-256 is (decision of the project owner, D07.1). |
+| PB-05 | Every download of the build is recorded in `<cache>/fetch/fetch.log`, one line per file: the UTC time, the URL, the size, the SHA-256 and what it was checked against. The netinst image comes from `cdimage.debian.org` with its `SHA256SUMS`, whose `SHA256SUMS.sign` is checked against Debian's CD signing key `DF9B9C49EAA9298432589D76DA87E80D6294BE9B` of the build machine's `debian-role-keys` (package `debian-keyring`) before the image's SHA-256 is (decision of the project owner, D07.1). The fetch follows `cdimage.debian.org`'s redirect to any Debian mirror, over HTTPS only: the signed `SHA256SUMS` is the authority and the mirror only transport; the log names the mirror the image came from (decision of the project owner on D07.1). |
 
 ## 3. Packages and repository
 
@@ -99,3 +99,4 @@ there is no other host (D-12).
 | 7 | 2026-10-18 | Documents review round 2 (`evidence/docs-review-2.md`). Build machine tools; pkg names R-PIPE-04; RP-01 clause removed; website hosting; no live image step before 2.0 |
 | 8 | 2026-10-23 | Step 3: the installer's questions, `zethro-di`, the skin initrd (D06.1) |
 | 9 | 2026-10-24 | PB-01 the commit date; PB-04 `-Dsigning-key` and the test key; PB-05 the fetch log and the netinst; `zethro-keyring`; RP-04 to RP-06 (D07.1 decisions) |
+| 10 | 2026-10-28 | Steps 2 and 3: the pool in the image's repository; PB-05: the redirect to a mirror (D07.1 decisions) |

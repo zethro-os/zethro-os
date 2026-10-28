@@ -1,6 +1,6 @@
 # Zethro OS Execution Plan
 
-Revision 39, 2026-10-24. Location: `docs/execution_plan.md`.
+Revision 40, 2026-10-28. Location: `docs/execution_plan.md`.
 
 The order in which Zethro OS is built and how each piece is checked and accepted. The
 working rules, the secure coding checklist and the test method are those of the Zethro
@@ -284,7 +284,7 @@ answer).
 | Field | Content |
 |---|---|
 | Read | 08 sec. 1 to 3; 02 sec. 1; 03 sec. 1 and 2; 09 sec. 2 and 3 |
-| Files | `build.zig.zon` (0.7.0), `conf/repo.zon`, `tools/repo.zig` and `repo_cmd.zig`, `tools/keyring.zig`, `tools/pkg.zig` (`zethro-keyring`), `conf/preseed/late.sh`, `tools/imagefiles.zig`, `tools/image_build.zig`, the runner's file server `tools/serve.zig` and `tools/qemu.zig`, `tools/doctor/checks/archive.zig`, `tests/matrix/*.expect`, `conf/base.zon` (task 7), `build.zig` and `build_pkg.zig` |
+| Files | `build.zig.zon` (0.7.0), `conf/repo.zon`, `tools/repo.zig` and `repo_cmd.zig`, `tools/keyring.zig`, `tools/pkg.zig` (`zethro-keyring`), `conf/preseed/late.sh`, `tools/imagefiles.zig`, `tools/image_build.zig`, the runner's file server `tools/serve.zig` and `tools/qemu.zig`, `tools/doctor/checks/archive.zig`, `tests/matrix/*.expect`, `conf/base.zon`, `tools/base.zig`, `conf/packages/pool.lock`, `tools/image_pool.zig` and the image's repository indexes (task 7), `docs/STYLE.md` (B19), `build.zig` and `build_pkg.zig` |
 | Closes | R-PIPE-02, R-PIPE-04 |
 | Security | SC-03, SC-07, SC-10, SC-11 |
 
@@ -296,7 +296,7 @@ answer).
 | 4 | The `zethro-keyring` package: the public key and the `zethro` source; on every image and installed in stage 1 (RP-02). |
 | 5 | apt verification: on the build machine, apt accepts the repository with its key and refuses it with another; in both quick cells the installed system fetches the test repository from a static file server the runner starts, reachable from the guest only (QEMU `guestfwd`), and verifies it (decision of the project owner, D07.1). |
 | 6 | Two builds of a product image from one commit are identical byte for byte; timestamps from the commit date (PB-01). |
-| 7 | The netinst of the pinned point release becomes the base image in place of the local DVD-1, fetched from `cdimage.debian.org` against Debian's CD signing key and recorded in the fetch log (decision of the project owner, D07.1). |
+| 7 | The netinst of the pinned point release becomes the base image in place of the local DVD-1, fetched from `cdimage.debian.org`, following its redirect to a Debian mirror, against Debian's CD signing key and recorded in the fetch log; every image carries its own pool in its package repository and stage 1 installs from it (03-installer IN-07) (decisions of the project owner, D07.1). |
 
 | Evidence |
 |---|
@@ -432,3 +432,4 @@ own plan exists.
 | 37 | 2026-10-24 | D06.2 accepted (merged); D07.1 in progress |
 | 38 | 2026-10-24 | D07.1 split: D07.1 packages, signed repository, keyring, apt verification, reproducible images; D07.2 `zethro-update` with undo and the update cell (decisions of the project owner, D07.1) |
 | 39 | 2026-10-24 | D07.1 Files as built |
+| 40 | 2026-10-28 | D07.1 task 7 and Files by the decisions of the project owner on D07.1: the mirror redirect, the pool in every image, B19 |

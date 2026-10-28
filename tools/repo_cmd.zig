@@ -10,6 +10,7 @@ const Io = std.Io;
 const args = @import("args.zig");
 const pkglist = @import("pkglist.zig");
 const repo = @import("repo.zig");
+const epoch = @import("epoch.zig");
 
 const max_output = 1 << 20;
 const max_deb = 256 * 1024 * 1024;
@@ -19,8 +20,8 @@ const Opt = enum { dir, @"key-dir", out, @"pkg-dir", keyring, version, epoch, re
 const usage =
     \\usage: repo key --dir DIR
     \\       repo pubkey --key-dir DIR --out FILE
-    \\       repo build --key-dir DIR --pkg-dir DIR --keyring DEB --version V --epoch SECONDS
-    \\                  --out DIR
+    \\       repo build --key-dir DIR --pkg-dir DIR --keyring DEB --version V --out DIR
+    \\                  [--epoch SECONDS]
     \\       repo verify --repo DIR --keyring FILE --work DIR --user NAME
     \\
 ;
@@ -30,6 +31,7 @@ const Ctx = struct {
     arena: std.mem.Allocator,
     io: Io,
     w: *Io.Writer,
+    env: *const std.process.Environ.Map,
 
     /// Runs `argv`; its standard output, or `error.ToolFailed` with its errors shown.
     fn run(c: Ctx, argv: []const []const u8) ![]const u8 {
@@ -208,6 +210,14 @@ fn verify(
     }
 }
 
+/// PB-01: `--epoch`, else the commit date or SOURCE_DATE_EPOCH, else the current time.
+fn buildDate(c: Ctx, given: ?[]const u8) !i64 {
+    const max = std.math.maxInt(u32);
+    if (given) |g| return args.int(i64, g, 0, max);
+    if (try epoch.resolve(c.gpa, c.arena, c.io, ".", c.env)) |d| return args.int(i64, d, 0, max);
+    return @intCast(@divFloor(Io.Clock.real.now(c.io).nanoseconds, std.time.ns_per_s));
+}
+
 fn need(raw: anytype, o: Opt) ![]const u8 {
     return args.path(try args.need(raw.get(o)));
 }
@@ -230,7 +240,7 @@ fn command(c: Ctx, argv: []const []const u8) !void {
             .pkg_dir = try need(raw, .@"pkg-dir"),
             .keyring = try need(raw, .keyring),
             .version = version,
-            .epoch = try args.int(i64, try args.need(raw.get(.epoch)), 0, std.math.maxInt(u32)),
+            .epoch = try buildDate(c, raw.get(.epoch)),
             .out = try need(raw, .out),
         });
         try c.w.print("repo: {s}\n", .{raw.get(.out).?});
@@ -247,7 +257,13 @@ pub fn main(init: std.process.Init) !u8 {
     var stdout: Io.File.Writer = .init(.stdout(), init.io, &buf);
     const w = &stdout.interface;
     const argv = try init.minimal.args.toSlice(arena);
-    const c: Ctx = .{ .gpa = init.gpa, .arena = arena, .io = init.io, .w = w };
+    const c: Ctx = .{
+        .gpa = init.gpa,
+        .arena = arena,
+        .io = init.io,
+        .w = w,
+        .env = init.environ_map,
+    };
     command(c, argv[1..]) catch |err| {
         try w.print("repo: failed: {t}\n{s}", .{ err, usage });
         try w.flush();

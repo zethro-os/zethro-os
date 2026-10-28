@@ -17,6 +17,7 @@ const Io = std.Io;
 const args = @import("args.zig");
 const pkglist = @import("pkglist.zig");
 const keyring = @import("keyring.zig");
+const epoch = @import("epoch.zig");
 
 pub const Package = enum {
     @"zethro-setup",
@@ -125,6 +126,9 @@ pub const Options = struct {
     /// The keyring's public key file and the repository's address (RP-02, RP-04).
     key: ?[]const u8 = null,
     url: ?[]const u8 = null,
+    /// 08-pipeline PB-01: the commit date for `dpkg-deb`, with the environment it runs in.
+    epoch: ?[]const u8 = null,
+    environ: ?*const std.process.Environ.Map = null,
 };
 
 const Opt = enum { name, exe, tree, root, version, out, key, url };
@@ -216,7 +220,11 @@ fn build(gpa: std.mem.Allocator, arena: std.mem.Allocator, io: Io, o: Options) !
     const name = try debName(arena, o.name, o.version);
     const deb = try std.fmt.allocPrint(arena, "{s}/{s}", .{ o.out, name });
     const part = try std.fmt.allocPrint(arena, "{s}.part", .{deb});
+    // PB-01: dpkg-deb takes its times from SOURCE_DATE_EPOCH; without a date, the current time.
+    var env: ?std.process.Environ.Map = null;
+    if (o.epoch) |e| env = try epoch.withDate(arena, o.environ.?, e);
     const res = try std.process.run(gpa, io, .{
+        .environ_map = if (env) |*m| m else null,
         .argv = &.{ "dpkg-deb", "--root-owner-group", "-Zxz", "--build", tree, part },
         .stdout_limit = .limited(1 << 16),
         .stderr_limit = .limited(1 << 16),
@@ -284,12 +292,14 @@ pub fn main(init: std.process.Init) !u8 {
     var stdout: Io.File.Writer = .init(.stdout(), init.io, &buf);
     const w = &stdout.interface;
     const argv = try init.minimal.args.toSlice(arena);
-    const o = parseArgs(argv[1..]) catch |err| {
+    var o = parseArgs(argv[1..]) catch |err| {
         try w.print("pkg: {t}\nusage: pkg --name PACKAGE --exe BIN --root DIR --version V " ++
             "--out DIR\n", .{err});
         try w.flush();
         return 2;
     };
+    o.environ = init.environ_map;
+    o.epoch = try epoch.resolve(init.gpa, arena, init.io, o.root, init.environ_map);
     const deb = build(init.gpa, arena, init.io, o) catch |err| {
         try w.print("pkg: failed: {t}\n", .{err});
         try w.flush();

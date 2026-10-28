@@ -18,8 +18,6 @@ pub const Pkg = struct {
     /// The installer's tool `zethro-di` (03-installer IN-11), set after `pkgRun`.
     di: ?*Step.Compile = null,
     version: []const u8,
-    /// PB-01: the commit date, `SOURCE_DATE_EPOCH` of every package and image.
-    epoch: []const u8,
     /// RP-02: the keyring of the release key (with -Dsigning-key) and of the test key.
     release_keyring: ?*Step = null,
     test_keyring: ?*Step = null,
@@ -39,12 +37,6 @@ pub fn root(b: *std.Build) []const u8 {
 /// `sub` below the repository's root, absolute.
 pub fn fromRoot(b: *std.Build, sub: []const u8) []const u8 {
     return b.fmt("{s}/{s}", .{ root(b), sub });
-}
-
-/// PB-01: the commit date of `HEAD`, in seconds since the epoch.
-pub fn commitDate(b: *std.Build) []const u8 {
-    const out = b.run(&.{ "git", "-C", root(b), "log", "-1", "--format=%ct" });
-    return std.mem.trimEnd(u8, out, "\n");
 }
 
 /// The file `pkg` writes for the package `name`.
@@ -74,7 +66,6 @@ pub fn pkgRun(
         .theme_step = undefined,
         .skin_step = theme,
         .version = version,
-        .epoch = commitDate(b),
     };
     for ([_]*Step.Compile{ setup, doctor }) |exe| {
         const run = pkgCall(b, p, tool, exe.name, "zig-out/pkg", &.{"--exe"});
@@ -93,7 +84,7 @@ pub fn pkgRun(
 }
 
 /// One run of `pkg` for the package `name` into `out`, which must report its file; `extra`
-/// comes last. PB-01: `dpkg-deb` takes its times from `SOURCE_DATE_EPOCH`.
+/// comes last. PB-01: the tool reads the commit date itself when it runs.
 fn pkgCall(
     b: *std.Build,
     p: Pkg,
@@ -104,7 +95,6 @@ fn pkgCall(
 ) *Step.Run {
     const run = b.addRunArtifact(tool);
     run.setCwd(b.path(""));
-    run.setEnvironmentVariable("SOURCE_DATE_EPOCH", p.epoch);
     run.addArgs(&.{ "--name", name, "--root", ".", "--version", p.version, "--out", out });
     run.addArgs(extra);
     run.has_side_effects = true;
@@ -172,8 +162,8 @@ fn repoBuild(
     out: []const u8,
 ) *Step.Run {
     const run = repoCall(b, tool, &.{
-        "build",     "--key-dir", key_dir,   "--pkg-dir", "zig-out/pkg", "--keyring", keyring_deb,
-        "--version", p.version,   "--epoch", p.epoch,     "--out",       out,
+        "build",     "--key-dir", key_dir, "--pkg-dir", "zig-out/pkg", "--keyring", keyring_deb,
+        "--version", p.version,   "--out", out,
     }, b.fmt("repo: {s}\n", .{out}));
     run.step.dependOn(p.tools);
     run.step.dependOn(p.theme_step);

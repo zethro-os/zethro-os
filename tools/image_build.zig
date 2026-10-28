@@ -23,7 +23,9 @@ const poollock = @import("poollock.zig");
 const upstream = @import("upstream.zig");
 const cpio = @import("cpio.zig");
 const image_index = @import("image_index.zig");
-const runTool = @import("image_tool.zig").runTool;
+const image_tool = @import("image_tool.zig");
+const runTool = image_tool.runTool;
+const epoch = @import("epoch.zig");
 
 const max_conf = 1 << 20;
 const max_tool_output = 64 << 20;
@@ -77,7 +79,10 @@ pub fn run(
     const part = try std.fmt.allocPrint(arena, "{s}.part", .{out});
     cwd.deleteFile(io, part) catch |err| if (err != error.FileNotFound) return err;
     const maps = try mapsOf(arena, stage, o);
-    _ = try runTool(gpa, arena, io, w, try image.xorrisoArgv(arena, o.base, part, &maps, o.epoch));
+    // PB-01: xorriso takes its own dates from SOURCE_DATE_EPOCH.
+    var env = try epoch.withDate(arena, o.environ.?, o.epoch.?);
+    const xorriso = try image.xorrisoArgv(arena, o.base, part, &maps, o.epoch);
+    _ = try image_tool.runToolEnv(gpa, arena, io, w, xorriso, &env);
     try Io.Dir.rename(cwd, part, cwd, out, io);
     try writeSums(gpa, arena, io, out);
     try w.print("image: {s}\n", .{out});

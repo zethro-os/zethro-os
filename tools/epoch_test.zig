@@ -19,7 +19,8 @@ test "choose: the commit date first, SOURCE_DATE_EPOCH without git, none without
     // Without git, or outside a repository (no answer), the environment stands for it.
     try testing.expectEqualStrings("1761696000", epoch.choose(null, "1761696000").?);
     // An answer that is not a date is no answer; nor is a bad environment value.
-    try testing.expectEqualStrings("1761696000", epoch.choose("fatal: not a git\n", "1761696000").?);
+    const fatal = "fatal: not a git repository\n";
+    try testing.expectEqualStrings("1761696000", epoch.choose(fatal, "1761696000").?);
     try testing.expect(epoch.choose(null, "yesterday") == null);
     try testing.expect(epoch.choose(null, null) == null);
 }

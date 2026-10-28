@@ -292,7 +292,6 @@ fn imageRun(
         return &b.addFail("image not built: give -Dsigning-key=<GnuPG home> (PB-04)").step;
     const run = b.addRunArtifact(image);
     run.setCwd(b.path(""));
-    run.setEnvironmentVariable("SOURCE_DATE_EPOCH", pkg.epoch);
     if (paths.base_step) |s| run.step.dependOn(s);
     const setup = pkgs.deb(b, pkg, "zethro-setup", "amd64");
     const doctor = pkgs.deb(b, pkg, "zethro-doctor", "amd64");

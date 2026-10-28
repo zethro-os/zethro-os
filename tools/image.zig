@@ -13,6 +13,7 @@ const std = @import("std");
 const pkglist = @import("pkglist.zig");
 const args = @import("args.zig");
 const base = @import("base.zig");
+const epoch_mod = @import("epoch.zig");
 const imagefiles = @import("imagefiles.zig");
 const build = @import("image_build.zig");
 
@@ -41,16 +42,11 @@ pub const Options = struct {
     skin: []const u8,
     /// The installer's tool `zethro-di` (03-installer IN-11).
     di: []const u8,
-    /// 08-pipeline PB-01: `SOURCE_DATE_EPOCH`, the commit date, from the environment.
+    /// 08-pipeline PB-01: the commit date, or `SOURCE_DATE_EPOCH` without git.
     epoch: ?[]const u8 = null,
+    /// The environment, which `xorriso` gets with the date set.
+    environ: ?*const std.process.Environ.Map = null,
 };
-
-/// The decimal seconds of `SOURCE_DATE_EPOCH`, at most ten digits, or null.
-pub fn epochOf(s: []const u8) ?[]const u8 {
-    if (s.len == 0 or s.len > 10) return null;
-    for (s) |c| if (!std.ascii.isDigit(c)) return null;
-    return s;
-}
 
 pub const ArgError = args.Error;
 
@@ -193,7 +189,14 @@ pub fn main(init: std.process.Init) !u8 {
         try w.flush();
         return 2;
     };
-    if (init.environ_map.get("SOURCE_DATE_EPOCH")) |e| o.epoch = epochOf(e) orelse return 2;
+    // PB-01: no image without the commit date or SOURCE_DATE_EPOCH.
+    o.environ = init.environ_map;
+    o.epoch = try epoch_mod.resolve(init.gpa, arena, init.io, o.root, init.environ_map) orelse {
+        try w.writeAll("image: failed: no commit date: git finds no repository and " ++
+            "SOURCE_DATE_EPOCH is not set (08-pipeline PB-01)\n");
+        try w.flush();
+        return 1;
+    };
     build.run(init.gpa, arena, init.io, w, o) catch |err| {
         try w.print("image: failed: {t}\n", .{err});
         try w.flush();
@@ -228,6 +231,7 @@ test {
     _ = @import("image_pool.zig");
     _ = @import("testimage.zig");
     _ = @import("image_repo.zig");
+    _ = epoch_mod;
     _ = @import("fetch_base.zig");
 }
 
@@ -387,10 +391,4 @@ test "xorrisoArgv with the commit date: every mapped path dated by it (08-pipeli
     const tail = [_][]const u8{ "-alter_date_r", "b", "=1792800000", "/preseed", "/zethro", "--" };
     try testing.expectEqual(8 + 6 + tail.len, argv.len);
     for (tail, argv[argv.len - tail.len ..]) |a, b| try testing.expectEqualStrings(a, b);
-}
-
-test "epochOf: the decimal seconds of SOURCE_DATE_EPOCH, or none" {
-    try testing.expectEqualStrings("1792800000", epochOf("1792800000").?);
-    for ([_][]const u8{ "", "-1", "17928 00000", "=1", "0x10", "12345678901" }) |bad|
-        try testing.expect(epochOf(bad) == null);
 }

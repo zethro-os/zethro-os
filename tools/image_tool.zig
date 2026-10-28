@@ -16,8 +16,21 @@ pub fn runTool(
     w: *Io.Writer,
     argv: []const []const u8,
 ) ![]const u8 {
+    return runToolEnv(gpa, arena, io, w, argv, null);
+}
+
+/// As `runTool`, with the environment `env` instead of this process's.
+pub fn runToolEnv(
+    gpa: std.mem.Allocator,
+    arena: std.mem.Allocator,
+    io: Io,
+    w: *Io.Writer,
+    argv: []const []const u8,
+    env: ?*const std.process.Environ.Map,
+) ![]const u8 {
     const res = try std.process.run(gpa, io, .{
         .argv = argv,
+        .environ_map = env,
         .stdout_limit = .limited(max_tool_output),
         .stderr_limit = .limited(max_tool_output),
     });

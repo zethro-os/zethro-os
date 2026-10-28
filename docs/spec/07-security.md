@@ -1,6 +1,6 @@
 # 07 Security
 
-Specification chapter 7. Revision 9, 2026-10-28. Depends on: 01-overview, 02-base, 06-network.
+Specification chapter 7. Revision 14, 2026-10-28. Depends on: 01-overview, 02-base, 06-network.
 
 Principles, from FreeBSD's practice and the hardening guides of the security-oriented
 distributions: ship closed and open deliberately; one place for each setting; every setting
@@ -153,4 +153,4 @@ configuration generator and Zig tool. The classes that occur here:
 | 11 | 2026-10-23 | HD-12: the debconf answers given before the install (E, D05.1) |
 | 12 | 2026-10-23 | Sec. 4.1: every remaining Lynis suggestion of D05.1 with its reason (HD-13) |
 | 13 | 2026-10-23 | Owner decisions of D05.1: sec. 4.1 the 23 complain-mode profiles, `apt-listbugs` and `apt-show-versions` decided; HD-13 the fail2ban jail; the listing rule of revision 8 renumbered HD-14 |
-| 9 | 2026-10-28 | HD-12: the sysstat answer also in the product preseed, for stage 1 (D07.1) |
+| 14 | 2026-10-28 | HD-12: the sysstat answer also in the product preseed, for stage 1 (D07.1) |

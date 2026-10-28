@@ -1,6 +1,6 @@
 # 07 Security
 
-Specification chapter 7. Revision 8, 2026-10-23. Depends on: 01-overview, 02-base, 06-network.
+Specification chapter 7. Revision 14, 2026-10-28. Depends on: 01-overview, 02-base, 06-network.
 
 Principles, from FreeBSD's practice and the hardening guides of the security-oriented
 distributions: ship closed and open deliberately; one place for each setting; every setting
@@ -90,7 +90,7 @@ without touching the others; verified by the doctor and by Lynis.
 | HD-09 | Debian's AppArmor profile for Firefox, `/etc/apparmor.d/firefox` of apparmor 4.1.0-1, is `flags=(unconfined)` by design: it only grants the user namespaces Firefox needs (V). No enforcing Firefox profile exists in Debian 13; the doctor verifies that the profile is loaded and that no profile Debian ships in enforce mode runs in complain mode. |
 | HD-10 | The doctor reports `SecureBoot enabled` from `mokutil --sb-state` on UEFI and nothing on BIOS. |
 | HD-11 | `apparmor-profiles` is not installed: it is Debian's set of extra, experimental profiles, 44 of which load in complain mode (E, D05.1), which R-SEC-02 forbids. Every package's own profile stays, in the mode its package ships. |
-| HD-12 | Debian's `/etc/default/sysstat` is written by the package from its debconf answer (V, sysstat 12.7.5-2 `postinst`, through `ucf`), and once the file exists the package's `config` script takes the answer from it (V, `config`; E, D05.1: a later `dpkg-reconfigure` left it `false`). So the `apt` step of `zethro-setup` gives the answers of `/etc/zethro/debconf-selections` to `debconf-set-selections` before it installs anything (03-installer ST-09), and no Debian-owned file is edited (STANDARD CF-04). An administrator's later answer stays; the doctor reports it. |
+| HD-12 | Debian's `/etc/default/sysstat` is written by the package from its debconf answer (V, sysstat 12.7.5-2 `postinst`, through `ucf`), and once the file exists the package's `config` script takes the answer from it (V, `config`; E, D05.1: a later `dpkg-reconfigure` left it `false`). So the `apt` step of `zethro-setup` gives the answers of `/etc/zethro/debconf-selections` to `debconf-set-selections` before it installs anything (03-installer ST-09), and no Debian-owned file is edited (STANDARD CF-04). An administrator's later answer stays; the doctor reports it. From D07.1 stage 1 installs `sysstat` from the image's pool (03-installer IN-07), before `zethro-setup` runs, so the product preseed gives the same answer, `sysstat sysstat/enable boolean true`, which the installer hands to the package's maintainer script (E, D07.1: without it both quick cells failed `sysstat does not collect`). |
 | HD-13 | The server's sshd jail of fail2ban takes the limits of 06-network SS-06, `maxretry = 5`, `findtime = 10m`, `bantime = 1h`, from `/etc/fail2ban/jail.d/zethro.conf`, which fail2ban reads after Debian's `jail.conf` and `jail.d/defaults-debian.conf`; Debian's files stay as shipped (CF-04). The doctor reads the three values back with `fail2ban-client get sshd`. |
 | HD-14 | Every Lynis suggestion that is not taken is listed in sec. 4.1 with its reason. |
 
@@ -153,3 +153,4 @@ configuration generator and Zig tool. The classes that occur here:
 | 11 | 2026-10-23 | HD-12: the debconf answers given before the install (E, D05.1) |
 | 12 | 2026-10-23 | Sec. 4.1: every remaining Lynis suggestion of D05.1 with its reason (HD-13) |
 | 13 | 2026-10-23 | Owner decisions of D05.1: sec. 4.1 the 23 complain-mode profiles, `apt-listbugs` and `apt-show-versions` decided; HD-13 the fail2ban jail; the listing rule of revision 8 renumbered HD-14 |
+| 14 | 2026-10-28 | HD-12: the sysstat answer also in the product preseed, for stage 1 (D07.1) |

@@ -38,5 +38,9 @@ pub const entries = [_]Entry{
     .{ .id = "R-SEC-05", .kind = .runtime, .note = "listening sockets" },
     .{ .id = "R-PIPE-01", .kind = .build, .note = "zig build image" },
     .{ .id = "R-PIPE-03", .kind = .matrix, .note = "the quick and the full matrix" },
+    .{ .id = "R-PIPE-02", .kind = .build, .note = "two product images compared (RP-05, PB-01)" },
+    .{ .id = "R-PIPE-04", .kind = .runtime, .note = "zethro-keyring, its key and source" },
+    .{ .id = "R-PIPE-05", .kind = .matrix, .note = "the update cell (D07.2)" },
+    .{ .id = "R-SEC-08", .kind = .runtime, .note = "every apt source signed (RP-02)" },
     .{ .id = "R-PIPE-08", .kind = .build, .note = "zig build image, timed in the evidence" },
 };

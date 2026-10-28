@@ -1,6 +1,6 @@
 # Zethro OS Execution Plan
 
-Revision 36, 2026-10-24. Location: `docs/execution_plan.md`.
+Revision 41, 2026-10-29. Location: `docs/execution_plan.md`.
 
 The order in which Zethro OS is built and how each piece is checked and accepted. The
 working rules, the secure coding checklist and the test method are those of the Zethro
@@ -28,8 +28,9 @@ kernel project, kept as they are; this document restates what the distribution n
 | D04.1 | 0.4 | Developer set, upstream extras, examples | M | `accepted` |
 | D05.1 | 0.5 | Hardening settings, AppArmor, Lynis | L | `accepted` |
 | D06.1 | 0.6 | Installer polish: questions, encryption, UEFI and BIOS, installer skin | L | `accepted` |
-| D06.2 | 0.6 | Static network cells | M | `review` |
-| D07.1 | 0.7 | Packages, repository, `zethro-update`, reproducible build | L | `planned` |
+| D06.2 | 0.6 | Static network cells | M | `accepted` |
+| D07.1 | 0.7 | Packages, signed repository, keyring, reproducible images | L | `review` |
+| D07.2 | 0.7 | `zethro-update` with undo; the update cell | M | `planned` |
 | D08.1 | 0.8 | Full matrix, screenshots, hardware checklist | M | `planned` |
 | D09.1 | 0.9 | Website and guides | M | `planned` |
 | D10.1 | 1.0 | Release: signing, mirror, point-release process | S | `planned` |
@@ -278,26 +279,48 @@ answer).
 | T: the static quick cell passes; the netplan file names the address the test preseed set |
 | T: the quick matrix's wall time and stage times at 8 and at 4 CPUs a cell |
 
-### D07.1 Packages, repository, `zethro-update`, reproducible build
+### D07.1 Packages, signed repository, keyring, reproducible images
 
 | Field | Content |
 |---|---|
-| Read | 08 sec. 2 to 4 |
-| Files | `pkg/*/DEBIAN/`, `tools/repo.zig`, `tools/update/main.zig`, `pkg/zethro-update/`, `pkg/zethro-keyring/`, `tests/matrix/*update*.expect` |
-| Closes | R-PIPE-02, R-PIPE-04, R-PIPE-05, R-SEC-08 |
+| Read | 08 sec. 1 to 3; 02 sec. 1; 03 sec. 1 and 2; 09 sec. 2 and 3 |
+| Files | `build.zig.zon` (0.7.0), `conf/repo.zon`, `tools/repo.zig` and `repo_cmd.zig`, `tools/keyring.zig`, `tools/pkg.zig` (`zethro-keyring`), `conf/preseed/late.sh`, `tools/imagefiles.zig`, `tools/image_build.zig`, the runner's file server `tools/serve.zig` and `tools/qemu.zig`, `tools/doctor/checks/archive.zig`, `tests/matrix/*.expect`, `conf/base.zon`, `tools/base.zig`, `conf/packages/pool.lock`, `tools/image_pool.zig` and the image's repository indexes (task 7), `docs/STYLE.md` (B19), `build.zig` and `build_pkg.zig` |
+| Closes | R-PIPE-02, R-PIPE-04 |
 | Security | SC-03, SC-07, SC-10, SC-11 |
 
 | # | Task |
 |---|---|
-| 1 | Repository builder with a signed `InRelease`; keyring package; apt verification. |
-| 2 | `zethro-update` with the undo of the Zethro part. |
-| 3 | Two builds compared byte by byte; timestamps from the commit date. |
-| 4 | The netinst of the current point release becomes the base image in place of the local DVD-1, once the build machine has a mirror path (03-installer sec. 1, decision of D01.2). |
+| 1 | The version 0.7.0 (decision of the project owner, D07.1). |
+| 2 | `conf/repo.zon`: the repository's address, `https://repo.zethro.invalid/` until the project owner supplies the domain at D10.1, read by everything that needs it; test images override it (decision of the project owner, D07.1). |
+| 3 | `zig build repo -Dsigning-key=<dir>`: the `zethro` suite with its pool, `Packages`, `Release` and the signed `InRelease`; it refuses without the key. The matrix signs with a test key generated per build under the cache; the project owner creates the release key before D10.1 (decision of the project owner, D07.1). |
+| 4 | The `zethro-keyring` package: the public key and the `zethro` source; on every image and installed in stage 1 (RP-02). |
+| 5 | apt verification: on the build machine, apt accepts the repository with its key and refuses it with another; in both quick cells the installed system fetches the test repository from a static file server the runner starts, reachable from the guest only (QEMU `guestfwd`), and verifies it (decision of the project owner, D07.1). |
+| 6 | Two builds of a product image from one commit are identical byte for byte; timestamps from the commit date (PB-01). |
+| 7 | The netinst of the pinned point release becomes the base image in place of the local DVD-1, fetched from `cdimage.debian.org`, following its redirect to a Debian mirror, against Debian's CD signing key and recorded in the fetch log; every image carries its own pool in its package repository and stage 1 installs from it (03-installer IN-07) (decisions of the project owner, D07.1). |
+
+| Evidence |
+|---|
+| T: `zig build repo` builds and signs; apt on the build machine accepts the repository with its key and refuses it with another |
+| T: both quick cells fetch and verify the test repository |
+| T: two product images from one commit are identical |
+
+### D07.2 `zethro-update` with undo; the update cell
+
+| Field | Content |
+|---|---|
+| Read | 08 sec. 3 and 4; 09 sec. 2 |
+| Files | `tools/update/main.zig`, `pkg/zethro-update/`, `tests/matrix/*update*.expect` |
+| Closes | R-PIPE-05, R-SEC-08 |
+| Security | SC-03, SC-07, SC-10, SC-11 |
+
+| # | Task |
+|---|---|
+| 1 | `zethro-update` with the undo of the Zethro part (08 sec. 4); it verifies before install. |
+| 2 | The update cell: a 0.6 system, from the image of the tag `v0.6.0`, updates to the current release and passes the doctor; the undo restores the 0.6 Zethro packages (decision of the project owner, D07.1). |
 
 | Evidence |
 |---|
 | T: a 0.6 system updates to 0.7 and passes the doctor; undo restores the 0.6 Zethro packages |
-| T: two builds from one commit are identical |
 
 ### D08.1 Full matrix, screenshots, hardware checklist
 
@@ -361,8 +384,8 @@ own plan exists.
 | DESK | 01: D03.1; 02: D03.2; 03: D03.1; 04: D03.1; 05: D03.2; 06: D08.1 |
 | TOOL | 01: D02.2; 02: D04.1; 03: D04.1; 04: D04.1; 05: D04.1 |
 | NET | 01: D02.1; 02: D02.2; 03: D02.1; 04: D02.1; 05: D02.1 |
-| SEC | 01: D02.2; 02: D05.1; 03: D02.2; 04: D05.1; 05: D02.2; 06: D05.1; 07: D08.1; 08: D07.1; 09: D01.1; 10: D10.1 |
-| PIPE | 01: D01.2; 02: D07.1; 03: D01.2; 04: D07.1; 05: D07.1; 06: D10.1; 07: D09.1 |
+| SEC | 01: D02.2; 02: D05.1; 03: D02.2; 04: D05.1; 05: D02.2; 06: D05.1; 07: D08.1; 08: D07.2; 09: D01.1; 10: D10.1 |
+| PIPE | 01: D01.2; 02: D07.1; 03: D01.2; 04: D07.1; 05: D07.2; 06: D10.1; 07: D09.1 |
 | DOC | 01: D01.1; 02: baseline; 03: D09.1; 04: D01.1 |
 | RT | 01: D10.1; 02: D20.x; 03: D20.x |
 
@@ -406,3 +429,8 @@ own plan exists.
 | 34 | 2026-10-24 | D06.2 `review` |
 | 35 | 2026-10-24 | D06.2 task 4, SH-04 in the 4-CPU cells (decisions of the project owner on D06.2); in progress |
 | 36 | 2026-10-24 | D06.2 `review` |
+| 37 | 2026-10-24 | D06.2 accepted (merged); D07.1 in progress |
+| 38 | 2026-10-24 | D07.1 split: D07.1 packages, signed repository, keyring, apt verification, reproducible images; D07.2 `zethro-update` with undo and the update cell (decisions of the project owner, D07.1) |
+| 39 | 2026-10-24 | D07.1 Files as built |
+| 40 | 2026-10-28 | D07.1 task 7 and Files by the decisions of the project owner on D07.1: the mirror redirect, the pool in every image, B19 |
+| 41 | 2026-10-29 | D07.1 `review` |

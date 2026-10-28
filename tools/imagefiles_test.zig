@@ -119,6 +119,9 @@ test "preseed of an encrypted test image: question 4 with its passphrase, questi
     // IN-06: the test user may run zethro-setup alone; the file is checked by visudo.
     try testing.expect(has(p, " && cp /cdrom/zethro/90-zethro-test /target/etc/sudoers.d/"));
     try testing.expect(has(p, " && in-target visudo -cf /etc/sudoers.d/90-zethro-test"));
+    // 09-testing MX-09: the zethro source names the runner's file server, after late.sh.
+    try testing.expect(has(p, " && cp /cdrom/zethro/zethro-test.sources" ++
+        " /target/etc/apt/sources.list.d/zethro.sources"));
     // IN-10: the audit is the last command, on the product and the test preseed of the image.
     try testing.expect(std.mem.endsWith(u8, p, " && /tmp/zethro-di questions /var/log/syslog" ++
         " /cdrom/preseed/zethro-server-uefi.cfg /cdrom/preseed/zethro-server-uefi-test.cfg" ++
@@ -281,6 +284,7 @@ test "sources name the live mirror and the security origin" {
         .image = .{
             .name = "debian-13.0.0-amd64-DVD-1.iso",
             .sha256 = "c998fe73ca8dbce235f189a2a92873bf0a8f70b0982f361629a18a0f38b6fe92",
+            .url = "https://cdimage.debian.org/debian-cd/13.0.0/amd64/iso-dvd",
         },
     };
     const s = try render(sources, .{b});

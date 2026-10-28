@@ -12,6 +12,8 @@
 const std = @import("std");
 const pkglist = @import("pkglist.zig");
 const args = @import("args.zig");
+const base = @import("base.zig");
+const epoch_mod = @import("epoch.zig");
 const imagefiles = @import("imagefiles.zig");
 const build = @import("image_build.zig");
 
@@ -34,10 +36,16 @@ pub const Options = struct {
     theme: ?[]const u8,
     /// The `zethro-examples` package for the pool (05-shell-tools DV-01).
     examples: []const u8,
+    /// The `zethro-keyring` package for the pool (08-pipeline RP-02).
+    keyring: []const u8,
     /// The installer skin of `zig build theme` (04-desktop BT-01, 03-installer IN-12).
     skin: []const u8,
     /// The installer's tool `zethro-di` (03-installer IN-11).
     di: []const u8,
+    /// 08-pipeline PB-01: the commit date, or `SOURCE_DATE_EPOCH` without git.
+    epoch: ?[]const u8 = null,
+    /// The environment, which `xorriso` gets with the date set.
+    environ: ?*const std.process.Environ.Map = null,
 };
 
 pub const ArgError = args.Error;
@@ -53,6 +61,7 @@ const Opt = enum {
     setup,
     doctor,
     examples,
+    keyring,
     theme,
     skin,
     di,
@@ -61,13 +70,13 @@ const Opt = enum {
 const usage =
     \\usage: image --base ISO --sha256 HEX --cache DIR --edition server|desktop
     \\             --version MAJOR.MINOR --variant product|test --root DIR --setup DEB
-    \\             --doctor DEB --examples DEB --skin DIR --di FILE
+    \\             --doctor DEB --examples DEB --keyring DEB --skin DIR --di FILE
     \\             [--theme DEB (desktop)]
     \\
 ;
 
 /// Parses `--name value` pairs: base, sha256, cache, edition (server|desktop), version
-/// (`MAJOR.MINOR`), variant (product|test), root, setup, doctor, examples, skin, di; theme
+/// (`MAJOR.MINOR`), variant (product|test), root, setup, doctor, examples, keyring, skin, di; theme
 /// on the desktop only.
 pub fn parseArgs(argv: []const []const u8) ArgError!Options {
     const raw = try args.pairs(Opt, argv);
@@ -91,6 +100,7 @@ pub fn parseArgs(argv: []const []const u8) ArgError!Options {
         .doctor = try args.path(try args.need(raw.get(.doctor))),
         .theme = if (raw.get(.theme)) |t| try args.path(t) else null,
         .examples = try args.path(try args.need(raw.get(.examples))),
+        .keyring = try args.path(try args.need(raw.get(.keyring))),
         .skin = try args.path(try args.need(raw.get(.skin))),
         .di = try args.path(try args.need(raw.get(.di))),
     };
@@ -140,12 +150,21 @@ pub fn xorrisoArgv(
     base_iso: []const u8,
     out: []const u8,
     maps: []const Map,
+    epoch: ?[]const u8,
 ) ![]const []const u8 {
     var argv: std.ArrayList([]const u8) = .empty;
     try argv.appendSlice(arena, &.{
         "xorriso", "-indev", base_iso, "-outdev", out, "-boot_image", "any", "replay",
     });
     for (maps) |m| try argv.appendSlice(arena, &.{ "-map", m.from, m.to });
+    // PB-01: what the build wrote, dated by the commit; xorriso takes the rest of its dates
+    // from SOURCE_DATE_EPOCH itself.
+    if (epoch) |e| {
+        const date = try std.fmt.allocPrint(arena, "={s}", .{e});
+        try argv.appendSlice(arena, &.{ "-alter_date_r", "b", date });
+        for (maps) |m| try argv.append(arena, m.to);
+        try argv.append(arena, "--");
+    }
     return argv.items;
 }
 
@@ -155,10 +174,28 @@ pub fn main(init: std.process.Init) !u8 {
     var stdout: std.Io.File.Writer = .init(.stdout(), init.io, &buf);
     const w = &stdout.interface;
     const argv = try init.minimal.args.toSlice(arena);
-    const o = parseArgs(argv[1..]) catch |err| {
+    // 08-pipeline PB-05: `image fetch-base --cache DIR --root DIR`, the base image once.
+    if (argv.len == 6 and std.mem.eql(u8, argv[1], "fetch-base")) {
+        fetchBase(init, w, argv[2..]) catch |err| {
+            try w.print("image: base: failed: {t}\n", .{err});
+            try w.flush();
+            return 1;
+        };
+        try w.flush();
+        return 0;
+    }
+    var o = parseArgs(argv[1..]) catch |err| {
         try w.print("image: {t}\n{s}", .{ err, usage });
         try w.flush();
         return 2;
+    };
+    // PB-01: no image without the commit date or SOURCE_DATE_EPOCH.
+    o.environ = init.environ_map;
+    o.epoch = try epoch_mod.resolve(init.gpa, arena, init.io, o.root, init.environ_map) orelse {
+        try w.writeAll("image: failed: no commit date: git finds no repository and " ++
+            "SOURCE_DATE_EPOCH is not set (08-pipeline PB-01)\n");
+        try w.flush();
+        return 1;
     };
     build.run(init.gpa, arena, init.io, w, o) catch |err| {
         try w.print("image: failed: {t}\n", .{err});
@@ -167,6 +204,21 @@ pub fn main(init: std.process.Init) !u8 {
     };
     try w.flush();
     return 0;
+}
+
+fn fetchBase(init: std.process.Init, w: *std.Io.Writer, argv: []const []const u8) !void {
+    const arena = init.arena.allocator();
+    const raw = try args.pairs(enum { cache, root }, argv);
+    const cache = try args.path(try args.need(raw.get(.cache)));
+    const root_path = try args.path(try args.need(raw.get(.root)));
+    var root = try std.Io.Dir.cwd().openDir(init.io, root_path, .{});
+    defer root.close(init.io);
+    const limit: std.Io.Limit = .limited(1 << 20);
+    const text = try root.readFileAllocOptions(init.io, "conf/base.zon", arena, limit, .of(u8), 0);
+    const pin = try base.parse(init.gpa, arena, text);
+    const run = @import("fetch_base_run.zig");
+    const iso = try run.ensure(init.gpa, arena, init.io, w, cache, pin.image);
+    try w.print("image: base: {s}\n", .{iso});
 }
 
 // The build sequence is reached only through `main`, which a test build does not analyse;
@@ -178,6 +230,9 @@ test {
     _ = @import("partman.zig");
     _ = @import("image_pool.zig");
     _ = @import("testimage.zig");
+    _ = @import("image_repo.zig");
+    _ = epoch_mod;
+    _ = @import("fetch_base.zig");
 }
 
 const testing = std.testing;
@@ -193,6 +248,7 @@ const good_args = [_][]const u8{
     "--setup",    "zig-out/pkg/zethro-setup_0.1.0_amd64.deb",
     "--doctor",   "zig-out/pkg/zethro-doctor_0.1.0_amd64.deb",
     "--examples", "zig-out/pkg/zethro-examples_0.1.0_all.deb",
+    "--keyring",  "zig-out/pkg/zethro-keyring_0.1.0_all.deb",
     "--skin",     "zig-out/installer-skin",
     "--di",       "zig-out/bin/zethro-di",
 };
@@ -221,6 +277,21 @@ test "parseArgs: the examples package on both editions (05-shell-tools DV-01)" {
     const o = try parseArgs(&good_args);
     try testing.expectEqualStrings("zig-out/pkg/zethro-examples_0.1.0_all.deb", o.examples);
     try testing.expectError(error.MissingOption, parseArgs(good_args[0 .. good_args.len - 6]));
+}
+
+test "parseArgs: the keyring package on every image (08-pipeline RP-02)" {
+    const o = try parseArgs(&good_args);
+    try testing.expectEqualStrings("zig-out/pkg/zethro-keyring_0.1.0_all.deb", o.keyring);
+    var without: [good_args.len - 2][]const u8 = undefined;
+    var n: usize = 0;
+    for (0..good_args.len / 2) |i| {
+        if (std.mem.eql(u8, good_args[2 * i], "--keyring")) continue;
+        without[n] = good_args[2 * i];
+        without[n + 1] = good_args[2 * i + 1];
+        n += 2;
+    }
+    try testing.expectError(error.MissingOption, parseArgs(&without));
+    try testing.expectError(error.BadValue, parseArgs(&withArg("--keyring", "a,b")));
 }
 
 test "parseArgs: the installer skin and zethro-di (03-installer IN-11, IN-12)" {
@@ -297,7 +368,7 @@ test "xorrisoArgv replays the base boot records and maps the stage tree" {
     const argv = try xorrisoArgv(arena.allocator(), "/srv/base.iso", "/srv/cache/out.iso", &.{
         .{ .from = "/srv/cache/stage/preseed", .to = "/preseed" },
         .{ .from = "/srv/cache/stage/grub.cfg", .to = "/boot/grub/grub.cfg" },
-    });
+    }, null);
     const want = [_][]const u8{
         "xorriso",                   "-indev",              "/srv/base.iso",
         "-outdev",                   "/srv/cache/out.iso",  "-boot_image",
@@ -307,4 +378,17 @@ test "xorrisoArgv replays the base boot records and maps the stage tree" {
     };
     try testing.expectEqual(want.len, argv.len);
     for (want, argv) |a, b| try testing.expectEqualStrings(a, b);
+}
+
+test "xorrisoArgv with the commit date: every mapped path dated by it (08-pipeline PB-01)" {
+    var arena: std.heap.ArenaAllocator = .init(testing.allocator);
+    defer arena.deinit();
+    const maps = [_]Map{
+        .{ .from = "/srv/cache/stage/preseed", .to = "/preseed" },
+        .{ .from = "/srv/cache/stage/zethro", .to = "/zethro" },
+    };
+    const argv = try xorrisoArgv(arena.allocator(), "/b.iso", "/o.iso", &maps, "1792800000");
+    const tail = [_][]const u8{ "-alter_date_r", "b", "=1792800000", "/preseed", "/zethro", "--" };
+    try testing.expectEqual(8 + 6 + tail.len, argv.len);
+    for (tail, argv[argv.len - tail.len ..]) |a, b| try testing.expectEqualStrings(a, b);
 }

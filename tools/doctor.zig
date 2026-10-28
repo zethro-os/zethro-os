@@ -24,6 +24,7 @@ const hardening = @import("doctor/checks/hardening.zig");
 const notice = @import("doctor/notice.zig");
 const security = @import("doctor/checks/security.zig");
 const resources = @import("doctor/checks/resources.zig");
+const archive = @import("doctor/checks/archive.zig");
 const sec_step = @import("setup/steps/security.zig");
 
 /// What a run does: the checks, or, inside the empty network namespace the firewall check
@@ -76,6 +77,8 @@ pub const checks = [_]struct { []const u8, Check }{
     .{ "R-SEC-03", security.updates },
     .{ "R-SEC-04", hardening.settings },
     .{ "R-SEC-05", security.listeners },
+    .{ "R-PIPE-04", archive.keyring },
+    .{ "R-SEC-08", archive.signed },
 };
 
 comptime {

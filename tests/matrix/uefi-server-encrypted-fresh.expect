@@ -70,7 +70,18 @@ expect ok   R-SEC-02
 expect ok   R-SEC-03
 expect ok   R-SEC-04
 expect ok   R-SEC-05
+expect ok   R-PIPE-04 zethro-keyring 0.7.0
+expect ok   R-SEC-08
 expect zethro-doctor:
+# 08-pipeline RP-02, 09-testing MX-09: the zethro repository from the runner's file server,
+# verified with the key stage 1 installed; the keyring's version from it.
+ssh repo
+expect http://10.0.2.100 zethro InRelease
+expect zethro-keyring:
+expect Installed: 0.7.0
+expect 500 http://10.0.2.100 zethro/main amd64 Packages
+forbid NO_PUBKEY
+forbid not signed
 # 07-security HD-03, 09-testing MX-04: the audit, last, on the finished system.
 ssh lynis
 expect lynis: index

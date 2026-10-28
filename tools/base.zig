@@ -19,9 +19,10 @@ pub const Base = struct {
     image: Image,
 };
 
-/// The base image the installer image is built from (03-installer sec. 1): a file name and
-/// its SHA-256 as lower-case hex.
-pub const Image = struct { name: []const u8, sha256: []const u8 };
+/// The base image the installer image is built from (03-installer sec. 1): a file name, its
+/// SHA-256 as lower-case hex, and the directory on Debian's CD host that holds it with its
+/// signed `SHA256SUMS` (08-pipeline PB-05).
+pub const Image = struct { name: []const u8, sha256: []const u8, url: []const u8 };
 
 pub const Error = error{ BadSuite, BadRelease, BadComponent, BadMirror, BadSnapshot, BadImage };
 
@@ -42,6 +43,18 @@ pub fn validate(b: Base) Error!void {
         return error.BadMirror;
     if (!validSnapshot(b.snapshot)) return error.BadSnapshot;
     if (!validImageName(b.image.name) or !validSha256(b.image.sha256)) return error.BadImage;
+    if (!validImageUrl(b.image.url)) return error.BadImage;
+}
+
+/// `https://cdimage.debian.org/` and a path of safe characters, without a closing slash.
+fn validImageUrl(s: []const u8) bool {
+    const host = "https://cdimage.debian.org/";
+    if (!std.mem.startsWith(u8, s, host) or s.len == host.len or s[s.len - 1] == '/') return false;
+    for (s[host.len..]) |c| {
+        if (!std.ascii.isAlphanumeric(c) and std.mem.indexOfScalar(u8, "._+-/", c) == null)
+            return false;
+    }
+    return std.mem.indexOf(u8, s, "..") == null;
 }
 
 /// `[A-Za-z0-9._+-]+\.iso`, not starting with `-` or `.`: a plain file name, no path.
@@ -108,8 +121,9 @@ const good: Base = .{
     .snapshot_mirror = "https://snapshot.debian.org/archive/debian",
     .snapshot = "20260913T000000Z",
     .image = .{
-        .name = "debian-13.0.0-amd64-DVD-1.iso",
-        .sha256 = "c998fe73ca8dbce235f189a2a92873bf0a8f70b0982f361629a18a0f38b6fe92",
+        .name = "debian-13.7.0-amd64-netinst.iso",
+        .sha256 = "a7ef94ac2fb9a7fec454552abd629b7cc9d5155c886165a45649f5ce6167e355",
+        .url = "https://cdimage.debian.org/debian-cd/13.7.0/amd64/iso-cd",
     },
 };
 
@@ -152,6 +166,18 @@ test "validate refuses each bad field" {
         b.image.name = n;
         try testing.expectError(error.BadImage, validate(b));
     }
+    // 08-pipeline PB-05: the directory of the image and its signed sums, on Debian's CD host.
+    b = good;
+    for ([_][]const u8{
+        "http://cdimage.debian.org/debian-cd/13.7.0/amd64/iso-cd",
+        "https://cdimage.debian.org.evil.example/debian-cd/13.7.0/amd64/iso-cd",
+        "https://saimei.ftp.acc.umu.se/debian-cd/13.7.0/amd64/iso-cd",
+        "https://cdimage.debian.org/debian-cd/13.7.0/amd64/iso-cd/",
+        "https://cdimage.debian.org/debian-cd/13.7.0/amd64/iso cd",
+    }) |u| {
+        b.image.url = u;
+        try testing.expectError(error.BadImage, validate(b));
+    }
     b = good;
     const upper = "C998FE73CA8DBCE235F189A2A92873BF0A8F70B0982F361629A18A0F38B6FE92";
     for ([_][]const u8{ "", "c998", upper }) |h| {
@@ -181,8 +207,9 @@ test "parse reads ZON and refuses unknown fields" {
         \\    .snapshot_mirror = "https://snapshot.debian.org/archive/debian",
         \\    .snapshot = "20260913T000000Z",
         \\    .image = .{
-        \\        .name = "debian-13.0.0-amd64-DVD-1.iso",
-        \\        .sha256 = "c998fe73ca8dbce235f189a2a92873bf0a8f70b0982f361629a18a0f38b6fe92",
+        \\        .name = "debian-13.7.0-amd64-netinst.iso",
+        \\        .sha256 = "a7ef94ac2fb9a7fec454552abd629b7cc9d5155c886165a45649f5ce6167e355",
+        \\        .url = "https://cdimage.debian.org/debian-cd/13.7.0/amd64/iso-cd",
         \\    },
         \\}
     );

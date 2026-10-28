@@ -1,6 +1,6 @@
 # Building Zethro OS
 
-Revision 7, 2026-10-19. How to build and test this repository on the build machine
+Revision 9, 2026-10-28. How to build and test this repository on the build machine
 (08-pipeline sec. 1). `zig build` is the only entry point (STANDARD LG-04).
 
 ## 1. Build machine
@@ -23,6 +23,9 @@ of the build machine on the date of this document (V, `dpkg -l`).
 | Test key | `openssh-client` (`ssh-keygen`) | IN-06 |
 | Pool fetch, once | `curl` | `tools/image_pool.zig`, a locked file missing from the cache (IN-07) |
 | Debian packages | `dpkg` (`dpkg-deb`) | `tools/pkg.zig`, `zethro-setup` (RP-01) |
+| Repository signing | `gnupg` (`gpg`, `gpgconf`) | `tools/repo.zig`: the test key, `InRelease` (PB-04, RP-05) |
+| apt verification | `apt` (`apt-get`, `sqv`) | `repo verify`, in `check` (RP-06) |
+| Commit date | `git` | `SOURCE_DATE_EPOCH` of packages and images (PB-01) |
 
 Zig 0.17.0 is installed from the official archive, verified before unpacking (SC-07):
 
@@ -43,30 +46,34 @@ tmpfs directory given with `-Drun`.
 
 | Command | Does | State |
 |---|---|---|
-| `zig build` | Builds the tools `lint`, `matrix`, `image`, `pkg`, `zethro-setup` and `zethro-doctor` into `zig-out/bin` | Works |
+| `zig build` | Builds the tools `lint`, `matrix`, `image`, `pkg`, `repo`, `zethro-setup` and `zethro-doctor` into `zig-out/bin` | Works |
 | `zig build tools` | `zethro-setup` and `zethro-doctor`; the updater arrives with D07.1 | Works |
 | `zig build theme` | The theme tree of 04 TH-01 under `zig-out/theme/` | Works |
 | `zig build pkg` | `zig-out/pkg/zethro-setup_<version>_amd64.deb`, `zethro-doctor_<version>_amd64.deb` and `zethro-theme_<version>_all.deb` | Works |
 | `zig build test` | Unit tests of every file under `tools/` | Works |
 | `zig build lint` | Lint of the whole tree and `zig fmt --check` | Works |
-| `zig build image -Dbase=<base image> -Dcache=<dir> [-Dedition=server] [-Dtest=true]` | The installer image of one edition, both without `-Dedition`; with `-Dtest` also the test image (IN-06) | Works |
-| `zig build check -Dbase=<base image> -Dcache=<dir> [-Drun=<tmpfs dir>]` | `lint`, `test`, both test images and the quick matrix, each step as soon as its inputs exist | Works; without the two options it fails as not run |
-| `zig build repo`, `matrix`, `site`, `release` | 08-pipeline sec. 1 | Fail, naming the increment that brings them |
+| `zig build image -Dcache=<dir> -Dsigning-key=<GnuPG home> [-Dbase=<base image>] [-Dedition=server] [-Dtest=true]` | The installer image of one edition, both without `-Dedition`; with `-Dtest` also the test image (IN-06). A product image carries the keyring of `-Dsigning-key` and fails without it (08-pipeline PB-04) | Works |
+| `zig build check -Dcache=<dir> [-Dbase=<base image>] [-Drun=<tmpfs dir>]` | `lint`, `test`, the per-build test key in `<cache>/test-signing-key`, the test repository `zig-out/test-repo` and its apt check (RP-06), both test images and the quick matrix, each step as soon as its inputs exist | Works; without `-Dcache` it fails as not run |
+| `zig build repo -Dsigning-key=<GnuPG home>` | The `zethro` repository in `zig-out/repo`, signed (RP-05); the key directory's path at most 87 bytes, for gpg-agent's socket | Works; fails without the key |
+| `zig build matrix`, `site`, `release` | 08-pipeline sec. 1 | Fail, naming the increment that brings them |
 
 Binaries target x86-64-v3 and are built ReleaseSafe (LG-01, STYLE A7).
 
 ## 3. The base image
 
-Until D07.1 the base image is `debian-13.0.0-amd64-DVD-1.iso`, SHA-256
-`c998fe73ca8dbce235f189a2a92873bf0a8f70b0982f361629a18a0f38b6fe92`, as published in
-Debian's signed `SHA256SUMS` for 13.0.0 and pinned in `conf/base.zon` (03-installer sec. 1).
-It is a local file, given with `-Dbase`. The builder checks the SHA-256 before it reads the
-image and stops on a mismatch. The only downloads are the pool of 03-installer IN-07: the
-packages of `conf/packages/pool.lock`, fetched once into `<cache>/archive/pool`, and the
-archives of `conf/upstream.zon` (02-base UP-04), fetched once into
-`<cache>/archive/upstream`; each is taken from there whenever its SHA-256 matches. A cell
-never downloads. Images, their `.sha256` files,
-stage trees and the test key pair are written under `-Dcache`, outside the repository.
+From D07.1 the base image is `debian-13.7.0-amd64-netinst.iso`, pinned with its SHA-256 in
+`conf/base.zon` (03-installer sec. 1). `zig build` fetches it once into
+`<cache>/fetch/netinst-13.7.0/` from `cdimage.debian.org`, following its redirect to a
+Debian mirror, and checks `SHA256SUMS.sign` against Debian's CD signing key of
+`debian-role-keys` (package `debian-keyring`), then the image against the signed
+`SHA256SUMS` and the pin (08-pipeline PB-05); `-Dbase` names another copy of the same file.
+The builder checks the SHA-256 again before it reads the image and stops on a mismatch. The
+other downloads are the pool of 03-installer IN-07, the packages of
+`conf/packages/pool.lock`, fetched once into `<cache>/archive/pool`, and the archives of
+`conf/upstream.zon` (02-base UP-04), fetched once into `<cache>/archive/upstream`; each is
+taken from there whenever its SHA-256 matches. Every download is a line of
+`<cache>/fetch/fetch.log`. A cell never downloads. Images, their `.sha256` files, stage
+trees and the test keys are written under `-Dcache`, outside the repository.
 
 ## 4. Output
 

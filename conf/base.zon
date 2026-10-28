@@ -16,10 +16,11 @@
     .snapshot_mirror = "https://snapshot.debian.org/archive/debian",
     // First snapshot that holds 13.7.
     .snapshot = "20260913T000000Z",
-    // 03-installer sec. 1: the base image until D07.1, a local file given to the build with
-    // -Dbase; SHA-256 from Debian's signed SHA256SUMS of 13.0.0 (evidence/D01.1.md).
+    // 03-installer sec. 1, 08-pipeline PB-05: the netinst of the point release from D07.1,
+    // fetched once; SHA-256 from Debian's signed SHA256SUMS of 13.7.0 (evidence/D07.1.md).
     .image = .{
-        .name = "debian-13.0.0-amd64-DVD-1.iso",
-        .sha256 = "c998fe73ca8dbce235f189a2a92873bf0a8f70b0982f361629a18a0f38b6fe92",
+        .name = "debian-13.7.0-amd64-netinst.iso",
+        .sha256 = "a7ef94ac2fb9a7fec454552abd629b7cc9d5155c886165a45649f5ce6167e355",
+        .url = "https://cdimage.debian.org/debian-cd/13.7.0/amd64/iso-cd",
     },
 }

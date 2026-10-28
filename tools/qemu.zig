@@ -41,7 +41,12 @@ pub const Cell = struct {
     ssh: ?Ssh,
     /// The file of the passphrase an encrypted cell types at `unlock` (09-testing sec. 3).
     passphrase: ?[]const u8 = null,
+    /// 09-testing MX-09: the repository the guest reaches at 10.0.2.100:80, and the server.
+    repo: ?Repo = null,
 };
+
+/// Absolute paths without commas or spaces, each one word of QEMU's `guestfwd` option.
+pub const Repo = struct { dir: []const u8, serve: []const u8 };
 
 /// What the runner found on the host: KVM it may open.
 pub const Host = struct { kvm: bool };
@@ -122,14 +127,21 @@ pub fn qemuArgv(arena: std.mem.Allocator, cell: Cell, work: Work, host: Host) ![
     if (cell.ssh) |ssh| try argv.appendSlice(arena, &.{
         // 03-installer IN-07: the guest reaches the forwarded port and nothing outside.
         "-netdev",
-        try fmt(arena, "user,id=n0,restrict=on,hostfwd=tcp:127.0.0.1:{d}-{s}:22", .{
-            ssh.port,
-            ssh.guest orelse "",
-        }),
+        try netdev(arena, cell, ssh),
         "-device",
         "virtio-net-pci,netdev=n0",
     }) else try argv.appendSlice(arena, &.{ "-nic", "none" });
     return argv.items;
+}
+
+/// The user network: SSH from a loopback port; with a repository, 10.0.2.100:80 to the
+/// runner's file server, which QEMU starts per connection (09-testing MX-09).
+fn netdev(arena: std.mem.Allocator, cell: Cell, ssh: Ssh) ![]const u8 {
+    const fmt = std.fmt.allocPrint;
+    const net = "user,id=n0,restrict=on,hostfwd=tcp:127.0.0.1:{d}-{s}:22";
+    const base = try fmt(arena, net, .{ ssh.port, ssh.guest orelse "" });
+    const r = cell.repo orelse return base;
+    return fmt(arena, "{s},guestfwd=tcp:10.0.2.100:80-cmd:{s} {s}", .{ base, r.serve, r.dir });
 }
 
 /// Machine, accelerator, CPU and memory; guest memory is ordinary memory (no huge pages, by
@@ -238,6 +250,18 @@ test "qemuArgv for BIOS has no flash; SSH forwards a loopback port only" {
     for (argv) |a| try testing.expect(std.mem.indexOf(u8, a, "pflash") == null);
     // IN-07: the guest reaches the forwarded port and nothing outside the host.
     try testing.expect(contains(argv, "user,id=n0,restrict=on,hostfwd=tcp:127.0.0.1:10022-:22"));
+}
+
+test "qemuArgv: the repository at 10.0.2.100:80, the runner's server per connection (MX-09)" {
+    var arena: std.heap.ArenaAllocator = .init(testing.allocator);
+    defer arena.deinit();
+    var c = test_cell;
+    c.ssh = .{ .key = "k", .port = 10022, .user = "tester" };
+    c.repo = .{ .dir = "/w/zig-out/test-repo", .serve = "/w/zig-out/bin/repo-serve" };
+    const argv = try qemuArgv(arena.allocator(), c, try Work.init(arena.allocator(), c), kvm);
+    const net = "user,id=n0,restrict=on,hostfwd=tcp:127.0.0.1:10022-:22," ++
+        "guestfwd=tcp:10.0.2.100:80-cmd:/w/zig-out/bin/repo-serve /w/zig-out/test-repo";
+    try testing.expect(contains(argv, net));
 }
 
 test "qemuArgv: a static cell's SSH goes to its own address (09-testing MX-08)" {

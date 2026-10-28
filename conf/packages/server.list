@@ -113,3 +113,4 @@ zethro-setup  # PK-16 R-INST-02
 zethro-doctor  # PK-16 R-BASE-06
 zethro-update  # PK-16 R-PIPE-05
 zethro-examples  # PK-16 R-TOOL-04
+zethro-keyring  # PK-16 R-PIPE-04 08-pipeline RP-02

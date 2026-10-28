@@ -1,6 +1,6 @@
 # Coding Manner
 
-Revision 6, 2026-10-18. The discipline behind the checkable rules of STANDARD.md: the kernel
+Revision 7, 2026-10-28. The discipline behind the checkable rules of STANDARD.md: the kernel
 development manner translated to Zig, and the Zig rules proper. STANDARD.md wins on conflict.
 
 ## Part A. Discipline
@@ -61,7 +61,7 @@ Maintainability
 | B16 | Functions tight and single-purpose (CS-04); no redundant checks of validated data, no dead paths. |
 | B17 | Comments explain why, lifetimes, thread-safety and ordering; never what, never who (CS-01, CS-02). |
 | B18 | Unit tests as `test "..."` blocks in the file they test; integration and escape tests under `tests/`. |
-| B19 | Targets, options and the Debian library links live in `build.zig` only; no flags in source. |
+| B19 | Options and the Debian library links live in `build.zig` only; `build.zig` reads every option and may delegate groups of targets to `build_*.zig` files beside it, which take the options as values (decision of the project owner, D07.1); no flags in source. |
 | B20 | Zero warnings, `zig fmt` clean, on every target the matrix builds. |
 
 ## Part C. Conciseness
@@ -90,3 +90,4 @@ increment.
 | 4 | 2026-10-18 | Documents review round 2 (`evidence/docs-review-2.md`). Builder for the party doing the work (A8, last section) |
 | 5 | 2026-10-18 | A8: the R-SEC-06 citation, copied from the Core standard, removed; no rule of this repository requires a second review |
 | 6 | 2026-10-18 | Repository hygiene. Citations follow the new files |
+| 7 | 2026-10-28 | B19: groups of targets in `build_*.zig` (decision of the project owner, D07.1) |

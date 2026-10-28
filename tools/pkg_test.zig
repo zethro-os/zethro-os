@@ -58,6 +58,23 @@ test "control names the package, its version, amd64, the public identity" {
     try testing.expect(std.mem.indexOf(u8, doc.written(), "Package: zethro-doctor\n") != null);
 }
 
+test "zethro-update: its binary alone, amd64, after apt and the doctor (08 sec. 4)" {
+    const u = [_][]const u8{
+        "--name",    "zethro-update", "--exe", "zig-out/bin/zethro-update", "--root", ".",
+        "--version", "0.7.0+t1",      "--out", "zig-out/test-next",
+    };
+    const o = try parseArgs(&u);
+    try testing.expectEqual(Package.@"zethro-update", o.name);
+    try testing.expectEqualStrings("0.7.0+t1", o.version);
+    try testing.expectError(error.BadValue, parseArgs(u[0..2] ++ u[4..]));
+    var out: Io.Writer.Allocating = .init(testing.allocator);
+    defer out.deinit();
+    try control(&out.writer, .@"zethro-update", "0.7.0");
+    try testing.expect(std.mem.indexOf(u8, out.written(), "Architecture: amd64\n") != null);
+    const deps = "Depends: apt, zethro-setup, zethro-doctor, zethro-keyring\n";
+    try testing.expect(std.mem.indexOf(u8, out.written(), deps) != null);
+}
+
 test "specs: the setup unit enabled by a link; the doctor is its binary alone" {
     const s = spec(.@"zethro-setup");
     try testing.expectEqualStrings("conf/systemd/zethro-setup.service", s.files[0].from);

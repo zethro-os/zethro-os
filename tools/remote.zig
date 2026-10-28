@@ -166,6 +166,21 @@ test "command: fixed commands per check" {
     try testing.expectEqualSlices([]const u8, &.{ "&&", "sudo", "-n", sbin_setup }, setup[3..]);
 }
 
+test "command: the update, the undo and the versions of the update cell (09-testing MX-10)" {
+    const update = [_][]const u8{ "sudo", "-n", "/usr/sbin/zethro-update" };
+    try testing.expectEqualSlices([]const u8, &update, command(.update));
+    const undo = [_][]const u8{ "sudo", "-n", "/usr/sbin/zethro-update", "--undo" };
+    try testing.expectEqualSlices([]const u8, &undo, command(.undo));
+    const versions = command(.versions);
+    try testing.expectEqual(@as(usize, 1), versions.len);
+    try testing.expect(std.mem.indexOf(u8, versions[0], "sudo") == null);
+    // Each package with its version and `installed`, so 0.7.0 never matches 0.7.0+t1.
+    const fmt = "dpkg-query -W -f '${db:Status-Abbrev} ${Package} ${Version}\\n' 'zethro-*'";
+    try testing.expect(std.mem.indexOf(u8, versions[0], fmt) != null);
+    try testing.expect(std.mem.indexOf(u8, versions[0], "installed") != null);
+    try testing.expect(std.mem.indexOf(u8, versions[0], "/etc/zethro/release") != null);
+}
+
 test "command: the repository check, apt-get update of the zethro source, then the policy" {
     // 09-testing MX-09: the arguments the test sudoers entry names, word for word.
     const want = [_][]const u8{

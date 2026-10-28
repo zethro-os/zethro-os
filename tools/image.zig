@@ -249,6 +249,7 @@ const good_args = [_][]const u8{
     "--doctor",   "zig-out/pkg/zethro-doctor_0.1.0_amd64.deb",
     "--examples", "zig-out/pkg/zethro-examples_0.1.0_all.deb",
     "--keyring",  "zig-out/pkg/zethro-keyring_0.1.0_all.deb",
+    "--update",   "zig-out/pkg/zethro-update_0.1.0_amd64.deb",
     "--skin",     "zig-out/installer-skin",
     "--di",       "zig-out/bin/zethro-di",
 };
@@ -292,6 +293,12 @@ test "parseArgs: the keyring package on every image (08-pipeline RP-02)" {
     }
     try testing.expectError(error.MissingOption, parseArgs(&without));
     try testing.expectError(error.BadValue, parseArgs(&withArg("--keyring", "a,b")));
+}
+
+test "parseArgs: the updater on every image (08-pipeline sec. 4)" {
+    const o = try parseArgs(&good_args);
+    try testing.expectEqualStrings("zig-out/pkg/zethro-update_0.1.0_amd64.deb", o.update);
+    try testing.expectError(error.BadValue, parseArgs(&withArg("--update", "a b")));
 }
 
 test "parseArgs: the installer skin and zethro-di (03-installer IN-11, IN-12)" {

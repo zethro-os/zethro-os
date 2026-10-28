@@ -1,6 +1,6 @@
 # 08 Pipeline, packages, updates, website
 
-Specification chapter 8. Revision 11, 2026-10-29. Depends on: 01-overview, 02-base, 03-installer.
+Specification chapter 8. Revision 12, 2026-10-29. Depends on: 01-overview, 02-base, 03-installer.
 
 `zig build` drives everything (D-08, D-09). The build machine is Debian 13 with Zig 0.17.0,
 QEMU (`qemu-system-x86`, `qemu-utils`, `ovmf`) and the Debian tools the builder calls:
@@ -63,6 +63,7 @@ The live image and Calamares (R-INST-06, release 2.0; L-02) have no pipeline ste
 | RP-04 | `conf/repo.zon` holds the repository's address, `https://repo.zethro.invalid/` until the project owner supplies the domain at D10.1; everything that needs the address reads it there. A test image's late command replaces the source with the runner's file server (09-testing MX-09) (decision of the project owner, D07.1). |
 | RP-05 | `zig build repo` writes `zig-out/repo/` with the key of `-Dsigning-key`, and `zig build check` writes `zig-out/test-repo/` with the test key, each with the `zethro-keyring` of its key: `pool/main/<first letter>/<name>/<file>.deb`; `dists/zethro/main/binary-amd64/Packages`, each package's control fields with `Filename`, `Size` and `SHA256`; `dists/zethro/Release` with `Origin` and `Label` `Zethro OS`, `Suite` and `Codename` `zethro`, the version, `Date` from the commit date, `Architectures: amd64 all`, `Components: main` and the SHA-256 of each index; and `InRelease`, `Release` clear-signed by `gpg` with the key of PB-04. |
 | RP-06 | apt verification on the build machine, in `zig build check`: `apt-get update`, with a private state directory and the repository as a `file:` source, accepts the repository with its key and refuses it with a key generated for the check (decision of the project owner, D07.1). |
+| RP-07 | For the update cell, `zig build check` also builds the tree's packages at a test version above the manifest's, `<version>+t1`, into `zig-out/test-next`, and the test repository holds them beside the packages at the manifest's version; the release repository never does (SC-10; decision of the project owner, D07.2). |
 
 ## 4. `zethro-update`
 
@@ -76,6 +77,16 @@ The live image and Calamares (R-INST-06, release 2.0; L-02) have no pipeline ste
 
 Undo (R-PIPE-05): the previous Zethro package versions and upstream versions stay available;
 `zethro-update --undo` reinstalls them and re-runs setup. Debian packages are not rolled back.
+
+| # | Rule |
+|---|---|
+| ZU-01 | `zethro-update` and `zethro-update --undo`, run as root, from the package `zethro-update` (`/usr/sbin/zethro-update`). Each step prints one line, `zethro-update: ...`; the tool exits 0 when it is done and the doctor passes, 1 otherwise, and 2 on a bad argument. |
+| ZU-02 | Before anything is installed, `apt-get update`: the `zethro` source must name the keyring with `Signed-By` (RP-02) and its `InRelease` must be fetched and verified, with no `Err:`, `is not signed` or `NO_PUBKEY` for it; otherwise the tool stops with nothing installed (R-SEC-08). A Debian source that does not answer is reported, `zethro-update: <URI> unreachable`, and passed over (decision of the project owner, D07.2). |
+| ZU-03 | What will change comes from `apt-get -s full-upgrade`: one line per package, `zethro-update: <package> <old> -> <new>`, or `zethro-update: no change`, which ends the run. A simulation that would remove a package stops the update before anything is installed (03-installer ST-12). The same lines, printed again at the end, are the release's changelog entry. |
+| ZU-04 | Before the upgrade, the installed version of every `zethro-*` package is written atomically to `/var/lib/zethro/update/previous`, one `<package> <version>` per line. |
+| ZU-05 | The upgrade: `apt-get full-upgrade -y` keeping changed configuration files (`--force-confold`); then `zethro-setup`, whose `apt` step purges the packages the lists dropped (PK-04) and whose `upstream` step installs the extras next to the old and switches their links (UP-03); then `zethro-doctor`; then `/etc/zethro/release`, the version of the installed `zethro-setup`; then `zethro-update: done, release <version>`. |
+| ZU-06 | The undo: each package of `previous` installed at its recorded version from the repository, which holds every release (RP-03), `apt-get install -y --allow-downgrades <package>=<version>`; then `zethro-setup`, which switches the extras' links back to the versions still on disk (UP-03); the doctor; the release file; `previous` removed. Without `previous` the undo reports `zethro-update: nothing to undo` and exits 0. |
+| ZU-07 | Without `/etc/zethro/release`, the current release is the version of the installed `zethro-setup` (decision of the project owner, D07.2). |
 
 ## 5. Website
 
@@ -101,3 +112,4 @@ there is no other host (D-12).
 | 9 | 2026-10-24 | PB-01 the commit date; PB-04 `-Dsigning-key` and the test key; PB-05 the fetch log and the netinst; `zethro-keyring`; RP-04 to RP-06 (D07.1 decisions) |
 | 10 | 2026-10-28 | Steps 2 and 3: the pool in the image's repository; PB-05: the redirect to a mirror (D07.1 decisions) |
 | 11 | 2026-10-29 | PB-01: the commit date read by each tool when it runs, `SOURCE_DATE_EPOCH` without git (CI on D07.1) |
+| 12 | 2026-10-29 | ZU-01 to ZU-07, `zethro-update`; RP-07, the test version (D07.2 decisions) |

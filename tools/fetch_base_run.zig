@@ -10,6 +10,7 @@ const Io = std.Io;
 const base = @import("base.zig");
 const fetch = @import("fetch_base.zig");
 const sha256 = @import("sha256.zig");
+const args = @import("args.zig");
 
 const Out = struct { ok: bool, out: []const u8, err: []const u8 };
 
@@ -122,4 +123,19 @@ pub fn ensure(
     try log(gpa, arena, io, cache, .{ .url = url, .via = via, .path = iso, .against = against });
     try w.print("image: base: {s} via {s}\n", .{ iso, via });
     return iso;
+}
+
+/// `image fetch-base --cache DIR --root DIR`: the base image of `conf/base.zon` once (PB-05).
+pub fn command(init: std.process.Init, w: *Io.Writer, argv: []const []const u8) !void {
+    const arena = init.arena.allocator();
+    const raw = try args.pairs(enum { cache, root }, argv);
+    const cache = try args.path(try args.need(raw.get(.cache)));
+    const root_path = try args.path(try args.need(raw.get(.root)));
+    var root = try Io.Dir.cwd().openDir(init.io, root_path, .{});
+    defer root.close(init.io);
+    const limit: Io.Limit = .limited(1 << 20);
+    const text = try root.readFileAllocOptions(init.io, "conf/base.zon", arena, limit, .of(u8), 0);
+    const pin = try base.parse(init.gpa, arena, text);
+    const iso = try ensure(init.gpa, arena, init.io, w, cache, pin.image);
+    try w.print("image: base: {s}\n", .{iso});
 }

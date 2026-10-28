@@ -1,6 +1,6 @@
 # 09 Testing
 
-Specification chapter 9. Revision 24, 2026-10-24. Depends on: 01-overview, 03-installer,
+Specification chapter 9. Revision 25, 2026-10-29. Depends on: 01-overview, 03-installer,
 08-pipeline.
 
 ## 1. Kinds of test
@@ -28,7 +28,8 @@ Specification chapter 9. Revision 24, 2026-10-24. Depends on: 01-overview, 03-in
 
 Quick matrix for `check`: UEFI server 2 GiB encrypted DHCP fresh,
 `uefi-server-encrypted-fresh`; BIOS desktop 8 GiB plain static fresh,
-`bios-desktop-static-fresh` (MX-08); 4 CPUs each (MX-07). Full matrix nightly: every
+`bios-desktop-static-fresh` (MX-08); from D07.2 the update cell
+`uefi-server-encrypted-update` (MX-10); 4 CPUs each (MX-07). Full matrix nightly: every
 combination of the axes except (a) a desktop cell at 2 CPUs and 2 GiB, and (b) an update
 path "from the previous release" with a static network: 64 combinations, 16 excluded by
 (a), 12 more by (b), 36 cells, 3 hours on the build machine.
@@ -43,7 +44,8 @@ path "from the previous release" with a static network: 64 combinations, 16 excl
 | MX-06 | The install time of R-INST-07 is measured in every cell: the runner writes to the log, when a console expectation is met, the seconds since the emulator started (`--- at N s: TEXT`). Stage 1 runs from the start to the installer's reboot (`reboot: Restarting system`), stage 2 from that reboot to `zethro-setup: done`, the installed system's boot included. A cell's figures are QEMU's on the build machine; the reference box (R-BASE-04) is measured by the project owner. |
 | MX-07 | The runner gives each cell 4 virtual CPUs, and at most three cells run at once; a fourth starts when one of the three has ended (decision of the project owner, D06.2). The evidence of the increment that changes the runner's CPUs or concurrency gives the quick matrix's wall time and each cell's stage times before and after. The CPU axis above is the full matrix's (release 0.8 of REQUIREMENTS sec. 3) and is settled with D08.1. |
 | MX-08 | A static cell installs with a fixed address on QEMU's user network (10.0.2.0/24, gateway 10.0.2.2, whose DHCP hands out 10.0.2.15): its test image answers the installer's network questions with 10.0.2.20/24, gateway 10.0.2.2 and the name server 127.0.0.1, so a cell whose SSH reaches it proves the address is the static one. Nothing answers on 127.0.0.1 port 53, in the installer or in the installed system, whose stub resolver listens on 127.0.0.53, so a lookup fails at once as on a DHCP cell and nothing leaves the guest (IN-07). A blank answer does not work: on the static path netcfg 1.197 takes the gateway as the name server, the restricted network drops the queries, and each lookup of the mirror by `finish-install` and by stage 2 waits about 20 s (E, D06.2: stage 1 290 s instead of 153 s). The runner forwards the cell's SSH port to that address (`--guest`). The address reaches the netplan file through NP-01 (06-network), and the doctor reads it back (06 NP-03). |
-| MX-09 | Every quick cell verifies the `zethro` repository (08-pipeline RP-02, R-PIPE-04): QEMU forwards `10.0.2.100:80` of the guest's network to the runner's file server (`guestfwd`, a command per connection), which serves `zig-out/test-repo`, the repository of RP-05 built with the test key and the test `zethro-keyring`, to the guest alone; the test images' `zethro` source names `http://10.0.2.100/`. The check `ssh repo` runs `apt-get update` on that source alone through the test sudoers entry, then `apt-cache policy zethro-keyring`; the cell expects the `InRelease` fetched and the source in the policy, and forbids `NO_PUBKEY` and `not signed` (decision of the project owner, D07.1). |
+| MX-09 | Every quick cell verifies the `zethro` repository (08-pipeline RP-02, R-PIPE-04): QEMU forwards `10.0.2.100:80` of the guest's network to the runner's file server (`guestfwd`, a command per connection), which serves `zig-out/test-repo`, the repository of RP-05 built with the test key and the test `zethro-keyring`, to the guest alone, by an allow-listed path in which a `%XX` standing for an allowed character other than `/` is decoded first (E, D07.2: apt writes `+` as `%2b`); the test images' `zethro` source names `http://10.0.2.100/`. The check `ssh repo` runs `apt-get update` on that source alone through the test sudoers entry, then `apt-cache policy zethro-keyring`; the cell expects the `InRelease` fetched and the source in the policy, and forbids `NO_PUBKEY` and `not signed` (decision of the project owner, D07.1). |
+| MX-10 | The update cell `uefi-server-encrypted-update` installs the server test image as `uefi-server-encrypted-fresh` does and, after stage 2, updates it with `zethro-update` to the test version of the same tree, `<version>+t1`, which the runner's file server holds beside the image's own (08-pipeline RP-07, ZU-01 to ZU-07); then the doctor; then `zethro-update --undo`, back to the image's Zethro packages; then the doctor again. The checks `update`, `undo` and `versions` (each `zethro-*` package with its version, then the release file) run through the test sudoers entry. It is the third cell of the quick matrix (MX-07). The cell "from the previous release" of the matrix's update axis starts at D08.1, from the first tag that carries `zethro-update` (decision of the project owner, D07.2). |
 
 Known gaps, by decision of the project owner in D01.2: the quick matrix is UEFI server and
 BIOS server, plain disk, DHCP, fresh. Encrypted cells enter with D06.1, which verifies the
@@ -188,3 +190,4 @@ skin is verified by the screenshot cells (04 ID-03). R-INST-01 is verified by th
 | 22 | 2026-10-23 | Static cells with D06.2, not D06.1 (decision of the project owner on D06.1) |
 | 23 | 2026-10-23 | MX-07, 4 CPUs a cell, three cells at once; MX-08, the static cell, its name server 127.0.0.1; the quick BIOS cell `bios-desktop-static-fresh` (D06.2) |
 | 24 | 2026-10-24 | MX-09, the repository in every quick cell (D07.1) |
+| 25 | 2026-10-29 | MX-10, the update cell (D07.2 decisions) |

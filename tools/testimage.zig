@@ -8,9 +8,11 @@ const std = @import("std");
 
 /// IN-06: `/etc/sudoers.d/90-zethro-test` of a test image.
 pub const sudoers = "# Test images only (03-installer IN-06; SC-10): stage 2 again, " ++
-    "the doctor, the audit (09-testing MX-04), apt-get update of the zethro source (MX-09)." ++
+    "the doctor, the audit (09-testing MX-04), apt-get update of the zethro source (MX-09), " ++
+    "zethro-update and its undo (MX-10)." ++
     "\ntester ALL=(root) NOPASSWD: /usr/sbin/zethro-setup, /usr/sbin/zethro-doctor, " ++
-    "/usr/sbin/lynis, /usr/bin/apt-get -o " ++
+    "/usr/sbin/lynis, /usr/sbin/zethro-update \"\", /usr/sbin/zethro-update --undo, " ++
+    "/usr/bin/apt-get -o " ++
     "Dir\\:\\:Etc\\:\\:SourceList\\=/etc/apt/sources.list.d/zethro.sources -o " ++
     "Dir\\:\\:Etc\\:\\:SourceParts\\=- update\n";
 
@@ -36,8 +38,10 @@ test "test sudoers entry: stage 2, the doctor, the audit, the repository, test i
     try testing.expect(std.mem.startsWith(u8, s, "# "));
     // 09-testing MX-09: apt-get update of the zethro source alone, every argument fixed; sudoers
     // takes `:` and `=` in an argument escaped.
+    // 09-testing MX-10: zethro-update without an argument, and with --undo.
     const line = "\ntester ALL=(root) NOPASSWD: /usr/sbin/zethro-setup, " ++
-        "/usr/sbin/zethro-doctor, /usr/sbin/lynis, /usr/bin/apt-get -o " ++
+        "/usr/sbin/zethro-doctor, /usr/sbin/lynis, /usr/sbin/zethro-update \"\", " ++
+        "/usr/sbin/zethro-update --undo, /usr/bin/apt-get -o " ++
         "Dir\\:\\:Etc\\:\\:SourceList\\=/etc/apt/sources.list.d/zethro.sources -o " ++
         "Dir\\:\\:Etc\\:\\:SourceParts\\=- update\n";
     try testing.expect(std.mem.endsWith(u8, s, line));

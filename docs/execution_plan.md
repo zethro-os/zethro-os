@@ -1,6 +1,6 @@
 # Zethro OS Execution Plan
 
-Revision 41, 2026-10-29. Location: `docs/execution_plan.md`.
+Revision 44, 2026-10-29. Location: `docs/execution_plan.md`.
 
 The order in which Zethro OS is built and how each piece is checked and accepted. The
 working rules, the secure coding checklist and the test method are those of the Zethro
@@ -29,8 +29,8 @@ kernel project, kept as they are; this document restates what the distribution n
 | D05.1 | 0.5 | Hardening settings, AppArmor, Lynis | L | `accepted` |
 | D06.1 | 0.6 | Installer polish: questions, encryption, UEFI and BIOS, installer skin | L | `accepted` |
 | D06.2 | 0.6 | Static network cells | M | `accepted` |
-| D07.1 | 0.7 | Packages, signed repository, keyring, reproducible images | L | `review` |
-| D07.2 | 0.7 | `zethro-update` with undo; the update cell | M | `planned` |
+| D07.1 | 0.7 | Packages, signed repository, keyring, reproducible images | L | `accepted` |
+| D07.2 | 0.7 | `zethro-update` with undo; the update cell | M | `review` |
 | D08.1 | 0.8 | Full matrix, screenshots, hardware checklist | M | `planned` |
 | D09.1 | 0.9 | Website and guides | M | `planned` |
 | D10.1 | 1.0 | Release: signing, mirror, point-release process | S | `planned` |
@@ -308,19 +308,19 @@ answer).
 
 | Field | Content |
 |---|---|
-| Read | 08 sec. 3 and 4; 09 sec. 2 |
-| Files | `tools/update/main.zig`, `pkg/zethro-update/`, `tests/matrix/*update*.expect` |
+| Read | 08 sec. 3 and 4; 09 sec. 2 and 3 |
+| Files | `tools/update.zig` and `tools/update/`, `tools/pkg.zig` (`zethro-update`), `tools/repo_cmd.zig`, `build.zig`, `build_pkg.zig`, `build_data.zig`, `tools/image.zig` and `image_build.zig`, `tools/testimage.zig`, `tools/remote.zig`, `tools/expect.zig`, `tests/matrix/uefi-server-encrypted-update.expect` |
 | Closes | R-PIPE-05, R-SEC-08 |
 | Security | SC-03, SC-07, SC-10, SC-11 |
 
 | # | Task |
 |---|---|
-| 1 | `zethro-update` with the undo of the Zethro part (08 sec. 4); it verifies before install. |
-| 2 | The update cell: a 0.6 system, from the image of the tag `v0.6.0`, updates to the current release and passes the doctor; the undo restores the 0.6 Zethro packages (decision of the project owner, D07.1). |
+| 1 | `zethro-update` with the undo of the Zethro part (08 sec. 4, ZU-01 to ZU-07); it verifies before install. |
+| 2 | The update cell (09 MX-10): the branch's own server test image updates to the test version of the same tree, served by the runner, passes the doctor, and the undo restores the image's Zethro packages (decision of the project owner, D07.2). The cell from the previous release starts at D08.1, from the first tag that carries `zethro-update`. |
 
 | Evidence |
 |---|
-| T: a 0.6 system updates to 0.7 and passes the doctor; undo restores the 0.6 Zethro packages |
+| T: the update cell: the branch's image updates to `<version>+t1` and passes the doctor; the undo restores its Zethro packages at `<version>` and the doctor passes again |
 
 ### D08.1 Full matrix, screenshots, hardware checklist
 
@@ -434,3 +434,6 @@ own plan exists.
 | 39 | 2026-10-24 | D07.1 Files as built |
 | 40 | 2026-10-28 | D07.1 task 7 and Files by the decisions of the project owner on D07.1: the mirror redirect, the pool in every image, B19 |
 | 41 | 2026-10-29 | D07.1 `review` |
+| 42 | 2026-10-29 | D07.1 accepted (merged); D07.2 in progress |
+| 43 | 2026-10-29 | D07.2: the update cell from the branch's own image to a test version, its evidence line (decision of the project owner, D07.2) |
+| 44 | 2026-10-29 | D07.2 `review` |

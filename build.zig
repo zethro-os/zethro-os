@@ -33,8 +33,8 @@ const version = manifest.version[0..std.mem.lastIndexOfScalar(u8, manifest.versi
 /// Test roots; between them they reach every file under tools/, whose test blocks run
 /// with the root that imports them.
 const test_roots = [_][]const u8{
-    "lint",      "matrix", "image", "setup", "pkg", "doctor", "coverage", "theme",
-    "installer", "repo",   "serve",
+    "lint",      "matrix", "image", "setup",  "pkg", "doctor", "coverage", "theme",
+    "installer", "repo",   "serve", "update",
 };
 
 const Edition = data.Edition;
@@ -55,7 +55,6 @@ pub fn build(b: *std.Build) void {
     var paths: Paths = .options(b);
     const edition = b.option(Edition, "edition", "Edition of the image; both without it");
     const with_test = b.option(bool, "test", "Also build the test image (IN-06)") orelse false;
-
     const tool_target = buildMachine(b);
     const lint = addTool(b, "lint", tool_target, optimize);
     const matrix = addTool(b, "matrix", tool_target, optimize);
@@ -66,10 +65,11 @@ pub fn build(b: *std.Build) void {
     // (08-pipeline sec. 3), the installer's tool on the image.
     const setup = shipped(b, tools_step, "zethro-setup", "setup", target, optimize);
     const doctor = shipped(b, tools_step, "zethro-doctor", "doctor", target, optimize);
+    const update = shipped(b, tools_step, "zethro-update", "update", target, optimize);
     const di = shipped(b, tools_step, "zethro-di", "installer", target, optimize);
     const theme = themeRun(b, optimize, paths.cache);
     const pkg_tool = addTool(b, "pkg", target, optimize);
-    var pkg = pkgs.pkgRun(b, pkg_tool, setup, doctor, theme, manifest.version);
+    var pkg = pkgs.pkgRun(b, pkg_tool, setup, doctor, update, theme, manifest.version);
     pkg.di = di;
     // 08-pipeline PB-04, RP-02 to RP-06: the keyrings, the repositories, the file server.
     const repo_tool = addTool(b, "repo", tool_target, optimize);
@@ -305,10 +305,9 @@ fn imageRun(
         "--version", version,  "--variant",  variant,
         "--root",    ".",      "--setup",    setup,
         "--doctor",  doctor,   "--examples", pkgs.deb(b, pkg, "zethro-examples", "all"),
-        "--keyring", keyring,
+        "--keyring", keyring,  "--update",   pkgs.deb(b, pkg, "zethro-update", "amd64"),
         // 03-installer IN-11, IN-12: the skin and the installer's tool.
-         "--skin",     skin_dir,
-        "--di",
+        "--skin",    skin_dir, "--di",
     });
     run.step.dependOn(pkg.tools);
     run.step.dependOn(keyring_step);
@@ -346,7 +345,7 @@ fn quickMatrix(b: *std.Build, t: CellTools, paths: Paths, pkg: Pkg) *std.Build.S
     const desktop = imageRun(b, t.image, paths, .desktop, "test", pkg);
     // 08-pipeline RP-05, RP-06, 09-testing MX-09: the test repository, apt on the build
     // machine, and the file server each cell starts for the guest.
-    const test_repo = pkgs.testRepo(b, t.repo, pkg, cache);
+    const test_repo = pkgs.testRepo(b, t.repo, pkg, cache, repo_conf.url);
     const serve = b.addInstallArtifact(t.serve, .{});
     // 09-testing MX-03: the cells' disks on a tmpfs.
     const run_dir = paths.run orelse b.fmt("{s}/run", .{cache});

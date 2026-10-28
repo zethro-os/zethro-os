@@ -139,6 +139,11 @@ test "parse reads the setup, stage and repository checks" {
     const r = try parseOk("end login:\nssh repo\nexpect zethro InRelease\n");
     defer r.deinit(testing.allocator);
     try testing.expectEqual(Check.repo, r.phases[0].ssh.check);
+    const u = try parseOk("end login:\nssh update\nexpect x\nssh undo\nexpect y\nssh versions\n");
+    defer u.deinit(testing.allocator);
+    try testing.expectEqual(Check.update, u.phases[0].ssh.check);
+    try testing.expectEqual(Check.undo, u.phases[1].ssh.check);
+    try testing.expectEqual(Check.versions, u.phases[2].ssh.check);
     const s = try parseOk("end login:\nssh setup\nexpect zethro-setup: no change\n");
     defer s.deinit(testing.allocator);
     try testing.expectEqual(Check.setup, s.phases[0].ssh.check);

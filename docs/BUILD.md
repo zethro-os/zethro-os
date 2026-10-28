@@ -1,6 +1,6 @@
 # Building Zethro OS
 
-Revision 9, 2026-10-28. How to build and test this repository on the build machine
+Revision 10, 2026-10-29. How to build and test this repository on the build machine
 (08-pipeline sec. 1). `zig build` is the only entry point (STANDARD LG-04).
 
 ## 1. Build machine
@@ -47,7 +47,7 @@ tmpfs directory given with `-Drun`.
 | Command | Does | State |
 |---|---|---|
 | `zig build` | Builds the tools `lint`, `matrix`, `image`, `pkg`, `repo`, `zethro-setup` and `zethro-doctor` into `zig-out/bin` | Works |
-| `zig build tools` | `zethro-setup` and `zethro-doctor`; the updater arrives with D07.1 | Works |
+| `zig build tools` | `zethro-setup`, `zethro-doctor`, `zethro-update` and `zethro-di` | Works |
 | `zig build theme` | The theme tree of 04 TH-01 under `zig-out/theme/` | Works |
 | `zig build pkg` | `zig-out/pkg/zethro-setup_<version>_amd64.deb`, `zethro-doctor_<version>_amd64.deb` and `zethro-theme_<version>_all.deb` | Works |
 | `zig build test` | Unit tests of every file under `tools/` | Works |

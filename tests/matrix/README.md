@@ -6,7 +6,7 @@ The cells of 09-testing sec. 2, one expectation file each, run by `tools/matrix.
 
 | Command | Does |
 |---|---|
-| `zig build check -Dbase=<base image> -Dcache=<dir>` | Lint, unit tests, the server and desktop test images and the quick matrix |
+| `zig build check -Dcache=<dir> [-Dbase=<base image>]` | Lint, unit tests, the server and desktop test images and the quick matrix |
 | `zig-out/bin/matrix --cell ... ` | One cell by hand, after `zig build`, which installs the current runner; the options are those `build.zig` passes. V, D03.1: a runner left in `zig-out/bin` from before D02.1 lacks `restrict=on`, and its cell reaches the network |
 
 The quick matrix (09-testing sec. 2, from D03.1) is two cells, one on each test image
@@ -42,7 +42,7 @@ cell's report: a passed cell shows in the build summary only, a failed one print
 there; the logs are in `zig-out/test/` either way. The server cell may run 900 s,
 the desktop cell 1800 s (`--timeout`); the runner verifies
 the image against the `.sha256` file the builder writes beside it (`--sums`, SC-07). Without
-`-Dbase` and `-Dcache` the quick matrix is reported as not run and `check` fails
+`-Dcache` the quick matrix is reported as not run and `check` fails
 (docs/PROCESS.md rule 11).
 Each cell has 4 CPUs, and at most three cells run at once (09-testing MX-07). The desktop
 test image installs with the static address 10.0.2.20/24 on QEMU's user network, whose DHCP

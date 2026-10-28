@@ -1,6 +1,6 @@
 # Building Zethro OS
 
-Revision 8, 2026-10-24. How to build and test this repository on the build machine
+Revision 9, 2026-10-28. How to build and test this repository on the build machine
 (08-pipeline sec. 1). `zig build` is the only entry point (STANDARD LG-04).
 
 ## 1. Build machine
@@ -52,8 +52,8 @@ tmpfs directory given with `-Drun`.
 | `zig build pkg` | `zig-out/pkg/zethro-setup_<version>_amd64.deb`, `zethro-doctor_<version>_amd64.deb` and `zethro-theme_<version>_all.deb` | Works |
 | `zig build test` | Unit tests of every file under `tools/` | Works |
 | `zig build lint` | Lint of the whole tree and `zig fmt --check` | Works |
-| `zig build image -Dbase=<base image> -Dcache=<dir> -Dsigning-key=<GnuPG home> [-Dedition=server] [-Dtest=true]` | The installer image of one edition, both without `-Dedition`; with `-Dtest` also the test image (IN-06). A product image carries the keyring of `-Dsigning-key` and fails without it (08-pipeline PB-04) | Works |
-| `zig build check -Dbase=<base image> -Dcache=<dir> [-Drun=<tmpfs dir>]` | `lint`, `test`, the per-build test key in `<cache>/test-signing-key`, the test repository `zig-out/test-repo` and its apt check (RP-06), both test images and the quick matrix, each step as soon as its inputs exist | Works; without the two options it fails as not run |
+| `zig build image -Dcache=<dir> -Dsigning-key=<GnuPG home> [-Dbase=<base image>] [-Dedition=server] [-Dtest=true]` | The installer image of one edition, both without `-Dedition`; with `-Dtest` also the test image (IN-06). A product image carries the keyring of `-Dsigning-key` and fails without it (08-pipeline PB-04) | Works |
+| `zig build check -Dcache=<dir> [-Dbase=<base image>] [-Drun=<tmpfs dir>]` | `lint`, `test`, the per-build test key in `<cache>/test-signing-key`, the test repository `zig-out/test-repo` and its apt check (RP-06), both test images and the quick matrix, each step as soon as its inputs exist | Works; without `-Dcache` it fails as not run |
 | `zig build repo -Dsigning-key=<GnuPG home>` | The `zethro` repository in `zig-out/repo`, signed (RP-05); the key directory's path at most 87 bytes, for gpg-agent's socket | Works; fails without the key |
 | `zig build matrix`, `site`, `release` | 08-pipeline sec. 1 | Fail, naming the increment that brings them |
 

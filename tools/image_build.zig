@@ -22,6 +22,8 @@ const image_pool = @import("image_pool.zig");
 const poollock = @import("poollock.zig");
 const upstream = @import("upstream.zig");
 const cpio = @import("cpio.zig");
+const image_index = @import("image_index.zig");
+const runTool = @import("image_tool.zig").runTool;
 
 const max_conf = 1 << 20;
 const max_tool_output = 64 << 20;
@@ -54,7 +56,12 @@ pub fn run(
         w,
         &.{ "xorriso", "-indev", o.base, "-find", "/pool", "-name", "*.deb" },
     );
-    const pool = try image.poolNames(arena, listing);
+    var pool = try image.poolNames(arena, listing);
+    // IN-07: the image's own pool, in its package repository, installed by stage 1.
+    const lock = try image_pool.readLock(gpa, arena, io, root);
+    defer lock.deinit(gpa);
+    const locked = try poollock.forEdition(arena, lock.entries, o.edition);
+    for (locked) |e| try pool.put(arena, e.package, {});
     const test_values = if (o.variant == .testing)
         try testValues(gpa, arena, io, w, root, o, stage)
     else
@@ -62,7 +69,9 @@ pub fn run(
     const pending = try writePreseeds(gpa, arena, io, root, stage, o, &pool, test_values, w);
     try writeFixed(arena, io, root, stage, o, pin, pending);
     try writeSkin(arena, io, stage, o);
-    try stagePool(gpa, arena, io, w, root, stage, o, pin);
+    try stagePool(gpa, arena, io, w, root, stage, o, pin, locked);
+    const cache_pool = try join(arena, o.cache, "archive/pool");
+    try image_index.write(gpa, arena, io, w, o.base, stage, cache_pool, locked);
 
     const out = try join(arena, o.cache, try image.outputName(arena, o));
     const part = try std.fmt.allocPrint(arena, "{s}.part", .{out});
@@ -75,11 +84,14 @@ pub fn run(
 }
 
 /// What the stage tree and the skin add to the base image.
-fn mapsOf(arena: std.mem.Allocator, stage: []const u8, o: image.Options) ![8]image.Map {
+fn mapsOf(arena: std.mem.Allocator, stage: []const u8, o: image.Options) ![10]image.Map {
     const skin_initrd = "/install.amd/gtk/zethro-skin.cpio";
     return .{
         .{ .from = try join(arena, stage, "preseed"), .to = "/preseed" },
         .{ .from = try join(arena, stage, "zethro"), .to = "/zethro" },
+        // IN-07: the pool beside the base's, and the indexes that name both.
+        .{ .from = try join(arena, stage, "debian/pool"), .to = "/pool" },
+        .{ .from = try join(arena, stage, "dists"), .to = "/dists/trixie" },
         .{ .from = try join(arena, stage, "grub.cfg"), .to = "/boot/grub/grub.cfg" },
         .{ .from = try join(arena, stage, "isolinux.cfg"), .to = "/isolinux/isolinux.cfg" },
         // 03-installer IN-12, 04-desktop BT-01: the skin initrd and the boot menus' skins.
@@ -90,8 +102,8 @@ fn mapsOf(arena: std.mem.Allocator, stage: []const u8, o: image.Options) ![8]ima
     };
 }
 
-/// The pool (03-installer IN-02, IN-07): the Zethro packages on every image, the locked
-/// packages and the upstream archives on a test image.
+/// The pools (03-installer IN-02, IN-07): the locked packages in the image's repository and
+/// the Zethro packages on every image, the upstream archives on a test image.
 fn stagePool(
     gpa: std.mem.Allocator,
     arena: std.mem.Allocator,
@@ -101,18 +113,18 @@ fn stagePool(
     stage: []const u8,
     o: image.Options,
     pin: base.Base,
+    locked: []const poollock.Entry,
 ) !void {
     const testing_image = o.variant == .testing;
-    const lock = if (testing_image) try image_pool.readLock(gpa, arena, io, root) else null;
-    defer if (lock) |l| l.deinit(gpa);
     // 02-base UP-04: the upstream archives on a test image.
     const extras = if (testing_image)
         (try upstream.parse(gpa, arena, try readZ(arena, io, root, "conf/upstream.zon"))).archives
     else
         &.{};
     try image_pool.stage(gpa, arena, io, w, .{
-        // IN-07: the entries of the image's edition, so stage 2 installs no other's.
-        .locked = if (lock) |l| try poollock.forEdition(arena, l.entries, o.edition) else &.{},
+        .locked = locked,
+        .repo_out = try join(arena, stage, "debian"),
+        .cache = o.cache,
         .cache_pool = try join(arena, o.cache, "archive/pool"),
         .mirror = pin.mirror,
         .debs = if (o.theme) |t|
@@ -359,32 +371,6 @@ fn writeSkin(arena: std.mem.Allocator, io: Io, stage: []const u8, o: image.Optio
 
 fn entryLess(_: void, a: cpio.Entry, b: cpio.Entry) bool {
     return std.mem.order(u8, a.path, b.path) == .lt;
-}
-
-/// Runs a tool and returns its standard output; a failure shows the tool's standard error,
-/// escaped (SC-04), and returns error.ToolFailed.
-fn runTool(
-    gpa: std.mem.Allocator,
-    arena: std.mem.Allocator,
-    io: Io,
-    w: *Io.Writer,
-    argv: []const []const u8,
-) ![]const u8 {
-    const res = try std.process.run(gpa, io, .{
-        .argv = argv,
-        .stdout_limit = .limited(max_tool_output),
-        .stderr_limit = .limited(max_tool_output),
-    });
-    defer gpa.free(res.stdout);
-    defer gpa.free(res.stderr);
-    if (!res.term.success()) {
-        try w.print(
-            "image: {s} failed ({f}):\n{f}\n",
-            .{ argv[0], res.term, std.ascii.hexEscape(res.stderr, .upper) },
-        );
-        return error.ToolFailed;
-    }
-    return arena.dupe(u8, res.stdout);
 }
 
 fn readZ(arena: std.mem.Allocator, io: Io, root: Io.Dir, path: []const u8) ![:0]const u8 {

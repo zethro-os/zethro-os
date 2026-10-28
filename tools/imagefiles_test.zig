@@ -284,6 +284,7 @@ test "sources name the live mirror and the security origin" {
         .image = .{
             .name = "debian-13.0.0-amd64-DVD-1.iso",
             .sha256 = "c998fe73ca8dbce235f189a2a92873bf0a8f70b0982f361629a18a0f38b6fe92",
+            .url = "https://cdimage.debian.org/debian-cd/13.0.0/amd64/iso-dvd",
         },
     };
     const s = try render(sources, .{b});

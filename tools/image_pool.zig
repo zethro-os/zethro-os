@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: BSD-2-Clause
-//! The pool of an image (03-installer IN-02, IN-07; 08-pipeline sec. 2 step 2): the
-//! `zethro-setup` package on every image, and on a test image the packages of
-//! `conf/packages/pool.lock`. A locked file is taken from the cache when its SHA-256 matches,
-//! fetched once from the mirror of `conf/base.zon` otherwise, and checked again before it is
-//! staged; the image gets the files, its own lock and `SHA256SUMS` for `late.sh`.
+//! The pools of an image (03-installer IN-02, IN-07; 08-pipeline sec. 2 step 2): the packages
+//! of `conf/packages/pool.lock` in the image's package repository, at the `Filename` of their
+//! entries; the Zethro packages, and on a test image the upstream archives, in `/zethro/pool`
+//! with its own lock and `SHA256SUMS` for `late.sh`. A locked file is taken from the cache when
+//! its SHA-256 matches, fetched once from the mirror of `conf/base.zon` otherwise, each fetch
+//! a line of the fetch log (PB-05), and checked again before it is staged.
 //!
 //! Invariants: no file enters the stage tree before its SHA-256 matched (SC-03); `curl`
 //! runs by argument vector, HTTPS only, to the validated mirror and a path the lock's
@@ -12,6 +13,7 @@
 const std = @import("std");
 const Io = std.Io;
 const pkg = @import("pkg.zig");
+const fetch = @import("fetch_base.zig");
 const poollock = @import("poollock.zig");
 const sha256 = @import("sha256.zig");
 const upstream = @import("upstream.zig");
@@ -19,8 +21,12 @@ const upstream = @import("upstream.zig");
 const max_lock = 1 << 20;
 
 pub const Input = struct {
-    /// The parsed `conf/packages/pool.lock`, or no entries for a product image.
+    /// The entries of `conf/packages/pool.lock` the image's edition needs.
     locked: []const poollock.Entry,
+    /// `<stage>/debian`, the root of the pool in the image's package repository (IN-07).
+    repo_out: []const u8,
+    /// The cache, for the fetch log.
+    cache: []const u8,
     /// `<cache>/archive/pool`, where fetched files are kept.
     cache_pool: []const u8,
     /// The mirror of `conf/base.zon`, validated by `base.zig`.
@@ -49,9 +55,10 @@ pub fn stage(
     var entries: std.ArrayList(poollock.Entry) = .empty;
     for (in.locked) |e| {
         const cached = try join(arena, in.cache_pool, e.basename());
-        try ensure(gpa, arena, io, w, e, cached, in.mirror);
-        try copyChecked(gpa, io, cached, try join(arena, in.out, e.basename()), e.sha256);
-        try entries.append(arena, e);
+        try ensure(gpa, arena, io, w, e, cached, in);
+        const to = try join(arena, in.repo_out, e.filename);
+        try cwd.createDirPath(io, std.fs.path.dirname(to).?);
+        try copyChecked(gpa, io, cached, to, e.sha256);
     }
     for (in.debs) |deb| {
         const e = try zethroEntry(gpa, arena, io, deb);
@@ -73,8 +80,9 @@ pub fn stage(
     try upstreamSums(&text.writer, in.archives);
     try put(io, try join(arena, in.out, "SHA256SUMS"), text.written());
     try w.print(
-        "image: pool: {d} packages, {d} upstream archives\n",
-        .{ entries.items.len, in.archives.len },
+        "image: pool: {d} packages in the image's repository, {d} Zethro packages, " ++
+            "{d} upstream archives\n",
+        .{ in.locked.len, entries.items.len, in.archives.len },
     );
 }
 
@@ -87,14 +95,14 @@ fn ensure(
     w: *Io.Writer,
     e: poollock.Entry,
     cached: []const u8,
-    mirror: []const u8,
+    in: Input,
 ) !void {
     const cwd = Io.Dir.cwd();
     if (sha256.matches(gpa, io, cwd, cached, e.sha256)) |same| {
         if (same) return;
     } else |err| if (err != error.FileNotFound) return err;
     const part = try partPath(arena, cached, std.os.linux.getpid());
-    const url = try std.fmt.allocPrint(arena, "{s}/{s}", .{ mirror, e.filename });
+    const url = try std.fmt.allocPrint(arena, "{s}/{s}", .{ in.mirror, e.filename });
     try w.print("image: pool: fetching {s}\n", .{e.filename});
     const res = try std.process.run(gpa, io, .{
         .argv = &.{ "curl", "--proto", "=https", "--tlsv1.2", "-sS", "-f", "-o", part, url },
@@ -112,6 +120,11 @@ fn ensure(
         return error.PoolChecksumMismatch;
     }
     try Io.Dir.rename(cwd, part, cwd, cached, io);
+    // PB-05: the fetch log.
+    var line: Io.Writer.Allocating = .init(arena);
+    const secs = @divFloor(Io.Clock.real.now(io).nanoseconds, std.time.ns_per_s);
+    try fetch.logLine(&line.writer, @intCast(secs), url, url, e.size, e.sha256, "pool.lock");
+    try fetch.appendLog(io, in.cache, line.written());
 }
 
 /// The file a fetch writes before its rename: named after the process, since the two test

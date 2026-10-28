@@ -12,6 +12,7 @@
 const std = @import("std");
 const pkglist = @import("pkglist.zig");
 const args = @import("args.zig");
+const base = @import("base.zig");
 const imagefiles = @import("imagefiles.zig");
 const build = @import("image_build.zig");
 
@@ -177,6 +178,16 @@ pub fn main(init: std.process.Init) !u8 {
     var stdout: std.Io.File.Writer = .init(.stdout(), init.io, &buf);
     const w = &stdout.interface;
     const argv = try init.minimal.args.toSlice(arena);
+    // 08-pipeline PB-05: `image fetch-base --cache DIR --root DIR`, the base image once.
+    if (argv.len == 6 and std.mem.eql(u8, argv[1], "fetch-base")) {
+        fetchBase(init, w, argv[2..]) catch |err| {
+            try w.print("image: base: failed: {t}\n", .{err});
+            try w.flush();
+            return 1;
+        };
+        try w.flush();
+        return 0;
+    }
     var o = parseArgs(argv[1..]) catch |err| {
         try w.print("image: {t}\n{s}", .{ err, usage });
         try w.flush();
@@ -192,6 +203,21 @@ pub fn main(init: std.process.Init) !u8 {
     return 0;
 }
 
+fn fetchBase(init: std.process.Init, w: *std.Io.Writer, argv: []const []const u8) !void {
+    const arena = init.arena.allocator();
+    const raw = try args.pairs(enum { cache, root }, argv);
+    const cache = try args.path(try args.need(raw.get(.cache)));
+    const root_path = try args.path(try args.need(raw.get(.root)));
+    var root = try std.Io.Dir.cwd().openDir(init.io, root_path, .{});
+    defer root.close(init.io);
+    const limit: std.Io.Limit = .limited(1 << 20);
+    const text = try root.readFileAllocOptions(init.io, "conf/base.zon", arena, limit, .of(u8), 0);
+    const pin = try base.parse(init.gpa, arena, text);
+    const run = @import("fetch_base_run.zig");
+    const iso = try run.ensure(init.gpa, arena, init.io, w, cache, pin.image);
+    try w.print("image: base: {s}\n", .{iso});
+}
+
 // The build sequence is reached only through `main`, which a test build does not analyse;
 // its recipe module is named here so that its tests run (IN-01).
 test {
@@ -201,6 +227,8 @@ test {
     _ = @import("partman.zig");
     _ = @import("image_pool.zig");
     _ = @import("testimage.zig");
+    _ = @import("image_repo.zig");
+    _ = @import("fetch_base.zig");
 }
 
 const testing = std.testing;

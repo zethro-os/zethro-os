@@ -19,9 +19,10 @@ pub const Base = struct {
     image: Image,
 };
 
-/// The base image the installer image is built from (03-installer sec. 1): a file name and
-/// its SHA-256 as lower-case hex.
-pub const Image = struct { name: []const u8, sha256: []const u8 };
+/// The base image the installer image is built from (03-installer sec. 1): a file name, its
+/// SHA-256 as lower-case hex, and the directory on Debian's CD host that holds it with its
+/// signed `SHA256SUMS` (08-pipeline PB-05).
+pub const Image = struct { name: []const u8, sha256: []const u8, url: []const u8 };
 
 pub const Error = error{ BadSuite, BadRelease, BadComponent, BadMirror, BadSnapshot, BadImage };
 
@@ -42,6 +43,18 @@ pub fn validate(b: Base) Error!void {
         return error.BadMirror;
     if (!validSnapshot(b.snapshot)) return error.BadSnapshot;
     if (!validImageName(b.image.name) or !validSha256(b.image.sha256)) return error.BadImage;
+    if (!validImageUrl(b.image.url)) return error.BadImage;
+}
+
+/// `https://cdimage.debian.org/` and a path of safe characters, without a closing slash.
+fn validImageUrl(s: []const u8) bool {
+    const host = "https://cdimage.debian.org/";
+    if (!std.mem.startsWith(u8, s, host) or s.len == host.len or s[s.len - 1] == '/') return false;
+    for (s[host.len..]) |c| {
+        if (!std.ascii.isAlphanumeric(c) and std.mem.indexOfScalar(u8, "._+-/", c) == null)
+            return false;
+    }
+    return std.mem.indexOf(u8, s, "..") == null;
 }
 
 /// `[A-Za-z0-9._+-]+\.iso`, not starting with `-` or `.`: a plain file name, no path.

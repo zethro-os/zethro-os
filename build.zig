@@ -52,7 +52,7 @@ pub fn build(b: *std.Build) void {
         .cpu_model = .{ .explicit = &std.Target.x86.cpu.x86_64_v3 },
     } });
     const optimize: std.builtin.OptimizeMode = .ReleaseSafe;
-    const paths: Paths = .options(b);
+    var paths: Paths = .options(b);
     const edition = b.option(Edition, "edition", "Edition of the image; both without it");
     const with_test = b.option(bool, "test", "Also build the test image (IN-06)") orelse false;
 
@@ -60,6 +60,7 @@ pub fn build(b: *std.Build) void {
     const lint = addTool(b, "lint", tool_target, optimize);
     const matrix = addTool(b, "matrix", tool_target, optimize);
     const image = addTool(b, "image", tool_target, optimize);
+    if (paths.base == null) if (paths.cache) |c| fetchBase(b, image, &paths, c);
     const tools_step = b.step("tools", "The Zethro tools");
     // 03-installer ST-08, 09-testing sec. 5, IN-11: setup and doctor with their packages
     // (08-pipeline sec. 3), the installer's tool on the image.
@@ -248,6 +249,8 @@ const Paths = struct {
     run: ?[]const u8,
     /// 08-pipeline PB-04: a GnuPG home with the release key, never in the repository.
     signing_key: ?[]const u8,
+    /// PB-05: the fetch of the base image into the cache, when -Dbase is not given.
+    base_step: ?*std.Build.Step = null,
     fn options(b: *std.Build) Paths {
         return .{
             .base = b.option([]const u8, "base", "The base image of conf/base.zon (a local file)"),
@@ -258,7 +261,20 @@ const Paths = struct {
     }
 };
 
-/// One run of the image builder; fails as not run without -Dbase and -Dcache.
+/// 03-installer sec. 1, PB-05: without -Dbase, the netinst of `conf/base.zon` fetched once
+/// into `<cache>/fetch/<name>/`, checked against Debian's signed sums and the pin.
+fn fetchBase(b: *std.Build, image: *std.Build.Step.Compile, paths: *Paths, cache: []const u8) void {
+    const run = b.addRunArtifact(image);
+    run.setCwd(b.path(""));
+    run.addArgs(&.{ "fetch-base", "--cache", cache, "--root", "." });
+    run.has_side_effects = true;
+    passes(run, "image: base: ");
+    const stem = pin.image.name[0 .. pin.image.name.len - ".iso".len];
+    paths.base = b.fmt("{s}/fetch/{s}/{s}", .{ cache, stem, pin.image.name });
+    paths.base_step = &run.step;
+}
+
+/// One run of the image builder; fails as not run without -Dcache.
 fn imageRun(
     b: *std.Build,
     image: *std.Build.Step.Compile,
@@ -277,6 +293,7 @@ fn imageRun(
     const run = b.addRunArtifact(image);
     run.setCwd(b.path(""));
     run.setEnvironmentVariable("SOURCE_DATE_EPOCH", pkg.epoch);
+    if (paths.base_step) |s| run.step.dependOn(s);
     const setup = pkgs.deb(b, pkg, "zethro-setup", "amd64");
     const doctor = pkgs.deb(b, pkg, "zethro-doctor", "amd64");
     const keyring = if (testing)
@@ -321,7 +338,7 @@ const CellTools = struct {
 
 fn quickMatrix(b: *std.Build, t: CellTools, paths: Paths, pkg: Pkg) *std.Build.Step {
     const cache = paths.cache orelse return &b.addFail(
-        "quick matrix not run: give -Dbase=<base image> and -Dcache=<dir> (tests/matrix/README.md)",
+        "quick matrix not run: give -Dcache=<dir> (tests/matrix/README.md)",
     ).step;
     if (paths.base == null)
         return &b.addFail("quick matrix not run: give -Dbase=<base image>").step;

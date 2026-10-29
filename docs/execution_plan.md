@@ -1,6 +1,6 @@
 # Zethro OS Execution Plan
 
-Revision 45, 2026-10-29. Location: `docs/execution_plan.md`.
+Revision 46, 2026-10-29. Location: `docs/execution_plan.md`.
 
 The order in which Zethro OS is built and how each piece is checked and accepted. The
 working rules, the secure coding checklist and the test method are those of the Zethro
@@ -31,7 +31,8 @@ kernel project, kept as they are; this document restates what the distribution n
 | D06.2 | 0.6 | Static network cells | M | `accepted` |
 | D07.1 | 0.7 | Packages, signed repository, keyring, reproducible images | L | `accepted` |
 | D07.2 | 0.7 | `zethro-update` with undo; the update cell | M | `accepted` |
-| D08.1 | 0.8 | Full matrix, screenshots, hardware checklist | M | `in progress` |
+| D08.1 | 0.8 | Full matrix and nightly report | L | `in progress` |
+| D08.2 | 0.8 | Screenshots, GRUB font, hardware checklist | M | `planned` |
 | D09.1 | 0.9 | Website and guides | M | `planned` |
 | D10.1 | 1.0 | Release: signing, mirror, point-release process | S | `planned` |
 | D20.x | 2.0 | Live installer; Core preinstalled; kernel editions | - | `planned` |
@@ -322,25 +323,44 @@ answer).
 |---|
 | T: the update cell: the branch's image updates to `<version>+t1` and passes the doctor; the undo restores its Zethro packages at `<version>` and the doctor passes again |
 
-### D08.1 Full matrix, screenshots, hardware checklist
+### D08.1 Full matrix and nightly report
 
 | Field | Content |
 |---|---|
-| Read | 09 |
-| Files | `tests/matrix/` (all cells), `tools/matrix.zig` (screenshots, nightly report), `tools/runner.zig` (connection log), `tests/hardware.md` |
-| Closes | R-BASE-04, R-BASE-05, R-SEC-07, R-DESK-06; rules MX-01 and MX-02 of 09-testing |
+| Read | 09 sec. 2 and 3; 03 IN-06 |
+| Files | `build.zig.zon` (0.8.0), `tools/cells.zig`, `conf/matrix.zon`, `tests/matrix/` (every cell, its parts), `tools/expect.zig` (`include`, `reboot`, the scope of `allow`), `tools/runner.zig` (connection log, reboot, result file), `tools/matrix.zig` (report), `tools/lint*.zig` (MX-01), `tools/image*.zig` (variants, the previous release), `build.zig`, `build_pkg.zig`, `build_data.zig`, `conf/host/zethro-matrix.service`, `conf/host/zethro-matrix.timer`, `docs/guides/admin.md` |
+| Closes | rules MX-01 and MX-02 of 09-testing |
 | Security | SC-05 |
 
 | # | Task |
 |---|---|
-| 1 | The UEFI cells reboot after stage 2: the expectation format and the runner take an allow for the first boot and a forbid for the second, so the GRUB `bli` line of 03-installer ST-07 is allowed on the first boot and forbidden on the second; stage 1 stays Debian's (decision of the project owner, D02.1). |
-| 2 | The connection log becomes part of every cell: the runner watches the emulator's sockets while the cell runs, logs each one, and fails the cell when the emulator opens a socket on a non-loopback address (09-testing MX-02; decision of the project owner, D03.1, after a cell run by hand with a runner older than `restrict=on` reached the network). |
-| 3 | The screenshot cells of 04-desktop ID-03, moved from D06.1: the graphical installer writes nothing to the serial line, so the runner takes QEMU screendumps at timed points after the serial line goes quiet, at the language, disk and progress screens (decision of the project owner, D06.1). |
-| 4 | GRUB's font built from DejaVu Sans, as 04-desktop sec. 2.1 first named it, in place of Unifont (BT-02; decision of the project owner, D06.1). |
+| 1 | The version 0.8.0; the previous release `v0.7.0` (decision of the project owner, D08.1). |
+| 2 | The UEFI cells reboot after stage 2 (09 MX-14): the GRUB `bli` line of 03-installer ST-07 allowed on the first boot and forbidden on the second; stage 1 stays Debian's (decision of the project owner, D02.1). |
+| 3 | The connection log in every cell (09 MX-02; decision of the project owner, D03.1). |
+| 4 | The full matrix of 09 sec. 2: the memory axis at 4 CPUs, 30 cells, eight test images per run, the previous release's cells (MX-11 to MX-13), the count checked by the lint (MX-01); `zig build matrix` and its report; the timer and service units under `conf/host/`, documented in the admin guide (MX-15; decisions of the project owner, D08.1). |
 
 | Evidence |
 |---|
 | T: one complete nightly report without failure |
+
+### D08.2 Screenshots, GRUB font, hardware checklist
+
+| Field | Content |
+|---|---|
+| Read | 09 sec. 4; 04 sec. 2.1 |
+| Files | `tests/matrix/` (screenshot cells), `tools/runner.zig` (timed screendumps), `tools/theme_boot.zig` (the GRUB font), `tests/hardware.md` |
+| Closes | R-BASE-04, R-BASE-05, R-SEC-07, R-DESK-06 |
+| Security | SC-05 |
+
+| # | Task |
+|---|---|
+| 1 | The screenshot cells of 04-desktop ID-03, moved from D06.1: the graphical installer writes nothing to the serial line, so the runner takes QEMU screendumps at timed points after the serial line goes quiet, at the language, disk and progress screens (decision of the project owner, D06.1). |
+| 2 | GRUB's font built from DejaVu Sans, as 04-desktop sec. 2.1 first named it, in place of Unifont (BT-02; decision of the project owner, D06.1). |
+| 3 | `tests/hardware.md`, the checklist of 09 sec. 4 with VirtualBox among its items; the H items, the reference box among them, are the project owner's (decision of the project owner, D08.1). |
+
+| Evidence |
+|---|
+| T: the screenshot cells pass and their screens are in the evidence |
 | H: the checklist on the three machines of the Test machines row in `docs/PROCESS.md`, Secure Boot on |
 
 ### D09.1 Website and guides
@@ -379,12 +399,12 @@ own plan exists.
 
 | Area | Requirement: closed by |
 |---|---|
-| BASE | 01: D01.1; 02: D01.1; 03: D03.1; 04: D08.1; 05: D08.1; 06: D02.2 |
+| BASE | 01: D01.1; 02: D01.1; 03: D03.1; 04: D08.2; 05: D08.2; 06: D02.2 |
 | INST | 01: D06.1; 02: D02.1; 03: D02.1; 04: D02.1; 05: D06.1; 06: D20.x |
-| DESK | 01: D03.1; 02: D03.2; 03: D03.1; 04: D03.1; 05: D03.2; 06: D08.1 |
+| DESK | 01: D03.1; 02: D03.2; 03: D03.1; 04: D03.1; 05: D03.2; 06: D08.2 |
 | TOOL | 01: D02.2; 02: D04.1; 03: D04.1; 04: D04.1; 05: D04.1 |
 | NET | 01: D02.1; 02: D02.2; 03: D02.1; 04: D02.1; 05: D02.1 |
-| SEC | 01: D02.2; 02: D05.1; 03: D02.2; 04: D05.1; 05: D02.2; 06: D05.1; 07: D08.1; 08: D07.2; 09: D01.1; 10: D10.1 |
+| SEC | 01: D02.2; 02: D05.1; 03: D02.2; 04: D05.1; 05: D02.2; 06: D05.1; 07: D08.2; 08: D07.2; 09: D01.1; 10: D10.1 |
 | PIPE | 01: D01.2; 02: D07.1; 03: D01.2; 04: D07.1; 05: D07.2; 06: D10.1; 07: D09.1 |
 | DOC | 01: D01.1; 02: baseline; 03: D09.1; 04: D01.1 |
 | RT | 01: D10.1; 02: D20.x; 03: D20.x |
@@ -438,3 +458,4 @@ own plan exists.
 | 43 | 2026-10-29 | D07.2: the update cell from the branch's own image to a test version, its evidence line (decision of the project owner, D07.2) |
 | 44 | 2026-10-29 | D07.2 `review` |
 | 45 | 2026-10-29 | D07.2 accepted (merged); D08.1 in progress |
+| 46 | 2026-10-29 | D08.1 split into D08.1, the full matrix and the nightly report, and D08.2, screenshots, GRUB font and hardware checklist (decisions of the project owner, D08.1) |

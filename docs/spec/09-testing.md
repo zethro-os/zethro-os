@@ -1,6 +1,6 @@
 # 09 Testing
 
-Specification chapter 9. Revision 25, 2026-10-29. Depends on: 01-overview, 03-installer,
+Specification chapter 9. Revision 26, 2026-10-29. Depends on: 01-overview, 03-installer,
 08-pipeline.
 
 ## 1. Kinds of test
@@ -21,23 +21,25 @@ Specification chapter 9. Revision 25, 2026-10-29. Depends on: 01-overview, 03-in
 |---|---|
 | Firmware | UEFI (OVMF, Secure Boot on), BIOS |
 | Edition | desktop, server |
-| CPUs, memory | 2 and 2 GiB; 8 and 8 GiB |
+| Memory | 2 GiB; 8 GiB; every cell with 4 CPUs (MX-07; decision of the project owner, D08.1) |
 | Encryption | on, off |
 | Network | DHCP; static through netplan |
 | Update path | fresh; from the previous release |
 
 Quick matrix for `check`: UEFI server 2 GiB encrypted DHCP fresh,
-`uefi-server-encrypted-fresh`; BIOS desktop 8 GiB plain static fresh,
-`bios-desktop-static-fresh` (MX-08); from D07.2 the update cell
-`uefi-server-encrypted-update` (MX-10); 4 CPUs each (MX-07). Full matrix nightly: every
-combination of the axes except (a) a desktop cell at 2 CPUs and 2 GiB, and (b) an update
-path "from the previous release" with a static network: 64 combinations, 16 excluded by
-(a), 12 more by (b), 36 cells, 3 hours on the build machine.
+`uefi-server-2g-encrypted-dhcp-fresh`; BIOS desktop 8 GiB plain static fresh,
+`bios-desktop-8g-plain-static-fresh` (MX-08); from D07.2 the update cell
+`uefi-server-2g-encrypted-dhcp-update` (MX-10); 4 CPUs each (MX-07). Full matrix nightly
+(MX-15): every fresh combination of the axes but a desktop at 2 GiB, 24 cells, and the
+cells "from the previous release" that the previous tag's two test images make (MX-12): the
+server at 2 and 8 GiB, encrypted, DHCP, and the desktop at 8 GiB, plain, static, on both
+firmwares, 6 cells; 30 cells (decision of the project owner, D08.1, in place of an exclusion
+of static networks from the previous release).
 
 | # | Rule |
 |---|---|
-| MX-01 | The cell count stated here and the count `zig build matrix --list` prints agree; the lint checks it. The check arrives with D08.1. |
-| MX-02 | A cell never reaches the network (03-installer IN-07): the runner logs every socket the emulator opens while the cell runs, and a socket on a non-loopback address fails the cell. Until D08.1 brings it into the runner, the log is kept by hand beside the check and named in the evidence (decision of the project owner, D03.1). |
+| MX-01 | The cell count stated here and the cells of `tools/cells.zig` agree, and every cell has its expectation file and no file is without a cell; the lint checks both. `zig build matrix -- --list` prints the cells, one per line. |
+| MX-02 | A cell never reaches the network (03-installer IN-07): the runner logs every socket the emulator opens while the cell runs, and a socket on a non-loopback address fails the cell (decision of the project owner, D03.1). From D08.1 the runner looks each second at the emulator's sockets (`/proc/<pid>/fd` against `/proc/net/tcp`, `tcp6`, `udp` and `udp6`), writes each new one to `zig-out/test/<cell>.sockets.txt`, and fails the cell on a socket whose local address is not loopback or whose remote address is neither loopback nor unspecified. |
 | MX-03 | A setting that trades durability for speed applies only to files the runner creates and deletes within one run: the cell's disk. Images, the pool, the cache and the repository are written with a flush, as before; a host crash during a run costs one rerun and nothing else (decision of the project owner, runner speed task). |
 | MX-04 | The audit of 07 HD-03 is the check `lynis`: the test sudoers entry also allows `/usr/sbin/lynis` on a test image; the cell runs `lynis audit system --quick` and prints the hardening index and every warning that `tests/lynis-accepted.list` does not name, with a reason, one per line `ID  # reason`; the list is compiled into the runner's command, so the command stays a constant. The check fails below an index of 80 or on a warning not in the list. |
 | MX-05 | Every cell audits the installer's questions (03-installer IN-10): its file expects the line `zethro-di: questions:` that the test late command prints and forbids `: none`, a question no preseed answers. |
@@ -45,16 +47,21 @@ path "from the previous release" with a static network: 64 combinations, 16 excl
 | MX-07 | The runner gives each cell 4 virtual CPUs, and at most three cells run at once; a fourth starts when one of the three has ended (decision of the project owner, D06.2). The evidence of the increment that changes the runner's CPUs or concurrency gives the quick matrix's wall time and each cell's stage times before and after. The CPU axis above is the full matrix's (release 0.8 of REQUIREMENTS sec. 3) and is settled with D08.1. |
 | MX-08 | A static cell installs with a fixed address on QEMU's user network (10.0.2.0/24, gateway 10.0.2.2, whose DHCP hands out 10.0.2.15): its test image answers the installer's network questions with 10.0.2.20/24, gateway 10.0.2.2 and the name server 127.0.0.1, so a cell whose SSH reaches it proves the address is the static one. Nothing answers on 127.0.0.1 port 53, in the installer or in the installed system, whose stub resolver listens on 127.0.0.53, so a lookup fails at once as on a DHCP cell and nothing leaves the guest (IN-07). A blank answer does not work: on the static path netcfg 1.197 takes the gateway as the name server, the restricted network drops the queries, and each lookup of the mirror by `finish-install` and by stage 2 waits about 20 s (E, D06.2: stage 1 290 s instead of 153 s). The runner forwards the cell's SSH port to that address (`--guest`). The address reaches the netplan file through NP-01 (06-network), and the doctor reads it back (06 NP-03). |
 | MX-09 | Every quick cell verifies the `zethro` repository (08-pipeline RP-02, R-PIPE-04): QEMU forwards `10.0.2.100:80` of the guest's network to the runner's file server (`guestfwd`, a command per connection), which serves `zig-out/test-repo`, the repository of RP-05 built with the test key and the test `zethro-keyring`, to the guest alone, by an allow-listed path in which a `%XX` standing for an allowed character other than `/` is decoded first (E, D07.2: apt writes `+` as `%2b`); the test images' `zethro` source names `http://10.0.2.100/`. The check `ssh repo` runs `apt-get update` on that source alone through the test sudoers entry, then `apt-cache policy zethro-keyring`; the cell expects the `InRelease` fetched and the source in the policy, and forbids `NO_PUBKEY` and `not signed` (decision of the project owner, D07.1). |
-| MX-10 | The update cell `uefi-server-encrypted-update` installs the server test image as `uefi-server-encrypted-fresh` does and, after stage 2, updates it with `zethro-update` to the test version of the same tree, `<version>+t1`, which the runner's file server holds beside the image's own (08-pipeline RP-07, ZU-01 to ZU-07); then the doctor; then `zethro-update --undo`, back to the image's Zethro packages; then the doctor again. The checks `update`, `undo` and `versions` (each `zethro-*` package with its version, then the release file) run through the test sudoers entry. It is the third cell of the quick matrix (MX-07). The cell "from the previous release" of the matrix's update axis starts at D08.1, from the first tag that carries `zethro-update` (decision of the project owner, D07.2). |
+| MX-10 | The update cell `uefi-server-2g-encrypted-dhcp-update` installs the server test image as `uefi-server-2g-encrypted-dhcp-fresh` does and, after stage 2, updates it with `zethro-update` to the test version of the same tree, `<version>+t1`, which the runner's file server holds beside the image's own (08-pipeline RP-07, ZU-01 to ZU-07); then the doctor; then `zethro-update --undo`, back to the image's Zethro packages; then the doctor again. The checks `update`, `undo` and `versions` (each `zethro-*` package with its version, then the release file) run through the test sudoers entry. It is the third cell of the quick matrix (MX-07). The cell "from the previous release" of the matrix's update axis starts at D08.1, from the first tag that carries `zethro-update` (decision of the project owner, D07.2). |
+| MX-11 | A cell is named `<firmware>-<edition>-<memory>-<encrypted or plain>-<dhcp or static>-<path>`, the path `fresh`, `previous` or `update` (MX-10), as `uefi-server-2g-encrypted-dhcp-fresh`; `tools/cells.zig` holds them, the quick and the full matrix (decision of the project owner, D08.1). |
+| MX-12 | The previous release is the tag of `conf/matrix.zon`, from D08.1 `v0.7.0`, the first that carries `zethro-update`. Its tree is exported with `git archive` into `<cache>/previous/src` and built there with its own `zig build image -Dtest=true`, its date the tag's commit date as `SOURCE_DATE_EPOCH`, into `<cache>/previous`, which shares the cache's `fetch` and `archive`; the build keeps its own per-build test key. The repository of these cells, `zig-out/previous-repo`, holds the current release's packages, its keyring carrying that key, beside the previous release's, signed with that key: the release key stays from release to release (08-pipeline PB-04). A cell installs the previous image; after its stage 2, `update` to the current release, `versions`, `doctor`, `undo`, `versions` (decision of the project owner, D07.2). |
+| MX-13 | A test image is built per variant, encryption on or off and DHCP or a static address (MX-08): `zethro-os-<version>-<edition>-amd64-test-<encrypted or plain>-<dhcp or static>.iso`, its stage tree and test key named the same. The quick matrix builds the two its cells use, the full matrix the eight (decision of the project owner, D08.1). |
+| MX-14 | A UEFI cell reboots after stage 2 (decision of the project owner, D02.1): the directive `reboot`, after `end`, resets the guest over QMP and opens a second console phase, which `unlock` and `end` close as the first. An `allow` holds for the boot it is written in, those before the first `reboot` for the first boot; a `forbid` holds from where it is written. So the line `error: prohibited by secure boot policy.` of Debian's `25_bli`, allowed on the first boot, fails the second, when stage 2 has removed it (03-installer ST-07). |
+| MX-15 | `zig build matrix -Dcache=<dir>` builds the eight test images, the previous release's two, the test and previous repositories, and runs the 30 cells three at a time (MX-07); each writes `zig-out/matrix/<cell>.result` and goes on whatever the others do. Then it writes `zig-out/matrix/report.md`: the commit, the date, one line per cell, `ok` or `FAIL`, its name, its seconds and its first failure, and the totals; and fails when a cell failed. `conf/host/zethro-matrix.service` and `zethro-matrix.timer` run it nightly on the build host, which the project owner enables (`docs/guides/admin.md`; decision of the project owner, D08.1). |
 
 Known gaps, by decision of the project owner in D01.2: the quick matrix is UEFI server and
 BIOS server, plain disk, DHCP, fresh. Encrypted cells enter with D06.1, which verifies the
 encryption path (an encrypted disk asks its passphrase at every boot): from D06.1 the server
 test image installs encrypted and the desktop test image plain (03-installer IN-06), so the
-quick UEFI cell is `uefi-server-encrypted-fresh`, and `bios-server-fresh` of the full matrix
+quick UEFI cell is `uefi-server-2g-encrypted-dhcp-fresh`, and `bios-server-fresh` of the full matrix
 becomes `bios-server-encrypted-fresh`; per-cell encryption arrives with the full matrix
 (D08.1). From D03.1 the BIOS cell is the desktop edition, `bios-desktop-fresh`, on DHCP; from
-D06.2 it installs with the static address of MX-08, `bios-desktop-static-fresh`;
+D06.2 it installs with the static address of MX-08, `bios-desktop-8g-plain-static-fresh`;
 `bios-server-fresh` stays for the full matrix of D08.1.
 R-BASE-03 is measured on the smallest matrix cell of the edition: 2 GiB for the server, 8
 GiB for the desktop, which has no 2 GiB cell. Until D02.2 brings `zethro-doctor`, the SSH
@@ -188,6 +195,7 @@ skin is verified by the screenshot cells (04 ID-03). R-INST-01 is verified by th
 | 20 | 2026-10-23 | MX-04, the audit in the quick cells (D05.1) |
 | 21 | 2026-10-23 | `unlock`; MX-05, the question audit; MX-06, the install time; the encrypted server cells (D06.1 decisions) |
 | 22 | 2026-10-23 | Static cells with D06.2, not D06.1 (decision of the project owner on D06.1) |
-| 23 | 2026-10-23 | MX-07, 4 CPUs a cell, three cells at once; MX-08, the static cell, its name server 127.0.0.1; the quick BIOS cell `bios-desktop-static-fresh` (D06.2) |
+| 23 | 2026-10-23 | MX-07, 4 CPUs a cell, three cells at once; MX-08, the static cell, its name server 127.0.0.1; the quick BIOS cell `bios-desktop-8g-plain-static-fresh` (D06.2) |
 | 24 | 2026-10-24 | MX-09, the repository in every quick cell (D07.1) |
 | 25 | 2026-10-29 | MX-10, the update cell (D07.2 decisions) |
+| 26 | 2026-10-29 | The memory axis at 4 CPUs; 30 cells; MX-01, MX-02 in the runner; MX-11 to MX-15: names, the previous release, the variants, the reboot, the nightly run (D08.1 decisions) |

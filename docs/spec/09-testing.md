@@ -1,6 +1,6 @@
 # 09 Testing
 
-Specification chapter 9. Revision 26, 2026-10-29. Depends on: 01-overview, 03-installer,
+Specification chapter 9. Revision 31, 2026-10-29. Depends on: 01-overview, 03-installer,
 08-pipeline.
 
 ## 1. Kinds of test
@@ -34,7 +34,10 @@ Quick matrix for `check`: UEFI server 2 GiB encrypted DHCP fresh,
 cells "from the previous release" that the previous tag's two test images make (MX-12): the
 server at 2 and 8 GiB, encrypted, DHCP, and the desktop at 8 GiB, plain, static, on both
 firmwares, 6 cells; 30 cells (decision of the project owner, D08.1, in place of an exclusion
-of static networks from the previous release).
+of static networks from the previous release). From D08.2 the nightly run also takes the two
+screenshot cells of MX-16, `uefi-server-2g-plain-dhcp-screens` and
+`bios-server-2g-plain-dhcp-screens`, which the 30 do not count (builder decision, D08.2,
+owner to confirm).
 
 | # | Rule |
 |---|---|
@@ -48,11 +51,12 @@ of static networks from the previous release).
 | MX-08 | A static cell installs with a fixed address on QEMU's user network (10.0.2.0/24, gateway 10.0.2.2, whose DHCP hands out 10.0.2.15): its test image answers the installer's network questions with 10.0.2.20/24, gateway 10.0.2.2 and the name server 127.0.0.1, so a cell whose SSH reaches it proves the address is the static one. Nothing answers on 127.0.0.1 port 53, in the installer or in the installed system, whose stub resolver listens on 127.0.0.53, so a lookup fails at once as on a DHCP cell and nothing leaves the guest (IN-07). A blank answer does not work: on the static path netcfg 1.197 takes the gateway as the name server, the restricted network drops the queries, and each lookup of the mirror by `finish-install` and by stage 2 waits about 20 s (E, D06.2: stage 1 290 s instead of 153 s). The runner forwards the cell's SSH port to that address (`--guest`). The address reaches the netplan file through NP-01 (06-network), and the doctor reads it back (06 NP-03). |
 | MX-09 | Every quick cell verifies the `zethro` repository (08-pipeline RP-02, R-PIPE-04): QEMU forwards `10.0.2.100:80` of the guest's network to the runner's file server (`guestfwd`, a command per connection), which serves `zig-out/test-repo`, the repository of RP-05 built with the test key and the test `zethro-keyring`, to the guest alone, by an allow-listed path in which a `%XX` standing for an allowed character other than `/` is decoded first (E, D07.2: apt writes `+` as `%2b`); the test images' `zethro` source names `http://10.0.2.100/`. The check `ssh repo` runs `apt-get update` on that source alone through the test sudoers entry, then `apt-cache policy zethro-keyring`; the cell expects the `InRelease` fetched and the source in the policy, and forbids `NO_PUBKEY` and `not signed` (decision of the project owner, D07.1). |
 | MX-10 | The update cell `uefi-server-2g-encrypted-dhcp-update` installs the server test image as `uefi-server-2g-encrypted-dhcp-fresh` does and, after stage 2, updates it with `zethro-update` to the test version of the same tree, `<version>+t1`, which the runner's file server holds beside the image's own (08-pipeline RP-07, ZU-01 to ZU-07); then the doctor; then `zethro-update --undo`, back to the image's Zethro packages; then the doctor again. The checks `update`, `undo` and `versions` (each `zethro-*` package with its version, then the release file) run through the test sudoers entry. It is the third cell of the quick matrix (MX-07). The cell "from the previous release" of the matrix's update axis starts at D08.1, from the first tag that carries `zethro-update` (decision of the project owner, D07.2). |
-| MX-11 | A cell is named `<firmware>-<edition>-<memory>-<encrypted or plain>-<dhcp or static>-<path>`, the path `fresh`, `previous` or `update` (MX-10), as `uefi-server-2g-encrypted-dhcp-fresh`; `tools/cells.zig` holds them, the quick and the full matrix (decision of the project owner, D08.1). |
+| MX-11 | A cell is named `<firmware>-<edition>-<memory>-<encrypted or plain>-<dhcp or static>-<path>`, the path `fresh`, `previous`, `update` (MX-10) or `screens` (MX-16), as `uefi-server-2g-encrypted-dhcp-fresh`; `tools/cells.zig` holds them, the quick and the full matrix (decision of the project owner, D08.1). |
 | MX-12 | The previous release is the tag of `conf/matrix.zon`, from D08.1 `v0.7.0`, the first that carries `zethro-update`. Its tree is exported with `git archive` into `<cache>/previous/src` and built there with its own `zig build image -Dtest=true`, its date the tag's commit date as `SOURCE_DATE_EPOCH`, into `<cache>/previous`, which shares the cache's `fetch` and `archive`; the build keeps its own per-build test key. The repository of these cells, `zig-out/previous-repo`, holds the current release's packages, its keyring carrying that key, beside the previous release's, signed with that key: the release key stays from release to release (08-pipeline PB-04). A cell installs the previous image; after its stage 2, `update` to the current release, `versions`, `doctor`, `undo`, `versions` (decision of the project owner, D07.2). Until the previous release is at least `v0.8.0`, the cells stop before `undo`: the undo ends in the previous release's doctor, which judges the memory on any machine and right after apt, so its verdict depends on the moment (E, D08.1: 382 and 400 MiB on the 2 GiB server after the undo, 384 the limit); the undo is checked by the update cell in every `zig build check` (MX-10) (builder decision, D08.1, owner to confirm). |
 | MX-13 | A test image is built per variant, encryption on or off and DHCP or a static address (MX-08): `zethro-os-<version>-<edition>-amd64-test-<encrypted or plain>-<dhcp or static>.iso`, its stage tree and test key named the same. The quick matrix builds the two its cells use, the full matrix the eight (decision of the project owner, D08.1). |
 | MX-14 | A UEFI cell reboots after stage 2 (decision of the project owner, D02.1): the directive `reboot`, after `end`, resets the guest over QMP and opens a second console phase, which `unlock` and `end` close as the first. An `allow` holds for the boot it is written in, those before `reboot` for the first, those after it for the second; a `forbid` holds for the whole run. So the line `error: prohibited by secure boot policy.` of Debian's `25_bli`, allowed on the first boot, fails the second under the built-in forbid `error:`, since stage 2 has removed it (03-installer ST-07). A file has at most one `reboot`. |
-| MX-15 | `zig build matrix -Dcache=<dir>` builds the eight test images, the previous release's two, the test and previous repositories, and runs the 30 cells three at a time (MX-07); each writes `zig-out/matrix/<cell>.result` and goes on whatever the others do. Then it writes `zig-out/matrix/report.md`: the commit, the date, one line per cell, `ok` or `FAIL`, its name, its seconds and its first failure, and the totals; and fails when a cell failed. `conf/host/zethro-matrix.service` and `zethro-matrix.timer` run it nightly on the build host, which the project owner enables (`docs/guides/admin.md`; decision of the project owner, D08.1). |
+| MX-15 | `zig build matrix -Dcache=<dir>` builds the eight test images, the previous release's two, the test and previous repositories, and runs the 30 cells, then the screenshot cells of MX-16, three at a time (MX-07); each writes `zig-out/matrix/<cell>.result` and goes on whatever the others do. Then it writes `zig-out/matrix/report.md`: the commit, the date, one line per cell, `ok` or `FAIL`, its name, its seconds and its first failure, and the totals; and fails when a cell failed. `conf/host/zethro-matrix.service` and `zethro-matrix.timer` run it nightly on the build host, which the project owner enables (`docs/guides/admin.md`; decision of the project owner, D08.1). |
+| MX-16 | A screenshot cell (04-desktop ID-03) installs nothing to the end: it boots the plain DHCP server test image, chooses its entry 1, `screens`, the graphical installer with the installer skin (03-installer IN-06, IN-12), whose preseed answers every question but the language with its location and the disk, with a second empty disk on the run tmpfs (`--disks 2`, MX-03) so that the installer asks for the disk, and drives it with `sendkey` after `sleep`, since the graphical installer writes nothing to the serial line (E, D08.2: typed through the six questions, keys pressed while a screen loads were lost). On UEFI it saves the image's boot menu, which a test image's GRUB draws on the screen with the image's theme as well as on the serial line (03-installer IN-06), under Secure Boot (04 BT-02), then presses `down` and `ret`; on BIOS it types `entry1` at isolinux's `boot:` prompt (03-installer IN-06). It saves the screens of the language, the disk and the progress, then ends; its screens are compared with the previous release's by a person at each release, as those of 04 LK-06 (builder decision, D08.2, owner to confirm). |
 
 Known gaps, by decision of the project owner in D01.2: the quick matrix is UEFI server and
 BIOS server, plain disk, DHCP, fresh. Encrypted cells enter with D06.1, which verifies the
@@ -87,6 +91,8 @@ matches an exact line or a pattern. The keywords:
   `0-9` and `-`; a part includes nothing (MX-01, from D08.1).
 - `reboot`: after `end`, between SSH phases: resets the guest and opens the second console
   phase (MX-14).
+- `sleep N`: after `end`, between phases: waits N seconds, 1 to 600, for a screen that writes
+  nothing to the serial line (MX-16, from D08.2).
 - `unlock TEXT`: as `expect`; when the line is met, the runner types the cell's passphrase and
   Enter on the serial console (03-installer IN-06). The passphrase comes from the file the
   cell names, is never written to the log, and a cell without one cannot run a file that
@@ -115,7 +121,8 @@ firmware variables, a fresh disk, the image on a virtual CD, the serial console 
 QEMU's user
 network with `restrict=on`, so the guest reaches the forwarded SSH port and nothing outside
 the host (03-installer IN-07: a cell never downloads); answers nothing (the preseed does) but
-the passphrase of an encrypted disk at boot (`unlock`);
+the passphrase of an encrypted disk at boot (`unlock`) and the keys a screenshot cell presses
+(MX-16);
 connects over SSH with a test key: the image builder generates the key per build; it exists
 only in test images; never committed (03-installer IN-06). It runs the doctor; takes
 screenshots over QMP when the cell asks; writes `zig-out/test/<cell>.log`. QEMU starts in its
@@ -138,8 +145,11 @@ Speed, within MX-03 (runner speed task, decision of the project owner):
 Per release, on three machines of different vendors (one laptop with Wi-Fi), from a USB
 stick: boot the image on UEFI with Secure Boot on; install with encryption; first boot
 completes; Wi-Fi, sound, Bluetooth, display scaling, suspend and resume, printing to a
-network printer; the doctor passes; `zethro-update` from the previous release. Results in
-`tests/hardware.md` with the machine models.
+network printer; the doctor passes, with `SecureBoot enabled` (R-SEC-07); `zethro-update` from
+the previous release. Also per release: the reference box boots to login in under 20 seconds
+(R-BASE-04), and the image installs in VirtualBox (R-BASE-05; decision of the project owner,
+D08.1). Results in `tests/hardware.md` with the machine models; the project owner runs the
+checklist (decision of the project owner, D08.1).
 
 ## 5. `zethro-doctor`
 
@@ -172,12 +182,11 @@ doctor through the test sudoers entry; both must pass.
 
 From D06.1 (release 0.6): R-INST-05 reads the header of each volume `/etc/crypttab` names
 (its `UUID=` source under `/dev/disk/by-uuid/`) and passes when each is LUKS2 (the magic
-`LUKS\xba\xbe` and version 2) and `/` is on one of them; a system without encrypted
-volumes passes as `plain disk` (question 4 answered no, 03-installer sec. 2). R-DESK-06
-reads back the boot skins of 03-installer ST-15 on the desktop (the drop-in, the GRUB theme
-in `/boot`, the Plymouth alternative) and is `not applicable` on the server; the installer's
-skin is verified by the screenshot cells (04 ID-03). R-INST-01 is verified by the matrix
-(MX-05).
+`LUKS\xba\xbe` and version 2) and `/` is on one of them; a system without encrypted volumes
+passes as `plain disk` (question 4 answered no, 03-installer sec. 2). R-DESK-06 reads back
+the boot skins of 03-installer ST-15 on the desktop (the drop-in, the GRUB theme in `/boot`,
+the Plymouth alternative) and is `not applicable` on the server; the installer's skin is
+verified by the screenshot cells (04 ID-03). R-INST-01 is verified by the matrix (MX-05).
 
 ## 6. Revisions
 
@@ -212,3 +221,5 @@ skin is verified by the screenshot cells (04 ID-03). R-INST-01 is verified by th
 | 27 | 2026-10-29 | MX-01: `zig build matrix-list`, since the arguments after `--` reach run steps only |
 | 28 | 2026-10-29 | Sec. 5: the memory judged up to the smallest cell's memory; MX-12: no undo in the 8 GiB server cells (D08.1, builder decisions) |
 | 29 | 2026-10-29 | Sec. 5: the doctor without its idle figures under `zethro-update`, its parent; MX-12: no undo until the previous release is `v0.8.0` (D08.1, builder decisions) |
+| 30 | 2026-10-29 | Sec. 2, MX-11, MX-15, MX-16: the screenshot cells; sec. 3: `sleep`; the boot menu (D08.2, builder decisions) |
+| 31 | 2026-10-29 | Sec. 4: the Secure Boot line, the reference box, VirtualBox (D08.1 decisions, in D08.2) |

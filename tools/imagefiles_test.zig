@@ -222,7 +222,10 @@ test "grub menu: the theme of 04 sec. 2.1 and the skin initrd on every graphical
     );
     defer testing.allocator.free(g);
     // BT-01: Debian's graphical terminal set-up, then the theme from the image.
-    try testing.expect(has(g, "if loadfont $prefix/font.pf2 ; then\n"));
+    // 04 BT-02: GRUB's own font by name, which Secure Boot allows, as Debian's image loads it.
+    try testing.expect(has(g, "  font=unicode\n"));
+    try testing.expect(has(g, "if loadfont $font ; then\n"));
+    try testing.expect(!has(g, "dejavu"));
     try testing.expect(has(g, "  terminal_output gfxterm\n"));
     try testing.expect(has(g, "set theme=/boot/grub/zethro/theme.txt\n"));
     // IN-12: Debian's initrd first, the skin after it; the dark variant.
@@ -238,7 +241,11 @@ test "grub menu: the theme of 04 sec. 2.1 and the skin initrd on every graphical
     try testing.expect(has(t, " DEBCONF_DEBUG=developer "));
     try testing.expectEqual(@as(usize, 1), std.mem.count(u8, t, "DEBCONF_DEBUG"));
     try testing.expect(has(t, "    initrd /install.amd/initrd.gz\n"));
-    try testing.expect(!has(t, "set theme="));
+    // 03 IN-06: the test image's menu on the serial line and, with the theme, the screen.
+    try testing.expect(has(t, "terminal_input serial console\n"));
+    try testing.expect(has(t, "terminal_output serial gfxterm\n"));
+    try testing.expect(has(t, "set theme=/boot/grub/zethro/theme.txt\n"));
+    try testing.expect(has(t, "if loadfont $font ; then\n"));
 }
 
 test "isolinux menu: BIOS recipe; desktop image lists desktop first; the skin" {
@@ -267,9 +274,42 @@ test "isolinux menu: BIOS recipe; desktop image lists desktop first; the skin" {
     defer testing.allocator.free(t);
     try testing.expect(std.mem.startsWith(u8, t, "serial 0 115200\n"));
     try testing.expect(has(t, "timeout 30"));
+    // 03 IN-06: the boot: prompt, so a screenshot cell can type entry1 (09 MX-16).
+    try testing.expect(has(t, "prompt 1\n"));
+    try testing.expect(!has(t, "prompt 0"));
+    try testing.expect(has(t, "label entry1\n"));
     try testing.expect(has(t, "preseed/file=/cdrom/preseed/zethro-desktop-bios-test.cfg"));
     try testing.expect(has(t, "preseed/file=/cdrom/preseed/zethro-desktop-bios.cfg"));
     try testing.expect(has(t, "append initrd=/install.amd/initrd.gz preseed/file"));
+}
+
+test "test menus: the screens entry second, graphical with the skin, its own preseed (MX-16)" {
+    const g = try render(
+        grubMenu,
+        .{Menu{ .edition = .server, .testing = true, .version = "0.8" }},
+    );
+    defer testing.allocator.free(g);
+    const first = std.mem.indexOf(u8, g, "menuentry 'Install Zethro OS server, unattended test'").?;
+    const screens = std.mem.indexOf(u8, g, "menuentry 'Install Zethro OS server, screens'").?;
+    const product = std.mem.indexOf(u8, g, "menuentry 'Install Zethro OS server'").?;
+    try testing.expect(first < screens and screens < product);
+    try testing.expect(has(g, "preseed/file=/cdrom/preseed/zethro-server-uefi-screens.cfg "));
+    const both = "    initrd /install.amd/gtk/initrd.gz /install.amd/gtk/zethro-skin.cpio\n";
+    try testing.expectEqual(@as(usize, 5), std.mem.count(u8, g, both));
+    const m = try render(
+        isolinuxMenu,
+        .{Menu{ .edition = .server, .testing = true, .version = "0.8" }},
+    );
+    defer testing.allocator.free(m);
+    try testing.expect(has(m, "label entry1\n    menu label Install Zethro OS server, screens\n"));
+    try testing.expect(has(m, "preseed/file=/cdrom/preseed/zethro-server-bios-screens.cfg "));
+    // The product image has no such entry.
+    const p = try render(
+        grubMenu,
+        .{Menu{ .edition = .server, .testing = false, .version = "0.8" }},
+    );
+    defer testing.allocator.free(p);
+    try testing.expect(!has(p, "screens"));
 }
 
 test "sources name the live mirror and the security origin" {
@@ -303,4 +343,13 @@ test "pending list: one name per line" {
     const p = try render(pendingList, .{&[_][]const u8{ "nmap", "tmux" }});
     defer testing.allocator.free(p);
     try testing.expect(std.mem.endsWith(u8, p, "nmap\ntmux\n"));
+}
+
+test "the product preseed answers the package questions of stage 1 (03-installer IN-13)" {
+    const limit: std.Io.Limit = .limited(1 << 20);
+    const p = "conf/preseed/zethro.cfg";
+    const text = try std.Io.Dir.cwd().readFileAlloc(testing.io, p, testing.allocator, limit);
+    defer testing.allocator.free(text);
+    try testing.expect(has(text, "\niperf3 iperf3/start_daemon boolean false\n"));
+    try testing.expect(has(text, "\nsysstat sysstat/enable boolean true\n"));
 }

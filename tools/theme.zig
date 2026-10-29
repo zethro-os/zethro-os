@@ -253,35 +253,11 @@ fn join(c: *Ctx, a: []const u8, b: []const u8) ![]const u8 {
     return std.fmt.allocPrint(c.arena, "{s}/{s}", .{ a, b });
 }
 
-/// BT-04: Inter Medium out of the pool's verified package into `<skin>/../fonts`, and
-/// fontconfig pointed at that directory alone for this process, before anything is drawn.
-fn wordmarkFont(gpa: std.mem.Allocator, arena: std.mem.Allocator, io: Io, o: Options) !void {
-    const cwd = Io.Dir.cwd();
-    const deb = try cwd.readFileAlloc(io, o.font_deb.?, arena, .limited(font.max_deb));
-    const lock = try cwd.readFileAlloc(io, "conf/packages/pool.lock", arena, .limited(1 << 20));
-    try font.checkDeb(gpa, lock, deb);
-    const otf = try font.interMedium(gpa, deb);
-    defer gpa.free(otf);
-    const rel = try std.fmt.allocPrint(arena, "{s}/../fonts", .{o.skin.?});
-    try cwd.deleteTree(io, rel);
-    try cwd.createDirPath(io, rel);
-    const dir = try cwd.realPathFileAlloc(io, rel, arena);
-    const file = try std.fmt.allocPrint(arena, "{s}/Inter-Medium.otf", .{dir});
-    try cwd.writeFile(io, .{ .sub_path = file, .data = otf });
-    var conf: Io.Writer.Allocating = .init(arena);
-    try font.fontsConf(&conf.writer, dir);
-    const conf_path = try std.fmt.allocPrintSentinel(arena, "{s}/fonts.conf", .{dir}, 0);
-    try cwd.writeFile(io, .{ .sub_path = conf_path, .data = conf.written() });
-    if (setenv("FONTCONFIG_FILE", conf_path, 1) != 0) return error.SetenvFailed;
-}
-
-extern "c" fn setenv(name: [*:0]const u8, value: [*:0]const u8, overwrite: c_int) c_int;
-
 fn run(gpa: std.mem.Allocator, arena: std.mem.Allocator, io: Io, o: Options) !usize {
     const cwd = Io.Dir.cwd();
     if (o.skin != null) {
         if (o.font_deb == null) return error.FontPackageMissing;
-        try wordmarkFont(gpa, arena, io, o);
+        try font.wordmark(gpa, arena, io, o.font_deb.?, o.skin.?);
     }
     try cwd.deleteTree(io, o.out);
     var out = try cwd.createDirPathOpen(io, o.out, .{});

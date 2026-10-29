@@ -21,7 +21,7 @@ test "the full matrix: 30 cells, 24 fresh and 6 from the previous release, names
         switch (c.path) {
             .fresh => fresh += 1,
             .previous => previous += 1,
-            .update => return error.UpdateInFull,
+            .update, .screens => return error.NotInFull,
         }
         // No desktop at 2 GiB.
         try testing.expect(!(c.edition == .desktop and c.memory_gib == 2));
@@ -33,6 +33,17 @@ test "the full matrix: 30 cells, 24 fresh and 6 from the previous release, names
     }
     try testing.expectEqual(@as(usize, 24), fresh);
     try testing.expectEqual(@as(usize, 6), previous);
+}
+
+test "the screenshot cells: the plain DHCP server image, both firmwares, apart (MX-16)" {
+    try testing.expectEqual(@as(usize, 2), cells.screens.len);
+    try testing.expect(find(&cells.screens, "uefi-server-2g-plain-dhcp-screens") != null);
+    try testing.expect(find(&cells.screens, "bios-server-2g-plain-dhcp-screens") != null);
+    for (cells.screens) |c| try testing.expectEqual(cells.Path.screens, c.path);
+    try testing.expectEqual(@as(usize, 35), cells.all.len);
+    // MX-15: the nightly run and its report, the 30 then the screenshot cells.
+    try testing.expectEqual(@as(usize, 32), cells.nightly.len);
+    try testing.expectEqual(cells.Path.screens, cells.nightly[31].path);
 }
 
 test "the previous release's cells are those its two test images make (MX-12)" {

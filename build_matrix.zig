@@ -138,6 +138,7 @@ fn cellRun(c: *Ctx, cell: cells.Cell, index: usize, out: []const u8, repo: []con
     const timeout: []const u8 = switch (cell.path) {
         .fresh => if (cell.edition == .desktop) "2400" else "1500",
         .previous, .update => "2400",
+        .screens => "900",
     };
     const run = b.addRunArtifact(c.t.matrix);
     run.setCwd(b.path(""));
@@ -162,6 +163,8 @@ fn cellRun(c: *Ctx, cell: cells.Cell, index: usize, out: []const u8, repo: []con
     // IN-06: the passphrase kept beside the key; MX-08: the static address.
     if (cell.encrypted) run.addArgs(&.{ "--passphrase", b.fmt("{s}/passphrase", .{keys}) });
     if (cell.static) run.addArgs(&.{ "--guest", "10.0.2.20" });
+    // MX-16: a second empty disk, so the installer asks for the disk.
+    if (cell.path == .screens) run.addArgs(&.{ "--disks", "2" });
     if (c.serve_install == null) c.serve_install = &b.addInstallArtifact(c.t.serve, .{}).step;
     run.step.dependOn(c.serve_install.?);
     run.has_side_effects = true;
@@ -249,8 +252,10 @@ pub fn full(c: *Ctx) *Step {
     const test_repo = testRepo(c, cache);
     const previous_repo = previous(c, cache);
     const cells_step = b.step("matrix-cells", "The cells of the full matrix");
-    var runs: [cells.full.len]*Step.Run = undefined;
-    for (cells.full, 0..) |cell, i| {
+    // MX-16: the screenshot cells after the 30.
+    const nightly = cells.nightly;
+    var runs: [nightly.len]*Step.Run = undefined;
+    for (nightly, 0..) |cell, i| {
         const run = cellRun(c, cell, i, "zig-out/matrix", switch (cell.path) {
             .previous => "zig-out/previous-repo",
             else => "zig-out/test-repo",

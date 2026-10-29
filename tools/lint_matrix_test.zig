@@ -29,7 +29,7 @@ fn tree(tmp: *testing.TmpDir, count: []const u8, skip: ?[]const u8) !void {
     };
     try tmp.dir.writeFile(testing.io, part);
     var buf: [cells.max_name]u8 = undefined;
-    for (cells.full ++ cells.quick) |c| {
+    for (cells.all) |c| {
         const name = c.name(&buf);
         if (skip) |s| if (std.mem.eql(u8, s, name)) continue;
         const path = try std.fmt.allocPrint(testing.allocator, "tests/matrix/{s}.expect", .{name});

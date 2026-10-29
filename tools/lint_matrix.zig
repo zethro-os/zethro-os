@@ -23,10 +23,10 @@ pub fn statedCount(text: []const u8) ?usize {
     return std.fmt.parseInt(usize, text[i..at], 10) catch null;
 }
 
-/// The cells' names, the full matrix's and the quick matrix's, each once.
+/// The cells' names, each once (`cells.all`).
 fn names(arena: std.mem.Allocator) !std.StringHashMapUnmanaged(void) {
     var out: std.StringHashMapUnmanaged(void) = .empty;
-    for (cells.full ++ cells.quick) |c| {
+    for (cells.all) |c| {
         var buf: [cells.max_name]u8 = undefined;
         try out.put(arena, try arena.dupe(u8, c.name(&buf)), {});
     }

@@ -173,6 +173,18 @@ test "parseArgs takes a cell timeout in seconds" {
         );
 }
 
+test "parseArgs: one disk by default, two for a screenshot cell (MX-16)" {
+    var arena: std.heap.ArenaAllocator = .init(testing.allocator);
+    defer arena.deinit();
+    try testing.expectEqual(@as(u8, 1), (try parseArgs(&base_args)).disks);
+    const two = base_args ++ [_][]const u8{ "--disks", "2" };
+    try testing.expectEqual(@as(u8, 2), (try parseArgs(&two)).disks);
+    for ([_][]const u8{ "0", "3" }) |n| {
+        const bad = base_args ++ [_][]const u8{ "--disks", n };
+        try testing.expectError(error.BadValue, parseArgs(&bad));
+    }
+}
+
 test "parseArgs takes the run directory of the throwaway disk, an absolute path" {
     const c = try parseArgs(&base_args);
     try testing.expectEqualStrings("/store/zethro/cache/run", c.run);

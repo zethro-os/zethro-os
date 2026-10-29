@@ -163,6 +163,17 @@ pub fn press(
     return null;
 }
 
+/// MX-16: waits `seconds` for a screen that writes nothing to the serial line; fails when
+/// the wait would pass the deadline.
+pub fn pause(io: Io, seconds: u16, o: Out) !?[]const u8 {
+    try o.sink.log.print("--- sleep {d} s\n", .{seconds});
+    try o.sink.log.flush();
+    const until = Io.Timestamp.now(io, .awake).addDuration(.fromSeconds(seconds));
+    if (until.nanoseconds > o.deadline.nanoseconds) return "time limit: sleep";
+    try io.sleep(.fromSeconds(seconds), .awake);
+    return null;
+}
+
 pub fn pastDeadline(io: Io, deadline: Io.Timestamp) bool {
     return Io.Timestamp.now(io, .awake).nanoseconds >= deadline.nanoseconds;
 }

@@ -169,14 +169,16 @@ const test_options = "auto=true priority=critical DEBIAN_FRONTEND=text DEBCONF_D
 const gtk_initrd = "/install.amd/gtk/initrd.gz";
 const skin_initrd = "/install.amd/gtk/zethro-skin.cpio";
 
-const Entry = union(enum) { testing: Edition, install: Edition, expert, rescue };
+/// `screens`: the graphical entry of a test image for the screenshot cells (IN-06, MX-16).
+const Entry = union(enum) { testing: Edition, screens: Edition, install: Edition, expert, rescue };
 
-/// The menu in order: the test entry first in test images, the image's edition before the
-/// other one, then expert and rescue (03-installer sec. 1).
-fn menuEntries(menu: Menu) [5]?Entry {
+/// The menu in order: the test entry and the screens entry first in test images, the image's
+/// edition before the other one, then expert and rescue (03-installer sec. 1).
+fn menuEntries(menu: Menu) [6]?Entry {
     const other: Edition = if (menu.edition == .server) .desktop else .server;
     return .{
         if (menu.testing) .{ .testing = menu.edition } else null,
+        if (menu.testing) .{ .screens = menu.edition } else null,
         .{ .install = menu.edition },
         .{ .install = other },
         .expert,
@@ -187,6 +189,7 @@ fn menuEntries(menu: Menu) [5]?Entry {
 pub fn title(w: *Io.Writer, e: Entry) !void {
     switch (e) {
         .testing => |ed| try w.print("Install Zethro OS {t}, unattended test", .{ed}),
+        .screens => |ed| try w.print("Install Zethro OS {t}, screens", .{ed}),
         .install => |ed| try w.print("Install Zethro OS {t}", .{ed}),
         .expert => try w.writeAll("Install (expert, all questions)"),
         .rescue => try w.writeAll("Rescue"),
@@ -214,16 +217,31 @@ fn options(w: *Io.Writer, e: Entry, recipe: []const u8) !void {
                 "theme=dark vga=788 --- quiet",
             .{ ed, recipe, recipe_file, recipe },
         ),
+        .screens => |ed| try w.print(
+            "auto=true preseed/file=/cdrom/preseed/zethro-{t}-{s}-screens.cfg {s}{s}.recipe " ++
+                "theme=dark vga=788 --- quiet",
+            .{ ed, recipe, recipe_file, recipe },
+        ),
         .expert => try w.writeAll("priority=low theme=dark vga=788 ---"),
         .rescue => try w.writeAll("rescue/enable=true theme=dark vga=788 --- quiet"),
     }
 }
 
-/// `/boot/grub/grub.cfg` for UEFI boots: on a product image Debian's graphical terminal and
-/// the Zethro theme of the image (04 sec. 2.1, BT-01); on a test image the serial console.
+/// `/boot/grub/grub.cfg` for UEFI boots: Debian's graphical terminal and the Zethro theme of
+/// the image in GRUB's own font (04 sec. 2.1, BT-01, BT-02); on a test image also the serial
+/// console, which the cells read (IN-06).
 pub fn grubMenu(w: *Io.Writer, menu: Menu) !void {
-    if (!menu.testing) try w.writeAll(
-        \\if loadfont $prefix/font.pf2 ; then
+    // IN-06: a test image's menu also on the serial line, which the cells read.
+    if (menu.testing) try w.writeAll("serial --unit=0 --speed=115200\n");
+    // 04 BT-02: GRUB's own font by name, as Debian's image loads it; under Secure Boot its
+    // GRUB loads no font from a disk.
+    try w.writeAll(
+        \\if [ x$feature_default_font_path = xy ] ; then
+        \\  font=unicode
+        \\else
+        \\  font=$prefix/font.pf2
+        \\fi
+        \\if loadfont $font ; then
         \\  set gfxmode=1024x768,800x600,auto
         \\  set gfxpayload=keep
         \\  insmod efi_gop
@@ -232,15 +250,18 @@ pub fn grubMenu(w: *Io.Writer, menu: Menu) !void {
         \\  insmod video_cirrus
         \\  insmod gfxterm
         \\  insmod png
-        \\  terminal_output gfxterm
-        \\fi
+        \\
+    );
+    try w.writeAll(if (menu.testing)
+        "  terminal_output serial gfxterm\nelse\n  terminal_output serial console\nfi\n"
+    else
+        "  terminal_output gfxterm\nfi\n");
+    try w.writeAll(
         \\set theme=/boot/grub/zethro/theme.txt
         \\
     );
     if (menu.testing) try w.writeAll(
-        \\serial --unit=0 --speed=115200
         \\terminal_input serial console
-        \\terminal_output serial console
         \\set timeout=3
         \\set default=0
         \\
@@ -260,7 +281,8 @@ pub fn grubMenu(w: *Io.Writer, menu: Menu) !void {
 /// `/isolinux/isolinux.cfg` for BIOS boots.
 pub fn isolinuxMenu(w: *Io.Writer, menu: Menu) !void {
     if (menu.testing) {
-        try w.writeAll("serial 0 115200\ndefault entry0\ntimeout 30\nprompt 0\n");
+        // 03 IN-06: the boot: prompt for 3 s, for a screenshot cell's entry1 (09 MX-16).
+        try w.writeAll("serial 0 115200\ndefault entry0\ntimeout 30\nprompt 1\n");
     } else try w.print(
         "ui vesamenu.c32\ninclude zethro.cfg\nmenu title Zethro OS {s}\ntimeout 0\n",
         .{menu.version},

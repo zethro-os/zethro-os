@@ -98,6 +98,10 @@ test "parse refuses what the format does not allow" {
     try expectParseError(error.BadName, 2, "end a\nscreendump\n");
     try expectParseError(error.BadName, 2, "end a\nsendkey meta_l-l-x-y\n");
     try expectParseError(error.Misplaced, 1, "sendkey ret\n");
+    try expectParseError(error.Misplaced, 1, "sleep 5\n");
+    try expectParseError(error.BadSleep, 2, "end a\nsleep 0\n");
+    try expectParseError(error.BadSleep, 2, "end a\nsleep 601\n");
+    try expectParseError(error.BadSleep, 2, "end a\nsleep ten\n");
     try expectParseError(error.BadName, 2, "end a\nscreendump " ++ repeat("a", 33) ++ "\n");
     try expectParseError(error.UnknownCheck, 2, "end a\nssh rm -rf /\n");
     try expectParseError(error.UnknownCheck, 2, "end a\nssh\n");
@@ -191,6 +195,20 @@ test "parse reads the setup, stage and repository checks" {
     const t = try parseOk("end login:\nssh stage\nexpect server\n");
     defer t.deinit(testing.allocator);
     try testing.expectEqual(Check.stage, t.phases[0].ssh.check);
+}
+
+test "sleep: seconds between phases, for a screen silent on the serial line (MX-16)" {
+    const s = try parseOk(
+        \\end boot:
+        \\sendkey e
+        \\sleep 60
+        \\screendump language
+        \\sleep 600
+    );
+    defer s.deinit(testing.allocator);
+    try testing.expectEqual(@as(usize, 4), s.phases.len);
+    try testing.expectEqual(@as(u16, 60), s.phases[1].sleep);
+    try testing.expectEqual(@as(u16, 600), s.phases[3].sleep);
 }
 
 test "parse reads SSH phases and screenshots in the order written (09-testing sec. 3)" {

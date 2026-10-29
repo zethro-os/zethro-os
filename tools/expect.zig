@@ -44,6 +44,8 @@ const Directive = enum {
     unlock,
     /// 09-testing MX-14: the guest reset, the second console phase.
     reboot,
+    /// 09-testing MX-16: a wait for a screen silent on the serial line.
+    sleep,
 };
 
 /// The fixed commands an `ssh` directive may name (SC-02).
@@ -77,7 +79,11 @@ pub const Phase = union(enum) {
     sendkey: []const u8,
     /// MX-14: the reset and the second boot's console, with that boot's allows.
     reboot: Boot,
+    /// MX-16: seconds to wait, 1 to `max_sleep_s`.
+    sleep: u16,
 };
+
+pub const max_sleep_s = 600;
 
 /// The second boot of MX-14: its console expectations to its `end`, its unlock lines, and
 /// the allows written after `reboot`, which replace the first boot's.
@@ -162,6 +168,7 @@ pub const ParseError = error{
     UnknownCheck,
     BadName,
     NestedInclude,
+    BadSleep,
 };
 
 /// Parses an expectation file. On error `line_no` holds the line at fault. Unknown
@@ -255,7 +262,7 @@ const Parser = struct {
                 }
                 return true;
             },
-            .ssh, .screendump, .sendkey, .reboot => return error.Misplaced,
+            .ssh, .screendump, .sendkey, .reboot, .sleep => return error.Misplaced,
             else => return false,
         }
     }
@@ -288,7 +295,7 @@ const Parser = struct {
                 try to.append(gpa, try checkText(arg));
             },
             .timeout => p.timeout_s = try checkTimeout(arg),
-            .ssh, .screendump, .sendkey => {
+            .ssh, .screendump, .sendkey, .sleep => {
                 if (!p.ends) return error.Misplaced;
                 try close(gpa, &p.phases, p.check, &p.remote);
                 p.check = try open(gpa, &p.phases, d, arg);
@@ -323,6 +330,11 @@ fn open(
         .sendkey => {
             if (!qmp.validKeys(arg)) return error.BadName;
             try phases.append(gpa, .{ .sendkey = arg });
+        },
+        .sleep => {
+            const n = std.fmt.parseUnsigned(u16, arg, 10) catch return error.BadSleep;
+            if (n == 0 or n > max_sleep_s) return error.BadSleep;
+            try phases.append(gpa, .{ .sleep = n });
         },
         else => {
             if (arg.len == 0 or arg.len > max_name) return error.BadName;
@@ -360,39 +372,8 @@ pub fn unlocksDue(unlocks: []const usize, met: usize, typed: usize) usize {
 /// The matcher of `lines.zig`.
 pub const Matcher = lines.Matcher;
 
-/// 09-testing sec. 3: `include NAME` lines replaced by `parts/NAME.part` below `dir`; a part
-/// includes nothing. The result is `gpa`'s.
-pub fn expand(gpa: std.mem.Allocator, io: std.Io, dir: std.Io.Dir, text: []const u8) ![]u8 {
-    var out: std.ArrayList(u8) = .empty;
-    errdefer out.deinit(gpa);
-    var it = std.mem.splitScalar(u8, text, '\n');
-    while (it.next()) |raw| {
-        const last = it.peek() == null;
-        if (last and raw.len == 0) break;
-        const line = std.mem.trim(u8, raw, " \t");
-        if (std.mem.startsWith(u8, line, "include ")) {
-            const part = try readPart(gpa, io, dir, std.mem.trim(u8, line[8..], " \t"));
-            defer gpa.free(part);
-            try out.appendSlice(gpa, part);
-        } else try out.appendSlice(gpa, raw);
-        if (!last) try out.append(gpa, '\n');
-    }
-    return out.toOwnedSlice(gpa);
-}
-
-fn readPart(gpa: std.mem.Allocator, io: std.Io, dir: std.Io.Dir, name: []const u8) ![]u8 {
-    if (name.len == 0 or name.len > max_name) return error.BadName;
-    for (name) |c| if (!std.ascii.isLower(c) and !std.ascii.isDigit(c) and c != '-')
-        return error.BadName;
-    var buf: [max_name + 16]u8 = undefined;
-    const path = try std.fmt.bufPrint(&buf, "parts/{s}.part", .{name});
-    const text = try dir.readFileAlloc(io, path, gpa, .limited(max_file_bytes));
-    errdefer gpa.free(text);
-    var lines_it = std.mem.splitScalar(u8, text, '\n');
-    while (lines_it.next()) |l| if (std.mem.startsWith(u8, std.mem.trim(u8, l, " \t"), "include"))
-        return error.NestedInclude;
-    return text;
-}
+/// 09-testing sec. 3: `include NAME`, in `expect_include.zig`.
+pub const expand = @import("expect_include.zig").expand;
 
 test {
     _ = @import("expect_test.zig");

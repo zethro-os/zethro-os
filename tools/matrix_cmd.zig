@@ -14,7 +14,7 @@ const report = @import("report.zig");
 
 pub fn list(w: *Io.Writer) !void {
     var buf: [cells.max_name]u8 = undefined;
-    for (cells.full) |c| try w.print("{s}\n", .{c.name(&buf)});
+    for (cells.nightly) |c| try w.print("{s}\n", .{c.name(&buf)});
 }
 
 fn validCommit(s: []const u8) bool {
@@ -43,8 +43,8 @@ pub fn reportCommand(
     const dir = args.path(raw.get(.dir) orelse return 2) catch return 2;
     const root = args.path(raw.get(.root) orelse return 2) catch return 2;
     const commit = commitOf(io, arena, root);
-    var rows: [cells.full.len]report.Row = undefined;
-    for (cells.full, 0..) |c, i| {
+    var rows: [cells.nightly.len]report.Row = undefined;
+    for (cells.nightly, 0..) |c, i| {
         var buf: [cells.max_name]u8 = undefined;
         const name = try arena.dupe(u8, c.name(&buf));
         const path = try std.fmt.allocPrint(arena, "{s}/{s}.result", .{ dir, name });

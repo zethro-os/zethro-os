@@ -8,8 +8,9 @@ const std = @import("std");
 
 pub const Firmware = enum { uefi, bios };
 pub const Edition = enum { server, desktop };
-/// MX-11: a fresh install, from the previous release (MX-12), or the update cell (MX-10).
-pub const Path = enum { fresh, previous, update };
+/// MX-11: a fresh install, from the previous release (MX-12), the update cell (MX-10), or a
+/// screenshot cell (MX-16).
+pub const Path = enum { fresh, previous, update, screens };
 
 pub const max_name = 64;
 
@@ -138,6 +139,28 @@ pub const quick = [_]Cell{
         .path = .update,
     },
 };
+
+/// MX-16: the screenshot cells of the nightly run, which the 30 do not count; the plain DHCP
+/// server test image on each firmware.
+pub const screens = blk: {
+    var out: [2]Cell = undefined;
+    for ([_]Firmware{ .uefi, .bios }, 0..) |fw, i| out[i] = .{
+        .firmware = fw,
+        .edition = .server,
+        .memory_gib = 2,
+        .encrypted = false,
+        .static = false,
+        .path = .screens,
+    };
+    break :blk out;
+};
+
+/// MX-15: the cells of the nightly run and its report, the 30, then the screenshot cells.
+pub const nightly = full ++ screens;
+
+/// Every cell with an expectation file: the full, the quick and the screenshot cells; the
+/// quick matrix's fresh cells are also in the full one, so a name may come twice.
+pub const all = full ++ quick ++ screens;
 
 /// The loopback port of a cell's SSH: one per cell, so cells at once never share one.
 pub fn port(index: usize) u16 {

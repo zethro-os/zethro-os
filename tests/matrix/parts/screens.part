@@ -1,0 +1,19 @@
+# SPDX-License-Identifier: BSD-2-Clause
+# 09-testing MX-16: the graphical installer of the screens entry, which writes nothing to the
+# serial line, driven by keys after timed waits; its screens saved for a person to compare.
+# The language, then its location (question 1); the network by DHCP; the partitioning method
+# and the disk (question 5), each taken at its default; then the installation's progress.
+sleep 60
+screendump language
+sendkey ret
+sleep 20
+screendump location
+sendkey ret
+sleep 60
+screendump partitioning
+sendkey ret
+sleep 20
+screendump disk
+sendkey ret
+sleep 60
+screendump progress

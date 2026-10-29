@@ -12,7 +12,7 @@ const std = @import("std");
 const Io = std.Io;
 const image = @import("image.zig");
 const imagefiles = @import("imagefiles.zig");
-const testimage = @import("testimage.zig");
+const test_vals = @import("image_test_values.zig");
 const keyring = @import("keyring.zig");
 const pkglist = @import("pkglist.zig");
 const partman = @import("partman.zig");
@@ -67,7 +67,7 @@ pub fn run(
     const locked = try poollock.forEdition(arena, lock.entries, o.edition);
     for (locked) |e| try pool.put(arena, e.package, {});
     const test_values = if (o.variant == .testing)
-        try testValues(gpa, arena, io, w, root, o, stage)
+        try test_vals.testValues(gpa, arena, io, w, root, o, stage)
     else
         null;
     const pending = try writePreseeds(gpa, arena, io, root, stage, o, &pool, test_values, w);
@@ -182,15 +182,20 @@ fn writePreseeds(
             "image: {t}: {d} packages from the image, {d} pending\n",
             .{ edition, sel.install.len, sel.pending.len },
         );
-        const variants: []const ?imagefiles.Test = if (test_values != null and edition == o.edition)
-            &.{ null, test_values }
-        else
-            &.{null};
-        for (variants) |tv| for ([_][]const u8{ "uefi", "bios" }, boot) |fw, pkgs| {
+        // IN-06: a test image's own edition also has the test preseed and, for the
+        // screenshot cells, the screens preseed (09-testing MX-16).
+        const Variant = struct { tv: ?imagefiles.Test, suffix: []const u8 };
+        const variants: []const Variant = if (test_values) |tv| if (edition == o.edition) &.{
+            .{ .tv = null, .suffix = "" },
+            .{ .tv = tv, .suffix = "-test" },
+            .{ .tv = try test_vals.screensValues(arena, io, root, tv), .suffix = "-screens" },
+        } else &.{.{ .tv = null, .suffix = "" }} else &.{.{ .tv = null, .suffix = "" }};
+        for (variants) |v| for ([_][]const u8{ "uefi", "bios" }, boot) |fw, pkgs| {
+            const tv = v.tv;
             var text: Io.Writer.Allocating = .init(arena);
             try imagefiles.preseed(&text.writer, common, edition, fw, sel.install, pkgs, tv);
             const name = try std.fmt.allocPrint(arena, "{s}/preseed/zethro-{t}-{s}{s}.cfg", .{
-                stage, edition, fw, if (tv != null) "-test" else "",
+                stage, edition, fw, v.suffix,
             });
             try Io.Dir.cwd().writeFile(io, .{ .sub_path = name, .data = text.written() });
             _ = try runTool(gpa, arena, io, w, &.{ "debconf-set-selections", "--checkonly", name });
@@ -296,61 +301,6 @@ fn writeFixed(
     text.clearRetainingCapacity();
     try imagefiles.pendingList(&text.writer, pending);
     try put(io, try join(arena, stage, "zethro/pending.list"), text.written());
-}
-
-/// IN-06: a fresh key pair per build under `cache/test-key-<edition>-<variant>`, one per test
-/// image; the public half answers question 6. An encrypted variant installs with a passphrase
-/// generated per build and kept beside the key (09-testing sec. 3, `unlock`), a static one
-/// with the address of MX-08 (MX-13); both enter only the generated test preseed. The sudoers
-/// entry and, on the desktop, the autologin go to the stage.
-fn testValues(
-    gpa: std.mem.Allocator,
-    arena: std.mem.Allocator,
-    io: Io,
-    w: *Io.Writer,
-    root: Io.Dir,
-    o: image.Options,
-    stage: []const u8,
-) !imagefiles.Test {
-    const v = (try image.variantOf(arena, o)).?;
-    const dir = try std.fmt.allocPrint(arena, "{s}/test-key-{t}-{s}", .{ o.cache, o.edition, v });
-    const key = try join(arena, dir, "id_ed25519");
-    const secret = try join(arena, dir, "passphrase");
-    const cwd = Io.Dir.cwd();
-    try cwd.createDirPath(io, dir);
-    for ([_][]const u8{ key, try join(arena, dir, "id_ed25519.pub"), secret }) |p|
-        cwd.deleteFile(io, p) catch |err| if (err != error.FileNotFound) return err;
-    _ = try runTool(
-        gpa,
-        arena,
-        io,
-        w,
-        &.{ "ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-C", "zethro-test", "-f", key },
-    );
-    const public = try cwd.readFileAlloc(
-        io,
-        try join(arena, dir, "id_ed25519.pub"),
-        arena,
-        .limited(4096),
-    );
-    const passphrase: ?[]const u8 = if (o.encrypt.?) blk: {
-        var bytes: [16]u8 = undefined;
-        try io.randomSecure(&bytes);
-        const hex = try std.fmt.allocPrint(arena, "{x}", .{&bytes});
-        try put(io, secret, hex);
-        break :blk hex;
-    } else null;
-    try put(io, try join(arena, stage, "zethro/90-zethro-test"), testimage.sudoers);
-    // 09-testing MX-09: the zethro source naming the runner's file server.
-    try put(io, try join(arena, stage, "zethro/zethro-test.sources"), keyring.test_sources);
-    if (o.edition == .desktop)
-        try put(io, try join(arena, stage, "zethro/90-zethro-test.conf"), testimage.autologin);
-    return .{
-        .overlay = try root.readFileAlloc(io, "conf/preseed/test.cfg", arena, .limited(max_conf)),
-        .key = std.mem.trimEnd(u8, public, "\n"),
-        .passphrase = passphrase,
-        .static = o.static.?,
-    };
 }
 
 /// IN-12: the skin's `initrd/` packed as the second initrd, sorted, directories first.

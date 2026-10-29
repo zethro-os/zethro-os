@@ -13,7 +13,7 @@ const poollock = @import("poollock.zig");
 
 pub const package = "fonts-inter";
 /// The file inside the package (V, `dpkg-deb -c` of 4.1+ds-1).
-pub const member = "./usr/share/fonts/opentype/inter/Inter-Medium.otf";
+pub const inter_member = "./usr/share/fonts/opentype/inter/Inter-Medium.otf";
 pub const max_deb = 64 * 1024 * 1024;
 const max_font = 8 * 1024 * 1024;
 
@@ -38,13 +38,18 @@ pub fn arMember(ar: []const u8, name: []const u8) Error![]const u8 {
     return error.NoDataMember;
 }
 
-/// The package's bytes match the SHA-256 of its entry in the lock.
-pub fn checkDeb(gpa: std.mem.Allocator, lock_text: []const u8, deb: []const u8) !void {
+/// The bytes of `name`'s package match the SHA-256 of its entry in the lock.
+pub fn checkDeb(
+    gpa: std.mem.Allocator,
+    lock_text: []const u8,
+    name: []const u8,
+    deb: []const u8,
+) !void {
     var line_no: usize = 0;
     const lock = try poollock.parse(gpa, lock_text, &line_no);
     defer lock.deinit(gpa);
     for (lock.entries) |e| {
-        if (!std.mem.eql(u8, e.package, package)) continue;
+        if (!std.mem.eql(u8, e.package, name)) continue;
         var digest: [32]u8 = undefined;
         std.crypto.hash.sha2.Sha256.hash(deb, &digest, .{});
         if (!std.mem.eql(u8, &digest, &e.sha256)) return error.BadChecksum;
@@ -53,8 +58,8 @@ pub fn checkDeb(gpa: std.mem.Allocator, lock_text: []const u8, deb: []const u8) 
     return error.NotInLock;
 }
 
-/// `Inter-Medium.otf` out of the package's `data.tar.xz`.
-pub fn interMedium(gpa: std.mem.Allocator, deb: []const u8) ![]u8 {
+/// The file `name` out of the package's `data.tar.xz`.
+pub fn member(gpa: std.mem.Allocator, deb: []const u8, name: []const u8) ![]u8 {
     var input: Io.Reader = .fixed(try arMember(deb, "data.tar.xz"));
     var xz = try std.compress.xz.Decompress.init(&input, gpa, &.{});
     defer xz.deinit();
@@ -65,7 +70,7 @@ pub fn interMedium(gpa: std.mem.Allocator, deb: []const u8) ![]u8 {
         .link_name_buffer = &link_buf,
     });
     while (try it.next()) |file| {
-        if (file.kind != .file or !std.mem.eql(u8, file.name, member)) continue;
+        if (file.kind != .file or !std.mem.eql(u8, file.name, name)) continue;
         if (file.size > max_font) return error.FontMissing;
         var out: Io.Writer.Allocating = .init(gpa);
         errdefer out.deinit();
@@ -88,6 +93,36 @@ pub fn fontsConf(w: *Io.Writer, dir: []const u8) Io.Writer.Error!void {
         \\
     , .{ dir, dir });
 }
+
+/// BT-04: Inter Medium out of the pool's verified package into `<skin>/../fonts`, and
+/// fontconfig pointed at that directory alone for this process, before anything is drawn.
+pub fn wordmark(
+    gpa: std.mem.Allocator,
+    arena: std.mem.Allocator,
+    io: Io,
+    deb_path: []const u8,
+    skin: []const u8,
+) !void {
+    const cwd = Io.Dir.cwd();
+    const deb = try cwd.readFileAlloc(io, deb_path, arena, .limited(max_deb));
+    const lock = try cwd.readFileAlloc(io, "conf/packages/pool.lock", arena, .limited(1 << 20));
+    try checkDeb(gpa, lock, package, deb);
+    const otf = try member(gpa, deb, inter_member);
+    defer gpa.free(otf);
+    const rel = try std.fmt.allocPrint(arena, "{s}/../fonts", .{skin});
+    try cwd.deleteTree(io, rel);
+    try cwd.createDirPath(io, rel);
+    const dir = try cwd.realPathFileAlloc(io, rel, arena);
+    const file = try std.fmt.allocPrint(arena, "{s}/Inter-Medium.otf", .{dir});
+    try cwd.writeFile(io, .{ .sub_path = file, .data = otf });
+    var conf: Io.Writer.Allocating = .init(arena);
+    try fontsConf(&conf.writer, dir);
+    const conf_path = try std.fmt.allocPrintSentinel(arena, "{s}/fonts.conf", .{dir}, 0);
+    try cwd.writeFile(io, .{ .sub_path = conf_path, .data = conf.written() });
+    if (setenv("FONTCONFIG_FILE", conf_path, 1) != 0) return error.SetenvFailed;
+}
+
+extern "c" fn setenv(name: [*:0]const u8, value: [*:0]const u8, overwrite: c_int) c_int;
 
 const testing = std.testing;
 
@@ -122,11 +157,13 @@ test "checkDeb: the digest of the lock's entry, nothing else" {
         \\
     , .{&digest});
     defer testing.allocator.free(lock);
-    try checkDeb(testing.allocator, lock, "package bytes");
-    try testing.expectError(error.BadChecksum, checkDeb(testing.allocator, lock, "other bytes"));
+    try checkDeb(testing.allocator, lock, package, "package bytes");
+    const other_bytes = checkDeb(testing.allocator, lock, package, "other bytes");
+    try testing.expectError(error.BadChecksum, other_bytes);
     const other = "Package: curl\nVersion: 1\nFilename: pool/main/c/curl/curl_1_amd64.deb\n" ++
         "Size: 1\nSHA256: 0000000000000000000000000000000000000000000000000000000000000000\n";
-    try testing.expectError(error.NotInLock, checkDeb(testing.allocator, other, "package bytes"));
+    const not_in = checkDeb(testing.allocator, other, package, "package bytes");
+    try testing.expectError(error.NotInLock, not_in);
 }
 
 test "fontsConf names the one directory and its cache" {
@@ -147,7 +184,7 @@ test "interMedium from the pool's package (build machine; skipped without the ca
     const deb = cwd.readFileAlloc(testing.io, path, testing.allocator, limit) catch
         return error.SkipZigTest;
     defer testing.allocator.free(deb);
-    const font = try interMedium(testing.allocator, deb);
+    const font = try member(testing.allocator, deb, inter_member);
     defer testing.allocator.free(font);
     // V, dpkg-deb -c: 627988 bytes, an OpenType font with CFF outlines.
     try testing.expectEqual(@as(usize, 627988), font.len);

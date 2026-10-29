@@ -8,3 +8,6 @@ mode, decision of the project owner, 2026-10-29): the time, the increment, its s
 | 2026-10-29 01:05 | D08.1 | Code committed; quick matrix 3 of 3 ok at `bc759ef`; the full matrix running |
 | 2026-10-29 02:55 | D08.1 | Full matrix runs 1 and 2: 21 and 28 of 30 ok, failures in R-BASE-03 memory readings outside its conditions; fixed; run 3 running at `6c141ac` |
 | 2026-10-29 04:00 | D08.1 | `review`: full matrix 30 of 30 and quick matrix 3 of 3 at `6c141ac`; D08.2 next |
+| 2026-10-29 05:25 | D08.2 | Code committed: screenshot cells (UEFI and BIOS seen by hand), GRUB font, checklist; the iperf3 question found and answered; full matrix next |
+| 2026-10-29 07:00 | D08.2 | Full run 32 of 32 at `44a2c2b`; GRUB fonts under Secure Boot found refused, DejaVu withdrawn, the image menu themed again; final full run next |
+| 2026-10-29 07:35 | D08.2 | `review`: nightly run 32 of 32 at `a202ebd`, quick 3 of 3; D09.1 next |

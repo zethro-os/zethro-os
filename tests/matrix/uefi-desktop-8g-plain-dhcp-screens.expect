@@ -1,0 +1,13 @@
+# SPDX-License-Identifier: BSD-2-Clause
+# 09-testing MX-16: the screenshot cell of the desktop on UEFI, from D10.1, with two disks;
+# GRUB's menu on the serial line, saved from the screen with the image's theme (04 BT-02),
+# then the screens entry, second.
+timeout 900
+include uefi
+end unattended test
+# The menu reaches the serial line before the screen has drawn it (E, D08.2).
+sleep 1
+screendump menu
+sendkey down
+sendkey ret
+include screens

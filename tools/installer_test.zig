@@ -321,3 +321,16 @@ test "the templates define the questions of the six that are Zethro's own" {
     }
     for (templates) |c| try testing.expect(c == '\n' or (c >= 0x20 and c <= 0x7e));
 }
+
+test "the security options: a multiselect of substituted choices, no default (IN-14)" {
+    const templates = @embedFile("zethro_templates");
+    const at = std.mem.indexOf(u8, templates, "Template: zethro/options\n").?;
+    const end = std.mem.indexOfPos(u8, templates, at, "\n\n") orelse templates.len;
+    const stanza = templates[at..end];
+    try testing.expect(std.mem.indexOf(u8, stanza, "\nType: multiselect\n") != null);
+    try testing.expect(std.mem.indexOf(u8, stanza, "\nChoices-C: ${CHOICES}\n") != null);
+    try testing.expect(std.mem.indexOf(u8, stanza, "\nChoices: ${DESCRIPTIONS}\n") != null);
+    try testing.expect(std.mem.indexOf(u8, stanza, "\nDefault:") == null);
+    // Asked at priority low by the expert entry alone, so it is none of the six.
+    try testing.expect(sixQuestion("zethro/options") == null);
+}

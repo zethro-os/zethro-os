@@ -153,6 +153,28 @@ test "outputName follows PB-04, marks test images" {
     try testing.expectError(error.BadValue, parseArgs(&bad));
 }
 
+test "the options variant of MX-17: a plain DHCP server test image with --options yes" {
+    var arena: std.heap.ArenaAllocator = .init(testing.allocator);
+    defer arena.deinit();
+    const args = withArg("--variant", "test") ++ [_][]const u8{
+        "--encrypt", "no", "--network", "dhcp", "--options", "yes",
+    };
+    const o = try parseArgs(&args);
+    try testing.expect(o.options);
+    try testing.expectEqualStrings("plain-dhcp-options", (try variantOf(arena.allocator(), o)).?);
+    try testing.expectEqualStrings(
+        "zethro-os-0.1-server-amd64-test-plain-dhcp-options.iso",
+        try outputName(arena.allocator(), o),
+    );
+    const no = withArg("--variant", "test") ++ [_][]const u8{
+        "--encrypt", "no", "--network", "dhcp", "--options", "no",
+    };
+    try testing.expect(!(try parseArgs(&no)).options);
+    // A product image takes no options.
+    const product = good_args ++ [_][]const u8{ "--options", "yes" };
+    try testing.expectError(error.BadValue, parseArgs(&product));
+}
+
 test "poolNames reads the quoted listing of xorriso" {
     var arena: std.heap.ArenaAllocator = .init(testing.allocator);
     defer arena.deinit();

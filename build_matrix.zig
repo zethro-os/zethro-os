@@ -225,6 +225,8 @@ fn previous(c: *Ctx, cache: []const u8) *Step {
     run.addArtifactArg(c.t.repo);
     run.has_side_effects = true;
     run.expectStdOutMatch(b.fmt("previous: {s}/previous\n", .{cache}));
+    // MX-12: the packages the lists added come from the pool a test image's build fetched.
+    run.step.dependOn(testImage(c, cells.full[0]));
     // The current keyring with the previous release's test key: the key stays (PB-04).
     const key = b.fmt("{s}/previous/test-signing-key/{s}", .{ cache, pkgs.public_name });
     const out = "zig-out/previous-pkg";

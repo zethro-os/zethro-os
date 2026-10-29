@@ -6,6 +6,8 @@
 //! on the desktop the memory is measured only while a graphical session
 //! runs (idle after login), and then no process may use more than 2 percent of a CPU over the
 //! sampling window. Without a session the desktop's idle figures are reported as skipped.
+//! The memory is judged only on a machine no larger than the edition's smallest matrix cell,
+//! as R-BASE-03 states; on a larger one its figure is reported as skipped (09-testing sec. 5).
 
 const std = @import("std");
 const builtin = @import("builtin");
@@ -14,13 +16,16 @@ const Report = @import("../report.zig").Report;
 
 const id = "R-BASE-03";
 
-pub const Limits = struct { memory_mib: u64, disk_mib: u64 };
+/// `cell_mib`: the memory of the edition's smallest matrix cell, the most `MemTotal` at which
+/// the memory limit is judged.
+pub const Limits = struct { memory_mib: u64, disk_mib: u64, cell_mib: u64 };
 
-/// R-BASE-03: server under 2560 MiB of disk and 384 MiB of memory, desktop 6 GiB and 800 MiB.
+/// R-BASE-03: server under 2560 MiB of disk and 384 MiB of memory on its 2 GiB cell, desktop
+/// 6 GiB and 800 MiB on its 8 GiB cell.
 pub fn limits(edition: step.Edition) Limits {
     return switch (edition) {
-        .server => .{ .memory_mib = 384, .disk_mib = 2560 },
-        .desktop => .{ .memory_mib = 800, .disk_mib = 6144 },
+        .server => .{ .memory_mib = 384, .disk_mib = 2560, .cell_mib = 2048 },
+        .desktop => .{ .memory_mib = 800, .disk_mib = 6144, .cell_mib = 8192 },
     };
 }
 
@@ -66,6 +71,12 @@ fn memory(c: *step.Ctx, r: *Report, lim: Limits) !void {
     const status = try readProc(c, "proc/self/status") orelse "";
     const own = field(status, "RssAnon:") orelse 0;
     const used = (total -| avail -| own) / 1024;
+    if (total / 1024 > lim.cell_mib) return r.add(
+        .skip,
+        id,
+        "memory in use {d} MiB, not judged: the limit of {d} MiB holds up to {d} MiB",
+        .{ used, lim.memory_mib, lim.cell_mib },
+    );
     if (used > lim.memory_mib)
         return r.add(.fail, id, "memory in use {d} MiB, over {d} MiB", .{ used, lim.memory_mib });
     try r.add(.ok, id, "memory in use {d} MiB, within {d} MiB", .{ used, lim.memory_mib });

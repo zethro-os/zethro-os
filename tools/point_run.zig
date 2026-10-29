@@ -307,7 +307,9 @@ fn repin(
     img: base.Image,
     iso: []const u8,
 ) !Files {
-    const work = try c.path(o.cache, "point");
+    // apt reads absolute paths alone (E, D10.2).
+    const cache = try Io.Dir.cwd().realPathFileAlloc(c.io, o.cache, c.arena);
+    const work = try c.path(cache, "point");
     const a = try c.path(work, "apt");
     try aptState(c, a, pin);
     const opts = try aptOpts(c, a, o.user);

@@ -172,7 +172,7 @@ fn aptGet(c: Ctx, opts: []const []const u8, tail: []const []const u8) ![]const [
 
 /// The repository by apt with the published key alone; its keyring at the release's version.
 fn checkRepo(c: Ctx, o: Opts, key: []const u8) !void {
-    const a = try std.fs.path.resolve(c.arena, &.{ o.work, "apt" });
+    const a = try c.path(o.work, "apt");
     var src: Io.Writer.Allocating = .init(c.arena);
     try sources(&src.writer, o.url, key);
     try point_run.aptDir(c, a, src.written());
@@ -186,16 +186,19 @@ fn checkRepo(c: Ctx, o: Opts, key: []const u8) !void {
         return error.KeyringVersion;
 }
 
-fn verifyRelease(c: Ctx, o: Opts) !void {
+fn verifyRelease(c: Ctx, given: Opts) !void {
     const cwd = Io.Dir.cwd();
-    try cwd.deleteTree(c.io, o.work);
-    try cwd.createDirPath(c.io, o.work);
+    try cwd.deleteTree(c.io, given.work);
+    try cwd.createDirPath(c.io, given.work);
+    // apt reads absolute paths alone (E, D10.2).
+    var o = given;
+    o.work = try cwd.realPathFileAlloc(c.io, given.work, c.arena);
     var dbuf: [64]u8 = undefined;
     const images_dir = try stage.imagesDir(&dbuf, o.version);
     const dir = try std.fmt.allocPrint(c.arena, "{s}{s}/", .{ o.url, images_dir });
     const sums = try c.path(o.work, "SHA256SUMS");
     const sig = try c.path(o.work, "SHA256SUMS.sig");
-    const key = try std.fs.path.resolve(c.arena, &.{ o.work, stage.public_name });
+    const key = try c.path(o.work, stage.public_name);
     for ([_][]const u8{ sums, sig, key }) |p| {
         const url = try std.fmt.allocPrint(c.arena, "{s}{s}", .{ dir, std.fs.path.basename(p) });
         try get(c, url, p);

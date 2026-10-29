@@ -4,7 +4,7 @@
 ssh repo
 expect http://10.0.2.100 zethro InRelease
 expect zethro-keyring:
-expect Installed: 0.8.0
+expect Installed: 0.9.0
 expect 500 http://10.0.2.100 zethro/main amd64 Packages
 forbid NO_PUBKEY
 forbid not signed

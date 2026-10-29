@@ -11,3 +11,4 @@ mode, decision of the project owner, 2026-10-29): the time, the increment, its s
 | 2026-10-29 05:25 | D08.2 | Code committed: screenshot cells (UEFI and BIOS seen by hand), GRUB font, checklist; the iperf3 question found and answered; full matrix next |
 | 2026-10-29 07:00 | D08.2 | Full run 32 of 32 at `44a2c2b`; GRUB fonts under Secure Boot found refused, DejaVu withdrawn, the image menu themed again; final full run next |
 | 2026-10-29 07:35 | D08.2 | `review`: nightly run 32 of 32 at `a202ebd`, quick 3 of 3; D09.1 next |
+| 2026-10-29 07:47 | D09.1 | `review`: the site from the repository, every page checked; quick 3 of 3 at `4dd6845`; D10.1 next |

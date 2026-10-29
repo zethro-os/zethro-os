@@ -1,4 +1,9 @@
-# Administrator guide: relaxing a hardening setting
+# Administrator guide
+
+The network, the updates, the nightly matrix of the build machine, and how to relax a
+hardening setting (R-DOC-03).
+
+## Relaxing a hardening setting
 
 Zethro OS ships closed and opens deliberately (07-security). Every setting of 07-security
 sec. 4 lives in its own file, so one can be relaxed without touching the others; this page
@@ -176,3 +181,52 @@ ExecStart=/opt/zig/zig build matrix -Dcache=/srv/zethro-cache
 
 `systemctl status zethro-matrix.service` and `journalctl -u zethro-matrix.service` show the
 last run; `systemctl list-timers zethro-matrix.timer` the next.
+
+## Network
+
+The network is set in netplan (06-network). `/etc/netplan/zethro.yaml`, which
+`zethro-setup` writes, takes every Ethernet interface by DHCP; a file of your own sorts
+before it and wins. A static address on the interface `enp1s0`, for example:
+
+```
+# /etc/netplan/50-local.yaml
+network:
+  version: 2
+  ethernets:
+    enp1s0:
+      dhcp4: false
+      addresses: [192.168.1.20/24]
+      routes:
+        - to: default
+          via: 192.168.1.1
+      nameservers:
+        addresses: [192.168.1.1]
+```
+
+then:
+
+```
+$ sudo chmod 600 /etc/netplan/50-local.yaml
+$ sudo netplan try
+```
+
+`netplan try` applies the change and takes it back after two minutes unless you confirm it,
+so a mistake cannot lock you out of a remote machine (NP-02). A file with an error is
+refused with its line, and the running configuration stays.
+
+## Updates
+
+Debian's security updates install every day, unattended, as do those of the `zethro`
+repository. To move the system to the current Zethro release:
+
+```
+$ sudo zethro-update
+```
+
+It verifies the `zethro` repository's signature before it installs anything, keeps the
+versions it replaces, runs stage 2 and the doctor, and prints the release it reached. To go
+back to the Zethro packages it replaced:
+
+```
+$ sudo zethro-update --undo
+```

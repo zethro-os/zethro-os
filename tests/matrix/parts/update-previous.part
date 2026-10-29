@@ -7,14 +7,14 @@ allow skip R-BASE-03 idle use not measured: after an update
 ssh update
 expect zethro-update: release 0.7.0
 expect zethro-update: zethro source verified
-expect zethro-update: zethro-setup 0.7.0 -> 0.8.0
+expect zethro-update: zethro-setup 0.7.0 -> 0.9.0
 expect zethro-doctor:
-expect zethro-update: done, release 0.8.0
+expect zethro-update: done, release 0.9.0
 ssh versions
-expect ii zethro-setup 0.8.0 installed
-expect ii zethro-update 0.8.0 installed
-expect release 0.8.0
+expect ii zethro-setup 0.9.0 installed
+expect ii zethro-update 0.9.0 installed
+expect release 0.9.0
 ssh doctor
 expect zethro-setup: no change
-expect ok   R-PIPE-04 zethro-keyring 0.8.0
+expect ok   R-PIPE-04 zethro-keyring 0.9.0
 expect zethro-doctor:

@@ -44,7 +44,7 @@ pub const Ctx = struct {
         defer c.gpa.free(res.stdout);
         defer c.gpa.free(res.stderr);
         if (!res.term.success()) {
-            try c.w.print("point-release: {s} failed: {f}\n", .{
+            try c.w.print("release: {s} failed: {f}\n", .{
                 argv[0], std.ascii.hexEscape(res.stderr[0..@min(res.stderr.len, 4096)], .upper),
             });
             return error.CommandFailed;

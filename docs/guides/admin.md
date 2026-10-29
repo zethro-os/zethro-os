@@ -1,7 +1,7 @@
 # Administrator guide
 
-The network, the updates, the nightly matrix of the build machine, and how to relax a
-hardening setting (R-DOC-03).
+The network, the updates, the security options, what the Zethro Core needs, the nightly
+matrix of the build machine, and how to relax a hardening setting (R-DOC-03).
 
 ## Relaxing a hardening setting
 
@@ -150,6 +150,53 @@ add rule inet zethro local tcp dport 80 accept
 ```
 
 then `sudo systemctl reload nftables`.
+
+## Security options
+
+Three options go further than the baseline (R-SEC-10, 07-security HD-04): USBGuard, auditd
+with a baseline rule set, and on the server the strict profile. The expert entry of the boot
+menu, **Install Zethro OS, expert**, asks for them; the usual entries do not, so their
+installs keep their six questions. On an installed system an option is one line in
+`/etc/zethro/options`, then a run of stage 2:
+
+```
+# /etc/zethro/options
+usbguard
+auditd
+strict
+```
+
+then `sudo zethro-setup`. A name taken out of the file is undone by the next run: its files
+go, and its package is purged. The doctor checks each option the file names.
+
+**USBGuard.** Debian's package allows the USB devices present when it is installed and
+blocks any other until an administrator allows it. To see and allow a new one:
+
+```
+$ sudo usbguard list-devices --blocked
+$ sudo usbguard allow-device --permanent <number>
+```
+
+**auditd.** The baseline rules, `/etc/audit/rules.d/50-zethro.rules`, record changes to the
+accounts, sudo, SSH's server, the firewall and `/etc/zethro/`, kernel modules, the clock,
+mounts by a user, and programs a user runs as root, each under a key (HD-15). Search by key,
+for example `sudo ausearch -k zethro-sudo`. Further rules go in a file of their own in
+`/etc/audit/rules.d/`, then `sudo augenrules --load`.
+
+**The strict profile** (server). SSH is off and masked, nothing listens on port 22, and
+nothing leaves the machine but the updates (HTTP and HTTPS of apt's downloader and of root),
+name lookups and the time (HD-16). Administer it at its console. Leaving the profile is
+taking `strict` out of `/etc/zethro/options` and running `sudo zethro-setup` at the console:
+SSH comes back as 06-network has it.
+
+## What the Zethro Core needs
+
+The server provides what the Zethro Core needs, and the doctor checks it under R-RT-01:
+cgroups v2, Landlock, seccomp, user namespaces, nftables, the eBPF tool `bpftool` with the
+kernel's types, and AppArmor. eBPF is for root alone, since unprivileged BPF stays off
+(`kernel.unprivileged_bpf_disabled = 1`). `bpftrace` is not installed, for its size (02-base
+PK-20); `sudo apt install bpftrace` brings it from Debian. A kernel with sched_ext comes with
+the tuned kernels of release 2.0 (R-RT-02).
 
 ## The nightly matrix (build machine)
 

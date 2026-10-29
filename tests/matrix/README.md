@@ -32,18 +32,27 @@ install the previous release's test images and update them to this tree (MX-12).
 previous release, `conf/matrix.zon`, is built from its tag into `<cache>/previous` by
 `zig-out/bin/previous`, with its own build, and its packages with this tree's go into
 `zig-out/previous-repo`. Each fresh cell installs the test image of its variant, one of
-eight (MX-13), built once per run. Each cell writes `zig-out/matrix/<cell>.result`, its
-report, and three run at once; `matrix report` then writes `report.md`, a row per cell.
+eight (MX-13), built once per run; the options cell installs the ninth. Each cell writes
+`zig-out/matrix/<cell>.result`, its report, and three run at once; `matrix report` then
+writes `report.md`, a row per cell.
 
-Two screenshot cells, `uefi-server-2g-plain-dhcp-screens` and
-`bios-server-2g-plain-dhcp-screens`, run after the 30 in the nightly run (MX-16). Each boots
-the plain DHCP server test image with a second, empty disk (`--disks 2`), chooses the menu's
+Three screenshot cells, `uefi-server-2g-plain-dhcp-screens`,
+`bios-server-2g-plain-dhcp-screens` and, from D10.1, `uefi-desktop-8g-plain-dhcp-screens`,
+run after the 30 in the nightly run (MX-16). Each boots the plain DHCP test image of its
+edition with a second, empty disk (`--disks 2`), chooses the menu's
 second entry, `screens`, the graphical installer with the skin, whose preseed leaves the
 language with its location and the disk to ask, and presses keys after timed waits:
 `down` and `ret` in GRUB's menu on UEFI, after saving the menu, which a test image also draws
 on the screen with the theme; `entry1` at isolinux's `boot:` prompt on BIOS. It saves the
-language, location, partitioning, disk and progress screens and ends there; a person compares
-them with the previous release's.
+language, location, disk and progress screens and ends there; a person compares them with
+the previous release's. Until D10.1 a partitioning screen came before the disk; the product
+preseed now answers it (03-installer IN-08), so the disk follows the location.
+
+The options cell, `uefi-server-8g-plain-dhcp-options`, runs last (MX-17). It installs the
+ninth test image, whose preseed chooses every security option of the expert entry
+(03-installer IN-14); the strict profile turns SSH off, so the cell reads the console alone:
+stage 2 with the step `options`, then the doctor's lines, which the image's
+`zethro-test-doctor.service` writes there, then the login prompt.
 
 The desktop cells also see the greeter and the test user's session (IN-06 autologin) and
 save both screens, then, after the doctor, the terminal, the file manager and the settings

@@ -15,10 +15,10 @@ desktop** or **Install Zethro OS server**; stage 1 needs no network.
 | 5 | Disk | The whole disk is used: GPT, `/boot`, LVM with `/` and 2 GiB of swap |
 | 6 | SSH public key | Optional: paste one line, such as the content of `~/.ssh/id_ed25519.pub`; leave it empty to skip |
 
-Question 5 offers the disks in the installer's order and preselects the first, which is not
-always the largest: check the size shown before going on. On a BIOS computer with several
-disks, Debian may then ask where to install GRUB, when its guess is not the disk of question
-5; choose that disk.
+Question 5 appears on a computer with more than one disk. It offers the disks in the
+installer's order and preselects the first, which is not always the largest: check the size
+shown before going on. The boot loader goes on the disk chosen there, so no question follows
+(03-installer IN-08, IN-15).
 
 Without a key, SSH accepts the password until the first key is in `~/.ssh/authorized_keys`;
 from then on, keys only (06-network SS-02).
@@ -36,5 +36,11 @@ $ sudo shred -n 1 -v /dev/sdX     # a rotating disk
 ```
 
 `/dev/sdX` is the whole disk, not a partition; check the name with `lsblk` first, since
-both commands destroy everything on it. The expert entry of the boot menu, **Install
-(expert, all questions)**, asks every question Debian has, the erase among them.
+both commands destroy everything on it.
+
+## The expert entry
+
+**Install Zethro OS, expert** installs the image's edition with the same answers, but asks
+every question they leave open, at Debian's lowest priority, and the security options: USBGuard,
+auditd with a baseline rule set and, on the server, the strict profile, which turns SSH off
+(R-SEC-10). Each option can also be added later; see the administrator guide.

@@ -1,6 +1,6 @@
 # Zethro OS Execution Plan
 
-Revision 46, 2026-10-29. Location: `docs/execution_plan.md`.
+Revision 47, 2026-10-29. Location: `docs/execution_plan.md`.
 
 The order in which Zethro OS is built and how each piece is checked and accepted. The
 working rules, the secure coding checklist and the test method are those of the Zethro
@@ -31,7 +31,7 @@ kernel project, kept as they are; this document restates what the distribution n
 | D06.2 | 0.6 | Static network cells | M | `accepted` |
 | D07.1 | 0.7 | Packages, signed repository, keyring, reproducible images | L | `accepted` |
 | D07.2 | 0.7 | `zethro-update` with undo; the update cell | M | `accepted` |
-| D08.1 | 0.8 | Full matrix and nightly report | L | `in progress` |
+| D08.1 | 0.8 | Full matrix and nightly report | L | `review` |
 | D08.2 | 0.8 | Screenshots, GRUB font, hardware checklist | M | `planned` |
 | D09.1 | 0.9 | Website and guides | M | `planned` |
 | D10.1 | 1.0 | Release: signing, mirror, point-release process | S | `planned` |
@@ -459,3 +459,4 @@ own plan exists.
 | 44 | 2026-10-29 | D07.2 `review` |
 | 45 | 2026-10-29 | D07.2 accepted (merged); D08.1 in progress |
 | 46 | 2026-10-29 | D08.1 split into D08.1, the full matrix and the nightly report, and D08.2, screenshots, GRUB font and hardware checklist (decisions of the project owner, D08.1) |
+| 47 | 2026-10-29 | D08.1 `review` |

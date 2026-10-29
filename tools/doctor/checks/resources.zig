@@ -174,12 +174,33 @@ fn cpu(c: *step.Ctx, r: *Report) !void {
         const percent = share(was.ticks, e.value_ptr.ticks, window_s);
         if (percent <= cpu_percent) continue;
         busy += 1;
-        try r.add(.fail, id, "{s} ({d}) used {d} percent CPU at idle", .{
-            e.value_ptr.name, e.key_ptr.*, percent,
+        // 09 sec. 5: the command line names the script, which is fixed rather than the check.
+        const path = try std.fmt.allocPrint(c.arena, "proc/{d}/cmdline", .{e.key_ptr.*});
+        const raw = readProc(c, path) catch null orelse "";
+        var buf: [cmdline_max]u8 = undefined;
+        try r.add(.fail, id, "{s} ({d}, {s}) used {d} percent CPU at idle", .{
+            e.value_ptr.name, e.key_ptr.*, commandLine(&buf, raw), percent,
         });
     }
     if (busy == 0)
         try r.add(.ok, id, "no process above {d} percent CPU at idle", .{cpu_percent});
+}
+
+/// The most of a command line a report shows.
+pub const cmdline_max = 200;
+
+/// A `/proc/<pid>/cmdline` as one line: its arguments joined by spaces, any other control byte
+/// as `?`, at most `cmdline_max` bytes; "no command line" for a kernel thread's empty one.
+pub fn commandLine(buf: *[cmdline_max]u8, raw: []const u8) []const u8 {
+    const line = std.mem.trimEnd(u8, raw, "\x00");
+    if (line.len == 0) return "no command line";
+    const n = @min(line.len, cmdline_max);
+    for (line[0..n], buf[0..n]) |ch, *out| out.* = switch (ch) {
+        0 => ' ',
+        0x01...0x1f, 0x7f => '?',
+        else => ch,
+    };
+    return buf[0..n];
 }
 
 /// Percent of one CPU between two tick counts over `seconds`; 0 for a zero window.

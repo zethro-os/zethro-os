@@ -353,18 +353,16 @@ test "the security options: a multiselect of substituted choices, no default (IN
     try testing.expect(std.mem.indexOf(u8, stanza, "\nChoices-C: ${CHOICES}\n") != null);
     try testing.expect(std.mem.indexOf(u8, stanza, "\nChoices: ${DESCRIPTIONS}\n") != null);
     try testing.expect(std.mem.indexOf(u8, stanza, "\nDefault:") == null);
-    // IN-14: the chosen options' packages installed in stage 1, from the image.
+    // IN-14: asked at partitioning; the chosen options' packages through pkgsel/include, so
+    // Debian's package selection installs them from the image; no apt-install, no mount.
     const script = @embedFile("preseed_options");
     try testing.expect(std.mem.indexOf(u8, script, "db_input low zethro/options") != null);
-    try testing.expect(std.mem.indexOf(u8, script, "apt-install $packages") != null);
-    // The late command runs after apt-setup let go of the image: apt finds the disc it
-    // recorded only with the image bound at the target's mount point again.
-    const bind = "mount --bind /cdrom /target/media/cdrom";
-    const at_bind = std.mem.indexOf(u8, script, bind) orelse return error.Missing;
-    const at_install = std.mem.indexOf(u8, script, "apt-install $packages").?;
-    const at_umount = std.mem.indexOf(u8, script, "umount /target/media/cdrom") orelse
-        return error.Missing;
-    try testing.expect(at_bind < at_install and at_install < at_umount);
+    try testing.expect(std.mem.indexOf(u8, script, "db_set pkgsel/include") != null);
+    try testing.expect(std.mem.indexOf(u8, script, "apt-install") == null);
+    try testing.expect(std.mem.indexOf(u8, script, "mount") == null);
+    // The edition by allow-list, and the file written only in the late command's mode.
+    try testing.expect(std.mem.indexOf(u8, script, "\tdesktop | server) edition=$2 ;;") != null);
+    try testing.expect(std.mem.indexOf(u8, script, "write)") != null);
     // Asked at priority low by the expert entry alone, so it is none of the six.
     try testing.expect(sixQuestion("zethro/options") == null);
 }

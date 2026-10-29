@@ -78,10 +78,13 @@ test "preseed: shared part, package include, late command with question 6; no te
     try testing.expect(
         has(p, "d-i pkgsel/include string curl nano grub-efi-amd64-signed shim-signed\n"),
     );
+    // IN-08, IN-14: question 4, then the security options of the edition, at partitioning.
+    try testing.expect(has(p, "d-i partman/early_command string sh /cdrom/preseed/encrypt.sh" ++
+        " && sh /cdrom/preseed/options.sh ask server\n"));
     // IN-09: question 6 follows late.sh in the product's own late command; IN-14: the
-    // security options after it.
+    // options file after it.
     try testing.expect(has(p, "d-i preseed/late_command string sh /cdrom/preseed/late.sh server" ++
-        " && sh /cdrom/preseed/sshkey.sh && sh /cdrom/preseed/options.sh\n"));
+        " && sh /cdrom/preseed/sshkey.sh && sh /cdrom/preseed/options.sh write\n"));
     try testing.expect(!has(p, "zethro/options"));
     try testing.expect(!has(p, "zethro/encrypt"));
     try testing.expect(!has(p, "zethro-di questions"));
@@ -117,7 +120,7 @@ test "preseed of an encrypted test image: question 4 with its passphrase, questi
     try testing.expect(has(p, "d-i zethro/ssh-key string " ++ test_key ++ "\n"));
     try testing.expect(!has(p, "test_key.pub"));
     try testing.expect(has(p, "late_command string sh /cdrom/preseed/late.sh server" ++
-        " && sh /cdrom/preseed/sshkey.sh && sh /cdrom/preseed/options.sh && "));
+        " && sh /cdrom/preseed/sshkey.sh && sh /cdrom/preseed/options.sh write && "));
     // IN-14: only the options variant answers the expert entry's question.
     try testing.expect(!has(p, "zethro/options"));
     try testing.expect(!has(p, "zethro-test-doctor"));

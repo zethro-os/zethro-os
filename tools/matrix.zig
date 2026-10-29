@@ -14,6 +14,7 @@
 
 const std = @import("std");
 const runner = @import("runner.zig");
+const cmd = @import("matrix_cmd.zig");
 const args = @import("args.zig");
 const qemu = @import("qemu.zig");
 const host = @import("host.zig");
@@ -42,6 +43,7 @@ const Opt = enum {
     guest,
     repo,
     serve,
+    result,
 };
 
 const usage =
@@ -50,7 +52,9 @@ const usage =
     \\              --cpus N --memory MIB --disk GIB --out DIR --run TMPFS-DIR
     \\              [--timeout SECONDS]
     \\              [--key FILE --port N --user NAME [--guest 10.0.2.N]
-    \\               [--repo DIR --serve BIN]] [--passphrase FILE]
+    \\               [--repo DIR --serve BIN]] [--passphrase FILE] [--result FILE]
+    \\       matrix --list
+    \\       matrix report --dir DIR --root DIR
     \\
 ;
 
@@ -84,6 +88,7 @@ pub fn parseArgs(argv: []const []const u8) ArgError!Cell {
         .run = try absolute(try args.path(try args.need(raw.get(.run)))),
         .timeout_s = if (raw.get(.timeout)) |t| try args.int(u32, t, 1, 3600) else null,
         .passphrase = if (raw.get(.passphrase)) |p| try args.path(p) else null,
+        .result = if (raw.get(.result)) |p| try args.path(p) else null,
         // 09-testing MX-09: one word each of QEMU's guestfwd.
         .repo = if (repo_given == 0) null else .{
             .dir = try absolute(try args.path(raw.get(.repo).?)),
@@ -162,24 +167,51 @@ pub fn main(init: std.process.Init) !u8 {
     var stdout: std.Io.File.Writer = .init(.stdout(), init.io, &buf);
     const w = &stdout.interface;
     const argv = try init.minimal.args.toSlice(arena);
+    // 09-testing MX-01, MX-15: the cells, and the nightly report.
+    if (argv.len == 2 and std.mem.eql(u8, argv[1], "--list")) {
+        try cmd.list(w);
+        try w.flush();
+        return 0;
+    }
+    if (argv.len > 1 and std.mem.eql(u8, argv[1], "report")) {
+        const code = try cmd.reportCommand(init.io, arena, w, argv[2..]);
+        try w.flush();
+        return code;
+    }
     const cell = parseArgs(argv[1..]) catch |err| {
         try w.print("could not run: {t}\n{s}", .{ err, usage });
         try w.flush();
         return 2;
     };
-    const sha256 = readSha256(init.io, arena, cell) catch |err| {
-        try w.print("could not run {s}: the image's SHA-256: {t}\n", .{ cell.name, err });
+    // MX-15: with --result, every outcome is kept, and the run goes on whatever the cell did.
+    var captured: std.Io.Writer.Allocating = .init(arena);
+    const out = if (cell.result != null) &captured.writer else w;
+    const status = try runCell(init, arena, out, cell);
+    if (cell.result) |file| {
+        try std.Io.Dir.cwd().writeFile(init.io, .{ .sub_path = file, .data = captured.written() });
+        try w.writeAll(captured.written());
+        try w.print("matrix: result {s}\n", .{file});
         try w.flush();
+        return 0;
+    }
+    try w.flush();
+    return status;
+}
+
+/// One cell: its image's digest and passphrase read, then the runner.
+fn runCell(init: std.process.Init, arena: std.mem.Allocator, w: *std.Io.Writer, cell: Cell) !u8 {
+    const io, const gpa = .{ init.io, init.gpa };
+    const sha256 = readSha256(io, arena, cell) catch |err| {
+        try w.print("could not run {s}: the image's SHA-256: {t}\n", .{ cell.name, err });
         return 2;
     };
-    const passphrase = readPassphrase(init.io, arena, cell) catch |err| {
+    const passphrase = readPassphrase(io, arena, cell) catch |err| {
         try w.print("could not run {s}: {s}: {t}\n", .{ cell.name, cell.passphrase.?, err });
-        try w.flush();
         return 2;
     };
     const work = try qemu.Work.init(arena, cell);
-    const machine = host.probe(init.io);
-    const status = try runner.run(init.gpa, arena, init.io, w, .{
+    const machine = host.probe(io);
+    return runner.run(gpa, arena, io, w, .{
         .name = cell.name,
         .expect = cell.expect,
         .image = cell.image,
@@ -196,12 +228,11 @@ pub fn main(init: std.process.Init) !u8 {
         .raw = work.raw,
         .log = work.log,
         .qemu_txt = work.qemu_txt,
+        .sockets = work.sockets,
         .qmp = work.qmp,
         .screen_stem = work.screen_stem,
         .passphrase = passphrase,
     });
-    try w.flush();
-    return status;
 }
 
 test {
@@ -214,4 +245,5 @@ test {
     _ = @import("serial.zig");
     _ = @import("cleanup.zig");
     _ = @import("matrix_test.zig");
+    _ = cmd;
 }

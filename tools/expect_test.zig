@@ -162,7 +162,10 @@ test "expand: include puts a part's lines in place; a part includes nothing" {
     defer tmp.cleanup();
     try tmp.dir.createDirPath(testing.io, "parts");
     try tmp.dir.writeFile(testing.io, .{ .sub_path = "parts/login.part", .data = "end login:\n" });
-    const deep = .{ .sub_path = "parts/deep.part", .data = "include login\n" };
+    const deep: std.Io.Dir.WriteFileOptions = .{
+        .sub_path = "parts/deep.part",
+        .data = "include login\n",
+    };
     try tmp.dir.writeFile(testing.io, deep);
     const gpa, const io, const dir = .{ testing.allocator, testing.io, tmp.dir };
     const out = try expand(gpa, io, dir, "timeout 60\ninclude login\nssh stage\n");

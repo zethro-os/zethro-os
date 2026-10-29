@@ -23,7 +23,10 @@ fn tree(tmp: *testing.TmpDir, count: []const u8, skip: ?[]const u8) !void {
     const doc = try std.fmt.allocPrint(testing.allocator, doc_fmt, .{count});
     defer testing.allocator.free(doc);
     try tmp.dir.writeFile(testing.io, .{ .sub_path = "docs/spec/09-testing.md", .data = doc });
-    const part = .{ .sub_path = "tests/matrix/parts/login.part", .data = "end login:\n" };
+    const part: std.Io.Dir.WriteFileOptions = .{
+        .sub_path = "tests/matrix/parts/login.part",
+        .data = "end login:\n",
+    };
     try tmp.dir.writeFile(testing.io, part);
     var buf: [cells.max_name]u8 = undefined;
     for (cells.full ++ cells.quick) |c| {

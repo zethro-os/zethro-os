@@ -40,10 +40,14 @@ test "debs: the release's packages of zig-out/pkg but its keyring, and the test 
 }
 
 test "the build of the tag: its own image step, test images, its cache, a key of its own" {
-    const argv = previous.buildArgv("/opt/zig/zig", "/c/previous", "/c/previous/release-key");
+    var a: std.heap.ArenaAllocator = .init(testing.allocator);
+    defer a.deinit();
+    const key = "/c/previous/release-key";
+    const argv = try previous.buildArgv(a.allocator(), "/opt/zig/zig", "/c/previous", key);
     const want = [_][]const u8{
         "/opt/zig/zig", "build",               "image",
         "-Dtest=true",  "-Dcache=/c/previous", "-Dsigning-key=/c/previous/release-key",
     };
-    try testing.expectEqualSlices([]const u8, &want, &argv);
+    try testing.expectEqual(want.len, argv.len);
+    for (want, argv) |w, g| try testing.expectEqualStrings(w, g);
 }

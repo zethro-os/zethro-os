@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: BSD-2-Clause
-//! Data of `build.zig`: the quick matrix cells (09-testing sec. 2) and the repository files
+//! Data of `build.zig`: the repository files
 //! compiled into the tools as anonymous imports, the package lists and managed configuration
 //! of zethro-setup (03-installer ST-08, ST-09) and the design sheet of the theme (04-desktop
 //! TH-01). No targets, options or links (STYLE B19).
@@ -71,58 +71,3 @@ pub const files = [_][2][]const u8{
 };
 
 pub const Edition = enum { server, desktop };
-
-/// A cell of the quick matrix of 09-testing sec. 2; from D06.1 the server's is encrypted.
-pub const Cell = struct {
-    name: []const u8,
-    edition: Edition,
-    firmware: []const u8,
-    cpus: []const u8,
-    memory: []const u8,
-    port: []const u8,
-    timeout: []const u8,
-    /// 03-installer IN-06: the cell types the passphrase of its image at boot.
-    encrypted: bool = false,
-    /// 09-testing MX-08: the static address of the image, where the cell's SSH goes.
-    guest: ?[]const u8 = null,
-};
-
-/// 09-testing MX-07: cells running at once; each further cell waits for an earlier one.
-pub const parallel_cells = 3;
-
-/// 09-testing sec. 2 from D03.1: UEFI server, 2 GiB; BIOS desktop, 8 GiB, which installs and
-/// settles longer; 4 CPUs each from D06.2 (MX-07); SSH on two loopback ports. The desktop's
-/// is the static cell of MX-08.
-pub const quick_cells = [_]Cell{
-    .{
-        .name = "uefi-server-encrypted-fresh",
-        .edition = .server,
-        .firmware = "uefi",
-        .cpus = "4",
-        .memory = "2048",
-        .port = "10022",
-        .timeout = "900",
-        .encrypted = true,
-    },
-    .{
-        .name = "bios-desktop-static-fresh",
-        .edition = .desktop,
-        .firmware = "bios",
-        .cpus = "4",
-        .memory = "8192",
-        .port = "10023",
-        .timeout = "1800",
-        .guest = "10.0.2.20",
-    },
-    // 09-testing MX-10: the server test image, then zethro-update and its undo.
-    .{
-        .name = "uefi-server-encrypted-update",
-        .edition = .server,
-        .firmware = "uefi",
-        .cpus = "4",
-        .memory = "2048",
-        .port = "10024",
-        .timeout = "1500",
-        .encrypted = true,
-    },
-};

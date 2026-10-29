@@ -92,7 +92,7 @@ pub fn pkgRun(
 
 /// One run of `pkg` for the package `name` into `out`, which must report its file; `extra`
 /// comes last. PB-01: the tool reads the commit date itself when it runs.
-fn pkgCall(
+pub fn pkgCall(
     b: *std.Build,
     tool: *Step.Compile,
     name: []const u8,
@@ -136,7 +136,7 @@ fn testNext(b: *std.Build, p: Pkg, cache: []const u8, url: []const u8) *Step {
     return step;
 }
 
-fn repoCall(
+pub fn repoCall(
     b: *std.Build,
     tool: *Step.Compile,
     argv: []const []const u8,
@@ -185,7 +185,7 @@ pub fn keyrings(
 
 /// RP-05: a repository of the packages of `zig-out/pkg` and the keyring `keyring_deb`,
 /// signed with the key in `key_dir`, at `out`.
-fn repoBuild(
+pub fn repoBuild(
     b: *std.Build,
     tool: *Step.Compile,
     p: Pkg,

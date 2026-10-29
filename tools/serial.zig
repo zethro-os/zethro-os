@@ -28,6 +28,21 @@ pub fn readSome(fd: posix.fd_t, buf: []u8, timeout_ms: i32) !Read {
     return if (n == 0) .closed else .{ .data = n };
 }
 
+/// Copies the console from `fd` to `raw` until the emulator closes it or `stop` is set; then
+/// what is there is copied and the descriptor is left open, for the second boot (MX-14).
+pub fn drainUntil(fd: posix.fd_t, raw: *std.Io.Writer, stop: *std.atomic.Value(bool)) !void {
+    var buf: [16 * 1024]u8 = undefined;
+    while (true) {
+        const told = stop.load(.acquire);
+        switch (try readSome(fd, &buf, if (told) 0 else 100)) {
+            .data => |n| try raw.writeAll(buf[0..n]),
+            .closed => break,
+            .timeout => if (told) break,
+        }
+    }
+    try raw.flush();
+}
+
 /// Copies the console from `fd` to `raw` until the emulator closes it.
 pub fn drain(fd: posix.fd_t, raw: *std.Io.Writer) !void {
     var buf: [16 * 1024]u8 = undefined;

@@ -11,7 +11,7 @@ const Io = std.Io;
 const lint = @import("lint.zig");
 const pkglist = @import("pkglist.zig");
 const coverage = @import("coverage.zig");
-const expect = @import("expect.zig");
+const lint_matrix = @import("lint_matrix.zig");
 const base = @import("base.zig");
 
 pub const Shellcheck = enum { unknown, present, absent };
@@ -38,6 +38,7 @@ pub fn run(
     var shellcheck: Shellcheck = .unknown;
     for (paths) |p| try checkFile(gpa, arena, io, root, &r, &ids, p, &shellcheck);
     try checkEditions(gpa, arena, io, root, &r);
+    try lint_matrix.check(gpa, arena, io, root, &r);
     for (try coverage.inRepository(arena, io, root)) |id|
         try r.add("tools/doctor/table.zig", 1, "R-BASE-06", "{s} has no doctor entry", .{id});
     for (r.items.items) |f| try w.print("{f}:{d}: {s}: {f}\n", .{
@@ -94,7 +95,7 @@ fn checkFile(
     switch (kind) {
         .zig => try lint.checkZig(r, gpa, path, text),
         .list => try checkList(gpa, r, ids, path, text),
-        .expect => try checkExpect(gpa, r, path, text),
+        // 09-testing MX-01: the expectation files with the cells (`lint_matrix.zig`).
         .zon => try checkZon(gpa, arena, r, path, text),
         .shell => try checkShell(gpa, io, root, r, path, text, shellcheck),
         else => {},
@@ -142,15 +143,6 @@ pub fn checkList(
             "desktop.list, and only desktop.list, includes server.list",
             .{},
         );
-}
-
-fn checkExpect(gpa: std.mem.Allocator, r: *lint.Report, path: []const u8, text: []const u8) !void {
-    var line_no: usize = 0;
-    const spec = expect.parse(gpa, text, &line_no) catch |err| switch (err) {
-        error.OutOfMemory => return err,
-        else => return r.add(path, line_no, "R-PIPE-03", "expectation file: {t}", .{err}),
-    };
-    spec.deinit(gpa);
 }
 
 fn checkZon(

@@ -42,7 +42,10 @@ const pkgs = @import("build_pkg.zig");
 const Pkg = pkgs.Pkg;
 /// 08-pipeline RP-04: the repository's address.
 const repo_conf: struct { url: []const u8 } = @import("conf/repo.zon");
-const quick_cells = data.quick_cells;
+const bm = @import("build_matrix.zig");
+const cells = @import("tools/cells.zig");
+/// 09-testing MX-12: the previous release.
+const matrix_conf: struct { previous: []const u8 } = @import("conf/matrix.zon");
 
 pub fn build(b: *std.Build) void {
     // LG-01: binaries target x86-64-v3; A7: ReleaseSafe keeps the safety checks on.
@@ -74,35 +77,60 @@ pub fn build(b: *std.Build) void {
     // 08-pipeline PB-04, RP-02 to RP-06: the keyrings, the repositories, the file server.
     const repo_tool = addTool(b, "repo", tool_target, optimize);
     pkgs.keyrings(b, &pkg, pkg_tool, repo_tool, paths.cache, paths.signing_key, repo_conf.url);
-    const serve = b.addExecutable(.{
-        .name = "repo-serve",
-        .root_module = module(b, "serve", tool_target, optimize),
-    });
-    const test_step = testStep(b, target, optimize);
-    const lint_step = lintStep(b, lint);
-
-    const check = b.step("check", "Lint, unit tests, quick matrix");
-    check.dependOn(lint_step);
-    check.dependOn(test_step);
-    const cell_tools: CellTools = .{
+    const serve = serveTool(b, tool_target, optimize);
+    const previous = addTool(b, "previous", tool_target, optimize);
+    const t: bm.Tools = .{
         .matrix = matrix,
         .image = image,
         .repo = repo_tool,
         .serve = serve,
+        .previous = previous,
+        .pkg = pkg_tool,
     };
-    check.dependOn(quickMatrix(b, cell_tools, paths, pkg));
-
-    const image_step = b.step("image", "The installer image of an edition, both without -Dedition");
-    for ([_]Edition{ .server, .desktop }) |e| {
-        if (edition != null and edition.? != e) continue;
-        image_step.dependOn(imageRun(b, image, paths, e, "product", pkg));
-        if (with_test) image_step.dependOn(imageRun(b, image, paths, e, "test", pkg));
-    }
+    var mc: bm.Ctx = .{
+        .b = b,
+        .t = t,
+        .paths = paths.forMatrix(),
+        .pkg = pkg,
+        .version = version,
+        .base_sha256 = pin.image.sha256,
+        .url = repo_conf.url,
+        .previous_tag = matrix_conf.previous,
+    };
+    const check = b.step("check", "Lint, unit tests, quick matrix");
+    for ([_]*std.Build.Step{ lintStep(b, lint), testStep(b, target, optimize), bm.quick(&mc) }) |s|
+        check.dependOn(s);
+    imageStep(&mc, edition, with_test);
+    _ = bm.full(&mc);
     const repo_step = b.step("repo", "The zethro apt repository");
     repo_step.dependOn(pkgs.releaseRepo(b, repo_tool, pkg, paths.signing_key));
-    stub(b, "matrix", "The full QEMU matrix", "D08.1");
     stub(b, "site", "The website", "D09.1");
     stub(b, "release", "Everything, signed", "D10.1");
+}
+
+/// `zig build image`: the product image of each edition asked for; with -Dtest also the test
+/// image of the variant of the edition's quick cell (MX-13).
+fn imageStep(mc: *bm.Ctx, edition: ?Edition, with_test: bool) void {
+    const what = "The installer image of an edition, both without -Dedition";
+    const image_step = mc.b.step("image", what);
+    for ([_]Edition{ .server, .desktop }) |e| {
+        if (edition != null and edition.? != e) continue;
+        image_step.dependOn(bm.imageRun(mc, @fromBackingInt(@intCast(@backingInt(e))), null));
+        const q = cells.quick[@backingInt(e)];
+        if (with_test) image_step.dependOn(bm.imageRun(mc, q.edition, bm.imageOf(q)));
+    }
+}
+
+/// 09-testing MX-09: the runner's file server of the test repository.
+fn serveTool(
+    b: *std.Build,
+    target: std.Build.ResolvedTarget,
+    optimize: std.builtin.OptimizeMode,
+) *std.Build.Step.Compile {
+    return b.addExecutable(.{
+        .name = "repo-serve",
+        .root_module = module(b, "serve", target, optimize),
+    });
 }
 
 const skin_dir = "zig-out/installer-skin";
@@ -251,6 +279,9 @@ const Paths = struct {
     signing_key: ?[]const u8,
     /// PB-05: the fetch of the base image into the cache, when -Dbase is not given.
     base_step: ?*std.Build.Step = null,
+    fn forMatrix(p: Paths) bm.Paths {
+        return .{ .base = p.base, .cache = p.cache, .run = p.run, .base_step = p.base_step };
+    }
     fn options(b: *std.Build) Paths {
         return .{
             .base = b.option([]const u8, "base", "The base image of conf/base.zon (a local file)"),
@@ -272,117 +303,6 @@ fn fetchBase(b: *std.Build, image: *std.Build.Step.Compile, paths: *Paths, cache
     const stem = pin.image.name[0 .. pin.image.name.len - ".iso".len];
     paths.base = b.fmt("{s}/fetch/{s}/{s}", .{ cache, stem, pin.image.name });
     paths.base_step = &run.step;
-}
-
-/// One run of the image builder; fails as not run without -Dcache.
-fn imageRun(
-    b: *std.Build,
-    image: *std.Build.Step.Compile,
-    paths: Paths,
-    e: Edition,
-    variant: []const u8,
-    pkg: Pkg,
-) *std.Build.Step {
-    const missing = "image not built: give -Dbase=<base image> and -Dcache=<dir>";
-    const base_iso = paths.base orelse return &b.addFail(missing).step;
-    const cache = paths.cache orelse return &b.addFail("image not built: give -Dcache=<dir>").step;
-    const testing = std.mem.eql(u8, variant, "test");
-    // RP-02: the keyring of the image's key, the release key's on a product image (PB-04).
-    const keyring_step = (if (testing) pkg.test_keyring else pkg.release_keyring) orelse
-        return &b.addFail("image not built: give -Dsigning-key=<GnuPG home> (PB-04)").step;
-    const run = b.addRunArtifact(image);
-    run.setCwd(b.path(""));
-    if (paths.base_step) |s| run.step.dependOn(s);
-    const setup = pkgs.deb(b, pkg, "zethro-setup", "amd64");
-    const doctor = pkgs.deb(b, pkg, "zethro-doctor", "amd64");
-    const keyring = if (testing)
-        pkgs.testKeyringDeb(b, pkg)
-    else
-        pkgs.deb(b, pkg, "zethro-keyring", "all");
-    run.addArgs(&.{
-        "--base",    base_iso, "--sha256",   pin.image.sha256,
-        "--cache",   cache,    "--edition",  @tagName(e),
-        "--version", version,  "--variant",  variant,
-        "--root",    ".",      "--setup",    setup,
-        "--doctor",  doctor,   "--examples", pkgs.deb(b, pkg, "zethro-examples", "all"),
-        "--keyring", keyring,  "--update",   pkgs.deb(b, pkg, "zethro-update", "amd64"),
-        // 03-installer IN-11, IN-12: the skin and the installer's tool.
-        "--skin",    skin_dir, "--di",
-    });
-    run.step.dependOn(pkg.tools);
-    run.step.dependOn(keyring_step);
-    run.addArtifactArg(pkg.di.?);
-    run.step.dependOn(pkg.skin_step);
-    if (e == .desktop) {
-        run.addArgs(&.{ "--theme", pkgs.deb(b, pkg, "zethro-theme", "all") });
-        run.step.dependOn(pkg.theme_step);
-    }
-    run.has_side_effects = true;
-    const suffix = if (testing) "-test" else "";
-    const iso = b.fmt("zethro-os-{s}-{t}-amd64{s}.iso", .{ version, e, suffix });
-    passes(run, b.fmt("image: {s}/{s}\n", .{ cache, iso }));
-    return &run.step;
-}
-
-/// The quick matrix of 09-testing sec. 2: both test images at once, each cell as soon as its
-/// image is built (sec. 3, speed); without -Dbase and -Dcache it fails as not run (rule 11).
-/// The tools of the quick matrix: the runner, the image builder, `repo` and the file server.
-const CellTools = struct {
-    matrix: *std.Build.Step.Compile,
-    image: *std.Build.Step.Compile,
-    repo: *std.Build.Step.Compile,
-    serve: *std.Build.Step.Compile,
-};
-
-fn quickMatrix(b: *std.Build, t: CellTools, paths: Paths, pkg: Pkg) *std.Build.Step {
-    const cache = paths.cache orelse return &b.addFail(
-        "quick matrix not run: give -Dcache=<dir> (tests/matrix/README.md)",
-    ).step;
-    if (paths.base == null)
-        return &b.addFail("quick matrix not run: give -Dbase=<base image>").step;
-    // One test image per edition, side by side, each with its own pool part, stage and key.
-    const server = imageRun(b, t.image, paths, .server, "test", pkg);
-    const desktop = imageRun(b, t.image, paths, .desktop, "test", pkg);
-    // 08-pipeline RP-05, RP-06, 09-testing MX-09: the test repository, apt on the build
-    // machine, and the file server each cell starts for the guest.
-    const test_repo = pkgs.testRepo(b, t.repo, pkg, cache, repo_conf.url);
-    const serve = b.addInstallArtifact(t.serve, .{});
-    // 09-testing MX-03: the cells' disks on a tmpfs.
-    const run_dir = paths.run orelse b.fmt("{s}/run", .{cache});
-    const step = b.step("quick-matrix", "The quick matrix cells");
-    step.dependOn(test_repo.verify);
-    for (quick_cells, 0..) |c, i| {
-        const iso = b.fmt("{s}/zethro-os-{s}-{t}-amd64-test.iso", .{ cache, version, c.edition });
-        const keys = b.fmt("{s}/test-key-{t}", .{ cache, c.edition });
-        const run = b.addRunArtifact(t.matrix);
-        run.setCwd(b.path(""));
-        run.addArgs(&.{
-            "--cell",     c.name,         "--expect", b.fmt("tests/matrix/{s}.expect", .{c.name}),
-            "--image",    iso,            "--sums",   b.fmt("{s}.sha256", .{iso}),
-            "--firmware", c.firmware,     "--cpus",   c.cpus,
-            "--memory",   c.memory,       "--disk",   "16",
-            "--out",      "zig-out/test", "--key",    b.fmt("{s}/id_ed25519", .{keys}),
-            "--timeout",  c.timeout,      "--port",   c.port,
-            "--user",     "tester",       "--run",    run_dir,
-        });
-        // IN-06: the passphrase kept beside the key; 09-testing MX-08: the static address.
-        if (c.encrypted) run.addArgs(&.{ "--passphrase", b.fmt("{s}/passphrase", .{keys}) });
-        if (c.guest) |g| run.addArgs(&.{ "--guest", g });
-        run.addArgs(&.{
-            "--repo",  pkgs.fromRoot(b, "zig-out/test-repo"),
-            "--serve", pkgs.fromRoot(b, "zig-out/bin/repo-serve"),
-        });
-        run.step.dependOn(test_repo.repo);
-        run.step.dependOn(&serve.step);
-        run.has_side_effects = true;
-        passes(run, b.fmt("ok   {s} ", .{c.name}));
-        run.step.dependOn(if (c.edition == .server) server else desktop);
-        // 09-testing MX-07: at most three cells at once; the step's dependencies are the cells.
-        const earlier = step.dependencies.items[1..];
-        if (i >= data.parallel_cells) run.step.dependOn(earlier[i - data.parallel_cells]);
-        step.dependOn(&run.step);
-    }
-    return step;
 }
 
 /// 09-testing sec. 3, speed: a tool's output is captured, not inherited (no other step runs

@@ -1,0 +1,149 @@
+// SPDX-License-Identifier: BSD-2-Clause
+//! The cells of the QEMU matrix (09-testing sec. 2, MX-11 to MX-13): the full matrix of the
+//! nightly run, the quick matrix of `zig build check`, and the eight variants of the test
+//! images. Plain data, built at compile time, so `build.zig`, the runner and the lint read
+//! the same list.
+
+const std = @import("std");
+
+pub const Firmware = enum { uefi, bios };
+pub const Edition = enum { server, desktop };
+/// MX-11: a fresh install, from the previous release (MX-12), or the update cell (MX-10).
+pub const Path = enum { fresh, previous, update };
+
+pub const max_name = 64;
+
+pub const Cell = struct {
+    firmware: Firmware,
+    edition: Edition,
+    memory_gib: u8,
+    encrypted: bool,
+    static: bool,
+    path: Path,
+
+    /// MX-11: `<firmware>-<edition>-<memory>-<encrypted or plain>-<dhcp or static>-<path>`.
+    pub fn name(c: Cell, buf: *[max_name]u8) []const u8 {
+        return std.fmt.bufPrint(buf, "{t}-{t}-{d}g-{s}-{t}", .{
+            c.firmware, c.edition, c.memory_gib, c.variant(), c.path,
+        }) catch unreachable;
+    }
+
+    /// MX-13: the test image's variant, `<encrypted or plain>-<dhcp or static>`.
+    pub fn variant(c: Cell) []const u8 {
+        return Image.variantOf(c.encrypted, c.static);
+    }
+
+    pub fn memoryMib(c: Cell) u32 {
+        return @as(u32, c.memory_gib) * 1024;
+    }
+};
+
+/// MX-13: one test image per edition, encryption and network.
+pub const Image = struct {
+    edition: Edition,
+    encrypted: bool,
+    static: bool,
+
+    pub fn variant(i: Image) []const u8 {
+        return variantOf(i.encrypted, i.static);
+    }
+
+    fn variantOf(encrypted: bool, static: bool) []const u8 {
+        if (encrypted) return if (static) "encrypted-static" else "encrypted-dhcp";
+        return if (static) "plain-static" else "plain-dhcp";
+    }
+};
+
+pub const images = blk: {
+    var out: [8]Image = undefined;
+    var n = 0;
+    for ([_]Edition{ .server, .desktop }) |e| for ([_]bool{ true, false }) |enc| {
+        for ([_]bool{ false, true }) |st| {
+            out[n] = .{ .edition = e, .encrypted = enc, .static = st };
+            n += 1;
+        }
+    };
+    break :blk out;
+};
+
+/// 09-testing sec. 2: every fresh combination but a desktop at 2 GiB, then the cells of the
+/// previous release's two test images, the encrypted DHCP server and the plain static desktop.
+pub const full = blk: {
+    var out: [30]Cell = undefined;
+    var n = 0;
+    for ([_]Firmware{ .uefi, .bios }) |fw| for ([_]Edition{ .server, .desktop }) |e| {
+        const memories: []const u8 = if (e == .server) &.{ 2, 8 } else &.{8};
+        for (memories) |m| for ([_]bool{ true, false }) |enc| for ([_]bool{ false, true }) |st| {
+            out[n] = .{
+                .firmware = fw,
+                .edition = e,
+                .memory_gib = m,
+                .encrypted = enc,
+                .static = st,
+                .path = .fresh,
+            };
+            n += 1;
+        };
+    };
+    for ([_]Firmware{ .uefi, .bios }) |fw| {
+        for ([_]u8{ 2, 8 }) |m| {
+            out[n] = .{
+                .firmware = fw,
+                .edition = .server,
+                .memory_gib = m,
+                .encrypted = true,
+                .static = false,
+                .path = .previous,
+            };
+            n += 1;
+        }
+        out[n] = .{
+            .firmware = fw,
+            .edition = .desktop,
+            .memory_gib = 8,
+            .encrypted = false,
+            .static = true,
+            .path = .previous,
+        };
+        n += 1;
+    }
+    if (n != out.len) @compileError("the full matrix is not 30 cells");
+    break :blk out;
+};
+
+/// 09-testing sec. 2: the quick matrix of `zig build check`, its update cell last (MX-10).
+pub const quick = [_]Cell{
+    .{
+        .firmware = .uefi,
+        .edition = .server,
+        .memory_gib = 2,
+        .encrypted = true,
+        .static = false,
+        .path = .fresh,
+    },
+    .{
+        .firmware = .bios,
+        .edition = .desktop,
+        .memory_gib = 8,
+        .encrypted = false,
+        .static = true,
+        .path = .fresh,
+    },
+    .{
+        .firmware = .uefi,
+        .edition = .server,
+        .memory_gib = 2,
+        .encrypted = true,
+        .static = false,
+        .path = .update,
+    },
+};
+
+/// The loopback port of a cell's SSH: one per cell, so cells at once never share one.
+pub fn port(index: usize) u16 {
+    return @intCast(10022 + index);
+}
+
+test {
+    _ = @import("cells_test.zig");
+}

@@ -44,7 +44,9 @@ pub fn run(
     if (!try sha256.matches(gpa, io, .cwd(), o.base, o.sha256)) return error.BaseChecksumMismatch;
     try w.print("image: base {s}: SHA-256 verified\n", .{o.base});
 
-    const stage_name = try std.fmt.allocPrint(arena, "stage-{t}-{t}", .{ o.edition, o.variant });
+    // MX-13: a stage tree per variant, so the eight test images build at once.
+    const v = try image.variantOf(arena, o) orelse "product";
+    const stage_name = try std.fmt.allocPrint(arena, "stage-{t}-{s}", .{ o.edition, v });
     const stage = try join(arena, o.cache, stage_name);
     const cwd = Io.Dir.cwd();
     try cwd.deleteTree(io, stage);
@@ -296,11 +298,11 @@ fn writeFixed(
     try put(io, try join(arena, stage, "zethro/pending.list"), text.written());
 }
 
-/// IN-06: a fresh key pair per build under `cache/test-key-<edition>`, one per test image; the
-/// public half answers question 6. The server test image installs encrypted, with a
-/// passphrase generated per build and kept beside the key for the cell (09-testing sec. 3,
-/// `unlock`), the desktop's with a static address (MX-08); both enter only the generated test
-/// preseed. The sudoers entry and, on the desktop, the autologin go to the stage.
+/// IN-06: a fresh key pair per build under `cache/test-key-<edition>-<variant>`, one per test
+/// image; the public half answers question 6. An encrypted variant installs with a passphrase
+/// generated per build and kept beside the key (09-testing sec. 3, `unlock`), a static one
+/// with the address of MX-08 (MX-13); both enter only the generated test preseed. The sudoers
+/// entry and, on the desktop, the autologin go to the stage.
 fn testValues(
     gpa: std.mem.Allocator,
     arena: std.mem.Allocator,
@@ -310,7 +312,8 @@ fn testValues(
     o: image.Options,
     stage: []const u8,
 ) !imagefiles.Test {
-    const dir = try std.fmt.allocPrint(arena, "{s}/test-key-{t}", .{ o.cache, o.edition });
+    const v = (try image.variantOf(arena, o)).?;
+    const dir = try std.fmt.allocPrint(arena, "{s}/test-key-{t}-{s}", .{ o.cache, o.edition, v });
     const key = try join(arena, dir, "id_ed25519");
     const secret = try join(arena, dir, "passphrase");
     const cwd = Io.Dir.cwd();
@@ -330,7 +333,7 @@ fn testValues(
         arena,
         .limited(4096),
     );
-    const passphrase: ?[]const u8 = if (o.edition == .server) blk: {
+    const passphrase: ?[]const u8 = if (o.encrypt.?) blk: {
         var bytes: [16]u8 = undefined;
         try io.randomSecure(&bytes);
         const hex = try std.fmt.allocPrint(arena, "{x}", .{&bytes});
@@ -346,7 +349,7 @@ fn testValues(
         .overlay = try root.readFileAlloc(io, "conf/preseed/test.cfg", arena, .limited(max_conf)),
         .key = std.mem.trimEnd(u8, public, "\n"),
         .passphrase = passphrase,
-        .static = o.edition == .desktop,
+        .static = o.static.?,
     };
 }
 

@@ -79,15 +79,16 @@ pub fn classify(path: []const u8) Kind {
     if (std.mem.startsWith(u8, path, "docs/brief/") and std.mem.eql(u8, ext, ".html"))
         return .generated_html;
     const suffixes = [_]struct { []const u8, Kind }{
-        .{ ".zig", .zig },        .{ ".zon", .zon },     .{ ".list", .list },
-        .{ ".expect", .expect },  .{ ".sh", .shell },    .{ ".toml", .config },
-        .{ ".cfg", .config },     .{ ".conf", .config }, .{ ".yaml", .config },
-        .{ ".recipe", .config },  .{ ".md", .markdown }, .{ ".svg", .artwork },
-        .{ ".theme", .keyvalue }, .{ ".png", .binary },  .{ ".pdf", .binary },
-        .{ ".ico", .binary },     .{ ".yml", .config },  .{ ".service", .config },
-        .{ ".lock", .config },    .{ ".zsh", .config },  .{ ".xml", .config },
-        .{ ".lua", .config },     .{ ".json", .config }, .{ ".micro", .config },
-        .{ ".nanorc", .config },  .{ ".ini", .config },  .{ ".desktop", .config },
+        .{ ".zig", .zig },        .{ ".zon", .zon },      .{ ".list", .list },
+        .{ ".expect", .expect },  .{ ".sh", .shell },     .{ ".toml", .config },
+        .{ ".cfg", .config },     .{ ".conf", .config },  .{ ".yaml", .config },
+        .{ ".recipe", .config },  .{ ".md", .markdown },  .{ ".svg", .artwork },
+        .{ ".theme", .keyvalue }, .{ ".png", .binary },   .{ ".pdf", .binary },
+        .{ ".ico", .binary },     .{ ".yml", .config },   .{ ".service", .config },
+        .{ ".lock", .config },    .{ ".zsh", .config },   .{ ".xml", .config },
+        .{ ".lua", .config },     .{ ".json", .config },  .{ ".micro", .config },
+        .{ ".nanorc", .config },  .{ ".ini", .config },   .{ ".desktop", .config },
+        .{ ".part", .config },    .{ ".timer", .config },
     };
     for (suffixes) |s| if (std.mem.eql(u8, ext, s[0])) return s[1];
     return .forbidden;

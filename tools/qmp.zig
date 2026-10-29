@@ -105,6 +105,19 @@ pub fn sendKey(io: Io, socket: []const u8, keys: []const u8) !void {
     try execute(io, socket, cmd.buffered());
 }
 
+/// 09-testing MX-14: the guest's reset button.
+pub fn resetCommand(w: *Io.Writer) Io.Writer.Error!void {
+    try w.writeAll("{\"execute\":\"system_reset\"}\n");
+}
+
+/// Resets the cell's guest over the QMP socket at `socket` (MX-14).
+pub fn reset(io: Io, socket: []const u8) !void {
+    var cmd_buf: [64]u8 = undefined;
+    var cmd: Io.Writer = .fixed(&cmd_buf);
+    try resetCommand(&cmd);
+    try execute(io, socket, cmd.buffered());
+}
+
 pub const Reply = enum { done, failed, other };
 
 /// What one line from QEMU says: the answer to the last command, its error, or something

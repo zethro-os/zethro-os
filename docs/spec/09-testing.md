@@ -179,12 +179,12 @@ doctor through the test sudoers entry; both must pass.
 
 From D06.1 (release 0.6): R-INST-05 reads the header of each volume `/etc/crypttab` names
 (its `UUID=` source under `/dev/disk/by-uuid/`) and passes when each is LUKS2 (the magic
-`LUKS\xba\xbe` and version 2) and `/` is on one of them; a system without encrypted
-volumes passes as `plain disk` (question 4 answered no, 03-installer sec. 2). R-DESK-06
-reads back the boot skins of 03-installer ST-15 on the desktop (the drop-in, the GRUB theme
-in `/boot` with its font from D08.2, the Plymouth alternative) and is `not applicable` on the server; the installer's
-skin is verified by the screenshot cells (04 ID-03). R-INST-01 is verified by the matrix
-(MX-05).
+`LUKS\xba\xbe` and version 2) and `/` is on one of them; a system without encrypted volumes
+passes as `plain disk` (question 4 answered no, 03-installer sec. 2). R-DESK-06 reads back
+the boot skins of 03-installer ST-15 on the desktop (the drop-in, the GRUB theme in `/boot`
+with its font from D08.2, the Plymouth alternative) and is `not applicable` on the server;
+the installer's skin is verified by the screenshot cells (04 ID-03). R-INST-01 is verified
+by the matrix (MX-05).
 
 ## 6. Revisions
 

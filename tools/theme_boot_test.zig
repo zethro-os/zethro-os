@@ -49,14 +49,12 @@ test "gtkrc: the palette of the variant, the progress bar in amber, the same byt
     try testing.expect(has(l, "  bg[NORMAL] = \"#F5F3FA\"\n"));
 }
 
-test "grubTheme: background, mark, DejaVu Sans, the footer with the version; a bad one refused" {
+test "grubTheme: background, mark, Unifont, the footer with the version; a bad one refused" {
     const t = try render(grubTheme, .{ sheet.variants.dark, "0.6" });
     defer testing.allocator.free(t);
     try testing.expect(has(t, "desktop-image: \"background.png\"\n"));
     try testing.expect(has(t, "file = \"mark.png\""));
-    try testing.expect(has(t, "item_font = \"DejaVu Sans Regular 16\""));
-    try testing.expect(!has(t, "Unifont"));
-    try testing.expectEqualStrings("dejavu-sans-16.pf2", mod.grub_font_file);
+    try testing.expect(has(t, "item_font = \"GNU Unifont Regular 16\""));
     try testing.expect(has(t, "selected_item_pixmap_style = \"select_*.png\""));
     try testing.expect(has(t, "text = \"Zethro OS 0.6\""));
     try testing.expect(has(t, "desktop-color: \"#15121F\""));

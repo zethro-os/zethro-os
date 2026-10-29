@@ -202,37 +202,10 @@ test "checkDeb: the digest of the lock's entry, nothing else" {
     try checkDeb(testing.allocator, lock, package, "package bytes");
     const other_bytes = checkDeb(testing.allocator, lock, package, "other bytes");
     try testing.expectError(error.BadChecksum, other_bytes);
-    // BT-02: the package is named; another one's entry does not serve.
-    const dejavu = checkDeb(testing.allocator, lock, dejavu_package, "package bytes");
-    try testing.expectError(error.NotInLock, dejavu);
     const other = "Package: curl\nVersion: 1\nFilename: pool/main/c/curl/curl_1_amd64.deb\n" ++
         "Size: 1\nSHA256: 0000000000000000000000000000000000000000000000000000000000000000\n";
     const not_in = checkDeb(testing.allocator, other, package, "package bytes");
     try testing.expectError(error.NotInLock, not_in);
-}
-
-test "mkfontArgv: grub-mkfont at 16 pixels, by argument vector (BT-02)" {
-    var a: std.heap.ArenaAllocator = .init(testing.allocator);
-    defer a.deinit();
-    const argv = try mkfontArgv(a.allocator(), "f/DejaVuSans.ttf", "g/dejavu-sans-16.pf2");
-    const want = [_][]const u8{
-        "grub-mkfont", "-s", "16", "-o", "g/dejavu-sans-16.pf2", "f/DejaVuSans.ttf",
-    };
-    try testing.expectEqual(want.len, argv.len);
-    for (want, argv) |w, g| try testing.expectEqualStrings(w, g);
-}
-
-test "dejavuSans from the pool's package (build machine; skipped without the cache)" {
-    const path = "/store/zethro/cache/archive/pool/fonts-dejavu-core_2.37-8_all.deb";
-    const limit: Io.Limit = .limited(max_deb);
-    const deb = Io.Dir.cwd().readFileAlloc(testing.io, path, testing.allocator, limit) catch
-        return error.SkipZigTest;
-    defer testing.allocator.free(deb);
-    const font = try member(testing.allocator, deb, dejavu_member);
-    defer testing.allocator.free(font);
-    // V, dpkg-deb -c: 759720 bytes, a TrueType font.
-    try testing.expectEqual(@as(usize, 759720), font.len);
-    try testing.expectEqualSlices(u8, &.{ 0, 1, 0, 0 }, font[0..4]);
 }
 
 test "fontsConf names the one directory and its cache" {

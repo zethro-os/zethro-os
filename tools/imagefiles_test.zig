@@ -222,13 +222,12 @@ test "grub menu: the theme of 04 sec. 2.1 and the skin initrd on every graphical
     );
     defer testing.allocator.free(g);
     // BT-01: Debian's graphical terminal set-up, then the theme from the image.
-    try testing.expect(has(g, "if loadfont $prefix/font.pf2 ; then\n"));
+    // 04 BT-02: GRUB's own font by name, which Secure Boot allows, as Debian's image loads it.
+    try testing.expect(has(g, "  font=unicode\n"));
+    try testing.expect(has(g, "if loadfont $font ; then\n"));
+    try testing.expect(!has(g, "dejavu"));
     try testing.expect(has(g, "  terminal_output gfxterm\n"));
     try testing.expect(has(g, "set theme=/boot/grub/zethro/theme.txt\n"));
-    // 04 BT-02: the theme's DejaVu Sans, loaded before the theme.
-    try testing.expect(has(g, "loadfont /boot/grub/zethro/dejavu-sans-16.pf2\n"));
-    try testing.expect(std.mem.indexOf(u8, g, "loadfont /boot/grub/zethro/").? <
-        std.mem.indexOf(u8, g, "set theme=").?);
     // IN-12: Debian's initrd first, the skin after it; the dark variant.
     const both = "    initrd /install.amd/gtk/initrd.gz /install.amd/gtk/zethro-skin.cpio\n";
     try testing.expectEqual(@as(usize, 4), std.mem.count(u8, g, both));
@@ -246,7 +245,7 @@ test "grub menu: the theme of 04 sec. 2.1 and the skin initrd on every graphical
     try testing.expect(has(t, "terminal_input serial console\n"));
     try testing.expect(has(t, "terminal_output serial gfxterm\n"));
     try testing.expect(has(t, "set theme=/boot/grub/zethro/theme.txt\n"));
-    try testing.expect(has(t, "loadfont /boot/grub/zethro/dejavu-sans-16.pf2\n"));
+    try testing.expect(has(t, "if loadfont $font ; then\n"));
 }
 
 test "isolinux menu: BIOS recipe; desktop image lists desktop first; the skin" {

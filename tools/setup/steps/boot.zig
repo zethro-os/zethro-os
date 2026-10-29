@@ -162,25 +162,6 @@ test "apply with everything in place rebuilds nothing; a changed theme file is c
     try testing.expect(t.fake.called("update-grub"));
 }
 
-test "GRUB's font: copied when the package has it, and again when it changed (BT-02)" {
-    var t = try fake.Root.init();
-    defer t.deinit();
-    try withTheme(t);
-    for (theme_files) |f| try t.write(try join(&t.ctx, theme_target, f), f);
-    try step.install(&t.ctx, dropin);
-    try t.fake.answer(
-        "update-alternatives --query default.plymouth",
-        "Value: " ++ plymouth_theme ++ "\n",
-    );
-    try testing.expect(try check(&t.ctx));
-    try t.write(theme_source ++ "/" ++ theme_font, "PFF2 font\n");
-    try testing.expect(!try check(&t.ctx));
-    try apply(&t.ctx);
-    const copied = (try t.ctx.read(theme_target ++ "/" ++ theme_font)).?;
-    try testing.expectEqualStrings("PFF2 font\n", copied);
-    try testing.expect(try check(&t.ctx));
-}
-
 test "a missing package theme is an error, not a silent skip" {
     var t = try fake.Root.init();
     defer t.deinit();

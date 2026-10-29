@@ -6,6 +6,7 @@
 //! on the desktop the memory is measured only while a graphical session
 //! runs (idle after login), and then no process may use more than 2 percent of a CPU over the
 //! sampling window. Without a session the desktop's idle figures are reported as skipped.
+//! Under `zethro-update`, its parent, the idle figures are not measured: apt has just run.
 //! The memory is judged only on a machine no larger than the edition's smallest matrix cell,
 //! as R-BASE-03 states; on a larger one its figure is reported as skipped (09-testing sec. 5).
 
@@ -53,6 +54,8 @@ const installed_fs = [_][]const u8{ "ext4", "ext3", "ext2", "vfat", "xfs", "btrf
 pub fn resources(c: *step.Ctx, r: *Report) !void {
     const lim = limits(c.edition);
     try disk(c, r, lim);
+    // 08-pipeline ZU-05: right after apt the system is not idle.
+    if (try underUpdate(c)) return r.add(.skip, id, "idle use not measured: after an update", .{});
     if (c.edition == .desktop and !try graphicalSession(c))
         return r.add(.skip, id, "idle use not measured: no graphical session", .{});
     const wait = settle(try readProc(c, "proc/uptime") orelse "");
@@ -216,6 +219,24 @@ fn sample(c: *step.Ctx) !Sample {
         try out.put(c.arena, pid, .{ .ticks = p.ticks, .name = try c.arena.dupe(u8, p.name) });
     }
     return out;
+}
+
+/// Whether the doctor's parent is `zethro-update`, of any version (09-testing sec. 5).
+fn underUpdate(c: *step.Ctx) !bool {
+    const stat = try readProc(c, "proc/self/stat") orelse return false;
+    const parent = parentOf(stat) orelse return false;
+    var buf: [32]u8 = undefined;
+    const path = try std.fmt.bufPrint(&buf, "proc/{d}/comm", .{parent});
+    const comm = try readProc(c, path) orelse return false;
+    return std.mem.eql(u8, std.mem.trimEnd(u8, comm, "\n"), "zethro-update");
+}
+
+/// The parent's pid of a `/proc/<pid>/stat` line: the second field after the last `)`.
+pub fn parentOf(stat: []const u8) ?u32 {
+    const close = std.mem.lastIndexOfScalar(u8, stat, ')') orelse return null;
+    var f = std.mem.tokenizeScalar(u8, stat[close + 1 ..], ' ');
+    _ = f.next() orelse return null;
+    return std.fmt.parseUnsigned(u32, f.next() orelse return null, 10) catch null;
 }
 
 /// The name and `utime + stime` of a `/proc/<pid>/stat` line; the name may hold spaces and

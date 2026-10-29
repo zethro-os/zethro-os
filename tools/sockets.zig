@@ -105,6 +105,15 @@ pub fn line(w: *Io.Writer, table: Table, s: Socket) Io.Writer.Error!void {
     try w.print("{t} {s} {s} {s}\n", .{ table, s.local.text(&a), s.remote.text(&b), state });
 }
 
+/// A file of `/proc`, read to its end: its size is given as 0, so it is read as a stream.
+fn readProc(io: Io, gpa: std.mem.Allocator, path: []const u8) ![]u8 {
+    const file = try Io.Dir.cwd().openFile(io, path, .{});
+    defer file.close(io);
+    var buf: [4096]u8 = undefined;
+    var reader = file.readerStreaming(io, &buf);
+    return reader.interface.allocRemaining(gpa, .limited(1 << 24));
+}
+
 /// The emulator's sockets now: each socket inode of `/proc/<pid>/fd` found in a table.
 pub fn scan(
     gpa: std.mem.Allocator,
@@ -128,7 +137,10 @@ pub fn scan(
     for ([_]Table{ .tcp, .tcp6, .udp, .udp6 }) |t| {
         var name_buf: [32]u8 = undefined;
         const name = try std.fmt.bufPrint(&name_buf, "/proc/{d}/net/{t}", .{ pid, t });
-        const text = Io.Dir.cwd().readFileAlloc(io, name, gpa, .limited(1 << 22)) catch continue;
+        const text = readProc(io, gpa, name) catch |err| switch (err) {
+            error.FileNotFound => continue,
+            else => return err,
+        };
         defer gpa.free(text);
         var lines = std.mem.splitScalar(u8, text, '\n');
         while (lines.next()) |l| {

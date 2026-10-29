@@ -4,7 +4,7 @@
 # command after sshkey.sh: asks zethro/options at priority low, so only the expert entry shows
 # it, the strict profile among the choices on the server alone, and writes each chosen name
 # as a fixed line of /target/etc/zethro/options; nothing of the answer is copied. Then it
-# installs the chosen options' packages from the image (IN-14).
+# installs the chosen options' packages from the image, bound in the target (IN-14).
 # Not `set -u`: the debconf shell library reads variables it may not have set.
 set -e
 # shellcheck source=/dev/null # the installer's debconf library, not on the build machine
@@ -39,7 +39,12 @@ if [ -f "$out" ]; then
 	# 02-base PK-06: the options' packages, each named as its option, from the image.
 	packages=$(grep -v '^strict$' "$out" || true)
 	if [ -n "$packages" ]; then
+		mkdir -p /target/media/cdrom
+		mount --bind /cdrom /target/media/cdrom
+		status=0
 		# shellcheck disable=SC2086 # one word per name, each from the fixed list above
-		apt-install $packages
+		apt-install $packages || status=$?
+		umount /target/media/cdrom
+		exit "$status"
 	fi
 fi

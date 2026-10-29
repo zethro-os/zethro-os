@@ -58,3 +58,21 @@ test "run: the whole site from the repository, every page checked (WS-01, WS-06)
     for (want) |f| _ = try dir.statFile(testing.io, f, .{});
     try std.Io.Dir.cwd().deleteTree(testing.io, out);
 }
+
+test "increments: the titles of a release's rows in the plan's status table (WS-08)" {
+    const plan =
+        \\| Increment | Release | Title | Size | State |
+        \\|---|---|---|---|---|
+        \\| D07.1 | 0.7 | Signed apt repository | L | `accepted` |
+        \\| D07.2 | 0.7 | `zethro-update` with undo | M | `accepted` |
+        \\| D08.1 | 0.8 | Full matrix and nightly report | L | `review` |
+        \\
+    ;
+    var a: std.heap.ArenaAllocator = .init(testing.allocator);
+    defer a.deinit();
+    const t = try site.increments(a.allocator(), plan, "0.7");
+    try testing.expectEqual(@as(usize, 2), t.len);
+    try testing.expectEqualStrings("D07.1 Signed apt repository", t[0]);
+    try testing.expectEqualStrings("D07.2 `zethro-update` with undo", t[1]);
+    try testing.expectEqual(@as(usize, 0), (try site.increments(a.allocator(), plan, "0.9")).len);
+}

@@ -163,12 +163,12 @@ R-BASE-03 states, and on a larger one reported as skipped with its figure (E, D0
 server at 8 GiB used 377 to 421 MiB, at 2 GiB 275 to 361 MiB); on the desktop, after a
 graphical session has been idle, also the CPU of every other process over 10 seconds, at
 most 2 percent (04 sec. 4); without a session the desktop's idle figures are reported as not
-measured. With `ZETHRO_DOCTOR_IDLE=no` in its environment, as `zethro-update` runs it right
-after apt (08-pipeline ZU-05), the doctor reports the idle figures of either edition as not
-measured, `skip R-BASE-03 idle use not measured: after an update`. A client socket of
-systemd-networkd's DHCP client (UDP 68, 546) is a client, not a listening service
-(R-SEC-05). In a cell, `ssh doctor` runs stage 2 again and then the doctor through the test
-sudoers entry; both must pass.
+measured. When its parent process is `zethro-update` (`/proc/<ppid>/comm`), which runs it
+right after apt (08-pipeline ZU-05), whatever the updater's version, the doctor reports the
+idle figures of either edition as not measured, `skip R-BASE-03 idle use not measured: after
+an update`. A client socket of systemd-networkd's DHCP client (UDP 68, 546) is a client, not
+a listening service (R-SEC-05). In a cell, `ssh doctor` runs stage 2 again and then the
+doctor through the test sudoers entry; both must pass.
 
 From D06.1 (release 0.6): R-INST-05 reads the header of each volume `/etc/crypttab` names
 (its `UUID=` source under `/dev/disk/by-uuid/`) and passes when each is LUKS2 (the magic
@@ -211,4 +211,4 @@ skin is verified by the screenshot cells (04 ID-03). R-INST-01 is verified by th
 | 26 | 2026-10-29 | The memory axis at 4 CPUs; 30 cells; MX-01, MX-02 in the runner; MX-11 to MX-15: names, the previous release, the variants, the reboot, the nightly run (D08.1 decisions) |
 | 27 | 2026-10-29 | MX-01: `zig build matrix-list`, since the arguments after `--` reach run steps only |
 | 28 | 2026-10-29 | Sec. 5: the memory judged up to the smallest cell's memory; MX-12: no undo in the 8 GiB server cells (D08.1, builder decisions) |
-| 29 | 2026-10-29 | Sec. 5: the doctor without its idle figures when `zethro-update` runs it; MX-12: no undo until the previous release is `v0.8.0` (D08.1, builder decisions) |
+| 29 | 2026-10-29 | Sec. 5: the doctor without its idle figures under `zethro-update`, its parent; MX-12: no undo until the previous release is `v0.8.0` (D08.1, builder decisions) |

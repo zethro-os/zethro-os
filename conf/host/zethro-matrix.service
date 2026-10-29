@@ -1,0 +1,20 @@
+# SPDX-License-Identifier: BSD-2-Clause
+# 09-testing MX-15: the nightly run of the full matrix on the build machine, not on an image.
+# It runs in a clone kept for it, brought up to date with main first, and writes
+# zig-out/matrix/report.md there; the unit fails when a cell failed. Installed and enabled by
+# the build machine's administrator (docs/guides/admin.md); the clone and the cache are named
+# here and changed with a drop-in.
+[Unit]
+Description=Zethro OS nightly QEMU matrix (zig build matrix)
+After=network-online.target local-fs.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=zethro
+Group=zethro
+WorkingDirectory=/store/zethro/nightly
+ExecStartPre=/usr/bin/git pull --ff-only
+ExecStart=/opt/zig/zig build matrix -Dcache=/store/zethro/cache
+TimeoutStartSec=16h
+Nice=10

@@ -1,0 +1,12 @@
+# SPDX-License-Identifier: BSD-2-Clause
+# 09-testing MX-15: zethro-matrix.service each night; a night missed while the machine was off
+# runs at the next boot.
+[Unit]
+Description=Zethro OS nightly QEMU matrix
+
+[Timer]
+OnCalendar=*-*-* 01:00:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target

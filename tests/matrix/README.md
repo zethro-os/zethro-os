@@ -6,31 +6,47 @@ The cells of 09-testing sec. 2, one expectation file each, run by `tools/matrix.
 
 | Command | Does |
 |---|---|
-| `zig build check -Dcache=<dir> [-Dbase=<base image>]` | Lint, unit tests, the server and desktop test images and the quick matrix |
-| `zig-out/bin/matrix --cell ... ` | One cell by hand, after `zig build`, which installs the current runner; the options are those `build.zig` passes. V, D03.1: a runner left in `zig-out/bin` from before D02.1 lacks `restrict=on`, and its cell reaches the network |
+| `zig build check -Dcache=<dir> [-Dbase=<base image>]` | Lint, unit tests, the test images of the quick cells and the quick matrix |
+| `zig build matrix -Dcache=<dir>` | The full matrix, then `zig-out/matrix/report.md`; fails when a cell failed (09-testing MX-15) |
+| `zig build matrix-list` | The full matrix's cells, one per line (MX-01) |
+| `zig-out/bin/matrix --cell ... ` | One cell by hand, after `zig build`, which installs the current runner; the options are those `build_matrix.zig` passes. V, D03.1: a runner left in `zig-out/bin` from before D02.1 lacks `restrict=on`, and its cell reaches the network |
 
-The quick matrix (09-testing sec. 2, from D03.1) is two cells, one on each test image
-(03-installer IN-06), each installing unattended on the serial console, rebooting into
-the installed system, running stage 2 on its first boot from the image's pool (IN-07), and
-over SSH running stage 2 again, which must change nothing, and the doctor, which must pass:
+A cell's name is `<firmware>-<edition>-<memory>-<encrypted or plain>-<dhcp or static>-<path>`
+(09-testing MX-11), its list in `tools/cells.zig`, its expectation file
+`tests/matrix/<cell>.expect`; the shared lines are in `tests/matrix/parts/`, which the files
+`include`. Each cell installs unattended on the serial console, reboots into the installed
+system, runs stage 2 on its first boot from the image's pool (IN-07), and over SSH runs
+stage 2 again, which must change nothing, and the doctor, which must pass.
 
-| Cell | Firmware | CPUs, memory | Disk, network |
+The quick matrix (09-testing sec. 2) is three cells, each with 4 CPUs and a 16 GiB disk:
+
+| Cell | Firmware | Memory | Disk, network |
 |---|---|---|---|
-| `uefi-server-encrypted-fresh` | UEFI, Secure Boot on | 4, 2 GiB | 16 GiB encrypted, DHCP |
-| `uefi-server-encrypted-update` | UEFI, Secure Boot on | 4, 2 GiB | 16 GiB encrypted, DHCP; then `zethro-update` to `<version>+t1` and its undo (MX-10) |
-| `bios-desktop-static-fresh` | BIOS | 4, 8 GiB | 16 GiB plain, static 10.0.2.20/24 |
+| `uefi-server-2g-encrypted-dhcp-fresh` | UEFI, Secure Boot on | 2 GiB | encrypted, DHCP |
+| `bios-desktop-8g-plain-static-fresh` | BIOS | 8 GiB | plain, static 10.0.2.20/24 |
+| `uefi-server-2g-encrypted-dhcp-update` | UEFI, Secure Boot on | 2 GiB | encrypted, DHCP; then `zethro-update` to `<version>+t1` and its undo (MX-10) |
 
-The desktop cell also sees the greeter and the test user's session (IN-06 autologin) and
-saves both screens, then, after the doctor, the terminal, the file manager and the settings
-in the dark theme and the settings again in the light one (04 LK-06).
-`bios-server-encrypted-fresh.expect` stays for the full matrix (D08.1). From D06.1 the server
-test image installs encrypted with a passphrase generated per build, which the runner reads
-from `<cache>/test-key-server/passphrase` (`--passphrase`) and types at each `unlock` line;
-every cell prints the installer's question audit (03-installer IN-10) and the log marks
-the seconds at which each console expectation was met (09-testing MX-06).
+The full matrix is the 30 cells of 09-testing sec. 2: every firmware, edition, memory,
+encryption and network of a fresh install, a desktop at 8 GiB only, and six cells that
+install the previous release's test images and update them to this tree (MX-12). The
+previous release, `conf/matrix.zon`, is built from its tag into `<cache>/previous` by
+`zig-out/bin/previous`, with its own build, and its packages with this tree's go into
+`zig-out/previous-repo`. Each fresh cell installs the test image of its variant, one of
+eight (MX-13), built once per run. Each cell writes `zig-out/matrix/<cell>.result`, its
+report, and three run at once; `matrix report` then writes `report.md`, a row per cell.
 
-Both test images build at once, and each cell starts when its image is ready, so the two
-cells run side by side (09-testing sec. 3, speed). The cell disks live on `<cache>/run`,
+The desktop cells also see the greeter and the test user's session (IN-06 autologin) and
+save both screens, then, after the doctor, the terminal, the file manager and the settings
+in the dark theme and the settings again in the light one (04 LK-06). An encrypted image
+installs with a passphrase generated per build, which the runner reads from
+`<cache>/test-key-<edition>-<variant>/passphrase` (`--passphrase`) and types at each `unlock`
+line; every cell prints the installer's question audit (03-installer IN-10) and the log
+marks the seconds at which each console expectation was met (09-testing MX-06). A UEFI
+cell resets the guest after its checks and expects it to boot again (MX-14). The runner
+looks each second at the emulator's sockets and writes them to `<cell>.sockets.txt`; a
+socket off loopback fails the cell (MX-02).
+
+The cell disks live on `<cache>/run`,
 which must be a tmpfs; mount it once, as root, for example with this line in `/etc/fstab`
 (16 GiB holds both cells' disks; the guests' memory comes on top):
 
@@ -40,8 +56,9 @@ tmpfs  /store/zethro/cache/run  tmpfs  size=16g,mode=0700,uid=zethro,gid=zethro 
 
 `-Drun=<dir>` names another tmpfs directory for one check. `zig build check` captures each
 cell's report: a passed cell shows in the build summary only, a failed one prints its report
-there; the logs are in `zig-out/test/` either way. The server cell may run 900 s,
-the desktop cell 1800 s (`--timeout`); the runner verifies
+there; the logs are in `zig-out/test/` either way, `zig-out/matrix/` for the full matrix. A
+fresh server cell may run 1500 s, a desktop, previous or update cell 2400 s (`--timeout`);
+the runner verifies
 the image against the `.sha256` file the builder writes beside it (`--sums`, SC-07). Without
 `-Dcache` the quick matrix is reported as not run and `check` fails
 (docs/PROCESS.md rule 11).
@@ -70,6 +87,8 @@ line, `#` starts a comment:
 | `ssh CHECK` | After `end`, any number of times: the runner connects over SSH and runs the fixed command of CHECK, `doctor` (`sudo -n /usr/sbin/zethro-setup && sudo -n /usr/sbin/zethro-doctor`, through the test sudoers entry), `stage` (`cat /etc/zethro/edition /etc/zethro/stage`), `setup` (the same, then `sudo -n /usr/sbin/zethro-setup`), `greeter` (waits up to 240 s for LightDM's greeter session, looking each second, then 5 s for it to draw) `session` (waits up to 30 s, LightDM's autologin delay, for the test user's graphical session, looking each second, then 60 s idle), `terminal`, `files`, `settings` (each closes the others, starts that application in the session, waits up to 20 s for it and 3 s for its window; `terminal` first prints the GTK theme in use), `light` (sets the light variant, `Zethro-Light`, and prints the theme in use) `lynis` (runs `lynis audit system --quick` through the test entry and judges its screen in the guest: prints `lynis: index N` and each warning not in `tests/lynis-accepted.list`; exit 1 below 80 or on such a warning, 09-testing MX-04) `update` and `undo` (`zethro-update` and `zethro-update --undo` through the test entry, 09-testing MX-10), `versions` (each installed `zethro-*` package with its version and `installed`, then `release` and the release file), `repo` (`apt-get update` of the `zethro` source alone through the test entry, then `apt-cache policy zethro-keyring`, 09-testing MX-09) or `locked` (prints the test user's binding of Super+L, then waits up to 60 s for LightDM's greeter beside the test user's session on seat0, then 5 s for it to draw; the cell presses the key with `sendkey` first); the `expect` lines that follow match its output, and its exit status must be 0 |
 | `sendkey KEYS` | After `end`, between SSH phases: the keys pressed together over QMP (`send-key`), one to three QEMU key names of `a-z`, `0-9`, `_`, joined by `-` |
 | `screendump NAME` | After `end`, between SSH phases: the screen saved over QMP as `<cell>-NAME.png`; NAME is 1 to 32 of `a-z`, `0-9`, `-` |
+| `include NAME` | The lines of `parts/NAME.part`, beside the file, in its place; NAME is 1 to 32 of `a-z`, `0-9`, `-`; a part includes nothing |
+| `reboot` | After `end`, at most once: the guest reset over QMP (`system_reset`), then a second console phase with the `expect`, `unlock`, `allow` and `end` lines that follow; `allow` lines hold for their boot, `forbid` lines for the whole run (09-testing MX-14) |
 
 | Rule | Detail |
 |---|---|

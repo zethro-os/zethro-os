@@ -104,10 +104,13 @@ pub fn preseed(
     for (install) |name| try w.print(" {s}", .{name});
     for (boot) |name| try w.print(" {s}", .{name});
     try w.writeAll("\n");
+    // IN-08, IN-14: question 4, then the security options of the edition, at partitioning.
+    try w.print("d-i partman/early_command string sh /cdrom/preseed/encrypt.sh" ++
+        " && sh /cdrom/preseed/options.sh ask {t}\n", .{edition});
     if (test_values) |t| try testAnswers(w, t);
     try w.print(
         "d-i preseed/late_command string sh /cdrom/preseed/late.sh {t}" ++
-            " && sh /cdrom/preseed/sshkey.sh && sh /cdrom/preseed/options.sh",
+            " && sh /cdrom/preseed/sshkey.sh && sh /cdrom/preseed/options.sh write",
         .{edition},
     );
     if (test_values) |t| {

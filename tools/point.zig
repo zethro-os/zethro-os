@@ -320,6 +320,21 @@ pub fn baseText(w: *Io.Writer, b: base.Base, n: New) !void {
     , .{ r.major, r.minor, r.patch, r.major, r.minor, r.patch, n.sha256, url });
 }
 
+pub const Firmware = enum { uefi, bios };
+
+/// RL-02: the lists one resolution installs: the edition's, `server.list` first where the
+/// desktop's includes it (02-base PL-02), the firmware's, then `options.list`.
+pub fn listFiles(e: pkglist.Edition, fw: Firmware) [4][]const u8 {
+    const firmware = switch (fw) {
+        .uefi => "uefi.list",
+        .bios => "bios.list",
+    };
+    return switch (e) {
+        .server => .{ "server.list", "server-only.list", firmware, "options.list" },
+        .desktop => .{ "server.list", "desktop.list", firmware, "options.list" },
+    };
+}
+
 /// RL-03: the branch of a point release, `dev/point-M.m`.
 pub fn branch(buf: []u8, r: Release) ![]const u8 {
     return std.fmt.bufPrint(buf, "dev/point-{d}.{d}", .{ r.major, r.minor });

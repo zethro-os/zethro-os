@@ -214,17 +214,15 @@ fn resolve(
     e: pkglist.Edition,
 ) ![]const point.Pkg {
     var all: std.ArrayList(point.Pkg) = .empty;
-    for ([_][]const u8{ "uefi.list", "bios.list" }) |fw| {
-        var files: std.ArrayList([]const u8) = .empty;
-        try files.appendSlice(c.arena, pkglist.listsOf(e));
-        try files.appendSlice(c.arena, &.{ fw, "options.list" });
+    for ([_]point.Firmware{ .uefi, .bios }) |fw| {
+        const files = point.listFiles(e, fw);
         var argv: std.ArrayList([]const u8) = .empty;
         try argv.append(c.arena, "apt-get");
         try argv.appendSlice(c.arena, opts);
         try argv.appendSlice(c.arena, &.{ "-s", "--no-install-recommends", "install" });
         try argv.appendSlice(c.arena, prio);
         try argv.append(c.arena, "linux-image-amd64");
-        try argv.appendSlice(c.arena, try listNames(c, root, files.items));
+        try argv.appendSlice(c.arena, try listNames(c, root, &files));
         try all.appendSlice(c.arena, try point.installs(c.arena, try c.run(argv.items)));
     }
     return all.items;

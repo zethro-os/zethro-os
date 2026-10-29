@@ -61,8 +61,13 @@ pub const Ctx = struct {
     }
 };
 
+/// PB-05: one download, a line of the fetch log.
+fn logged(c: Ctx, cache: []const u8, l: fetch_run.Logged) !void {
+    try fetch_run.log(c.gpa, c.arena, c.io, cache, l);
+}
+
 /// RL-01: Debian's current netinst, from the signed `SHA256SUMS` of `current`.
-fn current(c: Ctx, dir: []const u8) !point.Netinst {
+fn current(c: Ctx, cache: []const u8, dir: []const u8) !point.Netinst {
     const sums = try c.path(dir, "SHA256SUMS");
     const sign = try c.path(dir, "SHA256SUMS.sign");
     for ([_][]const u8{ sums, sign }) |p| {
@@ -71,7 +76,9 @@ fn current(c: Ctx, dir: []const u8) !point.Netinst {
             "{s}/{s}",
             .{ current_url, std.fs.path.basename(p) },
         );
-        _ = try c.run(&fetch.curlArgv(url, p));
+        const via = try c.run(&fetch.curlArgv(url, p));
+        const against = "the signature of the CD signing key";
+        try logged(c, cache, .{ .url = url, .via = via, .path = p, .against = against });
     }
     const res = try std.process.run(c.gpa, c.io, .{ .argv = &fetch.gpgvArgv(sign, sums) });
     defer c.gpa.free(res.stdout);
@@ -133,7 +140,7 @@ fn aptState(c: Ctx, a: []const u8, pin: base.Base) !void {
 const Index = struct { in_release: []const u8, packages: []const u8 };
 
 /// The lists apt fetched: the one `InRelease` and the `Packages` files, joined in name order.
-fn lists(c: Ctx, a: []const u8) !Index {
+fn lists(c: Ctx, a: []const u8, cache: []const u8, mirror: []const u8) !Index {
     const dir_path = try c.path(a, "state/lists");
     var dir = try Io.Dir.cwd().openDir(c.io, dir_path, .{ .iterate = true });
     defer dir.close(c.io);
@@ -152,6 +159,13 @@ fn lists(c: Ctx, a: []const u8) !Index {
     var packages: std.ArrayList(u8) = .empty;
     for (names.items) |n| {
         const p = try c.path(dir_path, n);
+        // PB-05: apt's downloads of the index, which it checked against the archive key.
+        if (try point.listUrl(c.arena, mirror, n)) |url| try logged(c, cache, .{
+            .url = url,
+            .via = url,
+            .path = p,
+            .against = "InRelease, signed by debian-archive-keyring",
+        });
         if (std.mem.endsWith(u8, n, "_InRelease")) {
             if (in_release != null) return error.SeveralIndexes;
             in_release = try c.read(p, 1 << 22);
@@ -302,7 +316,7 @@ fn repin(
     try update.appendSlice(c.arena, opts);
     try update.appendSlice(c.arena, &.{ "-q", "update" });
     _ = try c.run(update.items);
-    const index = try lists(c, a);
+    const index = try lists(c, a, o.cache, pin.mirror);
     if (!point.indexVersion(index.in_release, n.release)) return error.IndexNotRelease;
     const day = try point.indexDate(index.in_release);
     const prio = try priorityNames(c, index.packages);
@@ -340,7 +354,7 @@ fn pointRelease(c: Ctx, o: Opts) !void {
     const pinned = point.parseName(pin.image.name) orelse return error.BadPin;
     const sums_dir = try c.path(o.cache, "point/current");
     try cwd.createDirPath(c.io, sums_dir);
-    const n = try current(c, sums_dir);
+    const n = try current(c, o.cache, sums_dir);
     switch (point.compare(pinned, n.release)) {
         .current => return c.w.print("point-release: {s} is current\n", .{n.name}),
         .older, .other_major => {

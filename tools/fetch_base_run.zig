@@ -53,10 +53,15 @@ fn get(
     return r.out;
 }
 
-const Logged = struct { url: []const u8, via: []const u8, path: []const u8, against: []const u8 };
+pub const Logged = struct {
+    url: []const u8,
+    via: []const u8,
+    path: []const u8,
+    against: []const u8,
+};
 
 /// PB-05: the line of one download in the fetch log.
-fn log(
+pub fn log(
     gpa: std.mem.Allocator,
     arena: std.mem.Allocator,
     io: Io,

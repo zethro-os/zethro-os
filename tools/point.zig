@@ -320,6 +320,18 @@ pub fn baseText(w: *Io.Writer, b: base.Base, n: New) !void {
     , .{ r.major, r.minor, r.patch, r.major, r.minor, r.patch, n.sha256, url });
 }
 
+/// PB-05: the address of the index file apt stored as `name` in its lists, from `mirror`;
+/// null for a file of another host.
+pub fn listUrl(arena: std.mem.Allocator, mirror: []const u8, name: []const u8) !?[]const u8 {
+    const scheme = "https://";
+    if (!std.mem.startsWith(u8, mirror, scheme)) return null;
+    const stem = try std.mem.replaceOwned(u8, arena, mirror[scheme.len..], "/", "_");
+    const head = try std.fmt.allocPrint(arena, "{s}_dists_", .{stem});
+    if (!std.mem.startsWith(u8, name, head)) return null;
+    const rest = try std.mem.replaceOwned(u8, arena, name[head.len..], "_", "/");
+    return try std.fmt.allocPrint(arena, "{s}/dists/{s}", .{ mirror, rest });
+}
+
 pub const Firmware = enum { uefi, bios };
 
 /// RL-02: the lists one resolution installs: the edition's, `server.list` first where the

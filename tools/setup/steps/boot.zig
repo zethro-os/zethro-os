@@ -57,7 +57,7 @@ pub fn plymouthCurrent(c: *step.Ctx) !bool {
 }
 
 /// True when the package carries GRUB's font and `/boot` does not hold the same.
-fn fontStale(c: *step.Ctx) !bool {
+pub fn fontStale(c: *step.Ctx) !bool {
     const want = try c.read(try join(c, theme_source, theme_font)) orelse return false;
     const have = try c.read(try join(c, theme_target, theme_font)) orelse return true;
     return !std.mem.eql(u8, want, have);

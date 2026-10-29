@@ -227,10 +227,13 @@ fn options(w: *Io.Writer, e: Entry, recipe: []const u8) !void {
     }
 }
 
-/// `/boot/grub/grub.cfg` for UEFI boots: on a product image Debian's graphical terminal and
-/// the Zethro theme of the image (04 sec. 2.1, BT-01); on a test image the serial console.
+/// `/boot/grub/grub.cfg` for UEFI boots: Debian's graphical terminal and the Zethro theme of
+/// the image with its font (04 sec. 2.1, BT-01, BT-02); on a test image also the serial
+/// console, which the cells read (IN-06).
 pub fn grubMenu(w: *Io.Writer, menu: Menu) !void {
-    if (!menu.testing) try w.writeAll(
+    // IN-06: a test image's menu also on the serial line, which the cells read.
+    if (menu.testing) try w.writeAll("serial --unit=0 --speed=115200\n");
+    try w.writeAll(
         \\if loadfont $prefix/font.pf2 ; then
         \\  set gfxmode=1024x768,800x600,auto
         \\  set gfxpayload=keep
@@ -240,16 +243,19 @@ pub fn grubMenu(w: *Io.Writer, menu: Menu) !void {
         \\  insmod video_cirrus
         \\  insmod gfxterm
         \\  insmod png
-        \\  terminal_output gfxterm
-        \\fi
+        \\
+    );
+    try w.writeAll(if (menu.testing)
+        "  terminal_output serial gfxterm\nelse\n  terminal_output serial console\nfi\n"
+    else
+        "  terminal_output gfxterm\nfi\n");
+    try w.writeAll(
         \\loadfont /boot/grub/zethro/dejavu-sans-16.pf2
         \\set theme=/boot/grub/zethro/theme.txt
         \\
     );
     if (menu.testing) try w.writeAll(
-        \\serial --unit=0 --speed=115200
         \\terminal_input serial console
-        \\terminal_output serial console
         \\set timeout=3
         \\set default=0
         \\

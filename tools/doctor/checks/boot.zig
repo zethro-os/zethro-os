@@ -100,6 +100,14 @@ pub fn skins(c: *step.Ctx, r: *Report) !void {
             });
         }
     }
+    // 04 BT-02: GRUB's font, when the package carries it.
+    if (boot.fontStale(c) catch true) {
+        stale += 1;
+        try r.add(.fail, "R-DESK-06", "/{s}/{s} differs from the package", .{
+            boot.theme_target,
+            boot.theme_font,
+        });
+    }
     if (stale == 0) try r.add(.ok, "R-DESK-06", "GRUB theme in /{s}", .{boot.theme_target});
     if (try boot.plymouthCurrent(c)) {
         try r.add(.ok, "R-DESK-06", "Plymouth theme zethro", .{});

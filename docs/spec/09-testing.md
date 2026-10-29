@@ -1,6 +1,6 @@
 # 09 Testing
 
-Specification chapter 9. Revision 34, 2026-10-29. Depends on: 01-overview, 03-installer,
+Specification chapter 9. Revision 35, 2026-10-29. Depends on: 01-overview, 03-installer,
 08-pipeline.
 
 ## 1. Kinds of test
@@ -178,9 +178,11 @@ of the edition's smallest cell, 2048 MiB for the server and 8192 MiB for the des
 R-BASE-03 states, and on a larger one reported as skipped with its figure (E, D08.1: the
 server at 8 GiB used 377 to 421 MiB, at 2 GiB 275 to 361 MiB); on the desktop, after a
 graphical session has been idle, also the CPU of every other process over 10 seconds, at
-most 2 percent (04 sec. 4); without a session the desktop's idle figures are reported as not
-measured. R-RT-01 (from D10.1): cgroups v2 (`/sys/fs/cgroup` of type `cgroup2` in
-`/proc/mounts`, its
+most 2 percent (04 sec. 4), a process above it named by its pid, its name and its command
+line (`/proc/<pid>/cmdline`, its arguments joined by spaces, at most 200 bytes), so a failure
+names the script and the script is fixed, not the check; without a session the desktop's
+idle figures are reported as not measured. R-RT-01 (from D10.1): cgroups v2
+(`/sys/fs/cgroup` of type `cgroup2` in `/proc/mounts`, its
 `cgroup.controllers` naming `cpu`, `memory`, `io` and `pids`), Landlock among the active
 security modules (`/sys/kernel/security/lsm`), seccomp filters (`/proc/sys/kernel/seccomp/
 actions_avail` naming `kill_process`), user namespaces (`/proc/sys/user/max_user_namespaces`
@@ -246,3 +248,4 @@ verified by the screenshot cells (04 ID-03). R-INST-01 is verified by the matrix
 | 32 | 2026-10-29 | Sec. 2, MX-11, MX-13, MX-15: 34 cells a night, the ninth image; MX-16: the desktop's screenshot cell, the disk after the location; MX-17, the options cell; sec. 5: R-RT-01, R-SEC-10 (D10 decisions, D10.1) |
 | 33 | 2026-10-29 | MX-12: the Debian packages the lists added, in the previous repository (D10.1) |
 | 34 | 2026-10-29 | Sec. 3: `@VERSION@` in the expectations (08-pipeline RL-10, D10.2) |
+| 35 | 2026-10-29 | Sec. 5: a busy process at idle named by its command line (D10 decisions, D10.2) |

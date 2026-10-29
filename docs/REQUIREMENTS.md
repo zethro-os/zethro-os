@@ -1,6 +1,6 @@
 # Zethro OS Requirements Specification
 
-Revision 25, 2026-10-29. Location: `docs/REQUIREMENTS.md`.
+Revision 26, 2026-10-29. Location: `docs/REQUIREMENTS.md`.
 
 Zethro OS is a Debian-based system for desktops and servers. It is minimal, secure by
 default, familiar to a mouse user, complete for a developer at first boot, with a
@@ -88,8 +88,8 @@ order it is built is in `docs/execution_plan.md`.
 | R-BASE-01 | The system is Debian 13 stable, amd64; every package but Zethro's own comes unmodified from Debian's repositories. | M | 0.1 | S-01 | I | D |
 | R-BASE-02 | The installed package set is a locked list per edition kept in the repository; nothing outside the list is installed by the images. | M | 0.1 | S-01 | U, T | P |
 | R-BASE-03 | The server edition installs in under 2560 MiB of disk and idles under 384 MiB of memory; the desktop edition under 6 GiB and 800 MiB. Memory is `MemTotal` less `MemAvailable`, the figure `free` reports as used, idle on the smallest matrix cell of the edition 60 seconds after boot, measured by `zethro-doctor` with its own process excluded. Disk is what the installed file systems use, less the pool of a test image (`/var/lib/zethro/pool`, 03-installer IN-07), a test artefact the product image does not carry. Note: the server's limit was 2 GiB until D04.1; Zig 0.17.0 alone is 406 MiB unpacked (E, D04.1) and R-TOOL-03 puts it on both editions. Note: the earlier limits, 300 and 700 MiB, assumed process memory only; the kernel's unreclaimable share on a 2 GiB guest is about 150 MiB (E, D03.1). | M | 0.3 | S-01, S-03 | T | D |
-| R-BASE-04 | Boot to login in under 20 seconds on the reference box, with no service that waits for the network. | S | 0.3 | S-03 | H | O |
-| R-BASE-05 | The system runs under QEMU, VirtualBox, on UEFI and BIOS machines, with Secure Boot on. | M | 0.8 | S-01 | T, H | O |
+| R-BASE-04 | Boot to login in under 20 seconds on the reference box, with no service that waits for the network. | S | 0.3 | S-03 | H | P |
+| R-BASE-05 | The system runs under QEMU, VirtualBox, on UEFI and BIOS machines, with Secure Boot on. | M | 0.8 | S-01 | T, H | P |
 | R-BASE-06 | `zethro-doctor` verifies every requirement marked T or H of releases up to 1.0 that a running system can check, and prints one line per check. | M | 0.2 | S-11 | T | P |
 
 ### 4.2 INST: installation
@@ -113,7 +113,7 @@ order it is built is in `docs/execution_plan.md`.
 | R-DESK-03 | One application per job, preinstalled: terminal, file manager, text editor, browser, image viewer, document viewer, archive tool, settings. | M | 0.3 | S-01 | I | P |
 | R-DESK-04 | Screen scaling, keyboard layouts, Wi-Fi, Bluetooth, sound and printing work from the settings application without the terminal. | M | 0.3 | S-02 | H | O |
 | R-DESK-05 | The look is documented as a design sheet (colours, type, spacing, states) and the theme is generated from it. | S | 0.3 | S-03 | I |P |
-| R-DESK-06 | The Zethro mark, wordmark and palette appear at every step from the installer boot menu through the installer screens, first boot and login to the desktop, generated from the same design sheet. | M | 0.6 | S-03 | I, T | P |
+| R-DESK-06 | The Zethro mark, wordmark and palette appear at every step from the installer boot menu through the installer screens, first boot and login to the desktop, generated from the same design sheet. | M | 0.6 | S-03 | I, T | D |
 
 ### 4.4 TOOL: shell and developer set
 
@@ -145,7 +145,7 @@ order it is built is in `docs/execution_plan.md`.
 | R-SEC-04 | Kernel and system hardening settings of 07-security (sysctl, module blacklist, core dumps, ptrace scope, mount options) applied and verified. | M | 0.5 | S-08 | A, T | D |
 | R-SEC-05 | No service listening on a non-loopback address on a fresh install except SSH (`systemd-resolved` on 127.0.0.53 and `systemd-timesyncd`, client only, are the exceptions of D-07); `zethro-doctor` lists listening sockets and fails on an unknown one. | M | 0.2 | S-08 | T | D |
 | R-SEC-06 | Lynis hardening index at least 80 on both editions; every finding below that is either fixed or listed with its reason in 07-security. | M | 0.5 | S-08 | A | D |
-| R-SEC-07 | Secure Boot works with Debian's signed shim and kernel; `zethro-doctor` reports its state. | M | 0.8 | S-08 | H | O |
+| R-SEC-07 | Secure Boot works with Debian's signed shim and kernel; `zethro-doctor` reports its state. | M | 0.8 | S-08 | H | P |
 | R-SEC-08 | Images, packages and the repository index are signed; `zethro-update` and apt verify before install. | M | 0.7 | S-08 | T ||| D |
 | R-SEC-09 | Own code follows the secure coding checklist SC-01 to SC-13 of `docs/execution_plan.md`; every script validates its inputs and never builds a command from unvalidated text. | M | 0.1 | S-11 | I | D |
 | R-SEC-10 | Optional at install: USBGuard, auditd with a baseline rule set, and a stricter profile (no SSH, no outbound except updates) for the server edition. | S | 1.0 | S-08 | T | O |
@@ -246,3 +246,4 @@ order it is built is in `docs/execution_plan.md`.
 | 23 | 2026-10-29 | States after D07.1: R-PIPE-02, R-PIPE-04 done; R-SEC-08 in progress, `zethro-update` with D07.2 |
 | 24 | 2026-10-29 | States after D07.2: R-PIPE-05, R-SEC-08 done |
 | 25 | 2026-10-29 | By decision of the project owner (D08.1 decisions): release 0.8, the matrix at 2 and 8 GiB with 4 CPUs a cell, in place of 2 and 8 CPUs. No requirement changes state |
+| 26 | 2026-10-29 | States after D08.2: R-DESK-06 done; R-BASE-04, R-BASE-05, R-SEC-07 in progress, their hardware items in `tests/hardware.md` the project owner's. No requirement text changed |

@@ -33,7 +33,7 @@ previous release, `conf/matrix.zon`, is built from its tag into `<cache>/previou
 `zig-out/bin/previous`, with its own build, and its packages with this tree's go into
 `zig-out/previous-repo`. Each fresh cell installs the test image of its variant, one of
 eight (MX-13), built once per run; the options cell installs the ninth. Each cell writes
-`zig-out/matrix/<cell>.result`, its report, and three run at once; `matrix report` then
+`zig-out/matrix/<cell>.result`, its report, and up to four run at once; `matrix report` then
 writes `report.md`, a row per cell.
 
 Three screenshot cells, `uefi-server-2g-plain-dhcp-screens`,
@@ -67,10 +67,11 @@ socket off loopback fails the cell (MX-02).
 
 The cell disks live on `<cache>/run`,
 which must be a tmpfs; mount it once, as root, for example with this line in `/etc/fstab`
-(16 GiB holds both cells' disks; the guests' memory comes on top):
+(32 GiB holds the disks of four cells at once, 09-testing MX-07; the guests' memory comes
+on top, and each cell's claim counts both):
 
 ```
-tmpfs  /store/zethro/cache/run  tmpfs  size=16g,mode=0700,uid=zethro,gid=zethro  0  0
+tmpfs  /store/zethro/cache/run  tmpfs  size=32g,mode=0700,uid=zethro,gid=zethro  0  0
 ```
 
 `-Drun=<dir>` names another tmpfs directory for one check. `zig build check` captures each
@@ -81,7 +82,9 @@ the runner verifies
 the image against the `.sha256` file the builder writes beside it (`--sums`, SC-07). Without
 `-Dcache` the quick matrix is reported as not run and `check` fails
 (docs/PROCESS.md rule 11).
-Each cell has 4 CPUs, and at most three cells run at once (09-testing MX-07). The desktop
+Each cell has 4 CPUs, and at most four cells run at once, each started when its memory
+claim, its guest's memory, its edition's disk limit and 1024 MiB, fits in what the build's
+other running cells leave of the machine's memory (09-testing MX-07). The desktop
 test image installs with the static address 10.0.2.20/24 on QEMU's user network, whose DHCP
 would give 10.0.2.15; the runner forwards the cell's SSH port to that address (`--guest`) and
 the doctor reads it back from the netplan file and the interface (MX-08, 06 NP-03).

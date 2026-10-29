@@ -198,10 +198,41 @@ kernel's types, and AppArmor. eBPF is for root alone, since unprivileged BPF sta
 PK-20); `sudo apt install bpftrace` brings it from Debian. A kernel with sched_ext comes with
 the tuned kernels of release 2.0 (R-RT-02).
 
+## The build machine
+
+This section and the next are for the machine that builds Zethro OS, not for an installed
+system. Each item is done once, as root, and checked as the `zethro` user that builds.
+
+The cells' disks. The matrix's tmpfs, 32 GiB for four cells at once (09-testing MX-07), as
+the line of `tests/matrix/README.md` in `/etc/fstab`; `df -h /store/zethro/cache/run` shows
+`tmpfs` and `32G`.
+
+Incus, with the restricted socket. `zethro` is in the group `incus`, never `incus-admin`:
+`incus` reaches the daemon through `/var/lib/incus/unix.socket.user`, which `incus-user`
+serves, and works in a project of its own, `user-<uid>`, restricted to that user's id map,
+its own bridge and disks below its home; the full socket, `/var/lib/incus/unix.socket`, is
+`incus-admin`'s, which would give root on the machine.
+
+```
+$ sudo apt-get install incus uidmap
+$ sudo adduser zethro incus
+$ incus project list            # as zethro, after a new login: user-<uid> (current)
+```
+
+The development packages. The headers of seccomp, nftables and libcurl, for the Zethro Core
+that is built and tried on this machine (R-RT-01):
+
+```
+$ sudo apt-get install libseccomp-dev libnftables-dev libcurl4-openssl-dev
+```
+
+The nightly timer. The units of the next section, installed and enabled; then
+`systemctl list-timers zethro-matrix.timer` names the next run at 01:00, and the morning
+after, `journalctl -u zethro-matrix.service` its result.
+
 ## The nightly matrix (build machine)
 
-This section is for the machine that builds Zethro OS, not for an installed system. The full
-QEMU matrix (09-testing MX-15) runs each night from two units in `conf/host/`, which the
+The full QEMU matrix (09-testing MX-15) runs each night from two units in `conf/host/`, which the
 administrator installs and enables; nothing in the repository enables them. The service runs
 as `zethro` in a clone kept for it, `/store/zethro/nightly`, brings it up to date with
 `git checkout main` and `git pull --ff-only`, looks for a Debian point release with `zig

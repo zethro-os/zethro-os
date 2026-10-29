@@ -138,6 +138,7 @@ fn cellRun(c: *Ctx, cell: cells.Cell, index: usize, out: []const u8, repo: []con
     const timeout: []const u8 = switch (cell.path) {
         .fresh => if (cell.edition == .desktop) "2400" else "1500",
         .previous, .update => "2400",
+        .screens => "900",
     };
     const run = b.addRunArtifact(c.t.matrix);
     run.setCwd(b.path(""));
@@ -249,8 +250,10 @@ pub fn full(c: *Ctx) *Step {
     const test_repo = testRepo(c, cache);
     const previous_repo = previous(c, cache);
     const cells_step = b.step("matrix-cells", "The cells of the full matrix");
-    var runs: [cells.full.len]*Step.Run = undefined;
-    for (cells.full, 0..) |cell, i| {
+    // MX-16: the screenshot cells after the 30.
+    const nightly = cells.full ++ cells.screens;
+    var runs: [nightly.len]*Step.Run = undefined;
+    for (nightly, 0..) |cell, i| {
         const run = cellRun(c, cell, i, "zig-out/matrix", switch (cell.path) {
             .previous => "zig-out/previous-repo",
             else => "zig-out/test-repo",

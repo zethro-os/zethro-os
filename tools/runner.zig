@@ -239,6 +239,7 @@ fn cellPhases(
             .ssh => |s| try phases.remotePhase(gpa, arena, io, plan.ssh.?, s, rules, o),
             .screendump => |n| try phases.screenshot(arena, io, plan.qmp, plan.screen_stem, n, o),
             .sendkey => |keys| try phases.press(arena, io, plan.qmp, keys, o),
+            .sleep => |n| try phases.pause(io, n, o),
             .reboot => |b| blk: {
                 stop_drain.store(true, .release);
                 drain.await(io) catch {};

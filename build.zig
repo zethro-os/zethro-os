@@ -144,8 +144,10 @@ fn themeRun(b: *std.Build, optimize: std.builtin.OptimizeMode, cache: ?[]const u
     run.setCwd(b.path(""));
     run.addArgs(&.{ "--root", ".", "--out", "zig-out/theme", "--version", version });
     if (cache) |c| run.addArgs(&.{
-        "--skin",     skin_dir,
-        "--font-deb", b.fmt("{s}/fetch/fonts-inter_4.1+ds-1_all.deb", .{c}),
+        "--skin",          skin_dir,
+        "--font-deb",      b.fmt("{s}/fetch/fonts-inter_4.1+ds-1_all.deb", .{c}),
+        // 04 BT-02: GRUB's DejaVu Sans, from the pool.
+        "--grub-font-deb", b.fmt("{s}/archive/pool/fonts-dejavu-core_2.37-8_all.deb", .{c}),
     });
     run.has_side_effects = true;
     passes(run, "theme: ");

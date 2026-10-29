@@ -14,7 +14,7 @@ const report = @import("report.zig");
 
 pub fn list(w: *Io.Writer) !void {
     var buf: [cells.max_name]u8 = undefined;
-    for (cells.full) |c| try w.print("{s}\n", .{c.name(&buf)});
+    for (cells.full ++ cells.screens) |c| try w.print("{s}\n", .{c.name(&buf)});
 }
 
 fn validCommit(s: []const u8) bool {

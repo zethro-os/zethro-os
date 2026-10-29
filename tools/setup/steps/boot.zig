@@ -23,6 +23,8 @@ pub const dropin: step.Managed = .{
 pub const theme_source = "usr/share/zethro/theme/grub";
 pub const theme_target = "boot/grub/themes/zethro";
 pub const theme_files = [_][]const u8{ "theme.txt", "background.png", "select_c.png", "mark.png" };
+/// BT-02: GRUB's font, copied when the package carries it, which a build from the pool does.
+pub const theme_font = "dejavu-sans-16.pf2";
 /// BT-03: the Plymouth theme Debian's alternative names.
 pub const plymouth_link = "/usr/share/plymouth/themes/default.plymouth";
 pub const plymouth_theme = "/usr/share/plymouth/themes/zethro/zethro.plymouth";
@@ -54,9 +56,17 @@ pub fn plymouthCurrent(c: *step.Ctx) !bool {
     return false;
 }
 
+/// True when the package carries GRUB's font and `/boot` does not hold the same.
+fn fontStale(c: *step.Ctx) !bool {
+    const want = try c.read(try join(c, theme_source, theme_font)) orelse return false;
+    const have = try c.read(try join(c, theme_target, theme_font)) orelse return true;
+    return !std.mem.eql(u8, want, have);
+}
+
 pub fn check(c: *step.Ctx) !bool {
     if (!try step.current(c, dropin)) return false;
     for (theme_files) |f| if (!try themeCurrent(c, f)) return false;
+    if (try fontStale(c)) return false;
     return plymouthCurrent(c);
 }
 
@@ -71,6 +81,12 @@ pub fn apply(c: *step.Ctx) !void {
         try step.writeAtomic(c, try join(c, theme_target, f), data, 0o644, null);
         changed = true;
     };
+    // Before update-grub, whose 00_header loads every .pf2 of the theme's directory.
+    if (try fontStale(c)) {
+        const data = (try c.read(try join(c, theme_source, theme_font))).?;
+        try step.writeAtomic(c, try join(c, theme_target, theme_font), data, 0o644, null);
+        changed = true;
+    }
     if (!try plymouthCurrent(c)) {
         _ = try c.must(&.{
             "update-alternatives", "--install",    plymouth_link,
@@ -144,6 +160,25 @@ test "apply with everything in place rebuilds nothing; a changed theme file is c
     try apply(&t.ctx);
     try testing.expectEqualStrings("new\n", (try t.ctx.read(theme_target ++ "/theme.txt")).?);
     try testing.expect(t.fake.called("update-grub"));
+}
+
+test "GRUB's font: copied when the package has it, and again when it changed (BT-02)" {
+    var t = try fake.Root.init();
+    defer t.deinit();
+    try withTheme(t);
+    for (theme_files) |f| try t.write(try join(&t.ctx, theme_target, f), f);
+    try step.install(&t.ctx, dropin);
+    try t.fake.answer(
+        "update-alternatives --query default.plymouth",
+        "Value: " ++ plymouth_theme ++ "\n",
+    );
+    try testing.expect(try check(&t.ctx));
+    try t.write(theme_source ++ "/" ++ theme_font, "PFF2 font\n");
+    try testing.expect(!try check(&t.ctx));
+    try apply(&t.ctx);
+    const copied = (try t.ctx.read(theme_target ++ "/" ++ theme_font)).?;
+    try testing.expectEqualStrings("PFF2 font\n", copied);
+    try testing.expect(try check(&t.ctx));
 }
 
 test "a missing package theme is an error, not a silent skip" {

@@ -169,14 +169,16 @@ const test_options = "auto=true priority=critical DEBIAN_FRONTEND=text DEBCONF_D
 const gtk_initrd = "/install.amd/gtk/initrd.gz";
 const skin_initrd = "/install.amd/gtk/zethro-skin.cpio";
 
-const Entry = union(enum) { testing: Edition, install: Edition, expert, rescue };
+/// `screens`: the graphical entry of a test image for the screenshot cells (IN-06, MX-16).
+const Entry = union(enum) { testing: Edition, screens: Edition, install: Edition, expert, rescue };
 
-/// The menu in order: the test entry first in test images, the image's edition before the
-/// other one, then expert and rescue (03-installer sec. 1).
-fn menuEntries(menu: Menu) [5]?Entry {
+/// The menu in order: the test entry and the screens entry first in test images, the image's
+/// edition before the other one, then expert and rescue (03-installer sec. 1).
+fn menuEntries(menu: Menu) [6]?Entry {
     const other: Edition = if (menu.edition == .server) .desktop else .server;
     return .{
         if (menu.testing) .{ .testing = menu.edition } else null,
+        if (menu.testing) .{ .screens = menu.edition } else null,
         .{ .install = menu.edition },
         .{ .install = other },
         .expert,
@@ -187,6 +189,7 @@ fn menuEntries(menu: Menu) [5]?Entry {
 pub fn title(w: *Io.Writer, e: Entry) !void {
     switch (e) {
         .testing => |ed| try w.print("Install Zethro OS {t}, unattended test", .{ed}),
+        .screens => |ed| try w.print("Install Zethro OS {t}, screens", .{ed}),
         .install => |ed| try w.print("Install Zethro OS {t}", .{ed}),
         .expert => try w.writeAll("Install (expert, all questions)"),
         .rescue => try w.writeAll("Rescue"),
@@ -214,6 +217,11 @@ fn options(w: *Io.Writer, e: Entry, recipe: []const u8) !void {
                 "theme=dark vga=788 --- quiet",
             .{ ed, recipe, recipe_file, recipe },
         ),
+        .screens => |ed| try w.print(
+            "auto=true preseed/file=/cdrom/preseed/zethro-{t}-{s}-screens.cfg {s}{s}.recipe " ++
+                "theme=dark vga=788 --- quiet",
+            .{ ed, recipe, recipe_file, recipe },
+        ),
         .expert => try w.writeAll("priority=low theme=dark vga=788 ---"),
         .rescue => try w.writeAll("rescue/enable=true theme=dark vga=788 --- quiet"),
     }
@@ -234,6 +242,7 @@ pub fn grubMenu(w: *Io.Writer, menu: Menu) !void {
         \\  insmod png
         \\  terminal_output gfxterm
         \\fi
+        \\loadfont /boot/grub/zethro/dejavu-sans-16.pf2
         \\set theme=/boot/grub/zethro/theme.txt
         \\
     );
@@ -260,7 +269,8 @@ pub fn grubMenu(w: *Io.Writer, menu: Menu) !void {
 /// `/isolinux/isolinux.cfg` for BIOS boots.
 pub fn isolinuxMenu(w: *Io.Writer, menu: Menu) !void {
     if (menu.testing) {
-        try w.writeAll("serial 0 115200\ndefault entry0\ntimeout 30\nprompt 0\n");
+        // 03 IN-06: the boot: prompt for 3 s, for a screenshot cell's entry1 (09 MX-16).
+        try w.writeAll("serial 0 115200\ndefault entry0\ntimeout 30\nprompt 1\n");
     } else try w.print(
         "ui vesamenu.c32\ninclude zethro.cfg\nmenu title Zethro OS {s}\ntimeout 0\n",
         .{menu.version},

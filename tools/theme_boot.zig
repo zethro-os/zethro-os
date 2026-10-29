@@ -30,8 +30,10 @@ pub const grub_background_size = [2]u32{ 1920, 1080 };
 /// Each arc of the Plymouth theme, and the dot of the passphrase field.
 pub const arc_size = 256;
 pub const dot_size = 16;
-/// GRUB's font on the image and the installed system (BT-02).
-const grub_font = "GNU Unifont Regular 16";
+/// GRUB's font on the image and the installed system (BT-02), and its file beside
+/// `theme.txt`.
+const grub_font = "DejaVu Sans Regular 16";
+pub const grub_font_file = "dejavu-sans-16.pf2";
 
 pub const Error = gen.Error || error{ BadVersion, BadMark } || Io.Writer.Error;
 

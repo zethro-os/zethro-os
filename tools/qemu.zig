@@ -320,6 +320,23 @@ test "qemuArgv: the disk on the run directory, opened for speed; it is thrown aw
     try testing.expect(contains(argv, cdrom));
 }
 
+test "qemuArgv: a second empty disk for a screenshot cell, beside the first, never booted (MX-16)" {
+    var arena: std.heap.ArenaAllocator = .init(testing.allocator);
+    defer arena.deinit();
+    const one = try qemuArgv(arena.allocator(), test_cell, try Work.init(arena.allocator(), test_cell), kvm);
+    try testing.expect(!contains(one, "virtio-blk-pci,drive=disk1"));
+    var c = test_cell;
+    c.disks = 2;
+    const w = try Work.init(arena.allocator(), c);
+    try testing.expectEqualStrings("/store/zethro/cache/run/stock-uefi/disk2.qcow2", w.disk2);
+    const argv = try qemuArgv(arena.allocator(), c, w, kvm);
+    try testing.expect(contains(argv, "if=none,id=disk1,format=qcow2," ++
+        "file=/store/zethro/cache/run/stock-uefi/disk2.qcow2," ++
+        "cache=unsafe,aio=io_uring,discard=unmap,detect-zeroes=unmap"));
+    try testing.expect(contains(argv, "virtio-blk-pci,drive=disk1"));
+    try testing.expect(contains(argv, "virtio-blk-pci,drive=disk0,bootindex=1"));
+}
+
 test "qemuArgv: the host's CPU under KVM; the emulator's model and TCG without it" {
     var arena: std.heap.ArenaAllocator = .init(testing.allocator);
     defer arena.deinit();

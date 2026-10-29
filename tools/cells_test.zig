@@ -123,3 +123,27 @@ test "each cell's port is its own, for three at once and more" {
     };
     try testing.expectEqual(@as(u16, 10022), cells.port(0));
 }
+
+test "MX-07: at most four cells at once" {
+    try testing.expectEqual(@as(usize, 4), cells.at_once);
+}
+
+test "MX-07: a cell claims its guest's memory, its edition's disk limit and 1024 MiB" {
+    const server: cells.Cell = .{
+        .firmware = .uefi,
+        .edition = .server,
+        .memory_gib = 2,
+        .encrypted = false,
+        .static = false,
+        .path = .fresh,
+    };
+    try testing.expectEqual(@as(u64, 2048 + 2560 + 1024), cells.claimMib(server));
+    var desktop = server;
+    desktop.edition = .desktop;
+    desktop.memory_gib = 8;
+    try testing.expectEqual(@as(u64, 8192 + 6144 + 1024), cells.claimMib(desktop));
+    // Four of the largest claims fit the build machine's 62 GiB (E, D10.4).
+    var most: u64 = 0;
+    for (cells.nightly) |c| most = @max(most, cells.claimMib(c));
+    try testing.expect(4 * most <= 62 * 1024);
+}

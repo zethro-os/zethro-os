@@ -1,6 +1,6 @@
 # 09 Testing
 
-Specification chapter 9. Revision 30, 2026-10-29. Depends on: 01-overview, 03-installer,
+Specification chapter 9. Revision 31, 2026-10-29. Depends on: 01-overview, 03-installer,
 08-pipeline.
 
 ## 1. Kinds of test
@@ -145,8 +145,11 @@ Speed, within MX-03 (runner speed task, decision of the project owner):
 Per release, on three machines of different vendors (one laptop with Wi-Fi), from a USB
 stick: boot the image on UEFI with Secure Boot on; install with encryption; first boot
 completes; Wi-Fi, sound, Bluetooth, display scaling, suspend and resume, printing to a
-network printer; the doctor passes; `zethro-update` from the previous release. Results in
-`tests/hardware.md` with the machine models.
+network printer; the doctor passes, with `SecureBoot enabled` (R-SEC-07); `zethro-update` from
+the previous release. Also per release: the reference box boots to login in under 20 seconds
+(R-BASE-04), and the image installs in VirtualBox (R-BASE-05; decision of the project owner,
+D08.1). Results in `tests/hardware.md` with the machine models; the project owner runs the
+checklist (decision of the project owner, D08.1).
 
 ## 5. `zethro-doctor`
 
@@ -220,3 +223,4 @@ by the matrix (MX-05).
 | 28 | 2026-10-29 | Sec. 5: the memory judged up to the smallest cell's memory; MX-12: no undo in the 8 GiB server cells (D08.1, builder decisions) |
 | 29 | 2026-10-29 | Sec. 5: the doctor without its idle figures under `zethro-update`, its parent; MX-12: no undo until the previous release is `v0.8.0` (D08.1, builder decisions) |
 | 30 | 2026-10-29 | Sec. 2, MX-11, MX-15, MX-16: the screenshot cells; sec. 3: `sleep`; sec. 5: the GRUB font (D08.2, builder decisions) |
+| 31 | 2026-10-29 | Sec. 4: the Secure Boot line, the reference box, VirtualBox (D08.1 decisions, in D08.2) |

@@ -37,14 +37,37 @@ test "usbguard: Debian's package writes the policy; the step only enables its se
     defer t.deinit();
     t.ctx.edition = .desktop;
     try t.write(choices.path, "usbguard\n");
+    try t.write("sys/bus/usb/devices/usb1", "");
     try testing.expect(!try options.check(&t.ctx));
     try options.apply(&t.ctx);
     try testing.expect(t.fake.called("systemctl enable --now usbguard.service"));
     // V, usbguard 1.1.3+ds-3 postinst: no file of Zethro's beside Debian's policy.
     try testing.expect(try t.ctx.read("etc/usbguard/rules.conf") == null);
+    try testing.expect(try step.current(&t.ctx, options.usbguard_dropin));
     try t.fake.answer("systemctl is-enabled usbguard.service", "enabled\n");
     try t.fake.answer("systemctl is-active usbguard.service", "active\n");
     try testing.expect(try options.check(&t.ctx));
+}
+
+test "usbguard without a USB bus: the drop-in skips the unit, enabled is enough (ST-16)" {
+    var t = try fake.Root.init();
+    defer t.deinit();
+    t.ctx.edition = .server;
+    try t.write(choices.path, "usbguard\n");
+    try t.fake.answer("systemctl is-enabled usbguard.service", "enabled\n");
+    try t.fake.answer("systemctl is-active usbguard.service", "inactive\n");
+    // Without the drop-in the step is not settled, the service being enabled or not.
+    try testing.expect(!try options.check(&t.ctx));
+    try options.apply(&t.ctx);
+    try testing.expect(!t.fake.called("systemctl enable --now usbguard.service"));
+    try testing.expect(t.fake.called("systemctl enable usbguard.service"));
+    const dropin = (try t.ctx.read(options.usbguard_dropin.path)).?;
+    try testing.expect(has(dropin, "[Unit]\nConditionPathIsDirectory=/sys/bus/usb/devices\n"));
+    try testing.expect(try options.check(&t.ctx));
+    try testing.expectEqualStrings(
+        "etc/systemd/system/usbguard.service.d/zethro.conf",
+        options.usbguard_dropin.path,
+    );
 }
 
 test "auditd: the baseline file, loaded by augenrules, every key listed" {

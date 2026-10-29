@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: BSD-2-Clause
 //! The step `options` of 03-installer sec. 3, after `security` (ST-16; R-SEC-10; 07-security
 //! HD-04, HD-15, HD-16): the security options `/etc/zethro/options` names. USBGuard's service
-//! enabled, Debian's package having written its policy from the devices present; auditd with
+//! enabled, Debian's package having written its policy from the devices present, and skipped
+//! by a drop-in on a machine without a USB bus; auditd with
 //! the baseline rules beside Debian's; on the server the strict profile, its rules included by
 //! the managed ruleset and SSH masked. An option no longer named loses the step's files, and
 //! SSH comes back with the strict profile's end; the `apt` step purges its package (PK-04).
@@ -15,6 +16,13 @@ const step = @import("../step.zig");
 const choices = @import("../choices.zig");
 
 pub const step_def: step.Step = .{ .name = "options", .check = check, .apply = apply };
+
+/// ST-16: the unit skipped on a machine without a USB bus, where the daemon cannot start.
+pub const usbguard_dropin: step.Managed = .{
+    .path = "etc/systemd/system/usbguard.service.d/zethro.conf",
+    .rule = "ST-16",
+    .body = step.body(@embedFile("conf_usbguard_dropin")),
+};
 
 /// HD-15: the baseline rules, loaded by `augenrules` with Debian's `audit.rules`. No
 /// validator reads a lone rules file without loading it; a unit test parses it (CF-02).
@@ -70,6 +78,20 @@ pub fn keysLoaded(c: *step.Ctx) !bool {
     return true;
 }
 
+/// True when the machine has a USB bus for USBGuard to guard.
+pub fn usbBus(c: *step.Ctx) bool {
+    var dir = c.root.openDir(c.io, "sys/bus/usb/devices", .{}) catch return false;
+    dir.close(c.io);
+    return true;
+}
+
+/// ST-16: the drop-in current, the service enabled, and active where there is a USB bus.
+pub fn usbguardSettled(c: *step.Ctx) !bool {
+    if (!try step.current(c, usbguard_dropin)) return false;
+    if (usbBus(c)) return running(c, "usbguard.service");
+    return std.mem.eql(u8, try state(c, "is-enabled", "usbguard.service"), "enabled");
+}
+
 /// True when both SSH units are masked.
 pub fn sshMasked(c: *step.Ctx) !bool {
     for (ssh_units) |u| if (!std.mem.eql(u8, try state(c, "is-enabled", u), "masked"))
@@ -79,7 +101,7 @@ pub fn sshMasked(c: *step.Ctx) !bool {
 
 pub fn check(c: *step.Ctx) !bool {
     const set = try choices.read(c);
-    if (set.contains(.usbguard) and !try running(c, "usbguard.service")) return false;
+    if (set.contains(.usbguard) and !try usbguardSettled(c)) return false;
     if (set.contains(.auditd)) {
         if (!try step.current(c, audit_rules)) return false;
         if (!try running(c, "auditd.service") or !try keysLoaded(c)) return false;
@@ -91,10 +113,20 @@ pub fn check(c: *step.Ctx) !bool {
 
 pub fn apply(c: *step.Ctx) !void {
     const set = try choices.read(c);
-    if (set.contains(.usbguard) and !try running(c, "usbguard.service"))
-        _ = try c.must(&.{ "systemctl", "enable", "--now", "usbguard.service" });
+    if (set.contains(.usbguard) and !try usbguardSettled(c)) try usbguard(c);
     if (set.contains(.auditd)) try auditd(c) else try remove(c, audit_rules.path);
     if (set.contains(.strict)) try strict(c) else try lenient(c);
+}
+
+fn usbguard(c: *step.Ctx) !void {
+    if (!try step.current(c, usbguard_dropin)) {
+        try step.install(c, usbguard_dropin);
+        _ = try c.must(&.{ "systemctl", "daemon-reload" });
+    }
+    if (!usbBus(c)) {
+        _ = try c.must(&.{ "systemctl", "enable", "usbguard.service" });
+    } else if (!try running(c, "usbguard.service"))
+        _ = try c.must(&.{ "systemctl", "enable", "--now", "usbguard.service" });
 }
 
 fn auditd(c: *step.Ctx) !void {

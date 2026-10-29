@@ -52,3 +52,12 @@ test "validUrl: http or https, a host and a path of safe characters, a closing s
         "HTTPS://repo.zethro.invalid/",
     }) |u| try testing.expect(!keyring.validUrl(u));
 }
+
+test "validUrl: a port on the loopback alone, for the rehearsal (08-pipeline RL-09)" {
+    try testing.expect(keyring.validUrl("http://127.0.0.1:8411/"));
+    try testing.expect(!keyring.validUrl("http://127.0.0.1:/"));
+    try testing.expect(!keyring.validUrl("http://127.0.0.1:84a/"));
+    try testing.expect(!keyring.validUrl("http://127.0.0.1:123456/"));
+    try testing.expect(!keyring.validUrl("https://repo.zethro.example:8443/"));
+    try testing.expect(!keyring.validUrl("http://10.0.2.100:80/"));
+}

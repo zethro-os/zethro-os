@@ -274,3 +274,18 @@ test "unlocksDue: one passphrase for each unlock line met and not yet answered" 
     try testing.expectEqual(@as(usize, 2), unlocksDue(&unlocks, 5, 0));
     try testing.expectEqual(@as(usize, 0), unlocksDue(&unlocks, 5, 2));
 }
+
+test "withVersion: @VERSION@ stands for the release (09-testing sec. 3, 08 RL-10)" {
+    const out = try mod.withVersion(
+        testing.allocator,
+        "expect a @VERSION@\nexpect @VERSION@+t1\n",
+        "0.9.1",
+    );
+    defer testing.allocator.free(out);
+    try testing.expectEqualStrings("expect a 0.9.1\nexpect 0.9.1+t1\n", out);
+    try testing.expectError(
+        error.BadVersion,
+        mod.withVersion(testing.allocator, "x", "0.9.1\nforbid"),
+    );
+    try testing.expectError(error.BadVersion, mod.withVersion(testing.allocator, "x", ""));
+}

@@ -1,0 +1,109 @@
+// SPDX-License-Identifier: BSD-2-Clause
+//! Unit tests of `verify.zig` (08-pipeline RL-08), kept apart so each file stays within
+//! STANDARD CS-04.
+
+const std = @import("std");
+const verify = @import("verify.zig");
+
+const testing = std.testing;
+
+/// `pair` repeated 32 times: a SHA-256 in hex.
+fn hex(comptime pair: *const [2]u8) *const [64]u8 {
+    const text = comptime blk: {
+        var out: [64]u8 = undefined;
+        for (0..32) |i| @memcpy(out[2 * i ..][0..2], pair);
+        break :blk out;
+    };
+    return &text;
+}
+
+test "addressOk: HTTPS as RP-04 checks it, or the rehearsal's loopback (RL-08, RL-09)" {
+    try testing.expect(verify.addressOk("https://repo.zethro.example/"));
+    try testing.expect(verify.addressOk("http://127.0.0.1:8411/"));
+    const bad = [_][]const u8{
+        "http://repo.zethro.example/", "http://127.0.0.1/",
+        "http://127.0.0.1:84a/",       "http://127.0.0.1:841100/",
+        "http://127.0.0.2:8411/",      "https://repo.zethro.example",
+        "ftp://127.0.0.1:8411/",       "http://127.0.0.1:8411/x y/",
+    };
+    for (bad) |b| try testing.expect(!verify.addressOk(b));
+}
+
+test "curlArgv: HTTPS only for an HTTPS address, plain HTTP without redirects on loopback" {
+    const s = verify.curlArgv("https://repo.zethro.example/images/1.0.0/SHA256SUMS", "out");
+    try testing.expectEqualStrings("=https", s[3]);
+    const l = verify.curlArgv("http://127.0.0.1:8411/images/1.0.0/SHA256SUMS", "out");
+    try testing.expectEqualStrings("=http", l[3]);
+    for (l) |a| try testing.expect(!std.mem.eql(u8, a, "-L") and !std.mem.eql(u8, a, "-fsSL"));
+}
+
+test "images: the two product images of SHA256SUMS, names by allow-list" {
+    var a: std.heap.ArenaAllocator = .init(testing.allocator);
+    defer a.deinit();
+    const text = hex("aa") ++ "  zethro-os-1.0-desktop-amd64.iso\n" ++
+        hex("bb") ++ "  zethro-os-1.0-server-amd64.iso\n";
+    const got = try verify.images(a.allocator(), text);
+    try testing.expectEqual(@as(usize, 2), got.len);
+    try testing.expectEqualStrings("zethro-os-1.0-server-amd64.iso", got[1].name);
+    const bad = [_][]const u8{
+        hex("aa") ++ "  zethro-os-1.0-desktop-amd64.iso\n",
+        hex("aa") ++ "  ../x.iso\n" ++ hex("bb") ++ "  zethro-os-1.0-server-amd64.iso\n",
+        hex(
+            "aa",
+        ) ++ "  zethro-os-1.0-laptop-amd64.iso\n" ++ hex(
+            "bb",
+        ) ++ "  zethro-os-1.0-server-amd64.iso\n",
+    };
+    for (bad) |b| try testing.expectError(error.BadSums, verify.images(a.allocator(), b));
+}
+
+test "sources: the zethro source of RP-02 at the address, with the fetched key" {
+    var w: std.Io.Writer.Allocating = .init(testing.allocator);
+    defer w.deinit();
+    try verify.sources(&w.writer, "http://127.0.0.1:8411/", "/w/key.pgp");
+    try testing.expectEqualStrings(
+        "Types: deb\nURIs: http://127.0.0.1:8411/\nSuites: zethro\nComponents: main\n" ++
+            "Signed-By: /w/key.pgp\n",
+        w.written(),
+    );
+}
+
+test "majorMinor: the image names' version of the release" {
+    var buf: [16]u8 = undefined;
+    try testing.expectEqualStrings("0.9", try verify.majorMinor(&buf, "0.9.1"));
+}
+
+test "siteLinks: the site's links below the release's images, as files verified (RL-08)" {
+    var a: std.heap.ArenaAllocator = .init(testing.allocator);
+    defer a.deinit();
+    const page =
+        \\<a href="http://127.0.0.1:8411/images/0.9.1/zethro-os-0.9-server-amd64.iso">s</a>
+        \\<a href="install.html">i</a><a href="http://127.0.0.1:8411/images/0.9.1/SHA256SUMS">c</a>
+        \\
+    ;
+    const got = try verify.siteLinks(a.allocator(), page, "http://127.0.0.1:8411/images/0.9.1/");
+    try testing.expectEqual(@as(usize, 2), got.len);
+    try testing.expectEqualStrings("zethro-os-0.9-server-amd64.iso", got[0]);
+    try testing.expectEqualStrings("SHA256SUMS", got[1]);
+    const out = try verify.siteLinks(
+        a.allocator(),
+        "<a href=\"http://127.0.0.1:8411/x/../y\">",
+        "http://127.0.0.1:8411/",
+    );
+    try testing.expectEqualStrings("x/../y", out[0]);
+}
+
+test "linksCover: the site links each verified file and nothing else below the images" {
+    const verified = [_][]const u8{ "SHA256SUMS", "SHA256SUMS.sig", "k.pgp", "a.iso", "b.iso" };
+    try testing.expect(verify.linksCover(&verified, &verified));
+    try testing.expect(!verify.linksCover(verified[0..4], &verified));
+    const extra = [_][]const u8{
+        "SHA256SUMS",
+        "SHA256SUMS.sig",
+        "k.pgp",
+        "a.iso",
+        "b.iso",
+        "c.iso",
+    };
+    try testing.expect(!verify.linksCover(&extra, &verified));
+}

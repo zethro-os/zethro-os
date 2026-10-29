@@ -357,6 +357,14 @@ test "the security options: a multiselect of substituted choices, no default (IN
     const script = @embedFile("preseed_options");
     try testing.expect(std.mem.indexOf(u8, script, "db_input low zethro/options") != null);
     try testing.expect(std.mem.indexOf(u8, script, "apt-install $packages") != null);
+    // The late command runs after apt-setup let go of the image: apt finds the disc it
+    // recorded only with the image bound at the target's mount point again.
+    const bind = "mount --bind /cdrom /target/media/cdrom";
+    const at_bind = std.mem.indexOf(u8, script, bind) orelse return error.Missing;
+    const at_install = std.mem.indexOf(u8, script, "apt-install $packages").?;
+    const at_umount = std.mem.indexOf(u8, script, "umount /target/media/cdrom") orelse
+        return error.Missing;
+    try testing.expect(at_bind < at_install and at_install < at_umount);
     // Asked at priority low by the expert entry alone, so it is none of the six.
     try testing.expect(sixQuestion("zethro/options") == null);
 }

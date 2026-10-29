@@ -8,6 +8,7 @@ include unlock
 include stage2-server
 include login
 include doctor
+include memory-unjudged
 expect ok   R-INST-05 / on LUKS2
 include doctor-server
 include doctor-static

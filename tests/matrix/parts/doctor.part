@@ -14,4 +14,3 @@ expect zethro-setup: desktop: no change
 expect zethro-setup: examples: no change
 expect zethro-setup: no change
 expect ok   R-BASE-03 disk in use
-expect ok   R-BASE-03 memory in use

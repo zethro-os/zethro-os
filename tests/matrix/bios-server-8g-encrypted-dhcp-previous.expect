@@ -7,4 +7,5 @@ include unlock
 include stage2-server
 include login
 include update-previous
+allow skip R-BASE-03 memory in use
 include forbids

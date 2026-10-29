@@ -233,6 +233,9 @@ fn report(t: *fake.Root) Report {
 
 const meminfo = "MemTotal:        8131624 kB\nMemFree:         7000000 kB\n" ++
     "MemAvailable:    7900000 kB\n";
+/// A server at 2 GiB, its smallest cell: 226 MiB in use.
+const meminfo_2g = "MemTotal:        2000000 kB\nMemFree:         1700000 kB\n" ++
+    "MemAvailable:    1768376 kB\n";
 const df = "Type    Used\next4 1500000000\nvfat 6000000\ntmpfs 900000000000\n";
 
 test "limits of R-BASE-03 per edition" {
@@ -240,13 +243,15 @@ test "limits of R-BASE-03 per edition" {
     try testing.expectEqual(@as(u64, 2560), limits(.server).disk_mib);
     try testing.expectEqual(@as(u64, 800), limits(.desktop).memory_mib);
     try testing.expectEqual(@as(u64, 6144), limits(.desktop).disk_mib);
+    try testing.expectEqual(@as(u64, 2048), limits(.server).cell_mib);
+    try testing.expectEqual(@as(u64, 8192), limits(.desktop).cell_mib);
 }
 
 test "server: memory and disk within the limits; tmpfs does not count" {
     var t = try fake.Root.init();
     defer t.deinit();
     t.ctx.edition = .server;
-    try t.write("proc/meminfo", meminfo);
+    try t.write("proc/meminfo", meminfo_2g);
     try t.fake.answer("df --local", df);
     var r = report(t);
     try resources(&t.ctx, &r);
@@ -280,6 +285,22 @@ test "the test image's pool is not counted, and the line says so" {
     try testing.expectEqualStrings(
         "disk in use 2384 MiB, within 2560 MiB, without the test pool of 286 MiB",
         r.lines.items[0].text,
+    );
+}
+
+test "server above its smallest cell: the memory reported with its figure, not judged" {
+    var t = try fake.Root.init();
+    defer t.deinit();
+    t.ctx.edition = .server;
+    try t.write("proc/meminfo", "MemTotal: 8131624 kB\nMemAvailable: 7700000 kB\n");
+    try t.fake.answer("df --local", df);
+    var r = report(t);
+    try resources(&t.ctx, &r);
+    try testing.expectEqual(@as(usize, 0), r.count(.fail));
+    try testing.expectEqual(@as(usize, 1), r.count(.skip));
+    try testing.expectEqualStrings(
+        "memory in use 421 MiB, not judged: the limit of 384 MiB holds up to 2048 MiB",
+        r.lines.items[1].text,
     );
 }
 

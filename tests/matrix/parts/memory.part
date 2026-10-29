@@ -1,0 +1,3 @@
+# SPDX-License-Identifier: BSD-2-Clause
+# R-BASE-03: the memory judged on the edition's smallest cell (09-testing sec. 5).
+expect ok   R-BASE-03 memory in use

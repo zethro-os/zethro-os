@@ -8,6 +8,7 @@ include stage2-desktop
 include login
 include desktop-session
 include doctor
+include memory
 expect ok   R-INST-05 / on LUKS2
 include doctor-desktop
 include doctor-static

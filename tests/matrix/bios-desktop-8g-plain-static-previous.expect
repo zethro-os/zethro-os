@@ -5,5 +5,7 @@ timeout 3600
 include install
 include stage2-desktop
 include login
+include desktop-session
 include update-previous
+include undo-previous
 include forbids

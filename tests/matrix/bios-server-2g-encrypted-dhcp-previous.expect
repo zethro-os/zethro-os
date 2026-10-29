@@ -7,4 +7,5 @@ include unlock
 include stage2-server
 include login
 include update-previous
+include undo-previous
 include forbids

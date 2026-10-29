@@ -7,6 +7,7 @@ include stage2-desktop
 include login
 include desktop-session
 include doctor
+include memory
 expect ok   R-INST-05 plain disk
 include doctor-desktop
 include doctor-end

@@ -6,6 +6,7 @@ include install
 include stage2-server
 include login
 include doctor
+include memory
 expect ok   R-INST-05 plain disk
 include doctor-server
 include doctor-static

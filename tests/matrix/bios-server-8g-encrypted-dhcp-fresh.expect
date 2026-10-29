@@ -7,6 +7,7 @@ include unlock
 include stage2-server
 include login
 include doctor
+include memory-unjudged
 expect ok   R-INST-05 / on LUKS2
 include doctor-server
 expect ok   R-NET-04 fail2ban sshd jail: maxretry 5, findtime 600, bantime 3600

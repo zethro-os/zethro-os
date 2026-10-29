@@ -1,0 +1,10 @@
+# SPDX-License-Identifier: BSD-2-Clause
+# 09-testing MX-12: the undo restores the previous release; not in the server cells at 8 GiB.
+ssh undo
+expect zethro-update: undo: zethro-setup 0.7.0
+expect zethro-doctor:
+expect zethro-update: done, release 0.7.0
+ssh versions
+expect ii zethro-setup 0.7.0 installed
+expect ii zethro-update 0.7.0 installed
+expect release 0.7.0

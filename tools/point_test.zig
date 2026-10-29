@@ -294,3 +294,22 @@ test "listFiles: an edition's lists with the included server.list, the firmware'
     try testing.expectEqual(want_s.len, s.len);
     for (want_s, s) |w, g| try testing.expectEqualStrings(w, g);
 }
+
+test "listUrl: the address of an index file apt stored, for the fetch log (PB-05)" {
+    var a: std.heap.ArenaAllocator = .init(testing.allocator);
+    defer a.deinit();
+    const m = "https://deb.debian.org/debian";
+    try testing.expectEqualStrings(
+        "https://deb.debian.org/debian/dists/trixie/main/binary-amd64/Packages",
+        (try point.listUrl(
+            a.allocator(),
+            m,
+            "deb.debian.org_debian_dists_trixie_main_binary-amd64_Packages",
+        )).?,
+    );
+    try testing.expectEqualStrings(
+        "https://deb.debian.org/debian/dists/trixie/InRelease",
+        (try point.listUrl(a.allocator(), m, "deb.debian.org_debian_dists_trixie_InRelease")).?,
+    );
+    try testing.expect(try point.listUrl(a.allocator(), m, "other.example_debian_dists_x") == null);
+}

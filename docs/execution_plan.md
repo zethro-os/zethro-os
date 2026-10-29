@@ -1,6 +1,6 @@
 # Zethro OS Execution Plan
 
-Revision 52, 2026-10-29. Location: `docs/execution_plan.md`.
+Revision 53, 2026-10-29. Location: `docs/execution_plan.md`.
 
 The order in which Zethro OS is built and how each piece is checked and accepted. The
 working rules, the secure coding checklist and the test method are those of the Zethro
@@ -32,10 +32,12 @@ kernel project, kept as they are; this document restates what the distribution n
 | D06.2 | 0.6 | Static network cells | M | `accepted` |
 | D07.1 | 0.7 | Packages, signed repository, keyring, reproducible images | L | `accepted` |
 | D07.2 | 0.7 | `zethro-update` with undo; the update cell | M | `accepted` |
-| D08.1 | 0.8 | Full matrix and nightly report | L | `accepted-pending` |
-| D08.2 | 0.8 | Screenshots, GRUB font, hardware checklist | M | `accepted-pending` |
-| D09.1 | 0.9 | Website and guides | M | `accepted-pending` |
-| D10.1 | 1.0 | Release: signing, mirror, point-release process | S | `planned` |
+| D08.1 | 0.8 | Full matrix and nightly report | L | `accepted` |
+| D08.2 | 0.8 | Screenshots, GRUB font, hardware checklist | M | `accepted` |
+| D09.1 | 0.9 | Website and guides | M | `accepted` |
+| D10.1 | 1.0 | Core readiness, security options, installer questions, 1.0 documents | L | `in progress` |
+| D10.2 | 1.0 | Release tooling, rehearsed end to end | M | `planned` |
+| D10.3 | 1.0 | Release 1.0 | S | `planned` |
 | D20.x | 2.0 | Live installer; Core preinstalled; kernel editions | - | `planned` |
 
 Size: S two hours, M one day, L three days of working time (`docs/PROCESS.md` rule 14). The next
@@ -377,18 +379,65 @@ answer).
 |---|
 | I: the site builds from the repository alone; every page carries the policy header; the HTML validates |
 
-### D10.1 Release
+### D10.1 Core readiness, security options, installer questions, 1.0 documents
 
 | Field | Content |
 |---|---|
-| Read | 08 sec. 1; REQUIREMENTS sec. 3 |
-| Files | `docs/RELEASING.md`, `docs/REQUIREMENTS.md` (states) |
-| Closes | R-PIPE-06, R-RT-01, R-SEC-10 |
-| Security | SC-07, SC-10 |
+| Read | REQUIREMENTS sec. 3, 4.6, 4.9; 02 sec. 2; 03 sec. 1 to 3; 07 sec. 2 and 4; 09 sec. 2, 3 and 5 |
+| Files | `docs/REQUIREMENTS.md`, the chapters, `docs/guides/`, `README.md`, `SECURITY.md`; `conf/packages/` (`server.list`, `options.list`, `pool.lock`); `conf/preseed/` (`encrypt.sh`, `options.sh`, `zethro.templates`, `test.cfg`); `conf/nftables*.conf`, `conf/audit/`; `tools/setup/steps/options.zig`, `tools/doctor/checks/core.zig`, `tools/doctor/checks/options.zig`; `tools/imagefiles.zig`, `tools/image*.zig`, `tools/cells.zig`, `tests/matrix/` |
+| Closes | R-RT-01, R-SEC-10 |
+| Security | SC-01, SC-02, SC-05, SC-10 |
+
+| # | Task |
+|---|---|
+| 1 | R-RT-01 without sched_ext, which moves to R-RT-02 with a revision line, since Debian 13's kernel lacks it (decision of the project owner, D10); the eBPF tool `bpftool` on both editions; the doctor's check of R-RT-01. |
+| 2 | R-SEC-10: one question, shown only in the expert install, offers USBGuard, auditd with a baseline rule set and, on the server, the strict profile; the default install keeps its six questions (decision of the project owner, D10); stage 2 applies the choice; the doctor checks it; a cell installs with every option. |
+| 3 | GRUB stays on Unifont (decision of the project owner, D10, confirming D08.2). |
+| 4 | Two or more disks: the product preseed presets the guided method on the chosen disk, so no seventh question appears; a two-disk screenshot cell (decision of the project owner, D10). |
+| 5 | The question audit runs at the priority the product install uses, so it sees what the user sees (decision of the project owner, D10). |
+| 6 | Every 1.0 document current: requirement states, the chapters, the guides, `README.md`, `SECURITY.md` (decision of the project owner, D10). |
 
 | Evidence |
 |---|
-| I: every must requirement of 1.0 in state V; a point-release rehearsal done within one week on a test tag |
+| T: the quick matrix and one nightly run pass, the options cell and the two-disk screenshot cell among them |
+| I: every requirement's state current; the documents of task 6 read through |
+
+### D10.2 Release tooling, rehearsed end to end
+
+| Field | Content |
+|---|---|
+| Read | 08 sec. 1, 2 and 3; REQUIREMENTS sec. 3 |
+| Files | `docs/RELEASING.md`, `build.zig` (`release`), `tools/release*.zig`, `docs/BUILD.md` |
+| Closes | R-PIPE-06 by its rehearsal |
+| Security | SC-03, SC-07, SC-10 |
+
+| # | Task |
+|---|---|
+| 1 | `zig build release`: images, packages, repository, the matrix, checksums, signatures and the site, signed with `-Dsigning-key`, refusing on any failure and on a tree whose `HEAD` is not the release tag (08 sec. 1, PB-04). |
+| 2 | The point-release process of R-PIPE-06 in `docs/RELEASING.md`: a Debian point release detected, the base and the pool pinned again, built, tested and staged by the pipeline without manual steps (decision of the project owner, D10). |
+| 3 | The rehearsal end to end with a test key, a test address and a test tag: the release staged, published to the test address and verified from it as a user would: signatures, checksums, the repository by apt, the site's links (decision of the project owner, D10). |
+
+| Evidence |
+|---|
+| I: the rehearsal from a fresh clone at the test tag, its times within one week |
+
+### D10.3 Release 1.0
+
+| Field | Content |
+|---|---|
+| Read | `docs/RELEASING.md`; REQUIREMENTS sec. 3 |
+| Files | `conf/repo.zon`, `docs/REQUIREMENTS.md` (states), `evidence/D10.3.md` |
+| Closes | Release 1.0 of REQUIREMENTS sec. 3 |
+| Security | SC-07, SC-10 |
+
+| # | Task |
+|---|---|
+| 1 | The release with the project owner's key, address and mirror, when the project owner supplies them; the tag `v1.0.0` is the project owner's (decision of the project owner, D10). |
+| 2 | Every requirement of 1.0 verified, the hardware checklist's among them. |
+
+| Evidence |
+|---|
+| I: every must requirement of 1.0 in state V; the release published and verified from its address |
 
 ### D20.x Release 2.0
 
@@ -406,7 +455,7 @@ own plan exists.
 | TOOL | 01: D02.2; 02: D04.1; 03: D04.1; 04: D04.1; 05: D04.1 |
 | NET | 01: D02.1; 02: D02.2; 03: D02.1; 04: D02.1; 05: D02.1 |
 | SEC | 01: D02.2; 02: D05.1; 03: D02.2; 04: D05.1; 05: D02.2; 06: D05.1; 07: D08.2; 08: D07.2; 09: D01.1; 10: D10.1 |
-| PIPE | 01: D01.2; 02: D07.1; 03: D01.2; 04: D07.1; 05: D07.2; 06: D10.1; 07: D09.1 |
+| PIPE | 01: D01.2; 02: D07.1; 03: D01.2; 04: D07.1; 05: D07.2; 06: D10.2; 07: D09.1 |
 | DOC | 01: D01.1; 02: baseline; 03: D09.1; 04: D01.1 |
 | RT | 01: D10.1; 02: D20.x; 03: D20.x |
 
@@ -466,3 +515,4 @@ own plan exists.
 | 50 | 2026-10-29 | D08.2 `accepted-pending`; D09.1 in progress from `dev/D08.2` (overnight mode) |
 | 51 | 2026-10-29 | D09.1 `review` |
 | 52 | 2026-10-29 | D09.1 `accepted-pending`; D10.1 not started, blocked on the project owner's decisions of `evidence/D10.1.md` (overnight mode) |
+| 53 | 2026-10-29 | D08.1, D08.2, D09.1 accepted (merged); D10 split into D10.1, the Core's needs, the security options, the installer's questions and the 1.0 documents, D10.2, the release tooling rehearsed with test values, and D10.3, the release (decisions of the project owner, D10); D10.1 in progress |

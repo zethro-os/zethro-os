@@ -1,6 +1,6 @@
 # Zethro OS Requirements Specification
 
-Revision 27, 2026-10-29. Location: `docs/REQUIREMENTS.md`.
+Revision 28, 2026-10-29. Location: `docs/REQUIREMENTS.md`.
 
 Zethro OS is a Debian-based system for desktops and servers. It is minimal, secure by
 default, familiar to a mouse user, complete for a developer at first boot, with a
@@ -176,8 +176,8 @@ order it is built is in `docs/execution_plan.md`.
 
 | ID | Requirement | Pri | Rel | Src | Chk | St |
 |---|---|---|---|---|---|---|
-| R-RT-01 | The server edition provides what the Zethro Core needs: cgroups v2, Landlock, seccomp, user namespaces, nftables, eBPF tools, AppArmor, a kernel with sched_ext, all verified by `zethro-doctor`. | M | 1.0 | S-10 | T | O |
-| R-RT-02 | Tuned kernel editions (x86-64-v3 and v4 builds of the Debian kernel source with a minimal configuration) as an optional package. | S | 2.0 | S-10 | T, H | O |
+| R-RT-01 | The server edition provides what the Zethro Core needs: cgroups v2, Landlock, seccomp, user namespaces, nftables, eBPF tools, AppArmor, all verified by `zethro-doctor`. Note: sched_ext moved to R-RT-02; Debian 13's kernel is built without it (V, `CONFIG_SCHED_CLASS_EXT` not set in the configuration of 6.12.107+deb13-amd64, D10.1). | M | 1.0 | S-10 | T | O |
+| R-RT-02 | Tuned kernel editions (x86-64-v3 and v4 builds of the Debian kernel source with a minimal configuration and sched_ext) as an optional package. | S | 2.0 | S-10 | T, H | O |
 | R-RT-03 | The Zethro Core is preinstalled on both editions. | M | 2.0 | S-10 | T | O |
 
 ## 5. Limits of release 1.0
@@ -248,3 +248,4 @@ order it is built is in `docs/execution_plan.md`.
 | 25 | 2026-10-29 | By decision of the project owner (D08.1 decisions): release 0.8, the matrix at 2 and 8 GiB with 4 CPUs a cell, in place of 2 and 8 CPUs. No requirement changes state |
 | 26 | 2026-10-29 | States after D08.2: R-DESK-06 done; R-BASE-04, R-BASE-05, R-SEC-07 in progress, their hardware items in `tests/hardware.md` the project owner's. No requirement text changed |
 | 27 | 2026-10-29 | States after D09.1: R-PIPE-07, R-DOC-03 done. No requirement text changed |
+| 28 | 2026-10-29 | By decision of the project owner (D10 decisions): sched_ext moves from R-RT-01 to R-RT-02, the tuned kernels of 2.0, since Debian 13's kernel lacks it. No requirement changes state |

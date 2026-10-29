@@ -1,6 +1,6 @@
 # 02 Base system and packages
 
-Specification chapter 2. Revision 19, 2026-10-24. Depends on: 01-overview.
+Specification chapter 2. Revision 20, 2026-10-29. Depends on: 01-overview.
 
 Debian 13 "trixie", released 2025-08-09, kernel 6.12 LTS, GCC 14.2, Python 3.13, Xfce 4.20,
 supported for five years (Debian release announcement).
@@ -24,8 +24,10 @@ supported for five years (Debian release announcement).
 The lists under `conf/packages/`: `server.list`, installed on both editions; `desktop.list`,
 which includes it; `server-only.list`, the packages of the server edition alone, which the
 image builder adds to the server preseed only and the desktop list never includes
-(STANDARD PL-02); `uefi.list` and `bios.list`, the boot loader of each firmware (PK-05).
-Each line is a package name, optionally with a pinned version and the rule ID that put it
+(STANDARD PL-02); `uefi.list` and `bios.list`, the boot loader of each firmware (PK-05);
+from D10.1 `options.list`, the packages of the security options of R-SEC-10, which no edition
+installs unless the option is chosen (PK-06). Each line is a package name, optionally with a
+pinned version and the rule ID that put it
 there.
 
 | # | Rule |
@@ -41,6 +43,7 @@ line cites its group's rule first, then the requirement it serves (PK-01, PL-01)
 
 | Rule | Group | Packages |
 |---|---|---|
+| PK-06 | Options | `options.list`: `usbguard` and `auditd`, the packages of the options of R-SEC-10 (07-security HD-04). The pool of 03-installer IN-07 carries them and their dependencies on both editions, so a chosen option installs offline; `zethro-setup` installs the package of each option `/etc/zethro/options` names, and the doctor counts it as listed (PK-02) on a system that chose it (decision of the project owner, D10: the options are asked in the expert install alone) |
 | PK-10 | Kernel and firmware | The kernel and firmware of sec. 1 |
 | PK-11 | System | `systemd`, `systemd-timesyncd`, `systemd-resolved`, `sudo`, `locales`, `tzdata`, `ca-certificates`, `apt-transport-https`, `gnupg`, `unattended-upgrades`, `needrestart`, `lvm2`, `cryptsetup`, `plymouth` |
 | PK-05 | Boot loader | UEFI: `grub-efi-amd64`, `grub-efi-amd64-signed`, `shim-signed`, `efibootmgr`; BIOS: `grub-pc` |
@@ -49,6 +52,7 @@ line cites its group's rule first, then the requirement it serves (PK-01, PL-01)
 | PK-14 | Shell and tools | `zsh`, `zsh-autosuggestions`, `zsh-syntax-highlighting`, `fzf`, `bash-completion`, `nano`, `micro`, `mc`, `htop`, `tmux`, `tree`, `jq`, `ripgrep`, `fd-find`, `bat`, `unzip`, `zip`, `less`, `man-db`, `manpages`, `manpages-dev`, `file`, `lsof`, `strace`, `pciutils`, `usbutils`, `dmidecode`, `smartmontools` |
 | PK-15 | Development | `build-essential` (GCC 14, make), `gdb`, `gcc-doc`, `gdb-doc` (5), `pkg-config`, `git`, `python3`, `python3-pip`, `python3-venv`, `python3-dev`, `cmake`, `ninja-build` |
 | PK-16 | Zethro | `zethro-setup`, `zethro-doctor`, `zethro-update`, `zethro-examples`, `zethro-keyring` (08-pipeline RP-02, D07.1) |
+| PK-20 | Core readiness | `bpftool` (R-RT-01, the eBPF tool; 6) |
 
 (1) V, Debian 13 archive, 2026-10-18: `dnsutils` is not a package in trixie;
 `bind9-dnsutils` provides `dig` and `nslookup` and the virtual name `dnsutils`, and pulls
@@ -84,6 +88,14 @@ DVD-1 at the versions of the 13.7 index.
 (5) The manual pages of GCC and GDB (R-TOOL-05): Debian ships them in `gcc-doc` (contrib, with
 `gcc-doc-base`) and `gcc-14-doc` and `gdb-doc` (non-free), which the sources of sec. 1 carry (V, the
 13.7 index; decision of the project owner, D04.1 answers).
+(6) R-RT-01's eBPF tools: `bpftool`, built from the kernel's source, 7.5.0+6.12.107-1 for the
+kernel of 13.7 (V, the 13.7 index), 2 MiB installed, on both editions, since the server list
+is installed on both. `bpftrace` is not listed: with its LLVM and Clang libraries it adds
+270 MiB to the server, whose disk limit of R-BASE-03 has 442 MiB left (V, the 13.7 index:
+`libllvm19`, `libclang-cpp19`, `libclang1-19`, `libbpfcc`, `libz3-4`; E, D09.1: 2118 of 2560
+MiB); an administrator installs it from Debian. Both work for root alone, since
+`kernel.unprivileged_bpf_disabled = 1` stays (07-security sec. 4) (builder decision, D10.1,
+owner to confirm).
 
 ## 3. Upstream extras
 
@@ -129,3 +141,4 @@ it links into `/usr/local/bin`.
 | 17 | 2026-10-23 | PK-13 without `apt-show-versions` (07 sec. 4.1, E, D05.1) |
 | 18 | 2026-10-23 | PK-19 `plymouth-label` for `plymouth-themes` (D06.1) |
 | 19 | 2026-10-24 | Mirror: the `zethro` repository; PK-16 `zethro-keyring` (D07.1) |
+| 20 | 2026-10-29 | PK-06, `options.list` (D10 decisions); PK-20 `bpftool` and note (6) (D10.1) |

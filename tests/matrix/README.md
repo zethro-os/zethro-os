@@ -35,6 +35,16 @@ previous release, `conf/matrix.zon`, is built from its tag into `<cache>/previou
 eight (MX-13), built once per run. Each cell writes `zig-out/matrix/<cell>.result`, its
 report, and three run at once; `matrix report` then writes `report.md`, a row per cell.
 
+Two screenshot cells, `uefi-server-2g-plain-dhcp-screens` and
+`bios-server-2g-plain-dhcp-screens`, run after the 30 in the nightly run (MX-16). Each boots
+the plain DHCP server test image with a second, empty disk (`--disks 2`), chooses the menu's
+second entry, `screens`, the graphical installer with the skin, whose preseed leaves the
+language with its location and the disk to ask, and presses keys after timed waits:
+`down` and `ret` in GRUB's menu on UEFI, after saving the menu, which a test image also draws
+on the screen with the theme; `entry1` at isolinux's `boot:` prompt on BIOS. It saves the
+language, location, partitioning, disk and progress screens and ends there; a person compares
+them with the previous release's.
+
 The desktop cells also see the greeter and the test user's session (IN-06 autologin) and
 save both screens, then, after the doctor, the terminal, the file manager and the settings
 in the dark theme and the settings again in the light one (04 LK-06). An encrypted image
@@ -87,6 +97,7 @@ line, `#` starts a comment:
 | `ssh CHECK` | After `end`, any number of times: the runner connects over SSH and runs the fixed command of CHECK, `doctor` (`sudo -n /usr/sbin/zethro-setup && sudo -n /usr/sbin/zethro-doctor`, through the test sudoers entry), `stage` (`cat /etc/zethro/edition /etc/zethro/stage`), `setup` (the same, then `sudo -n /usr/sbin/zethro-setup`), `greeter` (waits up to 240 s for LightDM's greeter session, looking each second, then 5 s for it to draw) `session` (waits up to 30 s, LightDM's autologin delay, for the test user's graphical session, looking each second, then 60 s idle), `terminal`, `files`, `settings` (each closes the others, starts that application in the session, waits up to 20 s for it and 3 s for its window; `terminal` first prints the GTK theme in use), `light` (sets the light variant, `Zethro-Light`, and prints the theme in use) `lynis` (runs `lynis audit system --quick` through the test entry and judges its screen in the guest: prints `lynis: index N` and each warning not in `tests/lynis-accepted.list`; exit 1 below 80 or on such a warning, 09-testing MX-04) `update` and `undo` (`zethro-update` and `zethro-update --undo` through the test entry, 09-testing MX-10), `versions` (each installed `zethro-*` package with its version and `installed`, then `release` and the release file), `repo` (`apt-get update` of the `zethro` source alone through the test entry, then `apt-cache policy zethro-keyring`, 09-testing MX-09) or `locked` (prints the test user's binding of Super+L, then waits up to 60 s for LightDM's greeter beside the test user's session on seat0, then 5 s for it to draw; the cell presses the key with `sendkey` first); the `expect` lines that follow match its output, and its exit status must be 0 |
 | `sendkey KEYS` | After `end`, between SSH phases: the keys pressed together over QMP (`send-key`), one to three QEMU key names of `a-z`, `0-9`, `_`, joined by `-` |
 | `screendump NAME` | After `end`, between SSH phases: the screen saved over QMP as `<cell>-NAME.png`; NAME is 1 to 32 of `a-z`, `0-9`, `-` |
+| `sleep N` | After `end`, between phases: waits N seconds, 1 to 600, for a screen that writes nothing to the serial line (09-testing MX-16) |
 | `include NAME` | The lines of `parts/NAME.part`, beside the file, in its place; NAME is 1 to 32 of `a-z`, `0-9`, `-`; a part includes nothing |
 | `reboot` | After `end`, at most once: the guest reset over QMP (`system_reset`), then a second console phase with the `expect`, `unlock`, `allow` and `end` lines that follow; `allow` lines hold for their boot, `forbid` lines for the whole run (09-testing MX-14) |
 
@@ -104,7 +115,7 @@ line, `#` starts a comment:
 |---|---|
 | Emulator | `qemu-system-x86_64 -machine q35`; KVM with `-cpu host` when the user may open `/dev/kvm`, otherwise TCG with `-cpu max` |
 | Firmware | UEFI: `OVMF_CODE_4M.secboot.fd` with a private copy of `OVMF_VARS_4M.ms.fd` per run (Secure Boot on, Microsoft keys enrolled); BIOS: SeaBIOS |
-| Disk | A fresh qcow2 per run, made by `qemu-img` in `<run>/<cell>/` (`--run`, an absolute path on a tmpfs, checked in `/proc/self/mountinfo`), opened `cache=unsafe,aio=io_uring,discard=unmap,detect-zeroes=unmap` on virtio-blk and removed with its directory when the run ends (09-testing MX-03); it boots before the CD, so an install reboots into the installed system |
+| Disk | With `--disks 2`, a second empty qcow2 beside the first, never booted (MX-16). A fresh qcow2 per run, made by `qemu-img` in `<run>/<cell>/` (`--run`, an absolute path on a tmpfs, checked in `/proc/self/mountinfo`), opened `cache=unsafe,aio=io_uring,discard=unmap,detect-zeroes=unmap` on virtio-blk and removed with its directory when the run ends (09-testing MX-03); it boots before the CD, so an install reboots into the installed system |
 | Console | `-serial stdio`: a pipe the runner reads line by line until the console phase ends, then copies to `<cell>.raw` until the emulator ends |
 | Network | None, or QEMU's user network with `restrict=on` and SSH forwarded from a loopback port when the cell has the SSH options: the guest reaches nothing outside the host and gets no name server (IN-07) |
 | Output | `zig-out/test/<cell>.log` (escaped console, then the SSH output; written while the cell runs), `<cell>.raw`, `<cell>.qemu.txt` (the emulator's standard error), `<cell>-NAME.png` |

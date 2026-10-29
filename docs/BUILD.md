@@ -1,6 +1,6 @@
 # Building Zethro OS
 
-Revision 12, 2026-10-29. How to build and test this repository on the build machine
+Revision 13, 2026-10-29. How to build and test this repository on the build machine
 (08-pipeline sec. 1). `zig build` is the only entry point (STANDARD LG-04).
 
 ## 1. Build machine
@@ -56,7 +56,7 @@ tmpfs directory given with `-Drun`.
 | `zig build image -Dcache=<dir> -Dsigning-key=<GnuPG home> [-Dbase=<base image>] [-Dedition=server] [-Dtest=true]` | The installer image of one edition, both without `-Dedition`; with `-Dtest` also the test image (IN-06). A product image carries the keyring of `-Dsigning-key` and fails without it (08-pipeline PB-04) | Works |
 | `zig build check -Dcache=<dir> [-Dbase=<base image>] [-Drun=<tmpfs dir>]` | `lint`, `test`, the per-build test key in `<cache>/test-signing-key`, the test repository `zig-out/test-repo` and its apt check (RP-06), the test images of the quick cells and the quick matrix, each step as soon as its inputs exist | Works; without `-Dcache` it fails as not run |
 | `zig build repo -Dsigning-key=<GnuPG home>` | The `zethro` repository in `zig-out/repo`, signed (RP-05); the key directory's path at most 87 bytes, for gpg-agent's socket | Works; fails without the key |
-| `zig build matrix -Dcache=<dir> [-Dbase=<base image>] [-Drun=<tmpfs dir>]` | The full matrix of 09-testing sec. 2: the eight test images (MX-13), the previous release `conf/matrix.zon` built from its tag into `<cache>/previous` and `zig-out/previous-repo` (MX-12), the 30 cells three at a time into `zig-out/matrix/`, then `zig-out/matrix/report.md` (MX-15); the nightly units are in `conf/host/` (docs/guides/admin.md) | Works; fails when a cell failed, and without `-Dcache` as not run |
+| `zig build matrix -Dcache=<dir> [-Dbase=<base image>] [-Drun=<tmpfs dir>]` | The full matrix of 09-testing sec. 2: the eight test images (MX-13), the previous release `conf/matrix.zon` built from its tag into `<cache>/previous` and `zig-out/previous-repo` (MX-12), the 30 cells and the two screenshot cells of MX-16 three at a time into `zig-out/matrix/`, then `zig-out/matrix/report.md` (MX-15); the nightly units are in `conf/host/` (docs/guides/admin.md) | Works; fails when a cell failed, and without `-Dcache` as not run |
 | `zig build matrix-list` | The full matrix's cells, one per line (MX-01) | Works |
 | `zig build site`, `release` | 08-pipeline sec. 1 | Fail, naming the increment that brings them |
 

@@ -26,6 +26,8 @@ fn has(text: []const u8, part: []const u8) bool {
 fn applied(t: *fake.Root) !void {
     t.ctx.edition = .server;
     try t.write(choices.path, "usbguard\nauditd\nstrict\n");
+    try t.write("sys/bus/usb/devices/usb1", "");
+    try step.install(&t.ctx, opt_step.usbguard_dropin);
     try step.install(&t.ctx, opt_step.audit_rules);
     try step.install(&t.ctx, opt_step.strict_rules);
     try t.fake.answer("systemctl is-enabled usbguard.service", "enabled\n");
@@ -78,6 +80,22 @@ test "R-SEC-10 fails a stopped service, a missing key, SSH not masked or listeni
         var r = report(t);
         try options.options(&t.ctx, &r);
         try testing.expectEqual(@as(usize, 1), r.count(.fail));
+    }
+}
+
+test "R-SEC-10 without a USB bus: usbguard enabled with its drop-in is ok, without it fails" {
+    for ([_]bool{ true, false }) |with_dropin| {
+        var t = try fake.Root.init();
+        defer t.deinit();
+        t.ctx.edition = .server;
+        try t.write(choices.path, "usbguard\n");
+        if (with_dropin) try step.install(&t.ctx, opt_step.usbguard_dropin);
+        try t.fake.answer("systemctl is-enabled usbguard.service", "enabled\n");
+        try t.fake.answer("systemctl is-active usbguard.service", "inactive\n");
+        var r = report(t);
+        try options.options(&t.ctx, &r);
+        try testing.expectEqual(@as(usize, @intFromBool(!with_dropin)), r.count(.fail));
+        if (with_dropin) try testing.expect(has(r.lines.items[0].text, "no USB bus"));
     }
 }
 

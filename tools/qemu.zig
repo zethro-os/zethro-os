@@ -345,6 +345,18 @@ test "qemuArgv: a second empty disk for a screenshot cell, beside the first, nev
     try testing.expect(contains(argv, "virtio-blk-pci,drive=disk0,bootindex=1"));
 }
 
+test "qemuArgv: a USB controller for the options cell alone, so USBGuard has a bus (MX-17)" {
+    var arena: std.heap.ArenaAllocator = .init(testing.allocator);
+    defer arena.deinit();
+    const w = try Work.init(arena.allocator(), test_cell);
+    const none = try qemuArgv(arena.allocator(), test_cell, w, kvm);
+    for (none) |a| try testing.expect(std.mem.indexOf(u8, a, "xhci") == null);
+    var c = test_cell;
+    c.usb = .xhci;
+    const argv = try qemuArgv(arena.allocator(), c, w, kvm);
+    try testing.expect(contains(argv, "qemu-xhci,id=usb0"));
+}
+
 test "qemuArgv: the host's CPU under KVM; the emulator's model and TCG without it" {
     var arena: std.heap.ArenaAllocator = .init(testing.allocator);
     defer arena.deinit();

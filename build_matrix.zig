@@ -181,6 +181,8 @@ fn cellRun(c: *Ctx, cell: cells.Cell, index: usize, out: []const u8, repo: []con
     if (c.serve_install == null) c.serve_install = &b.addInstallArtifact(c.t.serve, .{}).step;
     run.step.dependOn(c.serve_install.?);
     run.has_side_effects = true;
+    // MX-07: the build runner starts the cell only when its claim fits the build's memory.
+    run.step.max_rss = cells.claimMib(cell) * 1024 * 1024;
     return run;
 }
 
@@ -198,9 +200,9 @@ fn previousVersion(c: *Ctx) []const u8 {
     return v[0..std.mem.lastIndexOfScalar(u8, v, '.').?];
 }
 
-/// MX-07: at most three cells at once; each further cell waits for the one three before it.
+/// MX-07: at most four cells at once; each further cell waits for the one four before it.
 fn chain(step: *Step, runs: []const *Step.Run, run: *Step.Run) void {
-    if (runs.len >= 3) run.step.dependOn(&runs[runs.len - 3].step);
+    if (runs.len >= cells.at_once) run.step.dependOn(&runs[runs.len - cells.at_once].step);
     step.dependOn(&run.step);
 }
 

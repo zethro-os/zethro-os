@@ -14,6 +14,19 @@ pub const Path = enum { fresh, previous, update, screens, options };
 
 pub const max_name = 64;
 
+/// MX-07: at most this many cells run at once.
+pub const at_once = 4;
+
+/// R-BASE-03's disk limit of each edition, a bound on a cell's disk on the run tmpfs (MX-07);
+/// a unit test holds it to the doctor's.
+pub const disk_limit_mib: std.EnumArray(Edition, u64) = .init(.{ .server = 2560, .desktop = 6144 });
+
+/// MX-07: what a cell's step claims of the build's memory: its guest's memory, its disk's
+/// bound on the tmpfs and the emulator's own.
+pub fn claimMib(c: Cell) u64 {
+    return @as(u64, c.memoryMib()) + disk_limit_mib.get(c.edition) + 1024;
+}
+
 pub const Cell = struct {
     firmware: Firmware,
     edition: Edition,

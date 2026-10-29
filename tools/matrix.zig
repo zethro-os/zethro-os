@@ -245,5 +245,11 @@ test {
     _ = @import("serial.zig");
     _ = @import("cleanup.zig");
     _ = @import("matrix_test.zig");
+    _ = @import("sockets.zig");
+    _ = @import("cells.zig");
+    _ = @import("report.zig");
+    _ = @import("sink.zig");
+    _ = @import("phases.zig");
+    _ = @import("expect.zig");
     _ = cmd;
 }

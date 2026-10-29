@@ -218,6 +218,7 @@ pub fn main(init: std.process.Init) !u8 {
 test {
     _ = lint_repo;
     _ = lint_zig;
+    _ = @import("lint_matrix.zig");
 }
 
 const testing = std.testing;

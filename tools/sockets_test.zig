@@ -61,3 +61,19 @@ test "line: one line per socket for the cell's sockets file" {
     try sockets.line(&out.writer, .tcp, s);
     try testing.expectEqualStrings("tcp 127.0.0.1:10022 0.0.0.0:0 listen\n", out.written());
 }
+
+test "scan: this process's socket listening on loopback, read from /proc, sizes of 0 included" {
+    const io = testing.io;
+    const at: std.Io.net.IpAddress = try .parseIp4("127.0.0.1", 0);
+    var server = try at.listen(io, .{});
+    defer server.deinit(io);
+    var found: std.ArrayList(struct { sockets.Table, sockets.Socket }) = .empty;
+    defer found.deinit(testing.allocator);
+    try sockets.scan(testing.allocator, io, std.os.linux.getpid(), &found);
+    const port = server.socket.address.getPort();
+    var hit = false;
+    for (found.items) |x| {
+        if (x[0] == .tcp and x[1].listening and x[1].local.port == port) hit = true;
+    }
+    try testing.expect(hit);
+}

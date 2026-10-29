@@ -1,0 +1,9 @@
+# SPDX-License-Identifier: BSD-2-Clause
+# 09-testing MX-16: the screenshot cell on UEFI; GRUB's menu on the serial line, then the
+# screens entry, second.
+timeout 900
+include uefi
+end unattended test
+sendkey down
+sendkey ret
+include screens

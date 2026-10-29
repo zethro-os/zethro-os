@@ -1,0 +1,17 @@
+# SPDX-License-Identifier: BSD-2-Clause
+# 09-testing MX-16: the graphical installer of the screens entry, which writes nothing to the
+# serial line, driven by keys after timed waits; its screens saved for a person to compare.
+sleep 60
+screendump language
+sendkey ret
+sleep 20
+screendump location
+sendkey ret
+sleep 60
+screendump disk
+sendkey ret
+sleep 30
+screendump after-disk
+sendkey ret
+sleep 60
+screendump progress

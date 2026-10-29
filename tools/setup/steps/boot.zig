@@ -23,8 +23,6 @@ pub const dropin: step.Managed = .{
 pub const theme_source = "usr/share/zethro/theme/grub";
 pub const theme_target = "boot/grub/themes/zethro";
 pub const theme_files = [_][]const u8{ "theme.txt", "background.png", "select_c.png", "mark.png" };
-/// BT-02: GRUB's font, copied when the package carries it, which a build from the pool does.
-pub const theme_font = "dejavu-sans-16.pf2";
 /// BT-03: the Plymouth theme Debian's alternative names.
 pub const plymouth_link = "/usr/share/plymouth/themes/default.plymouth";
 pub const plymouth_theme = "/usr/share/plymouth/themes/zethro/zethro.plymouth";
@@ -56,17 +54,9 @@ pub fn plymouthCurrent(c: *step.Ctx) !bool {
     return false;
 }
 
-/// True when the package carries GRUB's font and `/boot` does not hold the same.
-pub fn fontStale(c: *step.Ctx) !bool {
-    const want = try c.read(try join(c, theme_source, theme_font)) orelse return false;
-    const have = try c.read(try join(c, theme_target, theme_font)) orelse return true;
-    return !std.mem.eql(u8, want, have);
-}
-
 pub fn check(c: *step.Ctx) !bool {
     if (!try step.current(c, dropin)) return false;
     for (theme_files) |f| if (!try themeCurrent(c, f)) return false;
-    if (try fontStale(c)) return false;
     return plymouthCurrent(c);
 }
 
@@ -81,12 +71,6 @@ pub fn apply(c: *step.Ctx) !void {
         try step.writeAtomic(c, try join(c, theme_target, f), data, 0o644, null);
         changed = true;
     };
-    // Before update-grub, whose 00_header loads every .pf2 of the theme's directory.
-    if (try fontStale(c)) {
-        const data = (try c.read(try join(c, theme_source, theme_font))).?;
-        try step.writeAtomic(c, try join(c, theme_target, theme_font), data, 0o644, null);
-        changed = true;
-    }
     if (!try plymouthCurrent(c)) {
         _ = try c.must(&.{
             "update-alternatives", "--install",    plymouth_link,

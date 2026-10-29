@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: BSD-2-Clause
-//! The fonts of the skins, from the pool, never from the build machine: the wordmark's Inter
-//! (04-desktop BT-04) and GRUB's DejaVu Sans (BT-02). A package is checked against its SHA-256
-//! in `conf/packages/pool.lock` before it is read (SC-07), the one font is taken out of its
-//! `data.tar.xz` in memory; a fontconfig file names the one directory Inter is written to,
-//! and `grub-mkfont` turns DejaVu Sans into GRUB's font.
+//! The wordmark's font, from the pool, never from the build machine (04-desktop BT-04): the
+//! `fonts-inter` package is checked against its SHA-256 in `conf/packages/pool.lock` before it
+//! is read (SC-07), `Inter-Medium.otf` is taken out of its `data.tar.xz` in memory, and a
+//! fontconfig file names the one directory it is written to.
 //!
 //! Invariants: nothing of the package but that one file is written; the package's bytes are
 //! read only after the digest matched.
@@ -15,11 +14,6 @@ const poollock = @import("poollock.zig");
 pub const package = "fonts-inter";
 /// The file inside the package (V, `dpkg-deb -c` of 4.1+ds-1).
 pub const inter_member = "./usr/share/fonts/opentype/inter/Inter-Medium.otf";
-/// BT-02 (V, `dpkg-deb -c` of 2.37-8).
-pub const dejavu_package = "fonts-dejavu-core";
-pub const dejavu_member = "./usr/share/fonts/truetype/dejavu/DejaVuSans.ttf";
-/// GRUB's font size in pixels, as Unifont's was.
-pub const grub_font_px = "16";
 pub const max_deb = 64 * 1024 * 1024;
 const max_font = 8 * 1024 * 1024;
 
@@ -86,15 +80,6 @@ pub fn member(gpa: std.mem.Allocator, deb: []const u8, name: []const u8) ![]u8 {
     return error.FontMissing;
 }
 
-/// BT-02: `grub-mkfont` from `ttf` to `out` at GRUB's size, by argument vector (SC-05).
-pub fn mkfontArgv(
-    arena: std.mem.Allocator,
-    ttf: []const u8,
-    out: []const u8,
-) ![]const []const u8 {
-    return arena.dupe([]const u8, &.{ "grub-mkfont", "-s", grub_font_px, "-o", out, ttf });
-}
-
 /// A fontconfig file that names `dir` alone, with its cache inside it.
 pub fn fontsConf(w: *Io.Writer, dir: []const u8) Io.Writer.Error!void {
     try w.print(
@@ -138,33 +123,6 @@ pub fn wordmark(
 }
 
 extern "c" fn setenv(name: [*:0]const u8, value: [*:0]const u8, overwrite: c_int) c_int;
-
-/// BT-02: DejaVu Sans out of the pool's verified package into `work`, turned by `grub-mkfont`
-/// into GRUB's font; its bytes.
-pub fn grubFont(
-    gpa: std.mem.Allocator,
-    arena: std.mem.Allocator,
-    io: Io,
-    deb_path: []const u8,
-    work: []const u8,
-) ![]const u8 {
-    const cwd = Io.Dir.cwd();
-    const deb = try cwd.readFileAlloc(io, deb_path, arena, .limited(max_deb));
-    const lock = try cwd.readFileAlloc(io, "conf/packages/pool.lock", arena, .limited(1 << 20));
-    try checkDeb(gpa, lock, dejavu_package, deb);
-    const ttf = try member(gpa, deb, dejavu_member);
-    defer gpa.free(ttf);
-    try cwd.deleteTree(io, work);
-    try cwd.createDirPath(io, work);
-    const ttf_path = try std.fmt.allocPrint(arena, "{s}/DejaVuSans.ttf", .{work});
-    try cwd.writeFile(io, .{ .sub_path = ttf_path, .data = ttf });
-    const pf2 = try std.fmt.allocPrint(arena, "{s}/dejavu-sans-16.pf2", .{work});
-    const res = try std.process.run(gpa, io, .{ .argv = try mkfontArgv(arena, ttf_path, pf2) });
-    defer gpa.free(res.stdout);
-    defer gpa.free(res.stderr);
-    if (!res.term.success()) return error.GrubMkfontFailed;
-    return cwd.readFileAlloc(io, pf2, arena, .limited(max_font));
-}
 
 const testing = std.testing;
 

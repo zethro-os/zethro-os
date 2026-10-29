@@ -228,13 +228,20 @@ fn options(w: *Io.Writer, e: Entry, recipe: []const u8) !void {
 }
 
 /// `/boot/grub/grub.cfg` for UEFI boots: Debian's graphical terminal and the Zethro theme of
-/// the image with its font (04 sec. 2.1, BT-01, BT-02); on a test image also the serial
+/// the image in GRUB's own font (04 sec. 2.1, BT-01, BT-02); on a test image also the serial
 /// console, which the cells read (IN-06).
 pub fn grubMenu(w: *Io.Writer, menu: Menu) !void {
     // IN-06: a test image's menu also on the serial line, which the cells read.
     if (menu.testing) try w.writeAll("serial --unit=0 --speed=115200\n");
+    // 04 BT-02: GRUB's own font by name, as Debian's image loads it; under Secure Boot its
+    // GRUB loads no font from a disk.
     try w.writeAll(
-        \\if loadfont $prefix/font.pf2 ; then
+        \\if [ x$feature_default_font_path = xy ] ; then
+        \\  font=unicode
+        \\else
+        \\  font=$prefix/font.pf2
+        \\fi
+        \\if loadfont $font ; then
         \\  set gfxmode=1024x768,800x600,auto
         \\  set gfxpayload=keep
         \\  insmod efi_gop
@@ -250,7 +257,6 @@ pub fn grubMenu(w: *Io.Writer, menu: Menu) !void {
     else
         "  terminal_output gfxterm\nfi\n");
     try w.writeAll(
-        \\loadfont /boot/grub/zethro/dejavu-sans-16.pf2
         \\set theme=/boot/grub/zethro/theme.txt
         \\
     );

@@ -26,7 +26,7 @@ pub const wallpaper_sizes = [_][2]u32{
     .{ 3840, 2160 }, .{ 2560, 1440 }, .{ 1920, 1080 }, .{ 1366, 768 },
 };
 
-const Opt = enum { root, out, skin, version, @"font-deb", @"grub-font-deb" };
+const Opt = enum { root, out, skin, version, @"font-deb" };
 
 pub const Options = struct {
     root: []const u8,
@@ -37,8 +37,6 @@ pub const Options = struct {
     version: []const u8 = "0.0",
     /// BT-04: the pool's `fonts-inter`, required with `skin`, for the wordmark.
     font_deb: ?[]const u8 = null,
-    /// BT-02: the pool's `fonts-dejavu-core`, for GRUB's font; none without it.
-    grub_font_deb: ?[]const u8 = null,
 };
 
 pub fn parseArgs(argv: []const []const u8) args.Error!Options {
@@ -49,7 +47,6 @@ pub fn parseArgs(argv: []const []const u8) args.Error!Options {
         .skin = if (raw.get(.skin)) |p| try args.path(p) else null,
         .version = if (raw.get(.version)) |v| try args.path(v) else "0.0",
         .font_deb = if (raw.get(.@"font-deb")) |p| try args.path(p) else null,
-        .grub_font_deb = if (raw.get(.@"grub-font-deb")) |p| try args.path(p) else null,
     };
 }
 
@@ -64,8 +61,6 @@ const Ctx = struct {
     out_path: []const u8,
     /// `MAJOR.MINOR` of the GRUB footer.
     version: []const u8 = "0.0",
-    /// BT-02: GRUB's font, written beside each GRUB theme when the pool gave it.
-    grub_font: ?[]const u8 = null,
     files: usize = 0,
 
     fn write(c: *Ctx, path: []const u8, data: []const u8) !void {
@@ -192,7 +187,6 @@ fn grubTheme(c: *Ctx, dir: []const u8, mark_png: raster.Image) !void {
     );
     try svgPng(c, try join(c, dir, "select_c.png"), .{ 8, 8 }, boot.highlight, .{dark});
     try c.png(try join(c, dir, "mark.png"), mark_png);
-    if (c.grub_font) |f| try c.write(try join(c, dir, boot.grub_font_file), f);
 }
 
 /// The boot skins of the installed system in the package tree (BT-03): the GRUB theme and the
@@ -265,10 +259,6 @@ fn run(gpa: std.mem.Allocator, arena: std.mem.Allocator, io: Io, o: Options) !us
         if (o.font_deb == null) return error.FontPackageMissing;
         try font.wordmark(gpa, arena, io, o.font_deb.?, o.skin.?);
     }
-    const grub_font = if (o.grub_font_deb) |deb| blk: {
-        const work = try std.fmt.allocPrint(arena, "{s}/../grub-font", .{o.out});
-        break :blk try font.grubFont(gpa, arena, io, deb, work);
-    } else null;
     try cwd.deleteTree(io, o.out);
     var out = try cwd.createDirPathOpen(io, o.out, .{});
     defer out.close(io);
@@ -283,7 +273,6 @@ fn run(gpa: std.mem.Allocator, arena: std.mem.Allocator, io: Io, o: Options) !us
         .lib = try raster.Lib.open(),
         .out_path = o.out,
         .version = o.version,
-        .grub_font = grub_font,
     };
     try themes(&c);
     try settings(&c);
@@ -304,7 +293,7 @@ pub fn main(init: std.process.Init) !u8 {
     const o = parseArgs(argv[1..]) catch |err| {
         try w.print(
             "theme: {t}\nusage: theme --root DIR --out DIR [--skin DIR --font-deb DEB]" ++
-                " [--grub-font-deb DEB] [--version M.N]\n",
+                " [--version M.N]\n",
             .{err},
         );
         try w.flush();

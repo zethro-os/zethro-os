@@ -407,7 +407,7 @@ answer).
 | Field | Content |
 |---|---|
 | Read | 08 sec. 1, 2 and 3; REQUIREMENTS sec. 3 |
-| Files | `docs/RELEASING.md`, `build.zig` (`release`), `tools/release*.zig`, `docs/BUILD.md` |
+| Files | `docs/RELEASING.md`, `docs/spec/08-pipeline.md` (sec. 6), `docs/spec/09-testing.md` (sec. 3), `build.zig`, `build_release.zig`, `build_matrix.zig`, `tools/release.zig`, `tools/point*.zig`, `tools/stage.zig`, `tools/publish.zig`, `tools/verify.zig`, `tools/site*.zig`, `tools/keyring.zig`, `tools/expect*.zig`, `tools/runner.zig`, `tools/matrix.zig`, `conf/base.zon`, `conf/packages/pool.lock`, `conf/host/zethro-matrix.service`, `tests/matrix/parts/`, `docs/BUILD.md`, `docs/guides/admin.md` |
 | Closes | R-PIPE-06 by its rehearsal |
 | Security | SC-03, SC-07, SC-10 |
 

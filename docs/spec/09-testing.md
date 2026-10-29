@@ -1,6 +1,6 @@
 # 09 Testing
 
-Specification chapter 9. Revision 33, 2026-10-29. Depends on: 01-overview, 03-installer,
+Specification chapter 9. Revision 34, 2026-10-29. Depends on: 01-overview, 03-installer,
 08-pipeline.
 
 ## 1. Kinds of test
@@ -92,6 +92,9 @@ matches an exact line or a pattern. The keywords:
 - `timeout N`: seconds before the cell fails.
 - `include NAME`: the lines of `tests/matrix/parts/NAME.part` in its place, NAME of `a-z`,
   `0-9` and `-`; a part includes nothing (MX-01, from D08.1).
+- `@VERSION@`, anywhere in a line: the version of `build.zig.zon`, which the runner is given
+  as `--version` and puts in its place after the includes, so a point release changes no
+  test file (08-pipeline RL-10, from D10.2).
 - `reboot`: after `end`, between SSH phases: resets the guest and opens the second console
   phase (MX-14).
 - `sleep N`: after `end`, between phases: waits N seconds, 1 to 600, for a screen that writes
@@ -242,3 +245,4 @@ verified by the screenshot cells (04 ID-03). R-INST-01 is verified by the matrix
 | 31 | 2026-10-29 | Sec. 4: the Secure Boot line, the reference box, VirtualBox (D08.1 decisions, in D08.2) |
 | 32 | 2026-10-29 | Sec. 2, MX-11, MX-13, MX-15: 34 cells a night, the ninth image; MX-16: the desktop's screenshot cell, the disk after the location; MX-17, the options cell; sec. 5: R-RT-01, R-SEC-10 (D10 decisions, D10.1) |
 | 33 | 2026-10-29 | MX-12: the Debian packages the lists added, in the previous repository (D10.1) |
+| 34 | 2026-10-29 | Sec. 3: `@VERSION@` in the expectations (08-pipeline RL-10, D10.2) |

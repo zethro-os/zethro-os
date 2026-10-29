@@ -341,3 +341,12 @@ test "pending list: one name per line" {
     defer testing.allocator.free(p);
     try testing.expect(std.mem.endsWith(u8, p, "nmap\ntmux\n"));
 }
+
+test "the product preseed answers the package questions of stage 1 (03-installer IN-13)" {
+    const limit: std.Io.Limit = .limited(1 << 20);
+    const p = "conf/preseed/zethro.cfg";
+    const text = try std.Io.Dir.cwd().readFileAlloc(testing.io, p, testing.allocator, limit);
+    defer testing.allocator.free(text);
+    try testing.expect(has(text, "\niperf3 iperf3/start_daemon boolean false\n"));
+    try testing.expect(has(text, "\nsysstat sysstat/enable boolean true\n"));
+}

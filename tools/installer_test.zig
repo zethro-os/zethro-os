@@ -322,6 +322,28 @@ test "the templates define the questions of the six that are Zethro's own" {
     for (templates) |c| try testing.expect(c == '\n' or (c >= 0x20 and c <= 0x7e));
 }
 
+test "the overlays leave GRUB's boot device to the product, which takes the disk of /boot" {
+    // 03-installer IN-15: the audit of IN-10 sees a device question the product leaves open.
+    for ([_][]const u8{ @embedFile("preseed_test"), @embedFile("preseed_screens") }) |o|
+        try testing.expect(std.mem.indexOf(u8, o, "grub-installer/bootdev") == null);
+    const encrypt = @embedFile("preseed_encrypt");
+    try testing.expect(std.mem.indexOf(u8, encrypt, "cp /cdrom/preseed/bootdev.sh " ++
+        "/lib/partman/finish.d/30zethro_bootdev\n") != null);
+    const b = @embedFile("preseed_bootdev");
+    for ([_][]const u8{
+        "[ -d /sys/firmware/efi ] && exit 0\n",
+        "$2 == \"/target/boot\" { print $1 }' /proc/mounts",
+        "/sys/class/block/",
+        "db_set grub-installer/bootdev \"/dev/$disk\"\n",
+        "db_fset grub-installer/bootdev seen true\n",
+    }) |want| if (std.mem.indexOf(u8, b, want) == null) {
+        std.debug.print("missing: {s}\n", .{want});
+        return error.Missing;
+    };
+    // The disk's name by allow-list before it reaches debconf.
+    try testing.expect(std.mem.indexOf(u8, b, "'' | *[!a-z0-9]*) exit 0 ;;") != null);
+}
+
 test "the security options: a multiselect of substituted choices, no default (IN-14)" {
     const templates = @embedFile("zethro_templates");
     const at = std.mem.indexOf(u8, templates, "Template: zethro/options\n").?;

@@ -16,6 +16,11 @@ pub const files = [_][2][]const u8{
     .{ "conf_apt_recommends", "conf/apt/50-zethro-recommends.conf" },
     .{ "conf_netplan", "conf/netplan/zethro.yaml" },
     .{ "zethro_templates", "conf/preseed/zethro.templates" },
+    // 03-installer IN-06, IN-15: the overlays and the scripts of the boot device, tested.
+    .{ "preseed_test", "conf/preseed/test.cfg" },
+    .{ "preseed_screens", "conf/preseed/screens.cfg" },
+    .{ "preseed_encrypt", "conf/preseed/encrypt.sh" },
+    .{ "preseed_bootdev", "conf/preseed/bootdev.sh" },
     .{ "theme_mark", "theme/mark/zethro-mark.svg" },
     .{ "conf_grub_dropin", "conf/grub/zethro.cfg" },
     .{ "conf_resolved", "conf/resolved.conf" },

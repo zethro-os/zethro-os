@@ -51,7 +51,7 @@ of static networks from the previous release).
 | MX-11 | A cell is named `<firmware>-<edition>-<memory>-<encrypted or plain>-<dhcp or static>-<path>`, the path `fresh`, `previous` or `update` (MX-10), as `uefi-server-2g-encrypted-dhcp-fresh`; `tools/cells.zig` holds them, the quick and the full matrix (decision of the project owner, D08.1). |
 | MX-12 | The previous release is the tag of `conf/matrix.zon`, from D08.1 `v0.7.0`, the first that carries `zethro-update`. Its tree is exported with `git archive` into `<cache>/previous/src` and built there with its own `zig build image -Dtest=true`, its date the tag's commit date as `SOURCE_DATE_EPOCH`, into `<cache>/previous`, which shares the cache's `fetch` and `archive`; the build keeps its own per-build test key. The repository of these cells, `zig-out/previous-repo`, holds the current release's packages, its keyring carrying that key, beside the previous release's, signed with that key: the release key stays from release to release (08-pipeline PB-04). A cell installs the previous image; after its stage 2, `update` to the current release, `versions`, `doctor`, `undo`, `versions` (decision of the project owner, D07.2). |
 | MX-13 | A test image is built per variant, encryption on or off and DHCP or a static address (MX-08): `zethro-os-<version>-<edition>-amd64-test-<encrypted or plain>-<dhcp or static>.iso`, its stage tree and test key named the same. The quick matrix builds the two its cells use, the full matrix the eight (decision of the project owner, D08.1). |
-| MX-14 | A UEFI cell reboots after stage 2 (decision of the project owner, D02.1): the directive `reboot`, after `end`, resets the guest over QMP and opens a second console phase, which `unlock` and `end` close as the first. An `allow` holds for the boot it is written in, those before the first `reboot` for the first boot; a `forbid` holds from where it is written. So the line `error: prohibited by secure boot policy.` of Debian's `25_bli`, allowed on the first boot, fails the second, when stage 2 has removed it (03-installer ST-07). |
+| MX-14 | A UEFI cell reboots after stage 2 (decision of the project owner, D02.1): the directive `reboot`, after `end`, resets the guest over QMP and opens a second console phase, which `unlock` and `end` close as the first. An `allow` holds for the boot it is written in, those before `reboot` for the first, those after it for the second; a `forbid` holds for the whole run. So the line `error: prohibited by secure boot policy.` of Debian's `25_bli`, allowed on the first boot, fails the second under the built-in forbid `error:`, since stage 2 has removed it (03-installer ST-07). A file has at most one `reboot`. |
 | MX-15 | `zig build matrix -Dcache=<dir>` builds the eight test images, the previous release's two, the test and previous repositories, and runs the 30 cells three at a time (MX-07); each writes `zig-out/matrix/<cell>.result` and goes on whatever the others do. Then it writes `zig-out/matrix/report.md`: the commit, the date, one line per cell, `ok` or `FAIL`, its name, its seconds and its first failure, and the totals; and fails when a cell failed. `conf/host/zethro-matrix.service` and `zethro-matrix.timer` run it nightly on the build host, which the project owner enables (`docs/guides/admin.md`; decision of the project owner, D08.1). |
 
 Known gaps, by decision of the project owner in D01.2: the quick matrix is UEFI server and
@@ -76,13 +76,17 @@ end with the audit (`ssh lynis`, MX-04).
 One per cell, under `tests/matrix/`, in the format defined below, matched
 against the serial console of the installer and the first boot, then against the doctor's
 output over SSH. Every keyword matches a line containing the text, as a plain substring; none
-matches an exact line or a pattern. The six keywords:
+matches an exact line or a pattern. The keywords:
 
 - `expect TEXT`: a line containing TEXT must appear, after the line that met the previous one.
 - `end TEXT`: the line containing TEXT ends the console phase as a pass.
 - `forbid TEXT`: a line containing TEXT fails the run (plain substring, no patterns).
 - `allow TEXT`: a line containing TEXT is exempt from every forbid; a comment gives the reason.
 - `timeout N`: seconds before the cell fails.
+- `include NAME`: the lines of `tests/matrix/parts/NAME.part` in its place, NAME of `a-z`,
+  `0-9` and `-`; a part includes nothing (MX-01, from D08.1).
+- `reboot`: after `end`, between SSH phases: resets the guest and opens the second console
+  phase (MX-14).
 - `unlock TEXT`: as `expect`; when the line is met, the runner types the cell's passphrase and
   Enter on the serial console (03-installer IN-06). The passphrase comes from the file the
   cell names, is never written to the log, and a cell without one cannot run a file that

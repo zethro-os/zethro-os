@@ -33,6 +33,8 @@ pub const Cell = struct {
     cpus: u8,
     memory_mib: u32,
     disk_gib: u16,
+    /// 09-testing MX-16: a screenshot cell's second, empty disk, so the installer asks.
+    disks: u8 = 1,
     /// Seconds the cell may run; null leaves the expectation file's limit.
     timeout_s: ?u32,
     out: []const u8,
@@ -61,6 +63,8 @@ pub const Work = struct {
     /// `<run>/<cell>`, made and removed by the runner; it holds the disk only.
     run_dir: []const u8,
     disk: []const u8,
+    /// The second disk of MX-16, used only when the cell has two.
+    disk2: []const u8,
     qemu_txt: []const u8,
     /// 09-testing MX-02: the emulator's sockets, one line each.
     sockets: []const u8,
@@ -79,6 +83,7 @@ pub const Work = struct {
             .vars = try cat(arena, u8, &.{ stem, "vars.fd" }),
             .run_dir = run_dir,
             .disk = try cat(arena, u8, &.{ run_dir, "/disk.qcow2" }),
+            .disk2 = try cat(arena, u8, &.{ run_dir, "/disk2.qcow2" }),
             .qemu_txt = try cat(arena, u8, &.{ stem, "qemu.txt" }),
             .sockets = try cat(arena, u8, &.{ stem, "sockets.txt" }),
             .qmp = try cat(arena, u8, &.{ stem, "qmp" }),
@@ -99,12 +104,9 @@ pub fn qemuArgv(arena: std.mem.Allocator, cell: Cell, work: Work, host: Host) ![
     const fmt = std.fmt.allocPrint;
     const uefi = cell.firmware == .uefi;
     // 09-testing MX-03: speed settings on the throwaway disk only.
-    const disk = try fmt(
-        arena,
-        "if=none,id=disk0,format=qcow2,file={s},cache=unsafe,aio=io_uring,discard=unmap," ++
-            "detect-zeroes=unmap",
-        .{work.disk},
-    );
+    const drive = "if=none,id=disk{d},format=qcow2,file={s},cache=unsafe,aio=io_uring," ++
+        "discard=unmap,detect-zeroes=unmap";
+    const disk = try fmt(arena, drive, .{ 0, work.disk });
     const cdrom = try fmt(
         arena,
         "if=none,id=cd0,media=cdrom,readonly=on,format=raw,file={s}",
@@ -123,6 +125,11 @@ pub fn qemuArgv(arena: std.mem.Allocator, cell: Cell, work: Work, host: Host) ![
         "-device",  "virtio-blk-pci,drive=disk0,bootindex=1",
         "-drive",   cdrom,
         "-device",  "ide-cd,drive=cd0,bus=ide.0,bootindex=2",
+    });
+    // MX-16: the second disk, never booted.
+    if (cell.disks == 2) try argv.appendSlice(arena, &.{
+        "-drive",  try fmt(arena, drive, .{ 1, work.disk2 }),
+        "-device", "virtio-blk-pci,drive=disk1",
     });
     if (uefi) try argv.appendSlice(arena, &.{
         "-global", "driver=cfi.pflash01,property=secure,value=on",
@@ -323,7 +330,8 @@ test "qemuArgv: the disk on the run directory, opened for speed; it is thrown aw
 test "qemuArgv: a second empty disk for a screenshot cell, beside the first, never booted (MX-16)" {
     var arena: std.heap.ArenaAllocator = .init(testing.allocator);
     defer arena.deinit();
-    const one = try qemuArgv(arena.allocator(), test_cell, try Work.init(arena.allocator(), test_cell), kvm);
+    const w1 = try Work.init(arena.allocator(), test_cell);
+    const one = try qemuArgv(arena.allocator(), test_cell, w1, kvm);
     try testing.expect(!contains(one, "virtio-blk-pci,drive=disk1"));
     var c = test_cell;
     c.disks = 2;

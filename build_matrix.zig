@@ -163,6 +163,8 @@ fn cellRun(c: *Ctx, cell: cells.Cell, index: usize, out: []const u8, repo: []con
     // IN-06: the passphrase kept beside the key; MX-08: the static address.
     if (cell.encrypted) run.addArgs(&.{ "--passphrase", b.fmt("{s}/passphrase", .{keys}) });
     if (cell.static) run.addArgs(&.{ "--guest", "10.0.2.20" });
+    // MX-16: a second empty disk, so the installer asks for the disk.
+    if (cell.path == .screens) run.addArgs(&.{ "--disks", "2" });
     if (c.serve_install == null) c.serve_install = &b.addInstallArtifact(c.t.serve, .{}).step;
     run.step.dependOn(c.serve_install.?);
     run.has_side_effects = true;

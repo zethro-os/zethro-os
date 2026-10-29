@@ -43,6 +43,8 @@ pub const Plan = struct {
     run: []const u8,
     run_dir: []const u8,
     disk: []const u8,
+    /// 09-testing MX-16: the second disk, inside `run_dir`, or null.
+    disk2: ?[]const u8 = null,
     disk_gib: u16,
     timeout_s: ?u32,
     raw: []const u8,
@@ -300,12 +302,14 @@ fn prepare(gpa: std.mem.Allocator, io: Io, plan: Plan) !void {
     if (plan.vars) |v| try cwd.copyFile(v.from, cwd, v.to, io, .{});
     var size_buf: [8]u8 = undefined;
     const size = try std.fmt.bufPrint(&size_buf, "{d}G", .{plan.disk_gib});
-    const res = try std.process.run(gpa, io, .{
-        .argv = &.{ "qemu-img", "create", "-q", "-f", "qcow2", plan.disk, size },
-    });
-    defer gpa.free(res.stdout);
-    defer gpa.free(res.stderr);
-    if (!res.term.success()) return error.QemuImgFailed;
+    for ([_]?[]const u8{ plan.disk, plan.disk2 }) |d| {
+        const res = try std.process.run(gpa, io, .{
+            .argv = &.{ "qemu-img", "create", "-q", "-f", "qcow2", d orelse continue, size },
+        });
+        defer gpa.free(res.stdout);
+        defer gpa.free(res.stderr);
+        if (!res.term.success()) return error.QemuImgFailed;
+    }
 }
 
 test {

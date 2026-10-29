@@ -33,6 +33,7 @@ const Opt = enum {
     cpus,
     memory,
     disk,
+    disks,
     out,
     run,
     timeout,
@@ -49,7 +50,7 @@ const Opt = enum {
 const usage =
     \\usage: matrix --cell NAME --expect FILE --image ISO (--sha256 HEX | --sums FILE)
     \\              --firmware uefi|bios
-    \\              --cpus N --memory MIB --disk GIB --out DIR --run TMPFS-DIR
+    \\              --cpus N --memory MIB --disk GIB [--disks 1|2] --out DIR --run TMPFS-DIR
     \\              [--timeout SECONDS]
     \\              [--key FILE --port N --user NAME [--guest 10.0.2.N]
     \\               [--repo DIR --serve BIN]] [--passphrase FILE] [--result FILE]
@@ -84,6 +85,7 @@ pub fn parseArgs(argv: []const []const u8) ArgError!Cell {
         .cpus = try args.int(u8, try args.need(raw.get(.cpus)), 1, 64),
         .memory_mib = try args.int(u32, try args.need(raw.get(.memory)), 256, 65536),
         .disk_gib = try args.int(u16, try args.need(raw.get(.disk)), 1, 1024),
+        .disks = if (raw.get(.disks)) |n| try args.int(u8, n, 1, 2) else 1,
         .out = try args.path(try args.need(raw.get(.out))),
         .run = try absolute(try args.path(try args.need(raw.get(.run)))),
         .timeout_s = if (raw.get(.timeout)) |t| try args.int(u32, t, 1, 3600) else null,
@@ -223,6 +225,7 @@ fn runCell(init: std.process.Init, arena: std.mem.Allocator, w: *std.Io.Writer, 
         .run = cell.run,
         .run_dir = work.run_dir,
         .disk = work.disk,
+        .disk2 = if (cell.disks == 2) work.disk2 else null,
         .disk_gib = cell.disk_gib,
         .timeout_s = cell.timeout_s,
         .raw = work.raw,

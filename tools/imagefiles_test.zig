@@ -280,6 +280,35 @@ test "isolinux menu: BIOS recipe; desktop image lists desktop first; the skin" {
     try testing.expect(has(t, "append initrd=/install.amd/initrd.gz preseed/file"));
 }
 
+test "test menus: the screens entry second, graphical with the skin, its own preseed (MX-16)" {
+    const g = try render(
+        grubMenu,
+        .{Menu{ .edition = .server, .testing = true, .version = "0.8" }},
+    );
+    defer testing.allocator.free(g);
+    const first = std.mem.indexOf(u8, g, "menuentry 'Install Zethro OS server, unattended test'").?;
+    const screens = std.mem.indexOf(u8, g, "menuentry 'Install Zethro OS server, screens'").?;
+    const product = std.mem.indexOf(u8, g, "menuentry 'Install Zethro OS server'").?;
+    try testing.expect(first < screens and screens < product);
+    try testing.expect(has(g, "preseed/file=/cdrom/preseed/zethro-server-uefi-screens.cfg "));
+    const both = "    initrd /install.amd/gtk/initrd.gz /install.amd/gtk/zethro-skin.cpio\n";
+    try testing.expectEqual(@as(usize, 5), std.mem.count(u8, g, both));
+    const m = try render(
+        isolinuxMenu,
+        .{Menu{ .edition = .server, .testing = true, .version = "0.8" }},
+    );
+    defer testing.allocator.free(m);
+    try testing.expect(has(m, "label entry1\n    menu label Install Zethro OS server, screens\n"));
+    try testing.expect(has(m, "preseed/file=/cdrom/preseed/zethro-server-bios-screens.cfg "));
+    // The product image has no such entry.
+    const p = try render(
+        grubMenu,
+        .{Menu{ .edition = .server, .testing = false, .version = "0.8" }},
+    );
+    defer testing.allocator.free(p);
+    try testing.expect(!has(p, "screens"));
+}
+
 test "sources name the live mirror and the security origin" {
     const b: base.Base = .{
         .suite = "trixie",

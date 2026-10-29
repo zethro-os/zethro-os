@@ -38,7 +38,7 @@ of static networks from the previous release).
 
 | # | Rule |
 |---|---|
-| MX-01 | The cell count stated here and the cells of `tools/cells.zig` agree, and every cell has its expectation file and no file is without a cell; the lint checks both. `zig build matrix -- --list` prints the cells, one per line. |
+| MX-01 | The cell count stated here and the cells of `tools/cells.zig` agree, and every cell has its expectation file and no file is without a cell; the lint checks both. `zig build matrix-list` prints the cells, one per line. |
 | MX-02 | A cell never reaches the network (03-installer IN-07): the runner logs every socket the emulator opens while the cell runs, and a socket on a non-loopback address fails the cell (decision of the project owner, D03.1). From D08.1 the runner looks each second at the emulator's sockets (`/proc/<pid>/fd` against `/proc/net/tcp`, `tcp6`, `udp` and `udp6`), writes each new one to `zig-out/test/<cell>.sockets.txt`, and fails the cell on a socket whose local address is not loopback or whose remote address is neither loopback nor unspecified. |
 | MX-03 | A setting that trades durability for speed applies only to files the runner creates and deletes within one run: the cell's disk. Images, the pool, the cache and the repository are written with a flush, as before; a host crash during a run costs one rerun and nothing else (decision of the project owner, runner speed task). |
 | MX-04 | The audit of 07 HD-03 is the check `lynis`: the test sudoers entry also allows `/usr/sbin/lynis` on a test image; the cell runs `lynis audit system --quick` and prints the hardening index and every warning that `tests/lynis-accepted.list` does not name, with a reason, one per line `ID  # reason`; the list is compiled into the runner's command, so the command stays a constant. The check fails below an index of 80 or on a warning not in the list. |
@@ -203,3 +203,4 @@ skin is verified by the screenshot cells (04 ID-03). R-INST-01 is verified by th
 | 24 | 2026-10-24 | MX-09, the repository in every quick cell (D07.1) |
 | 25 | 2026-10-29 | MX-10, the update cell (D07.2 decisions) |
 | 26 | 2026-10-29 | The memory axis at 4 CPUs; 30 cells; MX-01, MX-02 in the runner; MX-11 to MX-15: names, the previous release, the variants, the reboot, the nightly run (D08.1 decisions) |
+| 27 | 2026-10-29 | MX-01: `zig build matrix-list`, since the arguments after `--` reach run steps only |

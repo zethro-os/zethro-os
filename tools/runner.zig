@@ -191,7 +191,8 @@ fn verdictOf(
     start: Io.Timestamp,
 ) !u8 {
     const bad_socket = verdict.bad.load(.acquire);
-    const reason = failure orelse if (bad_socket) "a socket not on loopback (MX-02)" else null;
+    const socket_reason: ?[]const u8 = if (bad_socket) "a socket not on loopback (MX-02)" else null;
+    const reason = failure orelse socket_reason;
     const why = reason orelse {
         const seconds = start.durationTo(Io.Timestamp.now(io, .awake)).toSeconds();
         try w.print("ok   {s} {d}s\n", .{ plan.name, seconds });

@@ -83,7 +83,7 @@ const Ctx = struct {
     ) ![]const u8 {
         const res = try std.process.run(c.gpa, c.io, .{
             .argv = argv,
-            .cwd = cwd,
+            .cwd = if (cwd) |p| .{ .path = p } else .inherit,
             .environ_map = env,
             .stdout_limit = .limited(16 << 20),
             .stderr_limit = .limited(16 << 20),

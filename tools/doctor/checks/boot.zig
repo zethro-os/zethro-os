@@ -181,3 +181,26 @@ test "R-DESK-06: not applicable on the server; on the desktop each skin read bac
     try skins(&t.ctx, &r3);
     try testing.expectEqual(@as(usize, 2), r3.count(.fail));
 }
+
+test "R-DESK-06: GRUB's font read back when the package carries it (04 BT-02)" {
+    var t = try fake.Root.init();
+    defer t.deinit();
+    t.ctx.edition = .desktop;
+    inline for (boot.theme_files) |f| {
+        try t.write(boot.theme_source ++ "/" ++ f, f);
+        try t.write(boot.theme_target ++ "/" ++ f, f);
+    }
+    try step.install(&t.ctx, boot.dropin);
+    try t.fake.answer(
+        "update-alternatives --query default.plymouth",
+        "Value: " ++ boot.plymouth_theme ++ "\n",
+    );
+    try t.write(boot.theme_source ++ "/" ++ boot.theme_font, "PFF2");
+    var r = report(t);
+    try skins(&t.ctx, &r);
+    try testing.expectEqual(@as(usize, 1), r.count(.fail));
+    try t.write(boot.theme_target ++ "/" ++ boot.theme_font, "PFF2");
+    var r2 = report(t);
+    try skins(&t.ctx, &r2);
+    try testing.expectEqual(@as(usize, 0), r2.count(.fail));
+}

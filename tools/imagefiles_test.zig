@@ -242,7 +242,11 @@ test "grub menu: the theme of 04 sec. 2.1 and the skin initrd on every graphical
     try testing.expect(has(t, " DEBCONF_DEBUG=developer "));
     try testing.expectEqual(@as(usize, 1), std.mem.count(u8, t, "DEBCONF_DEBUG"));
     try testing.expect(has(t, "    initrd /install.amd/initrd.gz\n"));
-    try testing.expect(!has(t, "set theme="));
+    // 03 IN-06: the test image's menu on the serial line and, with the theme, the screen.
+    try testing.expect(has(t, "terminal_input serial console\n"));
+    try testing.expect(has(t, "terminal_output serial gfxterm\n"));
+    try testing.expect(has(t, "set theme=/boot/grub/zethro/theme.txt\n"));
+    try testing.expect(has(t, "loadfont /boot/grub/zethro/dejavu-sans-16.pf2\n"));
 }
 
 test "isolinux menu: BIOS recipe; desktop image lists desktop first; the skin" {

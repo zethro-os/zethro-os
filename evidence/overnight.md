@@ -6,3 +6,4 @@ mode, decision of the project owner, 2026-10-29): the time, the increment, its s
 | Time (UTC) | Increment | State |
 |---|---|---|
 | 2026-10-29 01:05 | D08.1 | Code committed; quick matrix 3 of 3 ok at `bc759ef`; the full matrix running |
+| 2026-10-29 02:55 | D08.1 | Full matrix runs 1 and 2: 21 and 28 of 30 ok, failures in R-BASE-03 memory readings outside its conditions; fixed; run 3 running at `6c141ac` |

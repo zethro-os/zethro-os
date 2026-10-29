@@ -35,9 +35,11 @@ pub fn options(c: *step.Ctx, r: *Report) !void {
     };
     if (set.count() == 0) return r.add(.ok, id, "no option chosen (03-installer IN-14)", .{});
     if (set.contains(.usbguard)) {
-        if (try opt.running(c, "usbguard.service")) {
+        if (!try opt.usbguardSettled(c)) {
+            try r.add(.fail, id, "usbguard.service is not enabled and active", .{});
+        } else if (opt.usbBus(c)) {
             try r.add(.ok, id, "usbguard: its policy from the devices present, enforced", .{});
-        } else try r.add(.fail, id, "usbguard.service is not enabled and active", .{});
+        } else try r.add(.ok, id, "usbguard: enabled; no USB bus, nothing to guard", .{});
     }
     if (set.contains(.auditd)) try auditd(c, r);
     if (set.contains(.strict)) try strictProfile(c, r);

@@ -51,6 +51,7 @@ pub const files = [_][2][]const u8{
     .{ "conf_nftables_dropin", "conf/systemd/nftables-zethro.conf" },
     .{ "conf_nftables_strict", "conf/nftables-strict.conf" },
     .{ "conf_audit_rules", "conf/audit/50-zethro-rules.conf" },
+    .{ "conf_usbguard_dropin", "conf/systemd/usbguard-zethro.conf" },
     .{ "conf_unattended", "conf/unattended-upgrades/52-zethro-unattended-upgrades.conf" },
     .{ "conf_needrestart", "conf/unattended-upgrades/50-zethro-needrestart.conf" },
     .{ "conf_xfce_panel", "conf/xfce/panel-default.xml" },

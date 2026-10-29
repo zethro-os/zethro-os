@@ -1,0 +1,4 @@
+# SPDX-License-Identifier: BSD-2-Clause
+expect ok   R-PIPE-04 zethro-keyring 0.8.0
+expect ok   R-SEC-08
+expect zethro-doctor:

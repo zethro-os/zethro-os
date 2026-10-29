@@ -16,17 +16,17 @@ const std = @import("std");
 const Io = std.Io;
 const expect = @import("expect.zig");
 const qmp = @import("qmp.zig");
-const remote = @import("remote.zig");
 const sha256 = @import("sha256.zig");
 const serial = @import("serial.zig");
 const host = @import("host.zig");
 const cleanup = @import("cleanup.zig");
-
-pub const max_log = 64 * 1024 * 1024;
-const tail_lines = 40;
-/// The longest wait on a silent console before the deadline is looked at again.
-const poll_ms = 100;
-const ssh_retry: Io.Duration = .fromSeconds(1);
+const sockets = @import("sockets.zig");
+const phases = @import("phases.zig");
+const Console = phases.Console;
+const Rules = phases.Rules;
+const sink_mod = @import("sink.zig");
+const Sink = sink_mod.Sink;
+pub const Tail = sink_mod.Tail;
 
 /// What `matrix.zig` validated and built. Every path is inside `out` except `expect`,
 /// `image` and `vars.from`, which are read only, and `disk`, inside `run_dir`.
@@ -48,6 +48,8 @@ pub const Plan = struct {
     raw: []const u8,
     log: []const u8,
     qemu_txt: []const u8,
+    /// 09-testing MX-02: the connection log.
+    sockets: []const u8,
     /// The QMP socket and the start of each screenshot's file name (09-testing sec. 3).
     qmp: []const u8,
     screen_stem: []const u8,
@@ -65,8 +67,15 @@ pub fn run(
     plan: Plan,
 ) !u8 {
     const limit: Io.Limit = .limited(expect.max_file_bytes + 1);
-    const text = Io.Dir.cwd().readFileAlloc(io, plan.expect, arena, limit) catch |err|
+    const file = Io.Dir.cwd().readFileAlloc(io, plan.expect, arena, limit) catch |err|
         return cannotRun(w, plan.name, "{s}: {t}", .{ plan.expect, err });
+    // 09-testing sec. 3: the parts a file includes, beside it.
+    const beside = std.fs.path.dirname(plan.expect) orelse ".";
+    var parts = Io.Dir.cwd().openDir(io, beside, .{}) catch |err|
+        return cannotRun(w, plan.name, "{s}: {t}", .{ plan.expect, err });
+    defer parts.close(io);
+    const text = expect.expand(arena, io, parts, file) catch |err|
+        return cannotRun(w, plan.name, "{s}: include: {t}", .{ plan.expect, err });
     var line_no: usize = 0;
     const spec = expect.parse(gpa, text, &line_no) catch |err|
         return cannotRun(w, plan.name, "{s}:{d}: {t}", .{ plan.expect, line_no, err });
@@ -75,18 +84,11 @@ pub fn run(
         return cannotRun(w, plan.name, "{s} {s}", .{ plan.expect, why });
     const same = sha256.matches(gpa, io, .cwd(), plan.image, plan.sha256) catch |err|
         return cannotRun(w, plan.name, "{s}: {t}", .{ plan.image, err });
-    if (!same) return cannotRun(
-        w,
-        plan.name,
-        "{s}: SHA-256 differs from the pinned value",
-        .{plan.image},
-    );
-    if (!(host.onTmpfs(io, gpa, plan.run) catch false)) return cannotRun(
-        w,
-        plan.name,
-        "{s} is not a tmpfs (09-testing MX-03, tests/matrix/README.md)",
-        .{plan.run},
-    );
+    const differs = "{s}: SHA-256 differs from the pinned value";
+    if (!same) return cannotRun(w, plan.name, differs, .{plan.image});
+    const no_tmpfs = "{s} is not a tmpfs (09-testing MX-03, tests/matrix/README.md)";
+    if (!(host.onTmpfs(io, gpa, plan.run) catch false))
+        return cannotRun(w, plan.name, no_tmpfs, .{plan.run});
     prepare(gpa, io, plan) catch |err|
         return cannotRun(w, plan.name, "preparing {s}: {t}", .{ plan.out, err });
     defer Io.Dir.cwd().deleteTree(io, plan.run_dir) catch {};
@@ -125,7 +127,7 @@ fn mismatch(spec: *const expect.Spec, plan: Plan) ?[]const u8 {
     return null;
 }
 
-/// The two phases and the verdict, with the emulator running.
+/// The phases and the verdict, with the emulator running.
 fn boot(
     gpa: std.mem.Allocator,
     arena: std.mem.Allocator,
@@ -146,38 +148,128 @@ fn boot(
     var raw_buf: [16 * 1024]u8 = undefined;
     var raw: Io.File.Writer = .init(raw_file, io, &raw_buf);
     var sink: Sink = .{ .log = &log.interface, .matcher = .console(spec) };
+    // 09-testing MX-02: the emulator's sockets, looked at each second while the cell runs.
+    const sockets_file = try Io.Dir.cwd().createFile(io, plan.sockets, .{});
+    defer sockets_file.close(io);
+    var sock_buf: [4096]u8 = undefined;
+    var sock_w: Io.File.Writer = .init(sockets_file, io, &sock_buf);
+    var verdict: sockets.Verdict = .{};
+    var stop_watch: std.atomic.Value(bool) = .init(false);
+    var watcher = try io.concurrent(sockets.watch, .{
+        gpa, io, child.id.?, &sock_w.interface, &stop_watch, &verdict,
+    });
+    defer {
+        stop_watch.store(true, .release);
+        watcher.await(io) catch {};
+    }
     const start = Io.Timestamp.now(io, .awake);
     const deadline = start.addDuration(.fromSeconds(limitSeconds(spec.timeout_s, plan.timeout_s)));
-    const input: Input = .{ .file = keyboard, .passphrase = plan.passphrase, .start = start };
-    const fd = console.handle;
-    var failure = try consolePhase(io, fd, spec, &sink, &raw.interface, deadline, input);
-    // The rest of the console goes to the raw log until the emulator ends, so the guest
-    // never waits on a full pipe while the phases run.
-    var drain = try io.concurrent(serial.drain, .{ console.handle, &raw.interface });
+    const input: phases.Input = .{
+        .file = keyboard,
+        .passphrase = plan.passphrase,
+        .start = start,
+    };
+    const failure = try cellPhases(gpa, arena, io, plan, spec, child, console.handle, .{
+        .sink = &sink,
+        .raw = &raw.interface,
+        .deadline = deadline,
+        .input = input,
+    });
+    try log.interface.flush();
+    return verdictOf(io, w, plan, failure, &sink, &verdict, start);
+}
+
+/// The report: `ok` with the seconds, or `FAIL` with the reason, a socket of MX-02 failing a
+/// cell that passed otherwise.
+fn verdictOf(
+    io: Io,
+    w: *Io.Writer,
+    plan: Plan,
+    failure: ?[]const u8,
+    sink: *Sink,
+    verdict: *sockets.Verdict,
+    start: Io.Timestamp,
+) !u8 {
+    const bad_socket = verdict.bad.load(.acquire);
+    const socket_reason: ?[]const u8 = if (bad_socket) "a socket not on loopback (MX-02)" else null;
+    const reason = failure orelse socket_reason;
+    const why = reason orelse {
+        const seconds = start.durationTo(Io.Timestamp.now(io, .awake)).toSeconds();
+        try w.print("ok   {s} {d}s\n", .{ plan.name, seconds });
+        return 0;
+    };
+    try w.print("FAIL {s}: {s}\n", .{ plan.name, why });
+    if (sink.matcher.pending()) |p| try w.print("  first unmet: {s}\n", .{p});
+    if (sink.forbidden) |f| try w.print("  forbidden: {s}\n", .{f});
+    if (bad_socket) try w.print("  socket: {s}", .{verdict.first[0..verdict.first_len]});
+    try w.print("  log: {s}\n  last lines:\n", .{plan.log});
+    try sink.tail.write(w);
+    return 1;
+}
+
+const Out = phases.Out;
+
+/// The first console phase, then the file's phases in order; the emulator killed after them.
+fn cellPhases(
+    gpa: std.mem.Allocator,
+    arena: std.mem.Allocator,
+    io: Io,
+    plan: Plan,
+    spec: *const expect.Spec,
+    child: *std.process.Child,
+    fd: std.posix.fd_t,
+    o: Out,
+) !?[]const u8 {
+    const first: Console = .{ .console = spec.console, .unlocks = spec.unlocks, .ends = spec.ends };
+    var failure = try phases.consolePhase(io, fd, first, o.sink, o.raw, o.deadline, o.input);
+    // The rest of the console goes to the raw log until the emulator ends or a reboot takes
+    // it back, so the guest never waits on a full pipe while the phases run.
+    var stop_drain: std.atomic.Value(bool) = .init(false);
+    var drain = try io.concurrent(serial.drainUntil, .{ fd, o.raw, &stop_drain });
     defer {
         child.kill(io);
+        stop_drain.store(true, .release);
         drain.await(io) catch {};
     }
+    // MX-14: the allows of the boot the phases run in.
+    var rules: Rules = .{ .forbids = spec.forbids, .allows = spec.allows };
     for (spec.phases) |phase| {
         if (failure != null) break;
         failure = switch (phase) {
-            .ssh => |s| try remotePhase(gpa, arena, io, plan, s, spec, &sink, deadline),
-            .screendump => |name| try screenshot(arena, io, plan, name, &sink),
-            .sendkey => |keys| try press(arena, io, plan, keys, &sink),
+            .ssh => |s| try phases.remotePhase(gpa, arena, io, plan.ssh.?, s, rules, o),
+            .screendump => |n| try phases.screenshot(arena, io, plan.qmp, plan.screen_stem, n, o),
+            .sendkey => |keys| try phases.press(arena, io, plan.qmp, keys, o),
+            .reboot => |b| blk: {
+                stop_drain.store(true, .release);
+                drain.await(io) catch {};
+                rules = .{ .forbids = spec.forbids, .allows = b.allows };
+                const f = try reboot(arena, io, plan.qmp, fd, b, rules, o);
+                stop_drain.store(false, .release);
+                drain = try io.concurrent(serial.drainUntil, .{ fd, o.raw, &stop_drain });
+                break :blk f;
+            },
         };
     }
-    try log.interface.flush();
-    if (failure) |reason| {
-        try w.print("FAIL {s}: {s}\n", .{ plan.name, reason });
-        if (sink.matcher.pending()) |p| try w.print("  first unmet: {s}\n", .{p});
-        if (sink.forbidden) |f| try w.print("  forbidden: {s}\n", .{f});
-        try w.print("  log: {s}\n  last lines:\n", .{plan.log});
-        try sink.tail.write(w);
-        return 1;
-    }
-    const seconds = start.durationTo(Io.Timestamp.now(io, .awake)).toSeconds();
-    try w.print("ok   {s} {d}s\n", .{ plan.name, seconds });
-    return 0;
+    return failure;
+}
+
+/// MX-14: the guest reset over QMP, then the second boot's console phase under its rules.
+fn reboot(
+    arena: std.mem.Allocator,
+    io: Io,
+    socket: []const u8,
+    fd: std.posix.fd_t,
+    b: expect.Boot,
+    rules: Rules,
+    o: Out,
+) !?[]const u8 {
+    try o.sink.log.writeAll("--- reboot: the guest reset over QMP\n");
+    qmp.reset(io, socket) catch |err|
+        return try std.fmt.allocPrint(arena, "reset: {t}", .{err});
+    const m = .{ .console = b.console, .forbids = rules.forbids, .allows = rules.allows };
+    o.sink.matcher = .console(m);
+    const second: Console = .{ .console = b.console, .unlocks = b.unlocks, .ends = true };
+    return phases.consolePhase(io, fd, second, o.sink, o.raw, o.deadline, o.input);
 }
 
 fn cannotRun(w: *Io.Writer, name: []const u8, comptime fmt: []const u8, args: anytype) !u8 {
@@ -214,172 +306,6 @@ fn prepare(gpa: std.mem.Allocator, io: Io, plan: Plan) !void {
     defer gpa.free(res.stderr);
     if (!res.term.success()) return error.QemuImgFailed;
 }
-
-/// The console's input, the passphrase typed at `unlock`, the start of the run (MX-06).
-const Input = struct { file: ?Io.File, passphrase: ?[]const u8, start: Io.Timestamp };
-
-/// Follows the console on `fd` until the `end` text, a forbidden line, the end of the
-/// emulator or the deadline, copying it to `raw`; each line is matched as it arrives. Each
-/// expectation met is logged with the seconds since the start (09-testing MX-06), and each
-/// `unlock` line met is answered with the passphrase on `input`, which is never logged.
-/// Returns the reason of a failure, or null.
-fn consolePhase(
-    io: Io,
-    fd: std.posix.fd_t,
-    spec: *const expect.Spec,
-    sink: *Sink,
-    raw: *Io.Writer,
-    deadline: Io.Timestamp,
-    input: Input,
-) !?[]const u8 {
-    var splitter: expect.LineSplitter = .{};
-    var typed: usize = 0;
-    var buf: [64 * 1024]u8 = undefined;
-    var total: u64 = 0;
-    while (true) {
-        if (pastDeadline(io, deadline)) return "time limit";
-        const n = switch (try serial.readSome(fd, &buf, poll_ms)) {
-            .timeout => continue,
-            .data => |n| n,
-            .closed => {
-                try splitter.finish(sink);
-                if (sink.forbidden != null) return "forbidden line";
-                if (!spec.ends and sink.matcher.done()) return null;
-                if (total == 0) return "emulator wrote no console output";
-                return "emulator ended before the expectations were met";
-            },
-        };
-        total += n;
-        if (total > max_log) return "log reached 64 MiB";
-        try raw.writeAll(buf[0..n]);
-        const before = sink.matcher.next;
-        try splitter.feed(buf[0..n], sink);
-        if (sink.matcher.pending()) |want| _ = try splitter.flushIfContains(want, sink);
-        const seconds = input.start.durationTo(Io.Timestamp.now(io, .awake)).toSeconds();
-        for (spec.console[before..sink.matcher.next]) |met|
-            try sink.log.print("--- at {d} s: {s}\n", .{ seconds, met });
-        for (0..expect.unlocksDue(spec.unlocks, sink.matcher.next, typed)) |_| {
-            try sink.log.writeAll("--- unlock: passphrase typed on the serial console\n");
-            const file = input.file orelse return "unlock without the console's input";
-            try file.writeStreamingAll(io, input.passphrase.?);
-            try file.writeStreamingAll(io, "\n");
-            typed += 1;
-        }
-        // The log on disk follows the console while the cell runs, for whoever watches it.
-        try sink.log.flush();
-        if (sink.forbidden != null) return "forbidden line";
-        if (spec.ends and sink.matcher.done()) return null;
-    }
-}
-
-/// Runs the check over SSH, retrying while the guest does not accept the connection (ssh exit
-/// status 255), then matches its output. Returns the reason of a failure, or null.
-fn remotePhase(
-    gpa: std.mem.Allocator,
-    arena: std.mem.Allocator,
-    io: Io,
-    plan: Plan,
-    phase: @FieldType(expect.Phase, "ssh"),
-    spec: *const expect.Spec,
-    sink: *Sink,
-    deadline: Io.Timestamp,
-) !?[]const u8 {
-    const command = remote.command(phase.check);
-    const argv = try std.mem.concat(arena, []const u8, &.{ plan.ssh.?, command });
-    sink.matcher = .phase(spec, phase.expects);
-    try sink.log.print("--- over SSH: {t}\n", .{phase.check});
-    while (true) {
-        const res = std.process.run(gpa, io, .{
-            .argv = argv,
-            .stdout_limit = .limited(1 << 20),
-            .stderr_limit = .limited(1 << 20),
-        }) catch |err| return try std.fmt.allocPrint(arena, "ssh: {t}", .{err});
-        defer gpa.free(res.stdout);
-        defer gpa.free(res.stderr);
-        const code = switch (res.term) {
-            .exited => |c| c,
-            else => return "ssh ended by a signal",
-        };
-        if (code != 255) {
-            var splitter: expect.LineSplitter = .{};
-            try splitter.feed(res.stdout, sink);
-            try splitter.finish(sink);
-            if (sink.forbidden != null) return "forbidden line in the SSH output";
-            if (!sink.matcher.done()) return "SSH output incomplete";
-            if (code != 0) return try std.fmt.allocPrint(
-                arena,
-                "the remote command exited with {d}",
-                .{code},
-            );
-            return null;
-        }
-        if (pastDeadline(io, deadline)) return "time limit: SSH did not connect";
-        try io.sleep(ssh_retry, .awake);
-    }
-}
-
-/// Saves the screen as `<cell>-<name>.png` over QMP. Returns the reason of a failure, or null.
-fn screenshot(
-    arena: std.mem.Allocator,
-    io: Io,
-    plan: Plan,
-    name: []const u8,
-    sink: *Sink,
-) !?[]const u8 {
-    const path = try std.mem.concat(arena, u8, &.{ plan.screen_stem, name, ".png" });
-    try sink.log.print("--- screendump: {s}\n", .{path});
-    qmp.screendump(io, plan.qmp, path) catch |err|
-        return try std.fmt.allocPrint(arena, "screendump {s}: {t}", .{ name, err });
-    return null;
-}
-
-/// Presses `keys` over QMP. Returns the reason of a failure, or null.
-fn press(arena: std.mem.Allocator, io: Io, plan: Plan, keys: []const u8, sink: *Sink) !?[]const u8 {
-    try sink.log.print("--- sendkey: {s}\n", .{keys});
-    qmp.sendKey(io, plan.qmp, keys) catch |err|
-        return try std.fmt.allocPrint(arena, "sendkey {s}: {t}", .{ keys, err });
-    return null;
-}
-
-fn pastDeadline(io: Io, deadline: Io.Timestamp) bool {
-    return Io.Timestamp.now(io, .awake).nanoseconds >= deadline.nanoseconds;
-}
-
-/// Receives escaped lines: logs them, keeps the last 40 for the report, matches them.
-const Sink = struct {
-    log: *Io.Writer,
-    matcher: expect.Matcher,
-    forbidden: ?[]const u8 = null,
-    tail: Tail = .{},
-
-    pub fn line(s: *Sink, text: []const u8) !void {
-        try s.log.writeAll(text);
-        try s.log.writeByte('\n');
-        s.tail.push(text);
-        if (s.forbidden == null) s.forbidden = s.matcher.feed(text);
-    }
-};
-
-pub const Tail = struct {
-    buf: [tail_lines][expect.max_line]u8 = undefined,
-    len: [tail_lines]usize = @splat(0),
-    next: usize = 0,
-    count: usize = 0,
-
-    pub fn push(t: *Tail, text: []const u8) void {
-        @memcpy(t.buf[t.next][0..text.len], text);
-        t.len[t.next] = text.len;
-        t.next = (t.next + 1) % tail_lines;
-        t.count = @min(t.count + 1, tail_lines);
-    }
-
-    pub fn write(t: *const Tail, w: *Io.Writer) !void {
-        for (0..t.count) |k| {
-            const i = (t.next + tail_lines - t.count + k) % tail_lines;
-            try w.print("    {s}\n", .{t.buf[i][0..t.len[i]]});
-        }
-    }
-};
 
 test {
     _ = @import("runner_test.zig");

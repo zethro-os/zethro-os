@@ -145,3 +145,34 @@ add rule inet zethro local tcp dport 80 accept
 ```
 
 then `sudo systemctl reload nftables`.
+
+## The nightly matrix (build machine)
+
+This section is for the machine that builds Zethro OS, not for an installed system. The full
+QEMU matrix (09-testing MX-15) runs each night from two units in `conf/host/`, which the
+administrator installs and enables; nothing in the repository enables them. The service runs
+as `zethro` in a clone kept for it, `/store/zethro/nightly`, brings it up to date with
+`git pull --ff-only`, then runs `zig build matrix -Dcache=/store/zethro/cache`; the report is
+`zig-out/matrix/report.md` in that clone, and the unit fails when a cell failed. The cache's
+`run` directory must be the tmpfs of `tests/matrix/README.md`.
+
+```
+$ git clone --branch main <repository> /store/zethro/nightly
+$ sudo cp conf/host/zethro-matrix.service conf/host/zethro-matrix.timer /etc/systemd/system/
+$ sudo systemctl daemon-reload
+$ sudo systemctl enable --now zethro-matrix.timer
+```
+
+The timer starts the run at 01:00, and at the next boot after a night the machine was off.
+Another clone or cache goes in a drop-in, for example
+`sudo systemctl edit zethro-matrix.service`:
+
+```
+[Service]
+WorkingDirectory=/srv/zethro-nightly
+ExecStart=
+ExecStart=/opt/zig/zig build matrix -Dcache=/srv/zethro-cache
+```
+
+`systemctl status zethro-matrix.service` and `journalctl -u zethro-matrix.service` show the
+last run; `systemctl list-timers zethro-matrix.timer` the next.

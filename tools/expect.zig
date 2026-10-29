@@ -32,7 +32,19 @@ pub const max_line = lines.max_line;
 /// The built-in forbids of 09-testing sec. 3, in `lines.zig`.
 pub const builtin_forbids = lines.builtin_forbids;
 
-const Directive = enum { expect, end, forbid, allow, timeout, ssh, screendump, sendkey, unlock };
+const Directive = enum {
+    expect,
+    end,
+    forbid,
+    allow,
+    timeout,
+    ssh,
+    screendump,
+    sendkey,
+    unlock,
+    /// 09-testing MX-14: the guest reset, the second console phase.
+    reboot,
+};
 
 /// The fixed commands an `ssh` directive may name (SC-02).
 pub const Check = enum {
@@ -63,6 +75,16 @@ pub const Phase = union(enum) {
     screendump: []const u8,
     /// Keys pressed together over QMP, as `qmp.validKeys` takes them.
     sendkey: []const u8,
+    /// MX-14: the reset and the second boot's console, with that boot's allows.
+    reboot: Boot,
+};
+
+/// The second boot of MX-14: its console expectations to its `end`, its unlock lines, and
+/// the allows written after `reboot`, which replace the first boot's.
+pub const Boot = struct {
+    console: []const []const u8 = &.{},
+    unlocks: []const usize = &.{},
+    allows: []const []const u8 = &.{},
 };
 
 pub const max_name = 32;
@@ -91,6 +113,7 @@ pub const Spec = struct {
     }
 
     pub fn hasUnlock(s: Spec) bool {
+        for (s.phases) |p| if (p == .reboot and p.reboot.unlocks.len > 0) return true;
         return s.unlocks.len > 0;
     }
 
@@ -101,9 +124,32 @@ pub const Spec = struct {
 };
 
 fn freePhases(gpa: std.mem.Allocator, phases: []const Phase) void {
-    for (phases) |p| if (p == .ssh) gpa.free(p.ssh.expects);
+    for (phases) |p| switch (p) {
+        .ssh => |s| gpa.free(s.expects),
+        .reboot => |b| {
+            gpa.free(b.console);
+            gpa.free(b.unlocks);
+            gpa.free(b.allows);
+        },
+        else => {},
+    };
     gpa.free(phases);
 }
+
+/// The second boot being read: its index in the phases, its lists, whether its `end` came.
+const Second = struct {
+    index: usize,
+    console: std.ArrayList([]const u8) = .empty,
+    unlocks: std.ArrayList(usize) = .empty,
+    allows: std.ArrayList([]const u8) = .empty,
+    ended: bool = false,
+
+    fn deinit(s: *Second, gpa: std.mem.Allocator) void {
+        s.console.deinit(gpa);
+        s.unlocks.deinit(gpa);
+        s.allows.deinit(gpa);
+    }
+};
 
 pub const ParseError = error{
     OutOfMemory,
@@ -115,6 +161,7 @@ pub const ParseError = error{
     Misplaced,
     UnknownCheck,
     BadName,
+    NestedInclude,
 };
 
 /// Parses an expectation file. On error `line_no` holds the line at fault. Unknown
@@ -123,18 +170,9 @@ pub const ParseError = error{
 pub fn parse(gpa: std.mem.Allocator, text: []const u8, line_no: *usize) ParseError!Spec {
     line_no.* = 0;
     if (text.len > max_file_bytes) return error.TooLarge;
-    var lists: [4]std.ArrayList([]const u8) = @splat(.empty);
-    defer for (&lists) |*l| l.deinit(gpa);
-    const console, const remote = .{ &lists[0], &lists[1] };
-    const forbids, const allows = .{ &lists[2], &lists[3] };
-    var phases: std.ArrayList(Phase) = .empty;
-    errdefer phases.deinit(gpa);
-    var unlocks: std.ArrayList(usize) = .empty;
-    defer unlocks.deinit(gpa);
-    errdefer for (phases.items) |p| if (p == .ssh) gpa.free(p.ssh.expects);
-    var timeout_s: u32 = default_timeout_s;
-    var ends = false;
-    var check: ?Check = null;
+    var p: Parser = .{ .gpa = gpa };
+    defer p.deinit();
+    errdefer p.freePhases();
     var count: usize = 0;
     var it = std.mem.splitScalar(u8, text, '\n');
     while (it.next()) |raw| {
@@ -147,39 +185,117 @@ pub fn parse(gpa: std.mem.Allocator, text: []const u8, line_no: *usize) ParseErr
         const arg = std.mem.trim(u8, line[sp..], " \t");
         const directive = std.meta.stringToEnum(Directive, line[0..sp]) orelse
             return error.UnknownDirective;
-        switch (directive) {
+        if (try p.secondBoot(directive, arg)) continue;
+        try p.directive(directive, arg);
+    }
+    try close(gpa, &p.phases, p.check, &p.remote);
+    if (p.second) |*s| {
+        if (!s.ended) return error.Misplaced;
+        p.phases.items[s.index].reboot.allows = try s.allows.toOwnedSlice(gpa);
+    }
+    line_no.* = 0;
+    return .{
+        .unlocks = try p.unlocks.toOwnedSlice(gpa),
+        .console = try p.console.toOwnedSlice(gpa),
+        .ends = p.ends,
+        .phases = try p.phases.toOwnedSlice(gpa),
+        .forbids = try p.forbids.toOwnedSlice(gpa),
+        .allows = try p.allows.toOwnedSlice(gpa),
+        .timeout_s = p.timeout_s,
+    };
+}
+
+/// The state of `parse` between lines.
+const Parser = struct {
+    gpa: std.mem.Allocator,
+    console: std.ArrayList([]const u8) = .empty,
+    remote: std.ArrayList([]const u8) = .empty,
+    forbids: std.ArrayList([]const u8) = .empty,
+    allows: std.ArrayList([]const u8) = .empty,
+    phases: std.ArrayList(Phase) = .empty,
+    unlocks: std.ArrayList(usize) = .empty,
+    timeout_s: u32 = default_timeout_s,
+    ends: bool = false,
+    check: ?Check = null,
+    second: ?Second = null,
+
+    fn deinit(p: *Parser) void {
+        for ([_]*std.ArrayList([]const u8){ &p.console, &p.remote, &p.forbids, &p.allows }) |l|
+            l.deinit(p.gpa);
+        p.unlocks.deinit(p.gpa);
+        if (p.second) |*s| s.deinit(p.gpa);
+    }
+
+    /// On an error: the phases and what they own so far.
+    fn freePhases(p: *Parser) void {
+        for (p.phases.items) |ph| switch (ph) {
+            .ssh => |s| p.gpa.free(s.expects),
+            .reboot => |b| {
+                p.gpa.free(b.console);
+                p.gpa.free(b.unlocks);
+            },
+            else => {},
+        };
+        p.phases.deinit(p.gpa);
+    }
+
+    /// MX-14: the second boot's console, up to its `end`; true when the line was its.
+    fn secondBoot(p: *Parser, d: Directive, arg: []const u8) ParseError!bool {
+        const s = if (p.second) |*s| s else return false;
+        if (s.ended) return false;
+        switch (d) {
+            .expect, .unlock, .end => {
+                if (d == .unlock) try s.unlocks.append(p.gpa, s.console.items.len);
+                try s.console.append(p.gpa, try checkText(arg));
+                if (d == .end) {
+                    s.ended = true;
+                    const r = &p.phases.items[s.index].reboot;
+                    r.console = try s.console.toOwnedSlice(p.gpa);
+                    r.unlocks = try s.unlocks.toOwnedSlice(p.gpa);
+                }
+                return true;
+            },
+            .ssh, .screendump, .sendkey, .reboot => return error.Misplaced,
+            else => return false,
+        }
+    }
+
+    fn directive(p: *Parser, d: Directive, arg: []const u8) ParseError!void {
+        const gpa = p.gpa;
+        switch (d) {
+            .reboot => {
+                if (!p.ends or p.second != null) return error.Misplaced;
+                try close(gpa, &p.phases, p.check, &p.remote);
+                p.check = null;
+                try p.phases.append(gpa, .{ .reboot = .{} });
+                p.second = .{ .index = p.phases.items.len - 1 };
+            },
             .expect => {
-                if (ends and check == null) return error.Misplaced;
-                try (if (check != null) remote else console).append(gpa, try checkText(arg));
+                if (p.ends and p.check == null) return error.Misplaced;
+                const to = if (p.check != null) &p.remote else &p.console;
+                try to.append(gpa, try checkText(arg));
             },
             .unlock, .end => {
-                if (ends) return error.Misplaced;
-                if (directive == .unlock) try unlocks.append(gpa, console.items.len);
-                try console.append(gpa, try checkText(arg));
-                ends = directive == .end;
+                if (p.ends) return error.Misplaced;
+                if (d == .unlock) try p.unlocks.append(gpa, p.console.items.len);
+                try p.console.append(gpa, try checkText(arg));
+                p.ends = d == .end;
             },
-            .forbid, .allow => try (if (directive == .forbid) forbids else allows)
-                .append(gpa, try checkText(arg)),
-            .timeout => timeout_s = try checkTimeout(arg),
+            .forbid => try p.forbids.append(gpa, try checkText(arg)),
+            // MX-14: an allow holds for the boot it is written in.
+            .allow => {
+                const to = if (p.second) |*s| &s.allows else &p.allows;
+                try to.append(gpa, try checkText(arg));
+            },
+            .timeout => p.timeout_s = try checkTimeout(arg),
             .ssh, .screendump, .sendkey => {
-                if (!ends) return error.Misplaced;
-                try close(gpa, &phases, check, remote);
-                check = try open(gpa, &phases, directive, arg);
+                if (!p.ends) return error.Misplaced;
+                try close(gpa, &p.phases, p.check, &p.remote);
+                p.check = try open(gpa, &p.phases, d, arg);
             },
         }
     }
-    try close(gpa, &phases, check, remote);
-    line_no.* = 0;
-    return .{
-        .unlocks = try unlocks.toOwnedSlice(gpa),
-        .console = try console.toOwnedSlice(gpa),
-        .ends = ends,
-        .phases = try phases.toOwnedSlice(gpa),
-        .forbids = try forbids.toOwnedSlice(gpa),
-        .allows = try allows.toOwnedSlice(gpa),
-        .timeout_s = timeout_s,
-    };
-}
+};
 
 /// Ends the open SSH phase, if any, with the expectations gathered for it.
 fn close(
@@ -243,6 +359,40 @@ pub fn unlocksDue(unlocks: []const usize, met: usize, typed: usize) usize {
 
 /// The matcher of `lines.zig`.
 pub const Matcher = lines.Matcher;
+
+/// 09-testing sec. 3: `include NAME` lines replaced by `parts/NAME.part` below `dir`; a part
+/// includes nothing. The result is `gpa`'s.
+pub fn expand(gpa: std.mem.Allocator, io: std.Io, dir: std.Io.Dir, text: []const u8) ![]u8 {
+    var out: std.ArrayList(u8) = .empty;
+    errdefer out.deinit(gpa);
+    var it = std.mem.splitScalar(u8, text, '\n');
+    while (it.next()) |raw| {
+        const last = it.peek() == null;
+        if (last and raw.len == 0) break;
+        const line = std.mem.trim(u8, raw, " \t");
+        if (std.mem.startsWith(u8, line, "include ")) {
+            const part = try readPart(gpa, io, dir, std.mem.trim(u8, line[8..], " \t"));
+            defer gpa.free(part);
+            try out.appendSlice(gpa, part);
+        } else try out.appendSlice(gpa, raw);
+        if (!last) try out.append(gpa, '\n');
+    }
+    return out.toOwnedSlice(gpa);
+}
+
+fn readPart(gpa: std.mem.Allocator, io: std.Io, dir: std.Io.Dir, name: []const u8) ![]u8 {
+    if (name.len == 0 or name.len > max_name) return error.BadName;
+    for (name) |c| if (!std.ascii.isLower(c) and !std.ascii.isDigit(c) and c != '-')
+        return error.BadName;
+    var buf: [max_name + 16]u8 = undefined;
+    const path = try std.fmt.bufPrint(&buf, "parts/{s}.part", .{name});
+    const text = try dir.readFileAlloc(io, path, gpa, .limited(max_file_bytes));
+    errdefer gpa.free(text);
+    var lines_it = std.mem.splitScalar(u8, text, '\n');
+    while (lines_it.next()) |l| if (std.mem.startsWith(u8, std.mem.trim(u8, l, " \t"), "include"))
+        return error.NestedInclude;
+    return text;
+}
 
 test {
     _ = @import("expect_test.zig");

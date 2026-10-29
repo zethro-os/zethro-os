@@ -1,0 +1,7 @@
+# SPDX-License-Identifier: BSD-2-Clause
+# 09-testing MX-14: the second boot, without the first boot's allows.
+reboot
+allow BdsDxe: failed to load Boot0002 "UEFI Misc Device"
+unlock Please unlock disk
+expect Debian GNU/Linux 13 zethro ttyS0
+end login:

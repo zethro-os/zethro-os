@@ -6,6 +6,9 @@
 //! on the desktop the memory is measured only while a graphical session
 //! runs (idle after login), and then no process may use more than 2 percent of a CPU over the
 //! sampling window. Without a session the desktop's idle figures are reported as skipped.
+//! Under `zethro-update`, its parent, the idle figures are not measured: apt has just run.
+//! The memory is judged only on a machine no larger than the edition's smallest matrix cell,
+//! as R-BASE-03 states; on a larger one its figure is reported as skipped (09-testing sec. 5).
 
 const std = @import("std");
 const builtin = @import("builtin");
@@ -14,13 +17,16 @@ const Report = @import("../report.zig").Report;
 
 const id = "R-BASE-03";
 
-pub const Limits = struct { memory_mib: u64, disk_mib: u64 };
+/// `cell_mib`: the memory of the edition's smallest matrix cell, the most `MemTotal` at which
+/// the memory limit is judged.
+pub const Limits = struct { memory_mib: u64, disk_mib: u64, cell_mib: u64 };
 
-/// R-BASE-03: server under 2560 MiB of disk and 384 MiB of memory, desktop 6 GiB and 800 MiB.
+/// R-BASE-03: server under 2560 MiB of disk and 384 MiB of memory on its 2 GiB cell, desktop
+/// 6 GiB and 800 MiB on its 8 GiB cell.
 pub fn limits(edition: step.Edition) Limits {
     return switch (edition) {
-        .server => .{ .memory_mib = 384, .disk_mib = 2560 },
-        .desktop => .{ .memory_mib = 800, .disk_mib = 6144 },
+        .server => .{ .memory_mib = 384, .disk_mib = 2560, .cell_mib = 2048 },
+        .desktop => .{ .memory_mib = 800, .disk_mib = 6144, .cell_mib = 8192 },
     };
 }
 
@@ -48,6 +54,8 @@ const installed_fs = [_][]const u8{ "ext4", "ext3", "ext2", "vfat", "xfs", "btrf
 pub fn resources(c: *step.Ctx, r: *Report) !void {
     const lim = limits(c.edition);
     try disk(c, r, lim);
+    // 08-pipeline ZU-05: right after apt the system is not idle.
+    if (try underUpdate(c)) return r.add(.skip, id, "idle use not measured: after an update", .{});
     if (c.edition == .desktop and !try graphicalSession(c))
         return r.add(.skip, id, "idle use not measured: no graphical session", .{});
     const wait = settle(try readProc(c, "proc/uptime") orelse "");
@@ -66,6 +74,12 @@ fn memory(c: *step.Ctx, r: *Report, lim: Limits) !void {
     const status = try readProc(c, "proc/self/status") orelse "";
     const own = field(status, "RssAnon:") orelse 0;
     const used = (total -| avail -| own) / 1024;
+    if (total / 1024 > lim.cell_mib) return r.add(
+        .skip,
+        id,
+        "memory in use {d} MiB, not judged: the limit of {d} MiB holds up to {d} MiB",
+        .{ used, lim.memory_mib, lim.cell_mib },
+    );
     if (used > lim.memory_mib)
         return r.add(.fail, id, "memory in use {d} MiB, over {d} MiB", .{ used, lim.memory_mib });
     try r.add(.ok, id, "memory in use {d} MiB, within {d} MiB", .{ used, lim.memory_mib });
@@ -207,6 +221,24 @@ fn sample(c: *step.Ctx) !Sample {
     return out;
 }
 
+/// Whether the doctor's parent is `zethro-update`, of any version (09-testing sec. 5).
+fn underUpdate(c: *step.Ctx) !bool {
+    const stat = try readProc(c, "proc/self/stat") orelse return false;
+    const parent = parentOf(stat) orelse return false;
+    var buf: [32]u8 = undefined;
+    const path = try std.fmt.bufPrint(&buf, "proc/{d}/comm", .{parent});
+    const comm = try readProc(c, path) orelse return false;
+    return std.mem.eql(u8, std.mem.trimEnd(u8, comm, "\n"), "zethro-update");
+}
+
+/// The parent's pid of a `/proc/<pid>/stat` line: the second field after the last `)`.
+pub fn parentOf(stat: []const u8) ?u32 {
+    const close = std.mem.lastIndexOfScalar(u8, stat, ')') orelse return null;
+    var f = std.mem.tokenizeScalar(u8, stat[close + 1 ..], ' ');
+    _ = f.next() orelse return null;
+    return std.fmt.parseUnsigned(u32, f.next() orelse return null, 10) catch null;
+}
+
 /// The name and `utime + stime` of a `/proc/<pid>/stat` line; the name may hold spaces and
 /// parentheses, so the fields are counted after the last `)`.
 pub fn parseStat(stat: []const u8) ?Proc {
@@ -224,140 +256,6 @@ pub fn parseStat(stat: []const u8) ?Proc {
     return null;
 }
 
-const testing = std.testing;
-const fake = @import("../../setup/fake.zig");
-
-fn report(t: *fake.Root) Report {
-    return .{ .arena = t.ctx.arena };
-}
-
-const meminfo = "MemTotal:        8131624 kB\nMemFree:         7000000 kB\n" ++
-    "MemAvailable:    7900000 kB\n";
-const df = "Type    Used\next4 1500000000\nvfat 6000000\ntmpfs 900000000000\n";
-
-test "limits of R-BASE-03 per edition" {
-    try testing.expectEqual(@as(u64, 384), limits(.server).memory_mib);
-    try testing.expectEqual(@as(u64, 2560), limits(.server).disk_mib);
-    try testing.expectEqual(@as(u64, 800), limits(.desktop).memory_mib);
-    try testing.expectEqual(@as(u64, 6144), limits(.desktop).disk_mib);
-}
-
-test "server: memory and disk within the limits; tmpfs does not count" {
-    var t = try fake.Root.init();
-    defer t.deinit();
-    t.ctx.edition = .server;
-    try t.write("proc/meminfo", meminfo);
-    try t.fake.answer("df --local", df);
-    var r = report(t);
-    try resources(&t.ctx, &r);
-    try testing.expectEqual(@as(usize, 2), r.count(.ok));
-    try testing.expectEqual(@as(usize, 0), r.count(.fail));
-    try testing.expectEqualStrings("memory in use 226 MiB, within 384 MiB", r.lines.items[1].text);
-}
-
-test "server: memory over 384 MiB or disk over 2560 MiB fails" {
-    var t = try fake.Root.init();
-    defer t.deinit();
-    t.ctx.edition = .server;
-    try t.write("proc/meminfo", "MemTotal: 2000000 kB\nMemAvailable: 1500000 kB\n");
-    try t.fake.answer("df --local", "Type Used\next4 2800000000\n");
-    var r = report(t);
-    try resources(&t.ctx, &r);
-    try testing.expectEqual(@as(usize, 2), r.count(.fail));
-}
-
-test "the test image's pool is not counted, and the line says so" {
-    var t = try fake.Root.init();
-    defer t.deinit();
-    t.ctx.edition = .server;
-    try t.write("proc/meminfo", meminfo);
-    try t.write("var/lib/zethro/pool/x.deb", "");
-    try t.fake.answer("df --local", "Type Used\next4 2800000000\n");
-    try t.fake.answer("du -s -B1 -x -- ", "300000000\t/var/lib/zethro/pool\n");
-    var r = report(t);
-    try resources(&t.ctx, &r);
-    try testing.expectEqual(@as(usize, 0), r.count(.fail));
-    try testing.expectEqualStrings(
-        "disk in use 2384 MiB, within 2560 MiB, without the test pool of 286 MiB",
-        r.lines.items[0].text,
-    );
-}
-
-test "desktop without a session: disk checked, idle use skipped" {
-    var t = try fake.Root.init();
-    defer t.deinit();
-    t.ctx.edition = .desktop;
-    try t.write("proc/meminfo", meminfo);
-    try t.fake.answer("df --local", df);
-    try t.fake.answer("loginctl list-sessions", "c1 110 lightdm seat0 900 greeter - no -\n");
-    try t.fake.answer("loginctl show-session c1", "Type=x11\nClass=greeter\n");
-    var r = report(t);
-    try resources(&t.ctx, &r);
-    try testing.expectEqual(@as(usize, 1), r.count(.ok));
-    try testing.expectEqual(@as(usize, 1), r.count(.skip));
-}
-
-test "desktop with an x11 session: memory, disk and CPU measured" {
-    var t = try fake.Root.init();
-    defer t.deinit();
-    t.ctx.edition = .desktop;
-    try t.write("proc/meminfo", meminfo);
-    try t.write("proc/1/stat", "1 (systemd) S 0 1 1 0 -1 4194560 1 1 0 0 50 20 0 0 20 0 1 0\n");
-    try t.fake.answer("df --local", df);
-    try t.fake.answer("loginctl list-sessions", "2 1000 tester seat0 1234 user tty7 no -\n");
-    try t.fake.answer("loginctl show-session 2", "Type=x11\nClass=user\n");
-    var r = report(t);
-    try resources(&t.ctx, &r);
-    try testing.expectEqual(@as(usize, 3), r.count(.ok));
-    try testing.expectEqual(@as(usize, 0), r.count(.fail));
-}
-
-test "desktop: a CPU sample with no process fails rather than passes" {
-    var t = try fake.Root.init();
-    defer t.deinit();
-    t.ctx.edition = .desktop;
-    try t.write("proc/meminfo", meminfo);
-    try t.fake.answer("df --local", df);
-    try t.fake.answer("loginctl list-sessions", "2 1000 tester seat0 1234 user tty7 no -\n");
-    try t.fake.answer("loginctl show-session 2", "Type=x11\nClass=user\n");
-    var r = report(t);
-    try resources(&t.ctx, &r);
-    try testing.expectEqual(@as(usize, 1), r.count(.fail));
-    try testing.expectEqualStrings("no process could be sampled", r.lines.items[2].text);
-}
-
-test "the doctor's own resident memory is not counted (R-BASE-03)" {
-    var t = try fake.Root.init();
-    defer t.deinit();
-    t.ctx.edition = .server;
-    // 400 MiB in use, of which the doctor holds 30 MiB: 370 MiB, within 384 MiB.
-    try t.write("proc/meminfo", "MemTotal: 2000000 kB\nMemAvailable: 1590400 kB\n");
-    try t.write("proc/self/status", "Name:\tzethro-doctor\nRssAnon:\t   30720 kB\n");
-    try t.fake.answer("df --local", df);
-    var r = report(t);
-    try resources(&t.ctx, &r);
-    try testing.expectEqualStrings("memory in use 370 MiB, within 384 MiB", r.lines.items[1].text);
-}
-
-test "settle: the wait until 60 seconds after boot" {
-    try testing.expectEqual(@as(u64, 48), settle("12.31 20.10\n"));
-    try testing.expectEqual(@as(u64, 0), settle("60.00 20.10\n"));
-    try testing.expectEqual(@as(u64, 0), settle("3600.5 1.0\n"));
-    try testing.expectEqual(@as(u64, 60), settle("garbage"));
-}
-
-test "share: percent of one CPU over the window" {
-    try testing.expectEqual(@as(u64, 0), share(100, 100, 10));
-    try testing.expectEqual(@as(u64, 2), share(100, 120, 10));
-    try testing.expectEqual(@as(u64, 3), share(100, 130, 10));
-    try testing.expectEqual(@as(u64, 0), share(130, 100, 10));
-    try testing.expectEqual(@as(u64, 0), share(0, 500, 0));
-}
-
-test "parseStat: utime and stime after the last parenthesis" {
-    const p = parseStat("42 (a (b) c) S 1 42 42 0 -1 0 0 0 0 0 7 5 0 0 20 0 1 0\n").?;
-    try testing.expectEqual(@as(u64, 12), p.ticks);
-    try testing.expectEqualStrings("a (b) c", p.name);
-    try testing.expect(parseStat("42 (x) S 1") == null);
-    try testing.expect(parseStat("garbage") == null);
+test {
+    _ = @import("resources_test.zig");
 }

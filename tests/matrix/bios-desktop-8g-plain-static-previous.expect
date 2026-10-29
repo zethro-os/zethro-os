@@ -1,0 +1,10 @@
+# SPDX-License-Identifier: BSD-2-Clause
+# Matrix cell (09-testing sec. 2, MX-11): BIOS, desktop, 8 GiB, 4 CPUs, plain,
+# a static address, from the previous release (MX-12).
+timeout 3600
+include install
+include stage2-desktop
+include login
+include desktop-session
+include update-previous
+include forbids

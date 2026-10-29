@@ -1,0 +1,3 @@
+# SPDX-License-Identifier: BSD-2-Clause
+# 03-installer IN-06: the passphrase of an encrypted test install, typed at boot.
+unlock Please unlock disk

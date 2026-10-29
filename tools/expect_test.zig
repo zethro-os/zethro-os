@@ -15,6 +15,7 @@ const max_directives = mod.max_directives;
 const max_file_bytes = mod.max_file_bytes;
 const max_text = mod.max_text;
 const parse = mod.parse;
+const expand = mod.expand;
 const unlocksDue = mod.unlocksDue;
 
 const testing = std.testing;
@@ -133,6 +134,46 @@ test "matcher applies built-in and file forbids, and allow exempts" {
     try testing.expectEqualStrings("Kernel panic", m.feed("Kernel panic - not syncing").?);
     try testing.expect(m.feed("unit failed to start optional thing") == null);
     try testing.expect(m.feed("Error: capitalised is not the built-in") == null);
+}
+
+test "reboot: a second console phase with its own allows; forbids for the whole run" {
+    const text = "allow first only\nexpect a\nend login:\nssh stage\nexpect server\n" ++
+        "reboot\nallow second only\nunlock Please unlock\nexpect b\nend login:\n" ++
+        "ssh doctor\nexpect ok\nforbid FAIL\n";
+    const s = try parseOk(text);
+    defer s.deinit(testing.allocator);
+    try testing.expectEqual(@as(usize, 3), s.phases.len);
+    const b = s.phases[1].reboot;
+    try testing.expectEqual(@as(usize, 3), b.console.len);
+    try testing.expectEqualStrings("Please unlock", b.console[0]);
+    try testing.expectEqual(@as(usize, 1), b.unlocks.len);
+    try testing.expectEqualStrings("second only", b.allows[0]);
+    try testing.expectEqual(@as(usize, 1), s.allows.len);
+    try testing.expectEqualStrings("FAIL", s.forbids[0]);
+    try testing.expect(s.hasUnlock());
+    // One reboot only, after end, with its own end before the next SSH phase.
+    try expectParseError(error.Misplaced, 1, "reboot\n");
+    try expectParseError(error.Misplaced, 3, "end a\nreboot\nssh doctor\n");
+    try expectParseError(error.Misplaced, 4, "end a\nreboot\nend b\nreboot\n");
+}
+
+test "expand: include puts a part's lines in place; a part includes nothing" {
+    var tmp = testing.tmpDir(.{});
+    defer tmp.cleanup();
+    try tmp.dir.createDirPath(testing.io, "parts");
+    try tmp.dir.writeFile(testing.io, .{ .sub_path = "parts/login.part", .data = "end login:\n" });
+    const deep: std.Io.Dir.WriteFileOptions = .{
+        .sub_path = "parts/deep.part",
+        .data = "include login\n",
+    };
+    try tmp.dir.writeFile(testing.io, deep);
+    const gpa, const io, const dir = .{ testing.allocator, testing.io, tmp.dir };
+    const out = try expand(gpa, io, dir, "timeout 60\ninclude login\nssh stage\n");
+    defer testing.allocator.free(out);
+    try testing.expectEqualStrings("timeout 60\nend login:\n\nssh stage\n", out);
+    try testing.expectError(error.NestedInclude, expand(gpa, io, dir, "include deep\n"));
+    try testing.expectError(error.BadName, expand(gpa, io, dir, "include ../x\n"));
+    try testing.expectError(error.FileNotFound, expand(gpa, io, dir, "include none\n"));
 }
 
 test "parse reads the setup, stage and repository checks" {

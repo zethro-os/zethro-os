@@ -28,6 +28,21 @@ pub fn readSome(fd: posix.fd_t, buf: []u8, timeout_ms: i32) !Read {
     return if (n == 0) .closed else .{ .data = n };
 }
 
+/// Copies the console from `fd` to `raw` until the emulator closes it or `stop` is set; then
+/// what is there is copied and the descriptor is left open, for the second boot (MX-14).
+pub fn drainUntil(fd: posix.fd_t, raw: *std.Io.Writer, stop: *std.atomic.Value(bool)) !void {
+    var buf: [16 * 1024]u8 = undefined;
+    while (true) {
+        const told = stop.load(.acquire);
+        switch (try readSome(fd, &buf, if (told) 0 else 100)) {
+            .data => |n| try raw.writeAll(buf[0..n]),
+            .closed => break,
+            .timeout => if (told) break,
+        }
+    }
+    try raw.flush();
+}
+
 /// Copies the console from `fd` to `raw` until the emulator closes it.
 pub fn drain(fd: posix.fd_t, raw: *std.Io.Writer) !void {
     var buf: [16 * 1024]u8 = undefined;
@@ -58,6 +73,22 @@ test "readSome: the bytes there, a timeout on silence, closed at the end" {
     try testing.expectEqualStrings("login:\n", buf[0..7]);
     _ = linux.close(fds[1]);
     try testing.expectEqual(Read.closed, try readSome(fds[0], &buf, 10));
+}
+
+test "drainUntil: stops when told, and the descriptor stays open for the next phase" {
+    const fds = try pipe();
+    defer _ = linux.close(fds[0]);
+    defer _ = linux.close(fds[1]);
+    _ = linux.write(fds[1], "a\n", 2);
+    var out: [16]u8 = undefined;
+    var w: std.Io.Writer = .fixed(&out);
+    var stop: std.atomic.Value(bool) = .init(true);
+    // Told to stop before it starts: it copies what is there and returns.
+    try drainUntil(fds[0], &w, &stop);
+    try testing.expectEqualStrings("a\n", w.buffered());
+    _ = linux.write(fds[1], "b", 1);
+    var buf: [4]u8 = undefined;
+    try testing.expectEqual(Read{ .data = 1 }, try readSome(fds[0], &buf, 10));
 }
 
 test "drain: everything up to the close, in order" {

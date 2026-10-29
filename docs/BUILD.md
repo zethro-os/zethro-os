@@ -1,6 +1,6 @@
 # Building Zethro OS
 
-Revision 10, 2026-10-29. How to build and test this repository on the build machine
+Revision 11, 2026-10-29. How to build and test this repository on the build machine
 (08-pipeline sec. 1). `zig build` is the only entry point (STANDARD LG-04).
 
 ## 1. Build machine
@@ -53,9 +53,11 @@ tmpfs directory given with `-Drun`.
 | `zig build test` | Unit tests of every file under `tools/` | Works |
 | `zig build lint` | Lint of the whole tree and `zig fmt --check` | Works |
 | `zig build image -Dcache=<dir> -Dsigning-key=<GnuPG home> [-Dbase=<base image>] [-Dedition=server] [-Dtest=true]` | The installer image of one edition, both without `-Dedition`; with `-Dtest` also the test image (IN-06). A product image carries the keyring of `-Dsigning-key` and fails without it (08-pipeline PB-04) | Works |
-| `zig build check -Dcache=<dir> [-Dbase=<base image>] [-Drun=<tmpfs dir>]` | `lint`, `test`, the per-build test key in `<cache>/test-signing-key`, the test repository `zig-out/test-repo` and its apt check (RP-06), both test images and the quick matrix, each step as soon as its inputs exist | Works; without `-Dcache` it fails as not run |
+| `zig build check -Dcache=<dir> [-Dbase=<base image>] [-Drun=<tmpfs dir>]` | `lint`, `test`, the per-build test key in `<cache>/test-signing-key`, the test repository `zig-out/test-repo` and its apt check (RP-06), the test images of the quick cells and the quick matrix, each step as soon as its inputs exist | Works; without `-Dcache` it fails as not run |
 | `zig build repo -Dsigning-key=<GnuPG home>` | The `zethro` repository in `zig-out/repo`, signed (RP-05); the key directory's path at most 87 bytes, for gpg-agent's socket | Works; fails without the key |
-| `zig build matrix`, `site`, `release` | 08-pipeline sec. 1 | Fail, naming the increment that brings them |
+| `zig build matrix -Dcache=<dir> [-Dbase=<base image>] [-Drun=<tmpfs dir>]` | The full matrix of 09-testing sec. 2: the eight test images (MX-13), the previous release `conf/matrix.zon` built from its tag into `<cache>/previous` and `zig-out/previous-repo` (MX-12), the 30 cells three at a time into `zig-out/matrix/`, then `zig-out/matrix/report.md` (MX-15); the nightly units are in `conf/host/` (docs/guides/admin.md) | Works; fails when a cell failed, and without `-Dcache` as not run |
+| `zig build matrix-list` | The full matrix's cells, one per line (MX-01) | Works |
+| `zig build site`, `release` | 08-pipeline sec. 1 | Fail, naming the increment that brings them |
 
 Binaries target x86-64-v3 and are built ReleaseSafe (LG-01, STYLE A7).
 
@@ -79,13 +81,15 @@ trees and the test keys are written under `-Dcache`, outside the repository.
 
 | Path | Content |
 |---|---|
-| `zig-out/bin/` | `lint`, `matrix`, `image`, `pkg`, `zethro-setup`, `zethro-doctor` |
+| `zig-out/bin/` | `lint`, `matrix`, `image`, `pkg`, `repo`, `previous`, `repo-serve`, `zethro-setup`, `zethro-doctor` |
 | `zig-out/pkg/` | The Zethro packages and their trees |
 | `<cache>/archive/pool/`, `<cache>/archive/upstream/` | The locked packages of IN-07; the upstream archives of UP-04 |
-| `<cache>/zethro-os-<version>-<edition>-amd64[-test].iso` and `.sha256` | Installer images (PB-04) |
-| `<cache>/stage-<edition>-<variant>/`, `<cache>/test-key-<edition>/` | Stage trees; the test key pair of each test image (IN-06) |
+| `<cache>/zethro-os-<version>-<edition>-amd64[-test-<variant>].iso` and `.sha256` | Installer images (PB-04); a test image by variant, `<encrypted or plain>-<dhcp or static>` (MX-13) |
+| `<cache>/stage-<edition>-<variant or product>/`, `<cache>/test-key-<edition>-<variant>/` | Stage trees; the test key pair and passphrase of each test image (IN-06) |
 | `zig-out/test/<cell>.log` | Escaped console of a cell, then the SSH output |
-| `zig-out/test/<cell>.raw`, `.qemu.txt` | Raw serial bytes; the emulator's own messages |
+| `zig-out/test/<cell>.raw`, `.qemu.txt`, `.sockets.txt` | Raw serial bytes; the emulator's own messages; its sockets (MX-02) |
+| `zig-out/matrix/` | The full matrix's cells as `zig-out/test/` holds the quick ones, each `<cell>.result`, and `report.md` (MX-15) |
+| `<cache>/previous/` | The previous release built from its tag: its tree in `src/`, its images, its packages in `debs/` (MX-12) |
 | `<cache>/run/<cell>/disk.qcow2` | The cell's disk, on a tmpfs, removed when the run ends (MX-03) |
 | `zig-out/test/<cell>.vars.fd` | The cell's private firmware variables |
 

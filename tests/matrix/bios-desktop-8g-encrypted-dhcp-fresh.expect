@@ -1,0 +1,18 @@
+# SPDX-License-Identifier: BSD-2-Clause
+# Matrix cell (09-testing sec. 2, MX-11): BIOS, desktop, 8 GiB, 4 CPUs, encrypted,
+# DHCP, fresh.
+timeout 3600
+include install
+include unlock
+include stage2-desktop
+include login
+include desktop-session
+include doctor
+include memory
+expect ok   R-INST-05 / on LUKS2
+include doctor-desktop
+include doctor-end
+include desktop-screens
+include repo
+include lynis
+include forbids

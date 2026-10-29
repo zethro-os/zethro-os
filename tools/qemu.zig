@@ -41,6 +41,8 @@ pub const Cell = struct {
     ssh: ?Ssh,
     /// The file of the passphrase an encrypted cell types at `unlock` (09-testing sec. 3).
     passphrase: ?[]const u8 = null,
+    /// 09-testing MX-15: the file the cell's result goes to; the run then exits 0.
+    result: ?[]const u8 = null,
     /// 09-testing MX-09: the repository the guest reaches at 10.0.2.100:80, and the server.
     repo: ?Repo = null,
 };
@@ -60,6 +62,8 @@ pub const Work = struct {
     run_dir: []const u8,
     disk: []const u8,
     qemu_txt: []const u8,
+    /// 09-testing MX-02: the emulator's sockets, one line each.
+    sockets: []const u8,
     /// The QMP socket, for screenshots (09-testing sec. 3).
     qmp: []const u8,
     /// `<out>/<cell>-`, the start of a screenshot's name.
@@ -76,6 +80,7 @@ pub const Work = struct {
             .run_dir = run_dir,
             .disk = try cat(arena, u8, &.{ run_dir, "/disk.qcow2" }),
             .qemu_txt = try cat(arena, u8, &.{ stem, "qemu.txt" }),
+            .sockets = try cat(arena, u8, &.{ stem, "sockets.txt" }),
             .qmp = try cat(arena, u8, &.{ stem, "qmp" }),
             .screen_stem = try std.fmt.allocPrint(arena, "{s}/{s}-", .{ cell.out, cell.name }),
         };

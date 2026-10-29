@@ -1,6 +1,6 @@
 # Building Zethro OS
 
-Revision 13, 2026-10-29. How to build and test this repository on the build machine
+Revision 14, 2026-10-29. How to build and test this repository on the build machine
 (08-pipeline sec. 1). `zig build` is the only entry point (STANDARD LG-04).
 
 ## 1. Build machine
@@ -57,7 +57,8 @@ tmpfs directory given with `-Drun`.
 | `zig build repo -Dsigning-key=<GnuPG home>` | The `zethro` repository in `zig-out/repo`, signed (RP-05); the key directory's path at most 87 bytes, for gpg-agent's socket | Works; fails without the key |
 | `zig build matrix -Dcache=<dir> [-Dbase=<base image>] [-Drun=<tmpfs dir>]` | The full matrix of 09-testing sec. 2: the eight test images (MX-13), the previous release `conf/matrix.zon` built from its tag into `<cache>/previous` and `zig-out/previous-repo` (MX-12), the 30 cells and the two screenshot cells of MX-16 three at a time into `zig-out/matrix/`, then `zig-out/matrix/report.md` (MX-15); the nightly units are in `conf/host/` (docs/guides/admin.md) | Works; fails when a cell failed, and without `-Dcache` as not run |
 | `zig build matrix-list` | The full matrix's cells, one per line (MX-01) | Works |
-| `zig build site`, `release` | 08-pipeline sec. 1 | Fail, naming the increment that brings them |
+| `zig build site [-Dsums=<SHA256SUMS>]` | The website in `zig-out/site/` from the repository alone, every page checked (08-pipeline WS-01 to WS-08); with `-Dsums` the download page lists the images' checksums | Works |
+| `zig build release` | 08-pipeline sec. 1 | Fails, naming the increment that brings it (D10.1) |
 
 Binaries target x86-64-v3 and are built ReleaseSafe (LG-01, STYLE A7).
 

@@ -155,6 +155,9 @@ pub const screens = blk: {
     break :blk out;
 };
 
+/// MX-15: the cells of the nightly run and its report, the 30, then the screenshot cells.
+pub const nightly = full ++ screens;
+
 /// Every cell with an expectation file: the full, the quick and the screenshot cells; the
 /// quick matrix's fresh cells are also in the full one, so a name may come twice.
 pub const all = full ++ quick ++ screens;

@@ -253,7 +253,7 @@ pub fn full(c: *Ctx) *Step {
     const previous_repo = previous(c, cache);
     const cells_step = b.step("matrix-cells", "The cells of the full matrix");
     // MX-16: the screenshot cells after the 30.
-    const nightly = cells.full ++ cells.screens;
+    const nightly = cells.nightly;
     var runs: [nightly.len]*Step.Run = undefined;
     for (nightly, 0..) |cell, i| {
         const run = cellRun(c, cell, i, "zig-out/matrix", switch (cell.path) {

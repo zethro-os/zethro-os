@@ -366,22 +366,28 @@ test "run: the whole tree from the repository's sources (build machine)" {
     // BT-04: the skin needs the pool's font package, in the cache of the build machine.
     const deb = "/store/zethro/cache/fetch/fonts-inter_4.1+ds-1_all.deb";
     Io.Dir.cwd().access(testing.io, deb, .{}) catch return error.SkipZigTest;
+    // BT-02: GRUB's DejaVu Sans, from the pool in the cache.
+    const dejavu = "/store/zethro/cache/archive/pool/fonts-dejavu-core_2.37-8_all.deb";
+    Io.Dir.cwd().access(testing.io, dejavu, .{}) catch return error.SkipZigTest;
     const opts: Options = .{
         .root = ".",
         .out = out,
         .skin = skin,
         .version = "0.6",
         .font_deb = deb,
+        .grub_font_deb = dejavu,
     };
     const n = try run(testing.allocator, arena.allocator(), testing.io, opts);
     // 2 themes x 2 files, 4 settings, the icon index, 17 icons x 10 files, 2 marks x 10 sizes,
-    // 2 sets x 4 sizes, the GRUB theme's 4 files and Plymouth's 8; the skin: 2 banners, 2
-    // gtkrc, the GRUB theme's 4, isolinux's 2.
-    try testing.expectEqual(@as(usize, 4 + 4 + 1 + 17 * 10 + 20 + 8 + 4 + 8 + 10), n);
+    // 2 sets x 4 sizes, the GRUB theme's 5 files with its font and Plymouth's 8; the skin: 2
+    // banners, 2 gtkrc, the GRUB theme's 5, isolinux's 2.
+    try testing.expectEqual(@as(usize, 4 + 4 + 1 + 17 * 10 + 20 + 8 + 5 + 8 + 11), n);
     var skin_dir = try Io.Dir.cwd().openDir(testing.io, skin, .{});
     defer skin_dir.close(testing.io);
     _ = try skin_dir.statFile(testing.io, "initrd/usr/share/graphics/logo_installer_dark.png", .{});
     _ = try skin_dir.statFile(testing.io, "grub/theme.txt", .{});
+    const pf2 = try skin_dir.statFile(testing.io, "grub/dejavu-sans-16.pf2", .{});
+    try testing.expect(pf2.size > 1000);
     try Io.Dir.cwd().deleteTree(testing.io, skin);
     const cwd = Io.Dir.cwd();
     var dir = try cwd.openDir(testing.io, out, .{});

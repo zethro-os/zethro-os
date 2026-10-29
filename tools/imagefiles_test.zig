@@ -225,6 +225,10 @@ test "grub menu: the theme of 04 sec. 2.1 and the skin initrd on every graphical
     try testing.expect(has(g, "if loadfont $prefix/font.pf2 ; then\n"));
     try testing.expect(has(g, "  terminal_output gfxterm\n"));
     try testing.expect(has(g, "set theme=/boot/grub/zethro/theme.txt\n"));
+    // 04 BT-02: the theme's DejaVu Sans, loaded before the theme.
+    try testing.expect(has(g, "loadfont /boot/grub/zethro/dejavu-sans-16.pf2\n"));
+    try testing.expect(std.mem.indexOf(u8, g, "loadfont /boot/grub/zethro/").? <
+        std.mem.indexOf(u8, g, "set theme=").?);
     // IN-12: Debian's initrd first, the skin after it; the dark variant.
     const both = "    initrd /install.amd/gtk/initrd.gz /install.amd/gtk/zethro-skin.cpio\n";
     try testing.expectEqual(@as(usize, 4), std.mem.count(u8, g, both));
@@ -267,6 +271,10 @@ test "isolinux menu: BIOS recipe; desktop image lists desktop first; the skin" {
     defer testing.allocator.free(t);
     try testing.expect(std.mem.startsWith(u8, t, "serial 0 115200\n"));
     try testing.expect(has(t, "timeout 30"));
+    // 03 IN-06: the boot: prompt, so a screenshot cell can type entry1 (09 MX-16).
+    try testing.expect(has(t, "prompt 1\n"));
+    try testing.expect(!has(t, "prompt 0"));
+    try testing.expect(has(t, "label entry1\n"));
     try testing.expect(has(t, "preseed/file=/cdrom/preseed/zethro-desktop-bios-test.cfg"));
     try testing.expect(has(t, "preseed/file=/cdrom/preseed/zethro-desktop-bios.cfg"));
     try testing.expect(has(t, "append initrd=/install.amd/initrd.gz preseed/file"));

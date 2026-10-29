@@ -1,6 +1,6 @@
 # Zethro OS Execution Plan
 
-Revision 54, 2026-10-29. Location: `docs/execution_plan.md`.
+Revision 55, 2026-10-29. Location: `docs/execution_plan.md`.
 
 The order in which Zethro OS is built and how each piece is checked and accepted. The
 working rules, the secure coding checklist and the test method are those of the Zethro
@@ -517,3 +517,4 @@ own plan exists.
 | 52 | 2026-10-29 | D09.1 `accepted-pending`; D10.1 not started, blocked on the project owner's decisions of `evidence/D10.1.md` (overnight mode) |
 | 53 | 2026-10-29 | D08.1, D08.2, D09.1 accepted (merged); D10 split into D10.1, the Core's needs, the security options, the installer's questions and the 1.0 documents, D10.2, the release tooling rehearsed with test values, and D10.3, the release (decisions of the project owner, D10); D10.1 in progress |
 | 54 | 2026-10-29 | D10.1 stopped by PROCESS rule 12: the options cell failed three times, the fourth fix committed but not run (`evidence/D10.1.md` sec. 7); D10.2 in progress from `dev/D10.1` (overnight mode) |
+| 55 | 2026-10-29 | D10.2: the tooling and the rehearsal but `zig build release` as one command, which waits for D10.1's options cell (`evidence/D10.2.md` sec. 7); D10.3 waits for the project owner's key, address and mirror |

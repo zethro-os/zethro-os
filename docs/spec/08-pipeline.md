@@ -1,6 +1,6 @@
 # 08 Pipeline, packages, updates, website
 
-Specification chapter 8. Revision 13, 2026-10-29. Depends on: 01-overview, 02-base, 03-installer.
+Specification chapter 8. Revision 14, 2026-10-29. Depends on: 01-overview, 02-base, 03-installer.
 
 `zig build` drives everything (D-08, D-09). The build machine is Debian 13 with Zig 0.17.0,
 QEMU (`qemu-system-x86`, `qemu-utils`, `ovmf`) and the Debian tools the builder calls:
@@ -97,6 +97,17 @@ matrix. The design uses the tokens of 04-desktop sec. 2. No script, no tracking,
 Content-Security-Policy on every page. Hosted as static files on GitHub Pages from 1.0;
 there is no other host (D-12).
 
+| # | Rule |
+|---|---|
+| WS-01 | `zig build site` writes `zig-out/site/` from the repository alone: the pages of `site/` and the guides of `docs/guides/` in the Markdown of WS-05, the stylesheet from `theme/design.zon` (WS-07), the mark `theme/mark/zethro-mark.svg` as favicon and header, the screenshots of `site/screens/`, chosen from the matrix's output and committed at each release, and the changelog of WS-08. With `-Dsums=<SHA256SUMS>` the download page lists each image's SHA-256; without it, each image's name and the links (builder decisions, D09.1, owner to confirm). |
+| WS-02 | The pages: the home, with one screenshot and one download button per edition; the downloads, each image of `zethro-os-<version>-<edition>-amd64.iso` with its checksum line and the links to `SHA256SUMS` and its signature `SHA256SUMS.sig`, under `<repository>/images/<version>/`, the address of `conf/repo.zon` (RP-04); the install, user and administrator guides; the screenshots; the changelog. |
+| WS-03 | One HTML encoder writes every text and attribute value (`&`, `<`, `>`, `"`, `'` escaped; SC-04). A link is a page or file of the site by a relative path of `a-z`, `0-9`, `.`, `-`, `_` and `/`, without `..`, or an `https://` address of the repository's host; anything else is written as text. |
+| WS-04 | Every page starts `<!DOCTYPE html>`, `<html lang="en">`, and carries in its head `<meta charset="utf-8">`, the policy `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'self'; base-uri 'none'; form-action 'none'">`, since GitHub Pages sets no header, and `<meta name="referrer" content="no-referrer">`. No script, no inline style, no resource from another host, no form. |
+| WS-05 | The Markdown of the site: headings `#` to `###`, paragraphs, lists of `-` and `1.`, fenced code blocks, tables of `|` rows, `` `code` ``, `**strong**` and links `[text](target)`; anything else is text. |
+| WS-06 | The site's check, the last part of `zig build site`: each page is well-formed (every element closed, every attribute quoted, polyglot HTML), uses only the elements and attributes of the generator's allow-list, has the head of WS-04, no `script` element, no `style` attribute or one whose name starts `on`, an `alt` on every `img`, and every link of the site resolves to a file written; a finding fails the step (builder decision, D09.1: the build machine has no HTML validator, and the pages use a fixed subset). |
+| WS-07 | `site.css` takes the colours of `design.zon`: the dark variant, the light one under `prefers-color-scheme: light`; the fonts by name, Inter then the system's sans serif, JetBrains Mono for code; no font file, since the policy loads none. |
+| WS-08 | The changelog lists the tags `v<MAJOR>.<MINOR>.<PATCH>`, newest first, each with its date and the subject of its tag message (`git for-each-ref`, by argument vector); without git or tags it says that no release is tagged. |
+
 ## 6. Revisions
 
 | Rev | Date | Change |
@@ -114,3 +125,4 @@ there is no other host (D-12).
 | 11 | 2026-10-29 | PB-01: the commit date read by each tool when it runs, `SOURCE_DATE_EPOCH` without git (CI on D07.1) |
 | 12 | 2026-10-29 | ZU-01 to ZU-07, `zethro-update`; RP-07, the test version (D07.2 decisions) |
 | 13 | 2026-10-29 | ZU-05, ZU-06: the doctor without its idle figures under `zethro-update` (D08.1, builder decision) |
+| 14 | 2026-10-29 | Sec. 5: WS-01 to WS-08, the website (D09.1, builder decisions) |

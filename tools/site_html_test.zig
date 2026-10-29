@@ -39,11 +39,15 @@ fn pageOf(body: []const u8) ![]u8 {
 }
 
 /// The findings live in the page allocator, freed with the test process.
-fn findings(text: []const u8, files: []const []const u8) ![]const []const u8 {
-    return html.check(std.heap.page_allocator, text, files);
+fn findings(text: []const u8, site_files: []const []const u8) ![]const []const u8 {
+    return html.check(std.heap.page_allocator, text, site_files);
 }
 
-const files = [_][]const u8{ "index.html", "install.html", "site.css", "zethro-mark.svg" };
+/// The pages the menu of every page links to, the stylesheet and the mark.
+const files = [_][]const u8{
+    "index.html",   "download.html",  "install.html", "user.html",       "admin.html",
+    "screens.html", "changelog.html", "site.css",     "zethro-mark.svg",
+};
 
 test "page: the head of WS-04, the policy, the title escaped; it passes the check" {
     const p = try pageOf("<p>x &amp; y</p>");

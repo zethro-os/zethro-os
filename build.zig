@@ -34,7 +34,7 @@ const version = manifest.version[0..std.mem.lastIndexOfScalar(u8, manifest.versi
 /// with the root that imports them.
 const test_roots = [_][]const u8{
     "lint",      "matrix", "image", "setup",  "pkg",      "doctor", "coverage", "theme",
-    "installer", "repo",   "serve", "update", "previous",
+    "installer", "repo",   "serve", "update", "previous", "site",
 };
 
 const Edition = data.Edition;
@@ -104,7 +104,7 @@ pub fn build(b: *std.Build) void {
     _ = bm.full(&mc);
     const repo_step = b.step("repo", "The zethro apt repository");
     repo_step.dependOn(pkgs.releaseRepo(b, repo_tool, pkg, paths.signing_key));
-    stub(b, "site", "The website", "D09.1");
+    siteStep(b, tool_target, optimize);
     stub(b, "release", "Everything, signed", "D10.1");
 }
 
@@ -119,6 +119,23 @@ fn imageStep(mc: *bm.Ctx, edition: ?Edition, with_test: bool) void {
         const q = cells.quick[@backingInt(e)];
         if (with_test) image_step.dependOn(bm.imageRun(mc, q.edition, bm.imageOf(q)));
     }
+}
+
+/// 08-pipeline WS-01: `zig build site`, the website in `zig-out/site/`, checked (WS-06).
+fn siteStep(
+    b: *std.Build,
+    target: std.Build.ResolvedTarget,
+    optimize: std.builtin.OptimizeMode,
+) void {
+    const sums = b.option([]const u8, "sums", "The release's SHA256SUMS for the site (WS-02)");
+    const run = b.addRunArtifact(addTool(b, "site", target, optimize));
+    run.setCwd(b.path(""));
+    run.addArgs(&.{ "--root", ".", "--out", "zig-out/site", "--version", version });
+    run.addArgs(&.{ "--repo", repo_conf.url });
+    if (sums) |s| run.addArgs(&.{ "--sums", s });
+    run.has_side_effects = true;
+    passes(run, "site: ");
+    b.step("site", "The website (08-pipeline sec. 5)").dependOn(&run.step);
 }
 
 /// 09-testing MX-09: the runner's file server of the test repository.

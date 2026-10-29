@@ -1,6 +1,6 @@
 # Building Zethro OS
 
-Revision 15, 2026-10-29. How to build and test this repository on the build machine
+Revision 16, 2026-10-29. How to build and test this repository on the build machine
 (08-pipeline sec. 1). `zig build` is the only entry point (STANDARD LG-04).
 
 ## 1. Build machine
@@ -58,7 +58,10 @@ tmpfs directory given with `-Drun`.
 | `zig build matrix -Dcache=<dir> [-Dbase=<base image>] [-Drun=<tmpfs dir>]` | The full matrix of 09-testing sec. 2: the nine test images (MX-13), the previous release `conf/matrix.zon` built from its tag into `<cache>/previous` and `zig-out/previous-repo` (MX-12), the 30 cells, the three screenshot cells of MX-16 and the options cell of MX-17 three at a time into `zig-out/matrix/`, then `zig-out/matrix/report.md` (MX-15); the nightly units are in `conf/host/` (docs/guides/admin.md) | Works; fails when a cell failed, and without `-Dcache` as not run |
 | `zig build matrix-list` | The full matrix's cells, one per line (MX-01) | Works |
 | `zig build site [-Dsums=<SHA256SUMS>]` | The website in `zig-out/site/` from the repository alone, every page checked (08-pipeline WS-01 to WS-08); with `-Dsums` the download page lists the images' checksums | Works |
-| `zig build release` | 08-pipeline sec. 1 | Fails, naming the increment that brings it (D10.1) |
+| `zig build point-release -Dcache=<dir> [-Dcommit=true [-Dpush=true]]` | Debian's current netinst against the pin; a newer point release pinned again in `conf/base.zon`, `conf/packages/pool.lock` and the patch number of `build.zig.zon`, committed on `dev/point-<major>.<minor>` with `-Dcommit`, pushed with `-Dpush` (08-pipeline RL-01 to RL-03) | Works; `point-release: <netinst> is current` when nothing is new |
+| `zig build release -Dcache=<dir> -Dsigning-key=<GnuPG home>` | At the tag `v<version>` of a clean tree: the product images, `zig-out/repo`, the full matrix, then `zig-out/release/` with the document root `repo/`, the images, `SHA256SUMS`, its signature and the key below `repo/images/<version>/`, `MANIFEST` and the site `site/` (RL-04 to RL-06) | Works; refuses off the tag, with changes, or without the key |
+| `zig build publish -Dpublish=<dir>` | The staged release into the document root `<dir>`, the indexes last (RL-07) | Works; refuses to change a published file |
+| `zig build release-verify -Durl=<address>` | The published release as a user sees it: signature, images, repository, the site's links (RL-08) | Works |
 
 Binaries target x86-64-v3 and are built ReleaseSafe (LG-01, STYLE A7).
 
@@ -82,7 +85,7 @@ trees and the test keys are written under `-Dcache`, outside the repository.
 
 | Path | Content |
 |---|---|
-| `zig-out/bin/` | `lint`, `matrix`, `image`, `pkg`, `repo`, `previous`, `repo-serve`, `zethro-setup`, `zethro-doctor` |
+| `zig-out/bin/` | `lint`, `matrix`, `image`, `pkg`, `repo`, `previous`, `repo-serve`, `site`, `release`, `zethro-setup`, `zethro-doctor` |
 | `zig-out/pkg/` | The Zethro packages and their trees |
 | `<cache>/archive/pool/`, `<cache>/archive/upstream/` | The locked packages of IN-07; the upstream archives of UP-04 |
 | `<cache>/zethro-os-<version>-<edition>-amd64[-test-<variant>].iso` and `.sha256` | Installer images (PB-04); a test image by variant, `<encrypted or plain>-<dhcp or static>` (MX-13) |
@@ -93,5 +96,7 @@ trees and the test keys are written under `-Dcache`, outside the repository.
 | `<cache>/previous/` | The previous release built from its tag: its tree in `src/`, its images, its packages in `debs/` (MX-12) |
 | `<cache>/run/<cell>/disk.qcow2` | The cell's disk, on a tmpfs, removed when the run ends (MX-03) |
 | `zig-out/test/<cell>.vars.fd` | The cell's private firmware variables |
+| `zig-out/release/` | The staged release: `repo/`, `MANIFEST`, `site/` (08-pipeline RL-05) |
+| `<cache>/point/` | The point release's work: Debian's current sums, the private apt state of RL-02 |
 
 `zig-out/` and `.zig-cache/` are build output and are never committed.

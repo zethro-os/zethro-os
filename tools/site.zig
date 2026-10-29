@@ -89,8 +89,16 @@ pub fn sums(arena: std.mem.Allocator, text: []const u8) ![]const Sum {
 /// RP-04: the host of an `https://` address, or null.
 pub fn hostOf(url: []const u8) ?[]const u8 {
     const https = "https://";
-    if (!std.mem.startsWith(u8, url, https)) return null;
-    const rest = url[https.len..];
+    // 08-pipeline RL-09: the rehearsal's address, `http://127.0.0.1:<port>/`.
+    const loopback = "http://127.0.0.1:";
+    const scheme = if (std.mem.startsWith(u8, url, https))
+        https
+    else if (std.mem.startsWith(u8, url, loopback) and url.len > loopback.len + 1 and
+        std.ascii.isDigit(url[loopback.len]))
+        "http://"
+    else
+        return null;
+    const rest = url[scheme.len..];
     const end = std.mem.indexOfScalar(u8, rest, '/') orelse rest.len;
     return if (end == 0) null else rest[0..end];
 }
@@ -100,6 +108,8 @@ pub const Options = struct {
     out: []const u8,
     /// `MAJOR.MINOR`, as in the images' names.
     version: []const u8,
+    /// 08-pipeline RL-05: the full version, the directory of the images; `version` without it.
+    release: ?[]const u8 = null,
     /// RP-04: the repository's address, under which the images are published.
     repo_url: []const u8,
     /// WS-02: the text of the release's `SHA256SUMS`, or null.
@@ -168,7 +178,8 @@ fn home(c: *Ctx) !void {
 fn downloads(c: *Ctx) !void {
     var w: Io.Writer.Allocating = .init(c.arena);
     const v = c.o.version;
-    const base = try std.fmt.allocPrint(c.arena, "{s}images/{s}/", .{ c.o.repo_url, v });
+    const dir = c.o.release orelse v;
+    const base = try std.fmt.allocPrint(c.arena, "{s}images/{s}/", .{ c.o.repo_url, dir });
     const known = if (c.o.sums) |s| try sums(c.arena, s) else &.{};
     try w.writer.print("<h1>Download Zethro OS {s}</h1>\n", .{v});
     try w.writer.writeAll("<table>\n<thead>\n<tr><th>Edition</th><th>Image</th>" ++
@@ -313,7 +324,7 @@ fn check(c: *Ctx) !usize {
     return c.files.items.len;
 }
 
-const Opt = enum { root, out, version, repo, sums };
+const Opt = enum { root, out, version, release, repo, sums };
 
 pub fn main(init: std.process.Init) !u8 {
     const arena = init.arena.allocator();
@@ -323,7 +334,7 @@ pub fn main(init: std.process.Init) !u8 {
     const argv = try init.minimal.args.toSlice(arena);
     const o = parse(init.io, arena, argv[1..]) catch |err| {
         try w.print("site: {t}\nusage: site --root DIR --out DIR --version M.N --repo URL" ++
-            " [--sums SHA256SUMS]\n", .{err});
+            " [--release X.Y.Z] [--sums SHA256SUMS]\n", .{err});
         try w.flush();
         return 2;
     };
@@ -347,6 +358,7 @@ fn parse(io: Io, arena: std.mem.Allocator, argv: []const []const u8) !Options {
         .root = try args.path(try args.need(raw.get(.root))),
         .out = try args.path(try args.need(raw.get(.out))),
         .version = try args.path(try args.need(raw.get(.version))),
+        .release = if (raw.get(.release)) |r| try args.path(r) else null,
         .repo_url = try args.need(raw.get(.repo)),
         .sums = sums_text,
         .tags = null,

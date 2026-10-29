@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-2-Clause
-// The pinned Debian base (02-base sec. 1; 08-pipeline PB-01). Validated by tools/base.zig.
-// V: Debian archive Release file and snapshot.debian.org, 2026-10-18.
+// The pinned Debian base (02-base sec. 1; 08-pipeline PB-01), validated by
+// tools/base.zig, written by `zig build point-release` (08-pipeline RL-03).
 .{
     // 02-base sec. 1 Suite: Debian 13 "trixie" (D-01).
     .suite = "trixie",
@@ -16,8 +16,8 @@
     .snapshot_mirror = "https://snapshot.debian.org/archive/debian",
     // First snapshot that holds 13.7.
     .snapshot = "20260913T000000Z",
-    // 03-installer sec. 1, 08-pipeline PB-05: the netinst of the point release from D07.1,
-    // fetched once; SHA-256 from Debian's signed SHA256SUMS of 13.7.0 (evidence/D07.1.md).
+    // 03-installer sec. 1, 08-pipeline PB-05: the netinst of the point release, fetched
+    // once; SHA-256 from Debian's signed SHA256SUMS of 13.7.0.
     .image = .{
         .name = "debian-13.7.0-amd64-netinst.iso",
         .sha256 = "a7ef94ac2fb9a7fec454552abd629b7cc9d5155c886165a45649f5ce6167e355",

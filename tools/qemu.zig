@@ -43,6 +43,8 @@ pub const Cell = struct {
     ssh: ?Ssh,
     /// The file of the passphrase an encrypted cell types at `unlock` (09-testing sec. 3).
     passphrase: ?[]const u8 = null,
+    /// 09-testing sec. 3: the version `@VERSION@` stands for, from `--version`.
+    version: ?[]const u8 = null,
     /// 09-testing MX-15: the file the cell's result goes to; the run then exits 0.
     result: ?[]const u8 = null,
     /// 09-testing MX-09: the repository the guest reaches at 10.0.2.100:80, and the server.

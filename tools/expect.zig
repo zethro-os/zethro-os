@@ -374,6 +374,7 @@ pub const Matcher = lines.Matcher;
 
 /// 09-testing sec. 3: `include NAME`, in `expect_include.zig`.
 pub const expand = @import("expect_include.zig").expand;
+pub const withVersion = @import("expect_include.zig").withVersion;
 
 test {
     _ = @import("expect_test.zig");

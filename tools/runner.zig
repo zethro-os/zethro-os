@@ -57,6 +57,8 @@ pub const Plan = struct {
     screen_stem: []const u8,
     /// The passphrase typed at each `unlock` line, never logged (09-testing sec. 3).
     passphrase: ?[]const u8 = null,
+    /// 09-testing sec. 3: what `@VERSION@` stands for, or null.
+    version: ?[]const u8 = null,
 };
 
 /// Runs `plan` and writes the report to `w`. Returns the exit status: 0 passed, 1 failed,
@@ -76,8 +78,10 @@ pub fn run(
     var parts = Io.Dir.cwd().openDir(io, beside, .{}) catch |err|
         return cannotRun(w, plan.name, "{s}: {t}", .{ plan.expect, err });
     defer parts.close(io);
-    const text = expect.expand(arena, io, parts, file) catch |err|
+    const expanded = expect.expand(arena, io, parts, file) catch |err|
         return cannotRun(w, plan.name, "{s}: include: {t}", .{ plan.expect, err });
+    const text = if (plan.version) |v| expect.withVersion(arena, expanded, v) catch |err|
+        return cannotRun(w, plan.name, "--version: {t}", .{err}) else expanded;
     var line_no: usize = 0;
     const spec = expect.parse(gpa, text, &line_no) catch |err|
         return cannotRun(w, plan.name, "{s}:{d}: {t}", .{ plan.expect, line_no, err });

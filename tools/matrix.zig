@@ -45,6 +45,7 @@ const Opt = enum {
     repo,
     serve,
     result,
+    version,
 };
 
 const usage =
@@ -54,6 +55,7 @@ const usage =
     \\              [--timeout SECONDS]
     \\              [--key FILE --port N --user NAME [--guest 10.0.2.N]
     \\               [--repo DIR --serve BIN]] [--passphrase FILE] [--result FILE]
+    \\              [--version X.Y.Z]
     \\       matrix --list
     \\       matrix report --dir DIR --root DIR
     \\
@@ -91,6 +93,7 @@ pub fn parseArgs(argv: []const []const u8) ArgError!Cell {
         .timeout_s = if (raw.get(.timeout)) |t| try args.int(u32, t, 1, 3600) else null,
         .passphrase = if (raw.get(.passphrase)) |p| try args.path(p) else null,
         .result = if (raw.get(.result)) |p| try args.path(p) else null,
+        .version = raw.get(.version),
         // 09-testing MX-09: one word each of QEMU's guestfwd.
         .repo = if (repo_given == 0) null else .{
             .dir = try absolute(try args.path(raw.get(.repo).?)),
@@ -235,6 +238,7 @@ fn runCell(init: std.process.Init, arena: std.mem.Allocator, w: *std.Io.Writer, 
         .qmp = work.qmp,
         .screen_stem = work.screen_stem,
         .passphrase = passphrase,
+        .version = cell.version,
     });
 }
 

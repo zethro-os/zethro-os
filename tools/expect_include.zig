@@ -43,3 +43,12 @@ fn readPart(gpa: std.mem.Allocator, io: std.Io, dir: std.Io.Dir, name: []const u
         return error.NestedInclude;
     return text;
 }
+
+/// 09-testing sec. 3, 08-pipeline RL-10: `@VERSION@` replaced by `version`, the version of
+/// `build.zig.zon`, of digits, dots, `+` and `~` alone. The result is `gpa`'s.
+pub fn withVersion(gpa: std.mem.Allocator, text: []const u8, version: []const u8) ![]u8 {
+    if (version.len == 0 or version.len > 32) return error.BadVersion;
+    for (version) |c| if (!std.ascii.isDigit(c) and c != '.' and c != '+' and c != '~')
+        return error.BadVersion;
+    return std.mem.replaceOwned(u8, gpa, text, "@VERSION@", version);
+}

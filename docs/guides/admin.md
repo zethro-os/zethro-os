@@ -204,8 +204,13 @@ This section is for the machine that builds Zethro OS, not for an installed syst
 QEMU matrix (09-testing MX-15) runs each night from two units in `conf/host/`, which the
 administrator installs and enables; nothing in the repository enables them. The service runs
 as `zethro` in a clone kept for it, `/store/zethro/nightly`, brings it up to date with
-`git pull --ff-only`, then runs `zig build matrix -Dcache=/store/zethro/cache`; the report is
-`zig-out/matrix/report.md` in that clone, and the unit fails when a cell failed. The cache's
+`git checkout main` and `git pull --ff-only`, looks for a Debian point release with `zig
+build point-release`, which pins a new one on the branch `dev/point-<major>.<minor>` and
+pushes it (`docs/RELEASING.md`), then runs `zig build matrix -Dcache=/store/zethro/cache`
+on what it has; the report is `zig-out/matrix/report.md` in that clone, and the unit fails
+when a cell failed. The push needs the clone's `origin` to accept the `zethro` user's
+pushes; without that, a night that finds a point release fails at the push, before the
+matrix. The cache's
 `run` directory must be the tmpfs of `tests/matrix/README.md`.
 
 ```

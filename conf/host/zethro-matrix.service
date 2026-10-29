@@ -1,7 +1,9 @@
 # SPDX-License-Identifier: BSD-2-Clause
 # 09-testing MX-15: the nightly run of the full matrix on the build machine, not on an image.
-# It runs in a clone kept for it, brought up to date with main first, and writes
-# zig-out/matrix/report.md there; the unit fails when a cell failed. Installed and enabled by
+# It runs in a clone kept for it, brought up to date with main first; looks for a Debian
+# point release, which it pins, commits on dev/point-<major>.<minor> and pushes (08-pipeline
+# RL-01 to RL-03, docs/RELEASING.md); then writes zig-out/matrix/report.md there, of that
+# commit when there was one; the unit fails when a cell failed. Installed and enabled by
 # the build machine's administrator (docs/guides/admin.md); the clone and the cache are named
 # here and changed with a drop-in.
 [Unit]
@@ -14,7 +16,9 @@ Type=oneshot
 User=zethro
 Group=zethro
 WorkingDirectory=/store/zethro/nightly
+ExecStartPre=/usr/bin/git checkout -q main
 ExecStartPre=/usr/bin/git pull --ff-only
+ExecStartPre=/opt/zig/zig build point-release -Dcache=/store/zethro/cache -Dcommit=true -Dpush=true
 ExecStart=/opt/zig/zig build matrix -Dcache=/store/zethro/cache
 TimeoutStartSec=16h
 Nice=10

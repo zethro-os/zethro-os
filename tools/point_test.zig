@@ -283,3 +283,14 @@ test "the committed pool.lock's header is lockHeader's own output (RL-03)" {
     try point.lockHeader(&w.writer, now, &day);
     try testing.expectEqualStrings(lock_text[0..end], w.written());
 }
+
+test "listFiles: an edition's lists with the included server.list, the firmware's, the options" {
+    const d = point.listFiles(.desktop, .bios);
+    const want_d = [_][]const u8{ "server.list", "desktop.list", "bios.list", "options.list" };
+    try testing.expectEqual(want_d.len, d.len);
+    for (want_d, d) |w, g| try testing.expectEqualStrings(w, g);
+    const s = point.listFiles(.server, .uefi);
+    const want_s = [_][]const u8{ "server.list", "server-only.list", "uefi.list", "options.list" };
+    try testing.expectEqual(want_s.len, s.len);
+    for (want_s, s) |w, g| try testing.expectEqualStrings(w, g);
+}

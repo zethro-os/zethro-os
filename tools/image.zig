@@ -47,6 +47,8 @@ pub const Options = struct {
     /// 09-testing MX-13: a test image's variant, encryption and a static address.
     encrypt: ?bool = null,
     static: ?bool = null,
+    /// 09-testing MX-17: the server's test image with the security options answered.
+    options: bool = false,
     /// 08-pipeline PB-01: the commit date, or `SOURCE_DATE_EPOCH` without git.
     epoch: ?[]const u8 = null,
     /// The environment, which `xorriso` gets with the date set.
@@ -70,6 +72,7 @@ const Opt = enum {
     update,
     encrypt,
     network,
+    options,
     theme,
     skin,
     di,
@@ -79,7 +82,7 @@ const usage =
     \\usage: image --base ISO --sha256 HEX --cache DIR --edition server|desktop
     \\             --version MAJOR.MINOR --variant product|test --root DIR --setup DEB
     \\             --doctor DEB --examples DEB --keyring DEB --update DEB --skin DIR --di FILE
-    \\             [--theme DEB (desktop)]
+    \\             [--theme DEB (desktop)] [--options yes|no (server test image)]
     \\
 ;
 
@@ -103,6 +106,9 @@ pub fn parseArgs(argv: []const []const u8) ArgError!Options {
         return error.BadValue;
     } else null;
     if ((edition == .desktop) != (raw.get(.theme) != null)) return error.MissingOption;
+    // MX-17: the options variant is a server test image's.
+    const options = if (raw.get(.options)) |v| try yesNo(v) else false;
+    if (raw.get(.options) != null and (!is_test or edition != .server)) return error.BadValue;
     return .{
         .base = try args.path(try args.need(raw.get(.base))),
         .sha256 = try args.sha256(try args.need(raw.get(.sha256))),
@@ -124,6 +130,7 @@ pub fn parseArgs(argv: []const []const u8) ArgError!Options {
         .update = try args.path(try args.need(raw.get(.update))),
         .encrypt = encrypt,
         .static = static,
+        .options = options,
         .skin = try args.path(try args.need(raw.get(.skin))),
         .di = try args.path(try args.need(raw.get(.di))),
     };
@@ -148,12 +155,14 @@ pub fn outputName(arena: std.mem.Allocator, o: Options) ![]const u8 {
     return std.fmt.allocPrint(arena, name, .{ o.version, o.edition, v });
 }
 
-/// MX-13: `<encrypted or plain>-<dhcp or static>` of a test image, null for a product image.
+/// MX-13: `<encrypted or plain>-<dhcp or static>` of a test image, `-options` after it for the
+/// options variant (MX-17), null for a product image.
 pub fn variantOf(arena: std.mem.Allocator, o: Options) !?[]const u8 {
     if (o.variant != .testing) return null;
     const enc = if (o.encrypt.?) "encrypted" else "plain";
     const net = if (o.static.?) "static" else "dhcp";
-    return try std.fmt.allocPrint(arena, "{s}-{s}", .{ enc, net });
+    const opt = if (o.options) "-options" else "";
+    return try std.fmt.allocPrint(arena, "{s}-{s}{s}", .{ enc, net, opt });
 }
 
 fn yesNo(s: []const u8) ArgError!bool {

@@ -65,6 +65,8 @@ pub const Test = struct {
     passphrase: ?[]const u8,
     /// 09-testing MX-08: the installer's network questions answered with a static address.
     static: bool = false,
+    /// 09-testing MX-17: the expert entry's options answered, the doctor on the console.
+    options: bool = false,
 };
 
 /// The static address of 09-testing MX-08 on QEMU's user network, 10.0.2.0/24.
@@ -102,25 +104,13 @@ pub fn preseed(
     for (install) |name| try w.print(" {s}", .{name});
     for (boot) |name| try w.print(" {s}", .{name});
     try w.writeAll("\n");
-    if (test_values) |t| {
-        try w.print("\n{s}\n", .{t.overlay});
-        try w.writeAll("# IN-06: question 4 with the passphrase of this build; question 6," ++
-            " the test key.\n");
-        try w.print("d-i zethro/encrypt boolean {}\n", .{t.passphrase != null});
-        if (t.passphrase) |p| try w.print(
-            "d-i partman-crypto/passphrase password {s}\n" ++
-                "d-i partman-crypto/passphrase-again password {s}\n",
-            .{ p, p },
-        );
-        try w.print("d-i zethro/ssh-key string {s}\n", .{t.key});
-        if (t.static) try w.writeAll(static_answers);
-    }
+    if (test_values) |t| try testAnswers(w, t);
     try w.print(
         "d-i preseed/late_command string sh /cdrom/preseed/late.sh {t}" ++
-            " && sh /cdrom/preseed/sshkey.sh",
+            " && sh /cdrom/preseed/sshkey.sh && sh /cdrom/preseed/options.sh",
         .{edition},
     );
-    if (test_values != null) {
+    if (test_values) |t| {
         // IN-06: the test sudoers entry, checked by visudo.
         try w.writeAll(" && cp /cdrom/zethro/90-zethro-test /target/etc/sudoers.d/90-zethro-test" ++
             " && chmod 0440 /target/etc/sudoers.d/90-zethro-test" ++
@@ -133,6 +123,11 @@ pub fn preseed(
             " && mkdir -p /target/etc/lightdm/lightdm.conf.d" ++
                 " && cp /cdrom/zethro/90-zethro-test.conf /target/etc/lightdm/lightdm.conf.d/",
         );
+        // IN-06: the options variant runs the doctor on the console after stage 2 (MX-17).
+        if (t.options) try w.writeAll(
+            " && cp /cdrom/zethro/zethro-test-doctor.service /target/etc/systemd/system/" ++
+                " && in-target systemctl enable zethro-test-doctor.service",
+        );
         // IN-10: the audit last, on the product and the test preseed of this image.
         try w.print(
             " && /tmp/zethro-di questions /var/log/syslog /cdrom/preseed/zethro-{t}-{s}.cfg" ++
@@ -141,6 +136,25 @@ pub fn preseed(
         );
     }
     try w.writeAll("\n");
+}
+
+/// IN-06: the overlay, questions 4 and 6 answered, the static address of MX-08 and the
+/// options of IN-14 for the variants that take them.
+fn testAnswers(w: *Io.Writer, t: Test) Io.Writer.Error!void {
+    try w.print("\n{s}\n", .{t.overlay});
+    try w.writeAll("# IN-06: question 4 with the passphrase of this build; question 6," ++
+        " the test key.\n");
+    try w.print("d-i zethro/encrypt boolean {}\n", .{t.passphrase != null});
+    if (t.passphrase) |p| try w.print(
+        "d-i partman-crypto/passphrase password {s}\n" ++
+            "d-i partman-crypto/passphrase-again password {s}\n",
+        .{ p, p },
+    );
+    try w.print("d-i zethro/ssh-key string {s}\n", .{t.key});
+    if (t.static) try w.writeAll(static_answers);
+    // IN-14: every security option, the options variant alone.
+    if (t.options) try w.writeAll("# IN-14: the options variant (09-testing MX-17).\n" ++
+        "d-i zethro/options multiselect usbguard, auditd, strict\n");
 }
 
 /// The key one line of printable ASCII; the passphrase 24 to 64 letters and digits.
@@ -162,15 +176,23 @@ pub const Menu = struct {
 const kernel = "/install.amd/vmlinuz";
 /// IN-06: the unattended test install runs the text frontend on the first serial port and
 /// passes the console to the installed system (the options after `---`).
-/// IN-10: it also logs the debconf protocol for the question audit.
-const test_options = "auto=true priority=critical DEBIAN_FRONTEND=text DEBCONF_DEBUG=developer" ++
+/// IN-10: it also logs the debconf protocol for the question audit, at the priority the
+/// product install uses, Debian's default, so the audit sees what a user sees.
+const test_options = "auto=true priority=high DEBIAN_FRONTEND=text DEBCONF_DEBUG=developer" ++
     " console=ttyS0,115200n8 --- console=ttyS0,115200n8";
 /// IN-12: the graphical entries load the skin after Debian's initrd.
 const gtk_initrd = "/install.amd/gtk/initrd.gz";
 const skin_initrd = "/install.amd/gtk/zethro-skin.cpio";
 
 /// `screens`: the graphical entry of a test image for the screenshot cells (IN-06, MX-16).
-const Entry = union(enum) { testing: Edition, screens: Edition, install: Edition, expert, rescue };
+/// `expert`: the image's edition with its preseed at priority low (03-installer sec. 1, IN-14).
+const Entry = union(enum) {
+    testing: Edition,
+    screens: Edition,
+    install: Edition,
+    expert: Edition,
+    rescue,
+};
 
 /// The menu in order: the test entry and the screens entry first in test images, the image's
 /// edition before the other one, then expert and rescue (03-installer sec. 1).
@@ -181,7 +203,7 @@ fn menuEntries(menu: Menu) [6]?Entry {
         if (menu.testing) .{ .screens = menu.edition } else null,
         .{ .install = menu.edition },
         .{ .install = other },
-        .expert,
+        .{ .expert = menu.edition },
         .rescue,
     };
 }
@@ -191,7 +213,7 @@ pub fn title(w: *Io.Writer, e: Entry) !void {
         .testing => |ed| try w.print("Install Zethro OS {t}, unattended test", .{ed}),
         .screens => |ed| try w.print("Install Zethro OS {t}, screens", .{ed}),
         .install => |ed| try w.print("Install Zethro OS {t}", .{ed}),
-        .expert => try w.writeAll("Install (expert, all questions)"),
+        .expert => try w.writeAll("Install Zethro OS, expert"),
         .rescue => try w.writeAll("Rescue"),
     }
 }
@@ -222,7 +244,11 @@ fn options(w: *Io.Writer, e: Entry, recipe: []const u8) !void {
                 "theme=dark vga=788 --- quiet",
             .{ ed, recipe, recipe_file, recipe },
         ),
-        .expert => try w.writeAll("priority=low theme=dark vga=788 ---"),
+        .expert => |ed| try w.print(
+            "auto=true priority=low preseed/file=/cdrom/preseed/zethro-{t}-{s}.cfg " ++
+                "{s}{s}.recipe theme=dark vga=788 --- quiet",
+            .{ ed, recipe, recipe_file, recipe },
+        ),
         .rescue => try w.writeAll("rescue/enable=true theme=dark vga=788 --- quiet"),
     }
 }

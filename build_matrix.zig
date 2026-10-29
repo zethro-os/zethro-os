@@ -89,6 +89,8 @@ pub fn imageRun(c: *Ctx, e: cells.Edition, variant: ?cells.Image) *Step {
         "--encrypt", if (v.encrypted) "yes" else "no",
         "--network", if (v.static) "static" else "dhcp",
     });
+    // MX-17: the options variant, a server test image's alone.
+    if (variant) |v| if (v.options) run.addArgs(&.{ "--options", "yes" });
     run.addArg("--di");
     run.addArtifactArg(p.di.?);
     run.step.dependOn(p.tools);
@@ -139,6 +141,7 @@ fn cellRun(c: *Ctx, cell: cells.Cell, index: usize, out: []const u8, repo: []con
         .fresh => if (cell.edition == .desktop) "2400" else "1500",
         .previous, .update => "2400",
         .screens => "900",
+        .options => "2400",
     };
     const run = b.addRunArtifact(c.t.matrix);
     run.setCwd(b.path(""));
@@ -172,7 +175,12 @@ fn cellRun(c: *Ctx, cell: cells.Cell, index: usize, out: []const u8, repo: []con
 }
 
 pub fn imageOf(cell: cells.Cell) cells.Image {
-    return .{ .edition = cell.edition, .encrypted = cell.encrypted, .static = cell.static };
+    return .{
+        .edition = cell.edition,
+        .encrypted = cell.encrypted,
+        .static = cell.static,
+        .options = cell.path == .options,
+    };
 }
 
 fn previousVersion(c: *Ctx) []const u8 {

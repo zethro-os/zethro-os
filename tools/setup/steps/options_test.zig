@@ -147,8 +147,8 @@ test "the strict profile of HD-16: SSH's chain emptied, outbound updates, DNS an
         "oif \"lo\" accept",
         "udp sport 68 udp dport 67 accept",
         "udp sport 546 udp dport 547 accept",
-        "icmpv6 type { nd-router-solicit, nd-neighbor-solicit, nd-neighbor-advert, " ++
-            "mld2-listener-report } accept",
+        "icmpv6 type { nd-router-solicit, nd-neighbor-solicit, nd-neighbor-advert } accept",
+        "icmpv6 type mld2-listener-report accept",
         "meta skuid \"systemd-resolve\" udp dport 53 accept",
         "meta skuid \"systemd-resolve\" tcp dport { 53, 853 } accept",
         "meta skuid \"systemd-timesync\" udp dport 123 accept",

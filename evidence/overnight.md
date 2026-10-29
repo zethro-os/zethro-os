@@ -13,3 +13,4 @@ mode, decision of the project owner, 2026-10-29): the time, the increment, its s
 | 2026-10-29 07:35 | D08.2 | `review`: nightly run 32 of 32 at `a202ebd`, quick 3 of 3; D09.1 next |
 | 2026-10-29 07:47 | D09.1 | `review`: the site from the repository, every page checked; quick 3 of 3 at `4dd6845`; D10.1 next |
 | 2026-10-29 07:49 | D10.1 | Blocked, not started: sched_ext absent from Debian 13's kernel (R-RT-01), R-SEC-10 against the six questions, the release key, the hardware checklist; evidence/D10.1.md |
+| 2026-10-29 13:35 | D10.1 | Owner's D10 decisions in; specification, tests and code committed; quick matrix next |

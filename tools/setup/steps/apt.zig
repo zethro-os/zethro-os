@@ -20,6 +20,7 @@ const step = @import("../step.zig");
 const pkglist = @import("../../pkglist.zig");
 const poollock = @import("../../poollock.zig");
 const sha256 = @import("../../sha256.zig");
+const choices = @import("../choices.zig");
 
 pub const pool_dir = "var/lib/zethro/pool";
 pub const record = "var/lib/zethro/packages.list";
@@ -53,7 +54,7 @@ fn aptConfig(c: *step.Ctx, candidate: []const u8) anyerror![]const []const u8 {
 pub const step_def: step.Step = .{ .name = "apt", .check = check, .apply = apply };
 
 /// The packages of the edition's lists and the firmware's boot loader list, in list order,
-/// without this repository's own packages.
+/// without this repository's own packages; then those of the chosen options (PK-06).
 pub fn names(c: *step.Ctx) ![]const []const u8 {
     var out: std.ArrayList([]const u8) = .empty;
     var files: std.ArrayList([]const u8) = .empty;
@@ -69,6 +70,7 @@ pub fn names(c: *step.Ctx) ![]const []const u8 {
             if (!std.mem.startsWith(u8, e.name, "zethro-")) try out.append(c.arena, e.name);
         }
     }
+    try out.appendSlice(c.arena, try choices.packages(c.arena, try choices.read(c)));
     return out.items;
 }
 

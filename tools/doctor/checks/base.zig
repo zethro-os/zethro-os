@@ -1,12 +1,14 @@
 // SPDX-License-Identifier: BSD-2-Clause
 //! Doctor checks of the base (09-testing sec. 5): R-BASE-02, every listed package installed
-//! (02-base PK-02, the listed part); R-INST-02, the stage files and SSH; R-INST-03, the marker
-//! of a passed stage 2 (03-installer ST-08).
+//! (02-base PK-02, the listed part, with the packages of the chosen options, PK-06); R-INST-02,
+//! the stage files and SSH, off under the strict profile of R-SEC-10; R-INST-03, the marker of
+//! a passed stage 2 (03-installer ST-08).
 
 const std = @import("std");
 const step = @import("../../setup/step.zig");
 const Report = @import("../report.zig").Report;
 const apt = @import("../../setup/steps/apt.zig");
+const options = @import("options.zig");
 
 pub fn packages(c: *step.Ctx, r: *Report) !void {
     const want = try apt.names(c);
@@ -28,6 +30,7 @@ pub fn stage(c: *step.Ctx, r: *Report) !void {
     if (std.mem.eql(u8, stage_text, "1") or std.mem.eql(u8, stage_text, "2")) {
         try r.add(.ok, "R-INST-02", "stage {s}", .{stage_text});
     } else try r.add(.fail, "R-INST-02", "stage file holds no stage", .{});
+    if (try options.strict(c)) return r.add(.ok, "R-INST-02", options.ssh_off, .{});
     const ssh = try c.run(&.{ "systemctl", "is-active", "ssh.service" });
     if (std.mem.eql(u8, std.mem.trimEnd(u8, ssh.stdout, "\n"), "active")) {
         try r.add(.ok, "R-INST-02", "SSH running", .{});

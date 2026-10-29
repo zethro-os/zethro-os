@@ -32,6 +32,7 @@ pub const steps = [_]step.Step{
     @import("setup/steps/network.zig").step_def,
     @import("setup/steps/ssh.zig").step_def,
     @import("setup/steps/security.zig").step_def,
+    @import("setup/steps/options.zig").step_def,
     @import("setup/steps/desktop.zig").step_def,
     @import("setup/steps/examples.zig").step_def,
 };
@@ -189,6 +190,8 @@ test {
     _ = @import("setup/steps/editors.zig");
     _ = @import("setup/steps/examples.zig");
     _ = @import("setup/steps/hardening.zig");
+    _ = @import("setup/steps/options.zig");
+    _ = @import("setup/choices.zig");
     _ = @import("setup/steps/mounts.zig");
     _ = @import("setup/steps/security.zig");
     _ = @import("setup/steps/desktop.zig");
@@ -198,9 +201,10 @@ test {
 }
 
 test "steps in the order of 03-installer sec. 3: upstream before shell, examples last" {
+    // ST-16: the security options after the baseline they add to.
     const want = [_][]const u8{
-        "check",    "apt",     "grub",     "upstream", "shell", "network", "ssh",
-        "security", "desktop", "examples",
+        "check",    "apt",     "grub",    "upstream", "shell", "network", "ssh",
+        "security", "options", "desktop", "examples",
     };
     try testing.expectEqual(want.len, steps.len);
     for (want, 0..) |w, i| try testing.expectEqualStrings(w, steps[i].name);

@@ -21,6 +21,17 @@ pub const autologin = "# Test images only (03-installer IN-06; SC-10): the test 
     "logs in after the greeter has shown for 30 seconds.\n[Seat:*]\nautologin-user=tester\n" ++
     "autologin-user-timeout=30\n";
 
+/// IN-06, 09-testing MX-17: `zethro-test-doctor.service` of the options variant, which has no
+/// SSH: the doctor once stage 2 is done, before the login prompts, its lines on the console.
+pub const doctor_unit = "# Test images only (03-installer IN-06; SC-10): the doctor on the " ++
+    "serial console after stage 2, since the strict profile turns SSH off (09-testing MX-17)." ++
+    "\n[Unit]\nDescription=Zethro doctor on the console, test image\n" ++
+    "After=zethro-setup.service\nBefore=getty.target serial-getty@ttyS0.service\n" ++
+    "ConditionPathExists=/var/lib/zethro/setup.done\n" ++
+    "\n[Service]\nType=oneshot\nExecStart=/usr/sbin/zethro-doctor\nSuccessExitStatus=2\n" ++
+    "StandardOutput=journal+console\nStandardError=journal+console\n" ++
+    "\n[Install]\nWantedBy=multi-user.target\n";
+
 const testing = std.testing;
 
 fn has(text: []const u8, part: []const u8) bool {

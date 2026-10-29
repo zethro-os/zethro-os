@@ -41,7 +41,7 @@ test "read: no file is no option; the file of the system otherwise" {
 test "packages: those of options.list the chosen options need, in list order (PK-06)" {
     var a: std.heap.ArenaAllocator = .init(testing.allocator);
     defer a.deinit();
-    var all: choices.Set = .initFull();
+    var all: choices.Set = .full;
     const names = try choices.packages(a.allocator(), all);
     try testing.expectEqual(@as(usize, 2), names.len);
     try testing.expectEqualStrings("usbguard", names[0]);
@@ -51,7 +51,7 @@ test "packages: those of options.list the chosen options need, in list order (PK
     try testing.expectEqual(@as(usize, 1), one.len);
     try testing.expectEqualStrings("auditd", one[0]);
     // The strict profile is settings alone.
-    var strict: choices.Set = .initEmpty();
+    var strict: choices.Set = .empty;
     strict.insert(.strict);
     try testing.expectEqual(@as(usize, 0), (try choices.packages(a.allocator(), strict)).len);
 }

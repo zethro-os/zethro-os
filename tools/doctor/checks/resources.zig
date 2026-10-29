@@ -190,7 +190,7 @@ pub fn share(before: u64, after: u64, seconds: u64) u64 {
 
 /// The content of a `/proc` file, or null when it does not exist. Read to its end: the kernel
 /// reports a size of 0 for these files, so a read sized by `stat` gets nothing (E, D03.1).
-fn readProc(c: *step.Ctx, rel: []const u8) !?[]const u8 {
+pub fn readProc(c: *step.Ctx, rel: []const u8) !?[]const u8 {
     const file = c.root.openFile(c.io, rel, .{}) catch |err| switch (err) {
         error.FileNotFound => return null,
         else => return err,

@@ -3,13 +3,14 @@
 //! and its renderer; R-NET-02 each tool of 06 sec. 4 by name; R-NET-03 `netplan generate`
 //! (NP-03); with R-NET-01 and R-NET-03, each static address of the netplan file read back
 //! from the file and from its interface (NP-03, D06.2); R-NET-04 sshd's effective
-//! configuration (`sshd -T`, SS-01 to SS-05); R-NET-05 timesyncd and resolved running, the
-//! stub link, the resolver drop-in.
+//! configuration (`sshd -T`, SS-01 to SS-05), or SSH off under the strict profile of
+//! R-SEC-10; R-NET-05 timesyncd and resolved running, the stub link, the resolver drop-in.
 
 const std = @import("std");
 const step = @import("../../setup/step.zig");
 const Report = @import("../report.zig").Report;
 const net_step = @import("../../setup/steps/network.zig");
+const options = @import("options.zig");
 
 /// The commands of 06-network sec. 4 and R-NET-02, with `bridge` and `ssh-keygen`.
 pub const tools = [_][]const u8{
@@ -125,8 +126,10 @@ pub fn sshd(c: *step.Ctx, r: *Report) !void {
     if (r.count(.fail) == before) try r.add(.ok, id, "sshd: keys, no root, modern algorithms", .{});
 }
 
-/// R-NET-04: sshd's configuration, then on the server its fail2ban jail.
+/// R-NET-04: sshd's configuration, then on the server its fail2ban jail; under the strict
+/// profile one line, SSH off.
 pub fn ssh(c: *step.Ctx, r: *Report) !void {
+    if (try options.strict(c)) return r.add(.ok, "R-NET-04", options.ssh_off, .{});
     try sshd(c, r);
     try jail(c, r);
 }

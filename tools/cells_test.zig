@@ -41,6 +41,9 @@ test "the screenshot cells: the plain DHCP server image, both firmwares, apart (
     try testing.expect(find(&cells.screens, "bios-server-2g-plain-dhcp-screens") != null);
     for (cells.screens) |c| try testing.expectEqual(cells.Path.screens, c.path);
     try testing.expectEqual(@as(usize, 35), cells.all.len);
+    // MX-15: the nightly run and its report, the 30 then the screenshot cells.
+    try testing.expectEqual(@as(usize, 32), cells.nightly.len);
+    try testing.expectEqual(cells.Path.screens, cells.nightly[31].path);
 }
 
 test "the previous release's cells are those its two test images make (MX-12)" {

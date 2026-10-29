@@ -1,0 +1,5 @@
+# SPDX-License-Identifier: BSD-2-Clause
+expect ok   R-DESK-06 GRUB drop-in
+expect ok   R-DESK-06 GRUB theme in /boot/grub/themes/zethro
+expect ok   R-DESK-06 Plymouth theme zethro
+expect ok   R-TOOL-01 a new shell opens within the limit of SH-04

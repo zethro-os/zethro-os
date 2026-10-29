@@ -1,0 +1,7 @@
+# SPDX-License-Identifier: BSD-2-Clause
+# A stage 2 step or a doctor check that fails ends the cell at once.
+forbid FAIL R-
+forbid : FAIL
+forbid warn R-
+forbid skip R-TOOL-01
+forbid skip R-BASE-03

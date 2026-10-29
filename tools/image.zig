@@ -337,11 +337,31 @@ test "outputName follows PB-04, marks test images" {
         "zethro-os-0.1-server-amd64.iso",
         try outputName(arena.allocator(), o),
     );
-    const t = try parseArgs(&withArg("--variant", "test"));
+    // 09-testing MX-13: a test image by its variant, which only a test image takes.
+    const test_args = withArg("--variant", "test") ++ [_][]const u8{
+        "--encrypt", "yes", "--network", "dhcp",
+    };
+    const t = try parseArgs(&test_args);
     try testing.expectEqualStrings(
-        "zethro-os-0.1-server-amd64-test.iso",
+        "zethro-os-0.1-server-amd64-test-encrypted-dhcp.iso",
         try outputName(arena.allocator(), t),
     );
+    try testing.expect(t.encrypt.? and !t.static.?);
+    const plain = withArg("--variant", "test") ++ [_][]const u8{
+        "--encrypt", "no", "--network", "static",
+    };
+    const p = try parseArgs(&plain);
+    try testing.expectEqualStrings(
+        "zethro-os-0.1-server-amd64-test-plain-static.iso",
+        try outputName(arena.allocator(), p),
+    );
+    try testing.expectEqualStrings("plain-static", (try variantOf(arena.allocator(), p)).?);
+    try testing.expectError(error.MissingOption, parseArgs(&withArg("--variant", "test")));
+    const product_variant = good_args ++ [_][]const u8{ "--encrypt", "yes", "--network", "dhcp" };
+    try testing.expectError(error.BadValue, parseArgs(&product_variant));
+    const maybe = [_][]const u8{ "--encrypt", "maybe", "--network", "dhcp" };
+    const bad = withArg("--variant", "test") ++ maybe;
+    try testing.expectError(error.BadValue, parseArgs(&bad));
 }
 
 test "poolNames reads the quoted listing of xorriso" {

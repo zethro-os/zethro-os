@@ -1,0 +1,19 @@
+# SPDX-License-Identifier: BSD-2-Clause
+# Matrix cell (09-testing sec. 2, MX-11): UEFI, server, 2 GiB, 4 CPUs, encrypted,
+# a static address, fresh.
+timeout 3600
+include uefi
+include install
+include unlock
+include stage2-server
+include login
+include doctor
+expect ok   R-INST-05 / on LUKS2
+include doctor-server
+include doctor-static
+expect ok   R-NET-04 fail2ban sshd jail: maxretry 5, findtime 600, bantime 3600
+include doctor-end
+include repo
+include lynis
+include forbids
+include reboot-encrypted

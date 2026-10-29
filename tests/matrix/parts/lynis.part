@@ -1,0 +1,4 @@
+# SPDX-License-Identifier: BSD-2-Clause
+# 07-security HD-03, 09-testing MX-04: the audit on the finished system.
+ssh lynis
+expect lynis: index

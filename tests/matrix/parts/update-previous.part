@@ -1,0 +1,25 @@
+# SPDX-License-Identifier: BSD-2-Clause
+# 09-testing MX-12: a system of the previous release updates to the current one with its
+# own zethro-update, passes the doctor, and the undo restores the previous release.
+ssh update
+expect zethro-update: release 0.7.0
+expect zethro-update: zethro source verified
+expect zethro-update: zethro-setup 0.7.0 -> 0.8.0
+expect zethro-doctor:
+expect zethro-update: done, release 0.8.0
+ssh versions
+expect ii zethro-setup 0.8.0 installed
+expect ii zethro-update 0.8.0 installed
+expect release 0.8.0
+ssh doctor
+expect zethro-setup: no change
+expect ok   R-PIPE-04 zethro-keyring 0.8.0
+expect zethro-doctor:
+ssh undo
+expect zethro-update: undo: zethro-setup 0.7.0
+expect zethro-doctor:
+expect zethro-update: done, release 0.7.0
+ssh versions
+expect ii zethro-setup 0.7.0 installed
+expect ii zethro-update 0.7.0 installed
+expect release 0.7.0

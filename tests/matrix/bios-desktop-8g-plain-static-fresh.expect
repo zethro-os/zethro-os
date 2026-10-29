@@ -1,0 +1,17 @@
+# SPDX-License-Identifier: BSD-2-Clause
+# Matrix cell (09-testing sec. 2, MX-11): BIOS, desktop, 8 GiB, 4 CPUs, plain,
+# a static address, fresh.
+timeout 3600
+include install
+include stage2-desktop
+include login
+include desktop-session
+include doctor
+expect ok   R-INST-05 plain disk
+include doctor-desktop
+include doctor-static
+include doctor-end
+include desktop-screens
+include repo
+include lynis
+include forbids

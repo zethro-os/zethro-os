@@ -153,6 +153,13 @@ test "sendKeyCommand: the keys pressed together, by QEMU key name" {
     );
 }
 
+test "resetCommand: system_reset, the guest's reset button (09-testing MX-14)" {
+    var out: Io.Writer.Allocating = .init(testing.allocator);
+    defer out.deinit();
+    try resetCommand(&out.writer);
+    try testing.expectEqualStrings("{\"execute\":\"system_reset\"}\n", out.written());
+}
+
 test "validKeys: one to three names of a-z, 0-9, _" {
     try std.testing.expect(validKeys("ret"));
     try std.testing.expect(validKeys("ctrl-alt-f2"));

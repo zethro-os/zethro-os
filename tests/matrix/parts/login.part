@@ -1,0 +1,3 @@
+# SPDX-License-Identifier: BSD-2-Clause
+expect Debian GNU/Linux 13 zethro ttyS0
+end login:

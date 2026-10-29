@@ -60,6 +60,22 @@ test "readSome: the bytes there, a timeout on silence, closed at the end" {
     try testing.expectEqual(Read.closed, try readSome(fds[0], &buf, 10));
 }
 
+test "drainUntil: stops when told, and the descriptor stays open for the next phase" {
+    const fds = try pipe();
+    defer _ = linux.close(fds[0]);
+    defer _ = linux.close(fds[1]);
+    _ = linux.write(fds[1], "a\n", 2);
+    var out: [16]u8 = undefined;
+    var w: std.Io.Writer = .fixed(&out);
+    var stop: std.atomic.Value(bool) = .init(true);
+    // Told to stop before it starts: it copies what is there and returns.
+    try drainUntil(fds[0], &w, &stop);
+    try testing.expectEqualStrings("a\n", w.buffered());
+    _ = linux.write(fds[1], "b", 1);
+    var buf: [4]u8 = undefined;
+    try testing.expectEqual(Read{ .data = 1 }, try readSome(fds[0], &buf, 10));
+}
+
 test "drain: everything up to the close, in order" {
     const fds = try pipe();
     defer _ = linux.close(fds[0]);

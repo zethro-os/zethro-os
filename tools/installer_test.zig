@@ -353,6 +353,10 @@ test "the security options: a multiselect of substituted choices, no default (IN
     try testing.expect(std.mem.indexOf(u8, stanza, "\nChoices-C: ${CHOICES}\n") != null);
     try testing.expect(std.mem.indexOf(u8, stanza, "\nChoices: ${DESCRIPTIONS}\n") != null);
     try testing.expect(std.mem.indexOf(u8, stanza, "\nDefault:") == null);
+    // IN-14: the chosen options' packages installed in stage 1, from the image.
+    const script = @embedFile("preseed_options");
+    try testing.expect(std.mem.indexOf(u8, script, "db_input low zethro/options") != null);
+    try testing.expect(std.mem.indexOf(u8, script, "apt-install $packages") != null);
     // Asked at priority low by the expert entry alone, so it is none of the six.
     try testing.expect(sixQuestion("zethro/options") == null);
 }

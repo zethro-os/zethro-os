@@ -51,3 +51,34 @@ test "the build of the tag: its own image step, test images, its cache, a key of
     try testing.expectEqual(want.len, argv.len);
     for (want, argv) |w, g| try testing.expectEqualStrings(w, g);
 }
+
+test "the Debian packages this tree's lock adds over the previous one's, by file (MX-12)" {
+    var a: std.heap.ArenaAllocator = .init(testing.allocator);
+    defer a.deinit();
+    const old =
+        \\# header
+        \\
+        \\Package: curl
+        \\Version: 8.14.1-2
+        \\Filename: pool/main/c/curl/curl_8.14.1-2_amd64.deb
+        \\Size: 1
+        \\SHA256: 00
+        \\
+    ;
+    const new = old ++
+        \\
+        \\Package: bpftool
+        \\Version: 7.5.0+6.12.107-1
+        \\Filename: pool/main/l/linux/bpftool_7.5.0+6.12.107-1_amd64.deb
+        \\Size: 1
+        \\SHA256: 00
+        \\
+    ;
+    const added = try previous.newDebs(a.allocator(), new, old);
+    try testing.expectEqual(@as(usize, 1), added.len);
+    try testing.expectEqualStrings("bpftool_7.5.0+6.12.107-1_amd64.deb", added[0]);
+    try testing.expectEqual(@as(usize, 0), (try previous.newDebs(a.allocator(), old, old)).len);
+    // A file name outside the allow-list of a pool name is refused.
+    const bad = old ++ "\nFilename: pool/main/x/x/../../etc_1_all.deb\n";
+    try testing.expectError(error.BadLock, previous.newDebs(a.allocator(), bad, old));
+}

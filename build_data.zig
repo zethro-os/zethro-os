@@ -21,6 +21,7 @@ pub const files = [_][2][]const u8{
     .{ "preseed_screens", "conf/preseed/screens.cfg" },
     .{ "preseed_encrypt", "conf/preseed/encrypt.sh" },
     .{ "preseed_bootdev", "conf/preseed/bootdev.sh" },
+    .{ "preseed_options", "conf/preseed/options.sh" },
     .{ "theme_mark", "theme/mark/zethro-mark.svg" },
     .{ "conf_grub_dropin", "conf/grub/zethro.cfg" },
     .{ "conf_resolved", "conf/resolved.conf" },

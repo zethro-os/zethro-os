@@ -160,12 +160,12 @@ boot (the doctor waits for it), and the disk used by the installed file systems,
 edition's limits; the memory is judged on a machine whose `MemTotal` is at most the memory
 of the edition's smallest cell, 2048 MiB for the server and 8192 MiB for the desktop, as
 R-BASE-03 states, and on a larger one reported as skipped with its figure (E, D08.1: the
-server at 8 GiB used 377 to 421 MiB, at 2 GiB 275 to 361 MiB); on the desktop, after a graphical session has been idle, also the CPU of
-every other process over 10 seconds, at most 2 percent (04 sec. 4); without a session the
-desktop's idle figures are reported as not measured. A client socket of systemd-networkd's
-DHCP client (UDP 68, 546) is a client, not a listening service (R-SEC-05). In a cell, `ssh
-doctor` runs stage 2 again and then the doctor through the test sudoers entry; both must
-pass.
+server at 8 GiB used 377 to 421 MiB, at 2 GiB 275 to 361 MiB); on the desktop, after a
+graphical session has been idle, also the CPU of every other process over 10 seconds, at
+most 2 percent (04 sec. 4); without a session the desktop's idle figures are reported as not
+measured. A client socket of systemd-networkd's DHCP client (UDP 68, 546) is a client, not a
+listening service (R-SEC-05). In a cell, `ssh doctor` runs stage 2 again and then the doctor
+through the test sudoers entry; both must pass.
 
 From D06.1 (release 0.6): R-INST-05 reads the header of each volume `/etc/crypttab` names
 (its `UUID=` source under `/dev/disk/by-uuid/`) and passes when each is LUKS2 (the magic

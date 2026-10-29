@@ -1,6 +1,6 @@
 # Building Zethro OS
 
-Revision 10, 2026-10-29. How to build and test this repository on the build machine
+Revision 11, 2026-10-29. How to build and test this repository on the build machine
 (08-pipeline sec. 1). `zig build` is the only entry point (STANDARD LG-04).
 
 ## 1. Build machine

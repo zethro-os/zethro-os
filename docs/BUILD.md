@@ -1,6 +1,6 @@
 # Building Zethro OS
 
-Revision 11, 2026-10-29. How to build and test this repository on the build machine
+Revision 12, 2026-10-29. How to build and test this repository on the build machine
 (08-pipeline sec. 1). `zig build` is the only entry point (STANDARD LG-04).
 
 ## 1. Build machine
@@ -19,6 +19,7 @@ of the build machine on the date of this document (V, `dpkg -l`).
 | Shell script check | `shellcheck` (0.10.0-1), optional | `tools/lint.zig` (LG-02); without it, scripts are reported as not run |
 | Signature checks by hand | `gpgv`, `debian-keyring` | Verifying a stock image (evidence of D01.1) |
 | Image tree | `xorriso` | `tools/image.zig`: pool listing and the image rebuild |
+| GRUB font | `grub-common` (`grub-mkfont`, 2.12-9+deb13u2) | `tools/theme.zig`: DejaVu Sans of the pool to `dejavu-sans-16.pf2` (04 BT-02) |
 | Preseed validation | `debconf` (`debconf-set-selections`) | IN-04 |
 | Test key | `openssh-client` (`ssh-keygen`) | IN-06 |
 | Pool fetch, once | `curl` | `tools/image_pool.zig`, a locked file missing from the cache (IN-07) |

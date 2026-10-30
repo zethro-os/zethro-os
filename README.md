@@ -10,7 +10,9 @@ their own licenses.
 
 ## State
 
-Documentation baseline. Development starts with increment D01.1 of `docs/execution_plan.md`.
+Release 1.0 in preparation: releases 0.1 to 0.9 are built (`docs/execution_plan.md`, the
+status table); 1.0 adds what the Zethro Core needs, the security options of the expert
+install, and the release itself. Build and test with `zig build` (`docs/BUILD.md`).
 
 ## In one paragraph
 
@@ -32,8 +34,12 @@ with signatures by the pipeline.
 | `docs/spec/` | The specification, chapters 01 to 09 |
 | `docs/execution_plan.md` | Increments with tasks, evidence and the requirements each closes |
 | `docs/STANDARD.md` | Standard for scripts, configuration and Zig tools |
+| `docs/BUILD.md` | Building and testing on the build machine |
+| `docs/guides/` | The install, user and administrator guides |
+| `SECURITY.md` | Supported releases, reporting a weakness, checking a download |
 | `CONTRIBUTING.md` | Change workflow |
 | `docs/PROCESS.md` | Working instructions for implementing an increment |
+| `evidence/` | One file per increment: what was run and what it showed |
 
 ## Heritage
 

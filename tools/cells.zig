@@ -1,16 +1,16 @@
 // SPDX-License-Identifier: BSD-2-Clause
 //! The cells of the QEMU matrix (09-testing sec. 2, MX-11 to MX-13): the full matrix of the
-//! nightly run, the quick matrix of `zig build check`, and the eight variants of the test
-//! images. Plain data, built at compile time, so `build.zig`, the runner and the lint read
-//! the same list.
+//! nightly run, the quick matrix of `zig build check`, the screenshot and options cells, and
+//! the nine variants of the test images. Plain data, built at compile time, so `build.zig`,
+//! the runner and the lint read the same list.
 
 const std = @import("std");
 
 pub const Firmware = enum { uefi, bios };
 pub const Edition = enum { server, desktop };
-/// MX-11: a fresh install, from the previous release (MX-12), the update cell (MX-10), or a
-/// screenshot cell (MX-16).
-pub const Path = enum { fresh, previous, update, screens };
+/// MX-11: a fresh install, from the previous release (MX-12), the update cell (MX-10), a
+/// screenshot cell (MX-16), or the options cell (MX-17).
+pub const Path = enum { fresh, previous, update, screens, options };
 
 pub const max_name = 64;
 
@@ -24,14 +24,16 @@ pub const Cell = struct {
 
     /// MX-11: `<firmware>-<edition>-<memory>-<encrypted or plain>-<dhcp or static>-<path>`.
     pub fn name(c: Cell, buf: *[max_name]u8) []const u8 {
+        const v = Image.variantOf(c.encrypted, c.static, false);
         return std.fmt.bufPrint(buf, "{t}-{t}-{d}g-{s}-{t}", .{
-            c.firmware, c.edition, c.memory_gib, c.variant(), c.path,
+            c.firmware, c.edition, c.memory_gib, v, c.path,
         }) catch unreachable;
     }
 
-    /// MX-13: the test image's variant, `<encrypted or plain>-<dhcp or static>`.
+    /// MX-13: the test image's variant, `<encrypted or plain>-<dhcp or static>`, with
+    /// `-options` for the options cell (MX-17).
     pub fn variant(c: Cell) []const u8 {
-        return Image.variantOf(c.encrypted, c.static);
+        return Image.variantOf(c.encrypted, c.static, c.path == .options);
     }
 
     pub fn memoryMib(c: Cell) u32 {
@@ -39,24 +41,27 @@ pub const Cell = struct {
     }
 };
 
-/// MX-13: one test image per edition, encryption and network.
+/// MX-13: one test image per edition, encryption and network; MX-17: the ninth, the plain
+/// DHCP server's with the security options.
 pub const Image = struct {
     edition: Edition,
     encrypted: bool,
     static: bool,
+    options: bool = false,
 
     pub fn variant(i: Image) []const u8 {
-        return variantOf(i.encrypted, i.static);
+        return variantOf(i.encrypted, i.static, i.options);
     }
 
-    fn variantOf(encrypted: bool, static: bool) []const u8 {
+    fn variantOf(encrypted: bool, static: bool, options_: bool) []const u8 {
+        if (options_) return "plain-dhcp-options";
         if (encrypted) return if (static) "encrypted-static" else "encrypted-dhcp";
         return if (static) "plain-static" else "plain-dhcp";
     }
 };
 
 pub const images = blk: {
-    var out: [8]Image = undefined;
+    var out: [9]Image = undefined;
     var n = 0;
     for ([_]Edition{ .server, .desktop }) |e| for ([_]bool{ true, false }) |enc| {
         for ([_]bool{ false, true }) |st| {
@@ -64,6 +69,7 @@ pub const images = blk: {
             n += 1;
         }
     };
+    out[n] = .{ .edition = .server, .encrypted = false, .static = false, .options = true };
     break :blk out;
 };
 
@@ -141,9 +147,9 @@ pub const quick = [_]Cell{
 };
 
 /// MX-16: the screenshot cells of the nightly run, which the 30 do not count; the plain DHCP
-/// server test image on each firmware.
+/// server test image on each firmware and, from D10.1, the desktop's on UEFI.
 pub const screens = blk: {
-    var out: [2]Cell = undefined;
+    var out: [3]Cell = undefined;
     for ([_]Firmware{ .uefi, .bios }, 0..) |fw, i| out[i] = .{
         .firmware = fw,
         .edition = .server,
@@ -152,15 +158,34 @@ pub const screens = blk: {
         .static = false,
         .path = .screens,
     };
+    out[2] = .{
+        .firmware = .uefi,
+        .edition = .desktop,
+        .memory_gib = 8,
+        .encrypted = false,
+        .static = false,
+        .path = .screens,
+    };
     break :blk out;
 };
 
-/// MX-15: the cells of the nightly run and its report, the 30, then the screenshot cells.
-pub const nightly = full ++ screens;
+/// MX-17: the options cell, the ninth test image's.
+pub const options = [_]Cell{.{
+    .firmware = .uefi,
+    .edition = .server,
+    .memory_gib = 8,
+    .encrypted = false,
+    .static = false,
+    .path = .options,
+}};
 
-/// Every cell with an expectation file: the full, the quick and the screenshot cells; the
-/// quick matrix's fresh cells are also in the full one, so a name may come twice.
-pub const all = full ++ quick ++ screens;
+/// MX-15: the cells of the nightly run and its report, the 30, the screenshot cells, the
+/// options cell.
+pub const nightly = full ++ screens ++ options;
+
+/// Every cell with an expectation file: the full, the quick, the screenshot and the options
+/// cells; the quick matrix's fresh cells are also in the full one, so a name may come twice.
+pub const all = full ++ quick ++ screens ++ options;
 
 /// The loopback port of a cell's SSH: one per cell, so cells at once never share one.
 pub fn port(index: usize) u16 {

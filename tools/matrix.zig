@@ -34,6 +34,7 @@ const Opt = enum {
     memory,
     disk,
     disks,
+    usb,
     out,
     run,
     timeout,
@@ -51,7 +52,7 @@ const usage =
     \\usage: matrix --cell NAME --expect FILE --image ISO (--sha256 HEX | --sums FILE)
     \\              --firmware uefi|bios
     \\              --cpus N --memory MIB --disk GIB [--disks 1|2] --out DIR --run TMPFS-DIR
-    \\              [--timeout SECONDS]
+    \\              [--usb none|xhci] [--timeout SECONDS]
     \\              [--key FILE --port N --user NAME [--guest 10.0.2.N]
     \\               [--repo DIR --serve BIN]] [--passphrase FILE] [--result FILE]
     \\       matrix --list
@@ -86,6 +87,7 @@ pub fn parseArgs(argv: []const []const u8) ArgError!Cell {
         .memory_mib = try args.int(u32, try args.need(raw.get(.memory)), 256, 65536),
         .disk_gib = try args.int(u16, try args.need(raw.get(.disk)), 1, 1024),
         .disks = if (raw.get(.disks)) |n| try args.int(u8, n, 1, 2) else 1,
+        .usb = if (raw.get(.usb)) |u| try args.oneOf(qemu.Usb, u) else .none,
         .out = try args.path(try args.need(raw.get(.out))),
         .run = try absolute(try args.path(try args.need(raw.get(.run)))),
         .timeout_s = if (raw.get(.timeout)) |t| try args.int(u32, t, 1, 3600) else null,

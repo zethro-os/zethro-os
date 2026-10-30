@@ -25,6 +25,8 @@ const notice = @import("doctor/notice.zig");
 const security = @import("doctor/checks/security.zig");
 const resources = @import("doctor/checks/resources.zig");
 const archive = @import("doctor/checks/archive.zig");
+const options = @import("doctor/checks/options.zig");
+const core = @import("doctor/checks/core.zig");
 const sec_step = @import("setup/steps/security.zig");
 
 /// What a run does: the checks, or, inside the empty network namespace the firewall check
@@ -79,6 +81,8 @@ pub const checks = [_]struct { []const u8, Check }{
     .{ "R-SEC-05", security.listeners },
     .{ "R-PIPE-04", archive.keyring },
     .{ "R-SEC-08", archive.signed },
+    .{ "R-SEC-10", options.options },
+    .{ "R-RT-01", core.core },
 };
 
 comptime {
@@ -202,6 +206,8 @@ test {
     _ = @import("doctor/notice.zig");
     _ = @import("doctor/checks/security.zig");
     _ = @import("doctor/checks/resources.zig");
+    _ = @import("doctor/checks/options.zig");
+    _ = @import("doctor/checks/core.zig");
     _ = @import("setup/users.zig");
 }
 

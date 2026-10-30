@@ -82,7 +82,7 @@ fn has(text: []const u8, part: []const u8) bool {
     return std.mem.indexOf(u8, text, part) != null;
 }
 
-test "ruleset: one table, policies, SSH, ICMP limits, local chain before the logged drop" {
+test "ruleset: one table, policies, SSH's chain, ICMP limits, local chain, the logged drop" {
     const r = nftables.body;
     for ([_][]const u8{
         "flush ruleset",
@@ -93,7 +93,10 @@ test "ruleset: one table, policies, SSH, ICMP limits, local chain before the log
         "iif \"lo\" accept",
         "icmpv6 type packet-too-big limit rate 10/second accept",
         "ip6 saddr fe80::/10 udp sport 547 udp dport 546 accept",
-        "tcp dport 22 accept",
+        // 07 sec. 2: SSH in its own chain, which the strict profile empties (HD-16).
+        "jump ssh",
+        "chain ssh {\n\t\ttcp dport 22 accept\n\t}",
+        "include \"/etc/nftables.d/zethro-strict*.nft\"",
         "limit rate 10/second",
         "jump local",
         "include \"/etc/zethro/local/nftables*.conf\"",
@@ -107,6 +110,12 @@ test "ruleset: one table, policies, SSH, ICMP limits, local chain before the log
     };
     try testing.expect(std.mem.indexOf(u8, r, "jump local").? <
         std.mem.indexOf(u8, r, "log prefix").?);
+    try testing.expect(std.mem.indexOf(u8, r, "jump ssh").? <
+        std.mem.indexOf(u8, r, "jump local").?);
+    // The strict file after the table it changes, before the administrator's lines.
+    try testing.expect(std.mem.indexOf(u8, r, "zethro-strict*.nft").? <
+        std.mem.indexOf(u8, r, "/etc/zethro/local/nftables*.conf\"").?);
+    try testing.expectEqual(@as(usize, 1), std.mem.count(u8, r, "dport 22"));
     try testing.expectEqual(@as(std.posix.mode_t, 0o644), nftables.mode);
     try testing.expectEqualStrings("etc/nftables.d/zethro.nft", nftables.path);
     // FW-01: the header points at the local file the ruleset includes.

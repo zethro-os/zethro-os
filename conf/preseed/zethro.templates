@@ -22,3 +22,17 @@ Description: Not an SSH public key
  A key is one line: its type (ssh-ed25519, ecdsa-sha2-nistp256 and the like,
  or ssh-rsa of at least 2048 bits), the key in Base64 and an optional comment.
  Options before the type are not accepted.
+
+Template: zethro/options
+Type: multiselect
+Choices-C: ${CHOICES}
+Choices: ${DESCRIPTIONS}
+Description: Security options:
+ Each is optional; choose none to install Zethro OS as usual.
+ .
+ USBGuard allows the USB devices present now and blocks any other until an
+ administrator allows it. auditd records changes to accounts, sudo, SSH, the
+ firewall and the Zethro settings. The strict profile of the server turns SSH
+ off and lets nothing out but the updates, name lookups and the time.
+ .
+ Each can be added later: one line in /etc/zethro/options, then zethro-setup.

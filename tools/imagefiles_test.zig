@@ -78,9 +78,14 @@ test "preseed: shared part, package include, late command with question 6; no te
     try testing.expect(
         has(p, "d-i pkgsel/include string curl nano grub-efi-amd64-signed shim-signed\n"),
     );
-    // IN-09: question 6 follows late.sh in the product's own late command.
+    // IN-08, IN-14: question 4, then the security options of the edition, at partitioning.
+    try testing.expect(has(p, "d-i partman/early_command string sh /cdrom/preseed/encrypt.sh" ++
+        " && sh /cdrom/preseed/options.sh ask server\n"));
+    // IN-09: question 6 follows late.sh in the product's own late command; IN-14: the
+    // options file after it.
     try testing.expect(has(p, "d-i preseed/late_command string sh /cdrom/preseed/late.sh server" ++
-        " && sh /cdrom/preseed/sshkey.sh\n"));
+        " && sh /cdrom/preseed/sshkey.sh && sh /cdrom/preseed/options.sh write\n"));
+    try testing.expect(!has(p, "zethro/options"));
     try testing.expect(!has(p, "zethro/encrypt"));
     try testing.expect(!has(p, "zethro-di questions"));
     try testing.expect(!has(p, "sudoers"));
@@ -115,7 +120,10 @@ test "preseed of an encrypted test image: question 4 with its passphrase, questi
     try testing.expect(has(p, "d-i zethro/ssh-key string " ++ test_key ++ "\n"));
     try testing.expect(!has(p, "test_key.pub"));
     try testing.expect(has(p, "late_command string sh /cdrom/preseed/late.sh server" ++
-        " && sh /cdrom/preseed/sshkey.sh && "));
+        " && sh /cdrom/preseed/sshkey.sh && sh /cdrom/preseed/options.sh write && "));
+    // IN-14: only the options variant answers the expert entry's question.
+    try testing.expect(!has(p, "zethro/options"));
+    try testing.expect(!has(p, "zethro-test-doctor"));
     // IN-06: the test user may run zethro-setup alone; the file is checked by visudo.
     try testing.expect(has(p, " && cp /cdrom/zethro/90-zethro-test /target/etc/sudoers.d/"));
     try testing.expect(has(p, " && in-target visudo -cf /etc/sudoers.d/90-zethro-test"));
@@ -167,6 +175,20 @@ test "preseed of a static test image: the installer's network questions, 09-test
     try testing.expect(std.mem.indexOf(u8, p, want).? < std.mem.indexOf(u8, p, "late_command").?);
 }
 
+test "preseed of the options test image: every option, the doctor on the console (MX-17)" {
+    const t: Test = .{ .overlay = "x\n", .key = test_key, .passphrase = null, .options = true };
+    const p = try render(preseed, .{ "", .server, "uefi", &[_][]const u8{}, &[_][]const u8{}, t });
+    defer testing.allocator.free(p);
+    // 03 IN-14: the question of the expert entry, answered in the test preseed.
+    try testing.expect(has(p, "d-i zethro/options multiselect usbguard, auditd, strict\n"));
+    // IN-06: the doctor's unit copied and enabled before the audit, which stays last.
+    const unit = " && cp /cdrom/zethro/zethro-test-doctor.service /target/etc/systemd/system/" ++
+        " && in-target systemctl enable zethro-test-doctor.service";
+    try testing.expect(has(p, unit));
+    try testing.expect(std.mem.indexOf(u8, p, unit).? <
+        std.mem.indexOf(u8, p, "zethro-di questions").?);
+}
+
 test "preseed refuses a key or passphrase that would break its line" {
     const bad = [_]Test{
         .{ .overlay = "", .key = test_key ++ "\nd-i x/y string z", .passphrase = null },
@@ -191,7 +213,12 @@ test "grub menu: both editions, expert and rescue; the test entry only in test i
     defer testing.allocator.free(g);
     try testing.expect(has(g, "menuentry 'Install Zethro OS server'"));
     try testing.expect(has(g, "menuentry 'Install Zethro OS desktop'"));
-    try testing.expect(has(g, "menuentry 'Install (expert, all questions)'"));
+    // 03 sec. 1: the expert entry installs the image's edition with its preseed at priority low.
+    try testing.expect(has(g, "menuentry 'Install Zethro OS, expert'"));
+    try testing.expect(!has(g, "all questions"));
+    try testing.expect(has(g, "auto=true priority=low " ++
+        "preseed/file=/cdrom/preseed/zethro-server-uefi.cfg " ++
+        "partman-auto/expert_recipe_file=/cdrom/preseed/partman-uefi.recipe theme=dark"));
     try testing.expect(has(g, "menuentry 'Rescue'"));
     try testing.expect(
         std.mem.indexOf(u8, g, "'Install Zethro OS server'").? <
@@ -211,7 +238,9 @@ test "grub menu: both editions, expert and rescue; the test entry only in test i
     try testing.expect(has(t, "set timeout=3"));
     try testing.expect(has(t, "terminal_output serial console"));
     try testing.expect(has(t, "preseed/file=/cdrom/preseed/zethro-server-uefi-test.cfg"));
-    try testing.expect(has(t, "priority=critical"));
+    // 03 IN-10: the test entry at the product's priority, so the audit sees what a user sees.
+    try testing.expect(has(t, " priority=high "));
+    try testing.expect(!has(t, "priority=critical"));
     try testing.expect(has(t, "--- console=ttyS0,115200n8"));
 }
 

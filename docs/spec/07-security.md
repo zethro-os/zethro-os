@@ -1,6 +1,6 @@
 # 07 Security
 
-Specification chapter 7. Revision 14, 2026-10-28. Depends on: 01-overview, 02-base, 06-network.
+Specification chapter 7. Revision 15, 2026-10-29. Depends on: 01-overview, 02-base, 06-network.
 
 Principles, from FreeBSD's practice and the hardening guides of the security-oriented
 distributions: ship closed and open deliberately; one place for each setting; every setting
@@ -25,15 +25,18 @@ the kernel's mitigations.
 ## 2. Firewall
 
 nftables, `/etc/nftables.d/zethro.nft` written by `zethro-setup`, validated with `nft -c`, in
-one table `inet zethro`; the input chain jumps to the chain `local` before it logs and drops,
-and `local` takes its rules from `/etc/zethro/local/nftables*.conf` when such a file exists.
+one table `inet zethro`; the input chain jumps to the chain `ssh`, which accepts SSH, and to
+the chain `local` before it logs and drops, and `local` takes its rules from
+`/etc/zethro/local/nftables*.conf` when such a file exists. The managed file includes
+`/etc/nftables.d/zethro-strict*.nft` before the local files: the strict profile's file of
+HD-16, present only when that option is chosen (from D10.1).
 Debian's `/etc/nftables.conf` stays as the package ships it (STANDARD CF-04): the drop-in
 `/etc/systemd/system/nftables.service.d/zethro.conf` clears `ExecStart` and `ExecReload` of
 `nftables.service` and sets both to `nft -f /etc/nftables.d/zethro.nft`.
 
 | Chain | Policy | Rules |
 |---|---|---|
-| input | drop | accept established and related; accept loopback; accept ICMP and ICMPv6 essentials (echo, destination unreachable, time exceeded, packet too big, neighbour discovery) rate-limited to 10 per second per type, globally, not per source; accept DHCPv6 replies (UDP from port 547 to port 546, from a link-local address); accept TCP 22; log dropped at 5 per minute with the prefix `zethro-drop`; everything else dropped |
+| input | drop | accept established and related; accept loopback; accept ICMP and ICMPv6 essentials (echo, destination unreachable, time exceeded, packet too big, neighbour discovery) rate-limited to 10 per second per type, globally, not per source; accept DHCPv6 replies (UDP from port 547 to port 546, from a link-local address); TCP 22 accepted in the chain `ssh`; log dropped at 5 per minute with the prefix `zethro-drop`; everything else dropped |
 | forward | drop | - |
 | output | accept | - |
 
@@ -82,7 +85,7 @@ without touching the others; verified by the doctor and by Lynis.
 | HD-01 | Every setting above has a test in the matrix (09-testing) that reads it back on a fresh install. |
 | HD-02 | Every setting has a relax instruction in the administrator guide: which file to add under `/etc/zethro/local/` or `/etc/sysctl.d/` with a later sort order. |
 | HD-03 | A Lynis run is part of the matrix; the hardening index must be at least 80; every warning Lynis reports is either fixed or listed in `tests/lynis-accepted.list` with a one-line reason (R-SEC-06). |
-| HD-04 | The server edition offers the strict profile of R-SEC-10 (`zethro-setup --profile strict`) at 1.0: no SSH password ever, outbound limited to the update mirrors and DNS, USBGuard with the devices present at setup, auditd with the baseline rules. |
+| HD-04 | The options of R-SEC-10 at 1.0, chosen in the expert install (03-installer IN-14) or later by a line in `/etc/zethro/options` and a run of `zethro-setup` (03 ST-16; decision of the project owner, D10): `usbguard`, USBGuard with the devices present when it is installed as Debian's package writes the policy; `auditd`, auditd with the baseline rules of HD-15; and on the server `strict`, the strict profile of HD-16: no SSH, no outbound connection but the updates and what they need. Until D10.1 the rule named `zethro-setup --profile strict`; the options file takes its place, so the tool keeps one option and no profile switch (ST-04). |
 | HD-05 | The desktop edition never asks the user a security question it can answer itself; the only visible effects are the key-only SSH note in the installer and the reboot notice. |
 | HD-06 | The sysctl files are read back by `sysctl -n` for every key; they take effect through `systemd-sysctl.service`, restarted after a change. `kernel.kexec_load_disabled=1` cannot be undone until the next boot; its relax instruction says so. |
 | HD-07 | `/dev/shm` and `/proc` are mounted by systemd before any unit, and only `/etc/fstab` gives them other options, through `systemd-remount-fs.service` (V, `systemd-remount-fs.service(8)`, systemd 257). `/etc/fstab` belongs to no package: the installer writes it; `zethro-setup` keeps two lines of it, after a comment that names this rule, checked with `findmnt --verify --tab-file` before the file is replaced. `/tmp` takes its options from a drop-in for Debian's `tmp.mount` (V, systemd 257.7-1: `mode=1777,strictatime,nosuid,nodev,size=50%,nr_inodes=1m`), which adds `noexec`. `hidepid=2` uses the group `proc` (`gid=`), of which the administrators and, on the desktop, `polkitd` are members, so that polkit still sees the processes it authorises. |
@@ -93,6 +96,8 @@ without touching the others; verified by the doctor and by Lynis.
 | HD-12 | Debian's `/etc/default/sysstat` is written by the package from its debconf answer (V, sysstat 12.7.5-2 `postinst`, through `ucf`), and once the file exists the package's `config` script takes the answer from it (V, `config`; E, D05.1: a later `dpkg-reconfigure` left it `false`). So the `apt` step of `zethro-setup` gives the answers of `/etc/zethro/debconf-selections` to `debconf-set-selections` before it installs anything (03-installer ST-09), and no Debian-owned file is edited (STANDARD CF-04). An administrator's later answer stays; the doctor reports it. From D07.1 stage 1 installs `sysstat` from the image's pool (03-installer IN-07), before `zethro-setup` runs, so the product preseed gives the same answer, `sysstat sysstat/enable boolean true`, which the installer hands to the package's maintainer script (E, D07.1: without it both quick cells failed `sysstat does not collect`). |
 | HD-13 | The server's sshd jail of fail2ban takes the limits of 06-network SS-06, `maxretry = 5`, `findtime = 10m`, `bantime = 1h`, from `/etc/fail2ban/jail.d/zethro.conf`, which fail2ban reads after Debian's `jail.conf` and `jail.d/defaults-debian.conf`; Debian's files stay as shipped (CF-04). The doctor reads the three values back with `fail2ban-client get sshd`. |
 | HD-14 | Every Lynis suggestion that is not taken is listed in sec. 4.1 with its reason. |
+| HD-15 | The baseline rules of the option `auditd`, `/etc/audit/rules.d/50-zethro.rules`, each with a key `zethro-<area>`, for both architectures a 64-bit kernel runs: writes to the account files (`/etc/passwd`, `group`, `shadow`, `gshadow`; `zethro-identity`), to sudo's files (`/etc/sudoers`, `/etc/sudoers.d/`; `zethro-sudo`), to SSH's server configuration (`zethro-ssh`), to the firewall's files (`/etc/nftables.d/`; `zethro-firewall`) and to Zethro's (`/etc/zethro/`; `zethro-config`); kernel modules loaded or removed (`init_module`, `finit_module`, `delete_module`; `zethro-modules`); the clock set (`clock_settime`, `settimeofday`, writes to `/etc/localtime`; `zethro-time`), not `adjtimex`, which timesyncd calls at every adjustment; mounts by a user (`mount`, `umount2` with `auid>=1000`; `zethro-mount`); and programs a user runs as root (`execve` with `euid=0`, `auid>=1000`; `zethro-root`). Debian's `audit.rules` and `auditd.conf` stay as shipped (CF-04); auditd listens on no port (V, auditd 4.0.2-2+deb13u1: `auditd.conf` names no `tcp_listen_port`). |
+| HD-16 | The strict profile of the option `strict`, server only, `/etc/nftables.d/zethro-strict.nft`: the chain `ssh` emptied, so nothing is accepted on port 22, and a second output chain, `strict_output`, policy drop, which accepts established and related traffic, loopback, DHCP and DHCPv6 requests, IPv6 neighbour discovery and MLD reports, DNS of `systemd-resolve` (UDP 53, TCP 53 and 853), the time of `systemd-timesync` (UDP 123), and HTTP and HTTPS (TCP 80, 443) of `_apt`, which downloads for apt, and of `root`, whose `zethro-setup` fetches the upstream archives of 02-base UP-01; the rest logged at 5 per minute with the prefix `zethro-drop-out` and dropped. A packet leaves only when every output chain accepts it, so the default output chain stays as it is. `ssh.service` and `ssh.socket` are masked as well (03 ST-16). A user's program cannot reach the network; root's can, on the update ports only (builder decision, D10.1, owner to confirm: the mirrors are a CDN whose addresses change, so the rule names the users and ports, not addresses). |
 
 ### 4.1 Lynis suggestions not taken
 
@@ -154,3 +159,4 @@ configuration generator and Zig tool. The classes that occur here:
 | 12 | 2026-10-23 | Sec. 4.1: every remaining Lynis suggestion of D05.1 with its reason (HD-13) |
 | 13 | 2026-10-23 | Owner decisions of D05.1: sec. 4.1 the 23 complain-mode profiles, `apt-listbugs` and `apt-show-versions` decided; HD-13 the fail2ban jail; the listing rule of revision 8 renumbered HD-14 |
 | 14 | 2026-10-28 | HD-12: the sysstat answer also in the product preseed, for stage 1 (D07.1) |
+| 15 | 2026-10-29 | Sec. 2: the chain `ssh`, the strict file's include; HD-04, the options of R-SEC-10; HD-15, the audit baseline; HD-16, the strict profile (D10 decisions, D10.1) |

@@ -12,3 +12,7 @@ mode, decision of the project owner, 2026-10-29): the time, the increment, its s
 | 2026-10-29 07:00 | D08.2 | Full run 32 of 32 at `44a2c2b`; GRUB fonts under Secure Boot found refused, DejaVu withdrawn, the image menu themed again; final full run next |
 | 2026-10-29 07:35 | D08.2 | `review`: nightly run 32 of 32 at `a202ebd`, quick 3 of 3; D09.1 next |
 | 2026-10-29 07:47 | D09.1 | `review`: the site from the repository, every page checked; quick 3 of 3 at `4dd6845`; D10.1 next |
+| 2026-10-29 07:49 | D10.1 | Blocked, not started: sched_ext absent from Debian 13's kernel (R-RT-01), R-SEC-10 against the six questions, the release key, the hardware checklist; evidence/D10.1.md |
+| 2026-10-29 13:35 | D10.1 | Owner's D10 decisions in; specification, tests and code committed; quick matrix next |
+| 2026-10-29 16:42 | D10.1 | Nightly 26 of 34 at `83e74d6`, then 33 of 34 at `580bd89`: the options cell waited for the disc in the late command; fixed at `f19c865`, final nightly running |
+| 2026-10-29 17:45 | D10.1 | Nightly 33 of 34 at `f19c865`: the options cell failed a third time; stopped by PROCESS rule 12, fourth fix `179e5ff` not run; quick 3 of 3 at `179e5ff`; D10.2 next |

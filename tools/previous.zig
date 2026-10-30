@@ -52,6 +52,27 @@ pub fn debs(
     return out.items;
 }
 
+/// MX-12: the files of `lock`'s entries that `old` lacks, by `Filename`: the Debian packages
+/// the lists added since the previous release, which a cell cannot fetch from Debian's mirror.
+pub fn newDebs(arena: std.mem.Allocator, lock: []const u8, old: []const u8) ![]const []const u8 {
+    var out: std.ArrayList([]const u8) = .empty;
+    var it = std.mem.splitScalar(u8, lock, '\n');
+    while (it.next()) |line| {
+        const key = "Filename: ";
+        if (!std.mem.startsWith(u8, line, key)) continue;
+        const path = line[key.len..];
+        const file = std.fs.path.basename(path);
+        if (!std.mem.startsWith(u8, path, "pool/") or std.mem.indexOf(u8, path, "..") != null or
+            !std.mem.endsWith(u8, file, ".deb")) return error.BadLock;
+        for (file) |ch| if (!std.ascii.isAlphanumeric(ch) and
+            std.mem.indexOfScalar(u8, ".+~_-", ch) == null) return error.BadLock;
+        const whole = try std.fmt.allocPrint(arena, "\n{s}\n", .{line});
+        if (std.mem.indexOf(u8, old, whole) != null) continue;
+        try out.append(arena, file);
+    }
+    return out.items;
+}
+
 /// The tag's own image step: its test images too, into its cache, signed with a key of its own.
 pub fn buildArgv(
     arena: std.mem.Allocator,
@@ -163,6 +184,15 @@ fn build(c: Ctx, env_in: *const std.process.Environ.Map, argv: []const []const u
     for (try debs(c.arena, versionOf(tag), pkg, test_pkg)) |rel| {
         const to = try c.path(out, std.fs.path.basename(rel));
         try Io.Dir.copyFile(cwd, try c.path(zig_out, rel), cwd, to, c.io, .{});
+    }
+    // MX-12: the Debian packages this tree's lists added, from the cache's pool.
+    const lock_rel = "conf/packages/pool.lock";
+    const limit: std.Io.Limit = .limited(1 << 22);
+    const lock = try cwd.readFileAlloc(c.io, try c.path(root, lock_rel), c.arena, limit);
+    const old = try cwd.readFileAlloc(c.io, try c.path(src, lock_rel), c.arena, limit);
+    for (try newDebs(c.arena, lock, old)) |file| {
+        const from = try c.path(try c.path(cache, "archive/pool"), file);
+        try Io.Dir.copyFile(cwd, from, cwd, try c.path(out, file), c.io, .{});
     }
     try c.w.print("previous: {s}\n", .{prev});
 }

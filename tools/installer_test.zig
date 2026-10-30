@@ -321,3 +321,48 @@ test "the templates define the questions of the six that are Zethro's own" {
     }
     for (templates) |c| try testing.expect(c == '\n' or (c >= 0x20 and c <= 0x7e));
 }
+
+test "the overlays leave GRUB's boot device to the product, which takes the disk of /boot" {
+    // 03-installer IN-15: the audit of IN-10 sees a device question the product leaves open.
+    for ([_][]const u8{ @embedFile("preseed_test"), @embedFile("preseed_screens") }) |o|
+        try testing.expect(std.mem.indexOf(u8, o, "grub-installer/bootdev") == null);
+    const encrypt = @embedFile("preseed_encrypt");
+    try testing.expect(std.mem.indexOf(u8, encrypt, "cp /cdrom/preseed/bootdev.sh " ++
+        "/lib/partman/finish.d/30zethro_bootdev\n") != null);
+    const b = @embedFile("preseed_bootdev");
+    for ([_][]const u8{
+        "[ -d /sys/firmware/efi ] && exit 0\n",
+        "$2 == \"/target/boot\" { print $1 }' /proc/mounts",
+        "/sys/class/block/",
+        "db_set grub-installer/bootdev \"/dev/$disk\"\n",
+        "db_fset grub-installer/bootdev seen true\n",
+    }) |want| if (std.mem.indexOf(u8, b, want) == null) {
+        std.debug.print("missing: {s}\n", .{want});
+        return error.Missing;
+    };
+    // The disk's name by allow-list before it reaches debconf.
+    try testing.expect(std.mem.indexOf(u8, b, "'' | *[!a-z0-9]*) exit 0 ;;") != null);
+}
+
+test "the security options: a multiselect of substituted choices, no default (IN-14)" {
+    const templates = @embedFile("zethro_templates");
+    const at = std.mem.indexOf(u8, templates, "Template: zethro/options\n").?;
+    const end = std.mem.indexOfPos(u8, templates, at, "\n\n") orelse templates.len;
+    const stanza = templates[at..end];
+    try testing.expect(std.mem.indexOf(u8, stanza, "\nType: multiselect\n") != null);
+    try testing.expect(std.mem.indexOf(u8, stanza, "\nChoices-C: ${CHOICES}\n") != null);
+    try testing.expect(std.mem.indexOf(u8, stanza, "\nChoices: ${DESCRIPTIONS}\n") != null);
+    try testing.expect(std.mem.indexOf(u8, stanza, "\nDefault:") == null);
+    // IN-14: asked at partitioning; the chosen options' packages through pkgsel/include, so
+    // Debian's package selection installs them from the image; no apt-install, no mount.
+    const script = @embedFile("preseed_options");
+    try testing.expect(std.mem.indexOf(u8, script, "db_input low zethro/options") != null);
+    try testing.expect(std.mem.indexOf(u8, script, "db_set pkgsel/include") != null);
+    try testing.expect(std.mem.indexOf(u8, script, "apt-install") == null);
+    try testing.expect(std.mem.indexOf(u8, script, "mount") == null);
+    // The edition by allow-list, and the file written only in the late command's mode.
+    try testing.expect(std.mem.indexOf(u8, script, "\tdesktop | server) edition=$2 ;;") != null);
+    try testing.expect(std.mem.indexOf(u8, script, "write)") != null);
+    // Asked at priority low by the expert entry alone, so it is none of the six.
+    try testing.expect(sixQuestion("zethro/options") == null);
+}

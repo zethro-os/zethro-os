@@ -21,7 +21,7 @@ test "the full matrix: 30 cells, 24 fresh and 6 from the previous release, names
         switch (c.path) {
             .fresh => fresh += 1,
             .previous => previous += 1,
-            .update, .screens => return error.NotInFull,
+            .update, .screens, .options => return error.NotInFull,
         }
         // No desktop at 2 GiB.
         try testing.expect(!(c.edition == .desktop and c.memory_gib == 2));
@@ -35,15 +35,27 @@ test "the full matrix: 30 cells, 24 fresh and 6 from the previous release, names
     try testing.expectEqual(@as(usize, 6), previous);
 }
 
-test "the screenshot cells: the plain DHCP server image, both firmwares, apart (MX-16)" {
-    try testing.expectEqual(@as(usize, 2), cells.screens.len);
+test "the screenshot cells: the plain DHCP image, the server on both firmwares, the desktop" {
+    // MX-16; from D10.1 the desktop's on UEFI.
+    try testing.expectEqual(@as(usize, 3), cells.screens.len);
     try testing.expect(find(&cells.screens, "uefi-server-2g-plain-dhcp-screens") != null);
     try testing.expect(find(&cells.screens, "bios-server-2g-plain-dhcp-screens") != null);
+    try testing.expect(find(&cells.screens, "uefi-desktop-8g-plain-dhcp-screens") != null);
     for (cells.screens) |c| try testing.expectEqual(cells.Path.screens, c.path);
-    try testing.expectEqual(@as(usize, 35), cells.all.len);
-    // MX-15: the nightly run and its report, the 30 then the screenshot cells.
-    try testing.expectEqual(@as(usize, 32), cells.nightly.len);
-    try testing.expectEqual(cells.Path.screens, cells.nightly[31].path);
+    try testing.expectEqual(@as(usize, 37), cells.all.len);
+    // MX-15: the nightly run and its report, the 30, the screenshot cells, the options cell.
+    try testing.expectEqual(@as(usize, 34), cells.nightly.len);
+    try testing.expectEqual(cells.Path.screens, cells.nightly[32].path);
+    try testing.expectEqual(cells.Path.options, cells.nightly[33].path);
+}
+
+test "the options cell: the server at 8 GiB, plain, DHCP, its own image variant (MX-17)" {
+    var buf: [cells.max_name]u8 = undefined;
+    try testing.expectEqual(@as(usize, 1), cells.options.len);
+    const c = cells.options[0];
+    try testing.expectEqualStrings("uefi-server-8g-plain-dhcp-options", c.name(&buf));
+    try testing.expectEqualStrings("plain-dhcp-options", c.variant());
+    try testing.expect(find(&cells.full, "uefi-server-8g-plain-dhcp-options") == null);
 }
 
 test "the previous release's cells are those its two test images make (MX-12)" {
@@ -94,9 +106,13 @@ test "the quick matrix: two fresh cells of 09 sec. 2, in the full one, and the u
     for (cells.quick[0..2]) |q| try testing.expect(find(&cells.full, q.name(&buf)) != null);
 }
 
-test "the eight variants of the test images (MX-13)" {
-    try testing.expectEqual(@as(usize, 8), cells.images.len);
+test "the nine variants of the test images, the ninth the options' (MX-13, MX-17)" {
+    try testing.expectEqual(@as(usize, 9), cells.images.len);
     try testing.expectEqualStrings("encrypted-dhcp", cells.images[0].variant());
+    const last = cells.images[8];
+    try testing.expect(last.options and last.edition == .server);
+    try testing.expectEqualStrings("plain-dhcp-options", last.variant());
+    for (cells.images[0..8]) |i| try testing.expect(!i.options);
 }
 
 test "each cell's port is its own, for three at once and more" {

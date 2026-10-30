@@ -185,6 +185,14 @@ test "parseArgs: one disk by default, two for a screenshot cell (MX-16)" {
     }
 }
 
+test "parseArgs: no USB controller by default, QEMU's xhci for the options cell (MX-17)" {
+    try testing.expectEqual(qemu.Usb.none, (try parseArgs(&base_args)).usb);
+    const xhci = base_args ++ [_][]const u8{ "--usb", "xhci" };
+    try testing.expectEqual(qemu.Usb.xhci, (try parseArgs(&xhci)).usb);
+    const bad = base_args ++ [_][]const u8{ "--usb", "ehci" };
+    try testing.expectError(error.BadValue, parseArgs(&bad));
+}
+
 test "parseArgs takes the run directory of the throwaway disk, an absolute path" {
     const c = try parseArgs(&base_args);
     try testing.expectEqualStrings("/store/zethro/cache/run", c.run);

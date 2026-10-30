@@ -280,8 +280,12 @@ fn writeFixed(
             text,
         );
     }
-    // IN-05, IN-08, IN-09: the scripts of the preseed's commands and the Zethro questions.
-    for ([_][]const u8{ "late.sh", "encrypt.sh", "sshkey.sh", "zethro.templates" }) |f| {
+    // IN-05, IN-08, IN-09, IN-14, IN-15: the scripts of the preseed's commands, the partman
+    // hook and the Zethro questions.
+    const scripts = [_][]const u8{
+        "late.sh", "encrypt.sh", "bootdev.sh", "sshkey.sh", "options.sh", "zethro.templates",
+    };
+    for (scripts) |f| {
         const from = try std.fmt.allocPrint(arena, "conf/preseed/{s}", .{f});
         const data = try root.readFileAlloc(io, from, arena, .limited(max_conf));
         try put(io, try std.fmt.allocPrint(arena, "{s}/preseed/{s}", .{ stage, f }), data);

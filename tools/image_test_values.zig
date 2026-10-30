@@ -64,11 +64,17 @@ pub fn testValues(
     try put(io, try join(arena, stage, "zethro/zethro-test.sources"), keyring.test_sources);
     if (o.edition == .desktop)
         try put(io, try join(arena, stage, "zethro/90-zethro-test.conf"), testimage.autologin);
+    // 09-testing MX-17: the options variant's doctor on the console.
+    if (o.options) {
+        const unit = try join(arena, stage, "zethro/zethro-test-doctor.service");
+        try put(io, unit, testimage.doctor_unit);
+    }
     return .{
         .overlay = try root.readFileAlloc(io, "conf/preseed/test.cfg", arena, .limited(max_conf)),
         .key = std.mem.trimEnd(u8, public, "\n"),
         .passphrase = passphrase,
         .static = o.static.?,
+        .options = o.options,
     };
 }
 

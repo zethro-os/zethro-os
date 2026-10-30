@@ -20,6 +20,9 @@ pub const Ssh = struct {
     guest: ?[]const u8 = null,
 };
 
+/// 09-testing MX-17: the options cell's USB controller, so USBGuard has a bus to guard.
+pub const Usb = enum { none, xhci };
+
 /// The image's SHA-256, given or to be read from a sha256sum file (SC-07).
 pub const Checksum = union(enum) { hex: [32]u8, sums: []const u8 };
 
@@ -35,6 +38,7 @@ pub const Cell = struct {
     disk_gib: u16,
     /// 09-testing MX-16: a screenshot cell's second, empty disk, so the installer asks.
     disks: u8 = 1,
+    usb: Usb = .none,
     /// Seconds the cell may run; null leaves the expectation file's limit.
     timeout_s: ?u32,
     out: []const u8,
@@ -131,6 +135,8 @@ pub fn qemuArgv(arena: std.mem.Allocator, cell: Cell, work: Work, host: Host) ![
         "-drive",  try fmt(arena, drive, .{ 1, work.disk2 }),
         "-device", "virtio-blk-pci,drive=disk1",
     });
+    // MX-17: a USB controller, so USBGuard has a bus to guard.
+    if (cell.usb == .xhci) try argv.appendSlice(arena, &.{ "-device", "qemu-xhci,id=usb0" });
     if (uefi) try argv.appendSlice(arena, &.{
         "-global", "driver=cfi.pflash01,property=secure,value=on",
         "-drive",  "if=pflash,format=raw,unit=0,readonly=on,file=" ++ ovmf_code,
@@ -343,6 +349,18 @@ test "qemuArgv: a second empty disk for a screenshot cell, beside the first, nev
         "cache=unsafe,aio=io_uring,discard=unmap,detect-zeroes=unmap"));
     try testing.expect(contains(argv, "virtio-blk-pci,drive=disk1"));
     try testing.expect(contains(argv, "virtio-blk-pci,drive=disk0,bootindex=1"));
+}
+
+test "qemuArgv: a USB controller for the options cell alone, so USBGuard has a bus (MX-17)" {
+    var arena: std.heap.ArenaAllocator = .init(testing.allocator);
+    defer arena.deinit();
+    const w = try Work.init(arena.allocator(), test_cell);
+    const none = try qemuArgv(arena.allocator(), test_cell, w, kvm);
+    for (none) |a| try testing.expect(std.mem.indexOf(u8, a, "xhci") == null);
+    var c = test_cell;
+    c.usb = .xhci;
+    const argv = try qemuArgv(arena.allocator(), c, w, kvm);
+    try testing.expect(contains(argv, "qemu-xhci,id=usb0"));
 }
 
 test "qemuArgv: the host's CPU under KVM; the emulator's model and TCG without it" {

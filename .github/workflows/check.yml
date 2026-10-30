@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: BSD-2-Clause
+# SPDX-License-Identifier: Apache-2.0
 # Lint and unit tests on every push, as two parallel jobs (docs/PROCESS.md sec. 4;
 # 08-pipeline sec. 1). The quick matrix needs a fixture image and an emulator and runs on
 # the build hosts, not here.

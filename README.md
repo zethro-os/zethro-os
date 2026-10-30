@@ -5,8 +5,9 @@ to a person who uses a mouse, with a considered visual design, and complete for 
 at first boot. One tool per job. Everything built, tested and published by an automated
 pipeline. It is the host system of Zethro Core, specified in its own repository.
 
-License of own files: BSD-2-Clause, see `LICENSE`. Debian and the packages it ships keep
-their own licenses.
+Licence of own files: Apache-2.0, see `LICENSE` and `NOTICE`; the artwork of `theme/`
+carries its own terms (`theme/LICENSES`). The names and marks are the project owner's
+(`docs/TRADEMARK.md`). Debian and the packages it ships keep their own licenses.
 
 ## State
 

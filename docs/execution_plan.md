@@ -1,6 +1,6 @@
 # Zethro OS Execution Plan
 
-Revision 60, 2026-10-30. Location: `docs/execution_plan.md`.
+Revision 61, 2026-10-30. Location: `docs/execution_plan.md`.
 
 The order in which Zethro OS is built and how each piece is checked and accepted. The
 working rules, the secure coding checklist and the test method are those of the Zethro
@@ -447,7 +447,7 @@ Before D10.3, though numbered after it (decision of the project owner, 2026-10-3
 | Field | Content |
 |---|---|
 | Read | `docs/RELEASING.md`; REQUIREMENTS sec. 3; 08 sec. 2, 3 and 6 |
-| Files | `conf/repo.zon`, `build.zig.zon`, `docs/REQUIREMENTS.md` (states), 08, `docs/RELEASING.md`, `docs/BUILD.md`, `docs/guides/admin.md`; `build.zig`, `build_release.zig`, `build_pkg.zig`, `build_matrix.zig`; `tools/release.zig`, `tools/stage.zig`, `tools/sign*.zig`, `tools/repo_cmd.zig` and their tests; `evidence/D10.3.md` |
+| Files | `LICENSE`, `NOTICE`, `CONTRIBUTING.md`, `README.md`, `docs/TRADEMARK.md`, `docs/guides/host.md`, `theme/LICENSES`, the SPDX line of every own file; `conf/repo.zon`, `build.zig.zon`, `docs/REQUIREMENTS.md` (states), 08, `docs/RELEASING.md`, `docs/BUILD.md`, `docs/guides/admin.md`; `build.zig`, `build_release.zig`, `build_pkg.zig`, `build_matrix.zig`; `tools/release.zig`, `tools/stage.zig`, `tools/sign*.zig`, `tools/repo_cmd.zig` and their tests; `evidence/D10.3.md` |
 | Closes | Release 1.0 of REQUIREMENTS sec. 3 |
 | Security | SC-01, SC-05, SC-07, SC-10, SC-11 |
 
@@ -459,6 +459,8 @@ Before D10.3, though numbered after it (decision of the project owner, 2026-10-3
 | 4 | The rehearsal from a fresh clone with the second local account `zsigner` holding the test key and signing as the owner does (RL-09; decision of the project owner, D10.3). |
 | 5 | At the tag `v1.0.0`, which the project owner creates: `zig build release` up to the request; then the owner's signatures, `release-adopt`, `publish` and `release-verify`. |
 | 6 | Every requirement of 1.0 verified, the hardware checklist's among them. |
+| 7 | The licence: `LICENSE` Apache-2.0, `NOTICE` naming the project owner as copyright holder, the SPDX line of every own file and its lint, `CONTRIBUTING.md` with the Developer Certificate of Origin, `docs/TRADEMARK.md`: the names and marks are the owner's and not licensed, with the uses permitted and refused (decision of the project owner, D10.3). |
+| 8 | `docs/guides/host.md`: the build host from a bare Debian 13 to a working builder, from the administrator guide and what the build machine showed (decision of the project owner, D10.3). |
 
 | Evidence |
 |---|
@@ -549,3 +551,4 @@ own plan exists.
 | 58 | 2026-10-30 | D10.2 in review: the rehearsal from a fresh clone, `zig build release` as one command among it, the full matrix with all 34 cells (`evidence/D10.2.md`) |
 | 59 | 2026-10-30 | D10.1, D10.2, D10.4 accepted (merged); the repository's address `https://repo.zethro.pro/` in `conf/repo.zon` and RP-04 (decision of the project owner) |
 | 60 | 2026-10-30 | D10.3 in progress, size M: the release signed by the project owner through a signing request, the version 1.0.0, the rehearsal with `zsigner`, no mirror for 1.0 (decisions of the project owner) |
+| 61 | 2026-10-30 | D10.3 tasks 7 and 8: the Apache-2.0 licence, `NOTICE`, the DCO, the trademark policy; the build host's guide (decisions of the project owner) |

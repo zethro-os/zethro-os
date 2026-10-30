@@ -477,7 +477,7 @@ owner). Release 1.0.1 replaces the unsigned request of 1.0.0.
 | Field | Content |
 |---|---|
 | Read | 06 sec. 2; 03 sec. 3; 09 sec. 5 |
-| Files | 06, 03, 09; `tools/setup/interfaces*.zig`, `tools/setup/steps/network.zig`, `tools/setup.zig`, `tools/doctor/checks/network.zig` and their tests; `build.zig.zon` |
+| Files | 06, 03, 05, 09; `conf/shell/starship.toml`; `tools/setup/interfaces*.zig`, `tools/setup/steps/network.zig`, `tools/setup.zig`, `tools/doctor/checks/network.zig` and their tests; `build.zig.zon` |
 | Closes | - |
 | Security | SC-01, SC-02, SC-04, SC-11 |
 
@@ -486,6 +486,7 @@ owner). Release 1.0.1 replaces the unsigned request of 1.0.0.
 | 1 | NP-06: a Wi-Fi stanza, `wpa-ssid` and `wpa-psk` with DHCP or a static address, migrated to `/etc/netplan/zethro-wifi.yaml`, mode 0600, for `wpa_supplicant`; a unit test on the installer's exact stanza; the doctor checks the stanza is gone. |
 | 2 | ST-17: `security` before `network`; a failed step reported and the run continued; the unit fails at the end with the list. |
 | 3 | The version 1.0.1. |
+| 4 | The prompt of 05 sec. 1: one line, user@host in accent, the directory, the prompt character U+276F in accent; the time in the right prompt alone; no symbol outside ASCII but that character (decision of the project owner). |
 
 | Evidence |
 |---|

@@ -276,6 +276,7 @@ test "classify by exception, directory and suffix" {
         .{ "theme/icons/index.theme", .keyvalue },
         .{ "LICENSE", .license },
         .{ "theme/LICENSES", .license },
+        .{ "NOTICE", .license },
         .{ "tests/lynis-accepted.list", .config },
         .{ "conf/editors/zethro.lua", .config },
         .{ "conf/editors/micro-settings.json", .config },
@@ -322,7 +323,7 @@ test "checkText: columns bind prose and code, not tables, artwork or generated H
         &f.report,
         "c.toml",
         .config,
-        "# SPDX-License-Identifier: BSD-2-Clause\n" ++ repeat("w", max_columns) ++ "\n",
+        "# SPDX-License-Identifier: Apache-2.0\n" ++ repeat("w", max_columns) ++ "\n",
     );
     try testing.expectEqualStrings("CF-05:2 ", f.rules());
 }
@@ -331,21 +332,23 @@ test "checkText: SPDX line on code and configuration only" {
     var f: Fixture = undefined;
     f.init();
     defer f.arena.deinit();
-    try checkText(&f.report, "a.zig", .zig, "// SPDX-License-Identifier: BSD-2-Clause\n");
-    try checkText(&f.report, "a.list", .list, "# SPDX-License-Identifier: BSD-2-Clause\n");
+    try checkText(&f.report, "a.zig", .zig, "// SPDX-License-Identifier: Apache-2.0\n");
+    try checkText(&f.report, "a.list", .list, "# SPDX-License-Identifier: Apache-2.0\n");
     try checkText(
         &f.report,
         "a.sh",
         .shell,
-        "#!/bin/sh\n# SPDX-License-Identifier: BSD-2-Clause\n",
+        "#!/bin/sh\n# SPDX-License-Identifier: Apache-2.0\n",
     );
     try checkText(&f.report, "a.md", .markdown, "# Title\n");
     try checkText(&f.report, "b.zig", .zig, "const std = @import(\"std\");\n");
     try checkText(&f.report, "b.toml", .config, "# SPDX-License-Identifier: MIT\n");
     // An XML file carries the line as a comment.
-    try checkText(&f.report, "a.xml", .config, "<!-- SPDX-License-Identifier: BSD-2-Clause -->\n");
+    try checkText(&f.report, "a.xml", .config, "<!-- SPDX-License-Identifier: Apache-2.0 -->\n");
     try checkText(&f.report, "b.xml", .config, "<!-- SPDX-License-Identifier: MIT -->\n");
-    try testing.expectEqualStrings("R-DOC-01:1 R-DOC-01:1 R-DOC-01:1 ", f.rules());
+    // The licence before D10.3 is no longer the project's.
+    try checkText(&f.report, "c.zig", .zig, "// SPDX-License-Identifier: BSD-2-Clause\n");
+    try testing.expectEqualStrings("R-DOC-01:1 R-DOC-01:1 R-DOC-01:1 R-DOC-01:1 ", f.rules());
 }
 
 test "checkText: excepted files keep the ASCII rule" {

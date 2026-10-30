@@ -18,7 +18,8 @@ pub const step_def: step.Step = .{ .name = "check", .check = check, .apply = app
 
 /// Fails when the system is not one `zethro-setup` serves; true when the edition is known.
 pub fn check(c: *step.Ctx) !bool {
-    const os = try c.read("etc/os-release") orelse return error.NotDebian13;
+    // ST-18: Debian's own file; /etc/os-release names Zethro OS.
+    const os = try c.read("usr/lib/os-release") orelse return error.NotDebian13;
     if (!hasLine(os, "ID=debian") or !hasLine(os, "VERSION_ID=\"13\"")) return error.NotDebian13;
     const arch = try c.must(&.{ "dpkg", "--print-architecture" });
     if (!std.mem.eql(u8, std.mem.trim(u8, arch.stdout, " \n"), "amd64")) return error.NotAmd64;

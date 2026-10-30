@@ -2,8 +2,9 @@
 //! Step 4 `shell` of 03-installer sec. 3 (05-shell-tools sec. 1, R-TOOL-01; ST-10): the
 //! Zethro zsh configuration loaded by `/etc/zsh/zethro.zsh`, the skeleton `~/.zshrc` that
 //! sources it, written also for each administrator who has none, zsh as the login shell of
-//! the administrators and of new users (`DSHELL` of `/etc/adduser.conf`), and the Starship
-//! configuration; Starship itself is step 3's (`upstream.zig`).
+//! the administrators and of new users (`DSHELL` of Zethro's `/etc/adduser.conf`, Debian's
+//! diverted, ST-18), the Starship configuration, and fastfetch's (05 ZW-05); Starship itself
+//! is step 3's (`upstream.zig`).
 //!
 //! Invariant: a user's own `~/.zshrc` is never touched once it exists.
 
@@ -11,6 +12,8 @@ const std = @import("std");
 const step = @import("../step.zig");
 const users = @import("../users.zig");
 const editors = @import("editors.zig");
+const identity = @import("../identity.zig");
+const grub_identity = @import("grub_identity.zig");
 
 pub const step_def: step.Step = .{ .name = "shell", .check = check, .apply = apply };
 
@@ -36,6 +39,14 @@ pub const managed = [_]step.Managed{
     },
 };
 
+/// 05 ZW-05: fastfetch's configuration, JSON with comments, so a `.jsonc` name.
+pub const fastfetch: step.Managed = .{
+    .path = "etc/xdg/fastfetch/config.jsonc",
+    .rule = "ZW-05",
+    .body = step.body(@embedFile("conf_fastfetch")),
+    .comment = .slashes,
+};
+
 /// The skeleton `~/.zshrc` (SH-01).
 pub const skel = zshFile("etc/skel/.zshrc", "SH-01", @embedFile("conf_zsh_skel"));
 
@@ -59,6 +70,7 @@ pub const dshell = "DSHELL=" ++ zsh;
 fn files(c: *step.Ctx) ![]const step.Managed {
     var out: std.ArrayList(step.Managed) = .empty;
     try out.appendSlice(c.arena, &(managed ++ skeleton ++ editors.system));
+    try out.append(c.arena, fastfetch);
     try out.append(c.arena, editors.profile(c));
     return out.items;
 }
@@ -68,7 +80,7 @@ pub const skeleton = [_]step.Managed{skel} ++ editors.skel;
 
 pub fn check(c: *step.Ctx) !bool {
     for (try files(c)) |m| if (!try step.current(c, m)) return false;
-    if (!hasLine(try c.read(adduser_conf) orelse "", dshell)) return false;
+    if (!try adduserCurrent(c)) return false;
     for (try users.admins(c)) |a| {
         if (!std.mem.eql(u8, a.shell, zsh)) return false;
         for (skeleton) |m| if (try c.read(try editors.homeCopy(c, a, m)) == null) return false;
@@ -78,36 +90,39 @@ pub fn check(c: *step.Ctx) !bool {
 
 pub fn apply(c: *step.Ctx) !void {
     for (try files(c)) |m| if (!try step.current(c, m)) try step.install(c, m);
-    try setDshell(c);
+    if (!try adduserCurrent(c)) try adduserApply(c);
     for (try users.admins(c)) |a| {
         if (!std.mem.eql(u8, a.shell, zsh)) _ = try c.must(&.{ "usermod", "-s", zsh, a.name });
         for (skeleton) |m| try editors.copyHome(c, a, m);
     }
 }
 
-fn hasLine(text: []const u8, want: []const u8) bool {
-    var it = std.mem.splitScalar(u8, text, '\n');
-    while (it.next()) |line| if (std.mem.eql(u8, line, want)) return true;
-    return false;
+const adduser_abs = "/etc/adduser.conf";
+const adduser_debian = "etc/adduser.conf.debian";
+
+/// ST-18: Zethro's `adduser.conf`, Debian's diverted text with `DSHELL` set to zsh.
+fn adduserFile(c: *step.Ctx) !?step.Managed {
+    const debian = try c.read(adduser_debian) orelse return null;
+    const body = try identity.adduserConf(c.arena, debian);
+    return .{ .path = adduser_conf, .rule = "ST-18", .body = body };
 }
 
-/// 05 sec. 1: the `DSHELL` line set to zsh, commented or not before; Debian's other lines
-/// stay as they are.
-fn setDshell(c: *step.Ctx) !void {
-    const old = try c.read(adduser_conf) orelse "";
-    if (hasLine(old, dshell)) return;
-    var out: std.Io.Writer.Allocating = .init(c.arena);
-    var replaced = false;
-    var it = std.mem.splitScalar(u8, std.mem.trimEnd(u8, old, "\n"), '\n');
-    while (it.next()) |line| {
-        const is_dshell = std.mem.startsWith(u8, std.mem.trimStart(u8, line, "# "), "DSHELL=");
-        if (is_dshell and !replaced) {
-            try out.writer.print("{s}\n", .{dshell});
-            replaced = true;
-        } else try out.writer.print("{s}\n", .{line});
-    }
-    if (!replaced) try out.writer.print("{s}\n", .{dshell});
-    try step.writeAtomic(c, adduser_conf, out.written(), 0o644, null);
+/// True with Debian's file diverted and Zethro's written from it.
+pub fn adduserCurrent(c: *step.Ctx) !bool {
+    if (!try grub_identity.diverted(c, adduser_abs)) return false;
+    const m = try adduserFile(c) orelse return false;
+    return step.current(c, m);
+}
+
+/// Diverts Debian's file when it is not yet, then writes Zethro's from it.
+pub fn adduserApply(c: *step.Ctx) !void {
+    if (!try grub_identity.diverted(c, adduser_abs)) try grub_identity.divert(c, adduser_abs);
+    const m = try adduserFile(c) orelse return error.NoAdduserConf;
+    try step.install(c, m);
+}
+
+test {
+    _ = @import("prompt_test.zig");
 }
 
 const testing = std.testing;
@@ -124,6 +139,9 @@ fn stage1(t: *fake.Root) !void {
     try t.write("etc/passwd", passwd_bash);
     try t.write("home/tester/.profile", "");
     try t.write(adduser_conf, "# /etc/adduser.conf\nDSHELL=/bin/bash\nDHOME=/home\n");
+    // ST-18: Debian's file diverted already; `identity_steps_test.zig` tests the diversion.
+    try t.write(adduser_debian, "# /etc/adduser.conf\nDSHELL=/bin/bash\nDHOME=/home\n");
+    try t.fake.answer("dpkg-divert --listpackage", "zethro-setup\n");
     const done: step.Output = .{ .ok = true, .stdout = "", .stderr = "" };
     try t.fake.onCreating("usermod -s /usr/bin/zsh tester", done, .{
         .path = "etc/passwd",
@@ -183,8 +201,4 @@ test "an administrator gets nano's and micro's files, made as the user; own file
     try testing.expect((try t.ctx.read("etc/profile.d/zethro.sh")) != null);
     try testing.expect((try t.ctx.read("etc/mc/skins/default.ini")) != null);
     try testing.expect(try check(&t.ctx));
-}
-
-test {
-    _ = @import("prompt_test.zig");
 }

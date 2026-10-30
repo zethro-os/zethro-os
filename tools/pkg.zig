@@ -18,6 +18,21 @@ const args = @import("args.zig");
 const pkglist = @import("pkglist.zig");
 const keyring = @import("keyring.zig");
 const epoch = @import("epoch.zig");
+const pkg_changelog = @import("pkg_changelog.zig");
+
+/// RP-08: the package changelog from `conf/releases.zon` (`pkg_changelog.zig`).
+pub const Release = pkg_changelog.Release;
+pub const parseReleases = pkg_changelog.parseReleases;
+
+pub fn changelog(
+    w: *Io.Writer,
+    p: Package,
+    version: []const u8,
+    releases: []const Release,
+    secs: i64,
+) !void {
+    return pkg_changelog.changelog(w, @tagName(p), version, releases, secs);
+}
 
 pub const Package = enum {
     @"zethro-setup",
@@ -41,6 +56,8 @@ pub const Spec = struct {
     /// `all` for a package without a binary (the theme).
     arch: []const u8 = "amd64",
     section: []const u8 = "admin",
+    /// Symbolic links, `{path, target}`.
+    links: []const [2][]const u8 = &.{},
 };
 
 pub fn spec(p: Package) Spec {
@@ -59,6 +76,8 @@ pub fn spec(p: Package) Spec {
         .@"zethro-doctor" => .{
             .files = &.{},
             .enabled = &.{},
+            // 05 ZW-01: `zethro`, which the doctor answers as by that name.
+            .links = &.{.{ "usr/bin/zethro", "../sbin/zethro-doctor" }},
             .depends = "nftables, iproute2, util-linux",
             .description = "Zethro OS checker\n Verifies a running Zethro OS system, one line " ++
                 "per requirement (09-testing sec. 5).",
@@ -220,6 +239,11 @@ fn build(gpa: std.mem.Allocator, arena: std.mem.Allocator, io: Io, o: Options) !
         try place(io, root, keyring.sources_path, text.written(), 0o644);
         try place(io, root, "DEBIAN/conffiles", conffiles(o.name), 0o644);
     }
+    for (s.links) |l| {
+        try root.createDirPath(io, std.fs.path.dirname(l[0]).?);
+        try root.symLink(io, l[1], l[0], .{});
+    }
+    try writeChangelog(arena, io, root, o);
     for (s.enabled) |unit| {
         // ST-08: enabled by the package itself, no maintainer script.
         try root.createDirPath(io, unit_dir ++ "/multi-user.target.wants");
@@ -245,6 +269,18 @@ fn build(gpa: std.mem.Allocator, arena: std.mem.Allocator, io: Io, o: Options) !
     if (!res.term.success()) return error.DpkgDebFailed;
     try Io.Dir.rename(cwd, part, cwd, deb, io);
     return deb;
+}
+
+/// RP-08: `/usr/share/doc/<name>/changelog`, dated with the commit date.
+fn writeChangelog(arena: std.mem.Allocator, io: Io, root: Io.Dir, o: Options) !void {
+    const releases = try parseReleases(arena, @embedFile("conf_releases"));
+    const secs = if (o.epoch) |e| std.fmt.parseInt(i64, e, 10) catch 0 else 0;
+    var text: Io.Writer.Allocating = .init(arena);
+    try changelog(&text.writer, o.name, o.version, releases, secs);
+    const dir = try std.fmt.allocPrint(arena, "usr/share/doc/{t}", .{o.name});
+    try root.createDirPath(io, dir);
+    const path = try std.fmt.allocPrint(arena, "{s}/changelog", .{dir});
+    try place(io, root, path, text.written(), 0o644);
 }
 
 fn controlText(arena: std.mem.Allocator, o: Options) ![]const u8 {

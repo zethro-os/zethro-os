@@ -1,6 +1,6 @@
 # Zethro OS Execution Plan
 
-Revision 61, 2026-10-30. Location: `docs/execution_plan.md`.
+Revision 62, 2026-10-30. Location: `docs/execution_plan.md`.
 
 The order in which Zethro OS is built and how each piece is checked and accepted. The
 working rules, the secure coding checklist and the test method are those of the Zethro
@@ -39,6 +39,7 @@ kernel project, kept as they are; this document restates what the distribution n
 | D10.2 | 1.0 | Release tooling, rehearsed end to end | M | `accepted` |
 | D10.4 | 1.0 | Build machine: four cells by memory, its runbook; before D10.3 | S | `accepted` |
 | D10.3 | 1.0 | Release 1.0 | M | `in progress` |
+| D10.5 | 1.0.1 | Wi-Fi migration; stage 2 hardens before the network and finishes every step | S | `in progress` |
 | D20.x | 2.0 | Live installer; Core preinstalled; kernel editions | - | `planned` |
 
 Size: S two hours, M one day, L three days of working time (`docs/PROCESS.md` rule 14). The next
@@ -467,6 +468,29 @@ Before D10.3, though numbered after it (decision of the project owner, 2026-10-3
 | T: the unit tests of the request and of every refusal of `release-adopt`; the quick matrix |
 | I: the rehearsal with `zsigner`; the request of `v1.0.0`; every must requirement of 1.0 in state V; the release published and verified from its address |
 
+### D10.5 Wi-Fi migration; hardening first (1.0.1)
+
+The hardware checklist's machine H1, installed over Wi-Fi, ended stage 2 at `network: FAIL
+Unmigratable`, before the firewall and the hardening: a 1.0 blocker (decision of the project
+owner). Release 1.0.1 replaces the unsigned request of 1.0.0.
+
+| Field | Content |
+|---|---|
+| Read | 06 sec. 2; 03 sec. 3; 09 sec. 5 |
+| Files | 06, 03, 09; `tools/setup/interfaces*.zig`, `tools/setup/steps/network.zig`, `tools/setup.zig`, `tools/doctor/checks/network.zig` and their tests; `build.zig.zon` |
+| Closes | - |
+| Security | SC-01, SC-02, SC-04, SC-11 |
+
+| # | Task |
+|---|---|
+| 1 | NP-06: a Wi-Fi stanza, `wpa-ssid` and `wpa-psk` with DHCP or a static address, migrated to `/etc/netplan/zethro-wifi.yaml`, mode 0600, for `wpa_supplicant`; a unit test on the installer's exact stanza; the doctor checks the stanza is gone. |
+| 2 | ST-17: `security` before `network`; a failed step reported and the run continued; the unit fails at the end with the list. |
+| 3 | The version 1.0.1. |
+
+| Evidence |
+|---|
+| T: the unit tests; the quick and the full matrix |
+
 ### D20.x Release 2.0
 
 Live image with Calamares (R-INST-06), the Zethro Core preinstalled (R-RT-03), tuned
@@ -552,3 +576,4 @@ own plan exists.
 | 59 | 2026-10-30 | D10.1, D10.2, D10.4 accepted (merged); the repository's address `https://repo.zethro.pro/` in `conf/repo.zon` and RP-04 (decision of the project owner) |
 | 60 | 2026-10-30 | D10.3 in progress, size M: the release signed by the project owner through a signing request, the version 1.0.0, the rehearsal with `zsigner`, no mirror for 1.0 (decisions of the project owner) |
 | 61 | 2026-10-30 | D10.3 tasks 7 and 8: the Apache-2.0 licence, `NOTICE`, the DCO, the trademark policy; the build host's guide (decisions of the project owner) |
+| 62 | 2026-10-30 | D10.5 in progress, release 1.0.1: the Wi-Fi migration and the hardening before the network (decision of the project owner; E, machine H1) |

@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: BSD-2-Clause
-// 08-pipeline RP-04: the address of the zethro repository, read by everything that needs it.
+// 08-pipeline RP-04: the address of the zethro repository and the fingerprint of the release
+// key's primary key (PB-04), read by everything that needs them.
 // The project owner's domain (decision, 2026-10-30); test images name the runner's file
 // server instead (09-testing MX-09).
 .{
     .url = "https://repo.zethro.pro/",
+    // The project owner's release key, Ed25519; it stays in the owner's keyring (D10.3).
+    .key = "2E86F711F7565CB0060620968986AD054C013545",
 }

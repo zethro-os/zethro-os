@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: BSD-2-Clause
 //! `release check` and `release stage` (08-pipeline RL-04 to RL-06): the tree is the
 //! version's tag and clean; then `zig-out/release/`: the repository's document root, the
-//! images with `SHA256SUMS`, its detached signature and the key's public half, and
-//! `MANIFEST`, every file of the document root with its SHA-256.
+//! images with `SHA256SUMS` and the key's public half, unsigned; `manifest` writes
+//! `MANIFEST`, every file of the document root with its SHA-256, once `release adopt` has
+//! taken in the signatures (RL-12).
 //!
-//! Invariants: git and gpg by argument vector (ZT-03); gpg reads the GnuPG home it is given
-//! and nothing of it reaches the output but the exported public key (PB-04); the output
-//! directory is replaced, never merged into (SC-11).
+//! Invariants: git by argument vector (ZT-03); no secret key is read (PB-04, RL-06); the
+//! output directory is replaced, never merged into (SC-11).
 
 const std = @import("std");
 const Io = std.Io;
@@ -36,28 +36,6 @@ pub fn validVersion(v: []const u8) bool {
 pub fn tagIs(describe: []const u8, version: []const u8) bool {
     const t = std.mem.trimEnd(u8, describe, "\n");
     return t.len == version.len + 1 and t[0] == 'v' and std.mem.eql(u8, t[1..], version);
-}
-
-/// RL-06: the fingerprint of the one secret key of `gpg --with-colons --list-secret-keys`.
-pub fn fingerprint(colons: []const u8) ![]const u8 {
-    var found: ?[]const u8 = null;
-    var after_sec = false;
-    var it = std.mem.splitScalar(u8, colons, '\n');
-    while (it.next()) |line| {
-        if (std.mem.startsWith(u8, line, "sec:")) {
-            if (found != null) return error.SeveralKeys;
-            after_sec = true;
-        } else if (after_sec and std.mem.startsWith(u8, line, "fpr:")) {
-            var f = std.mem.splitScalar(u8, line, ':');
-            for (0..9) |_| _ = f.next();
-            const fpr = f.next() orelse return error.NoKey;
-            if (fpr.len != 40) return error.NoKey;
-            for (fpr) |c| if (!std.ascii.isDigit(c) and (c < 'A' or c > 'F')) return error.NoKey;
-            found = fpr;
-            after_sec = false;
-        }
-    }
-    return found orelse error.NoKey;
 }
 
 fn byName(_: void, a: Sum, b: Sum) bool {
@@ -141,7 +119,8 @@ fn write(c: Ctx, dir: Io.Dir, path: []const u8, files: []Sum) !void {
 
 const Opts = struct {
     version: []const u8,
-    key_dir: []const u8,
+    /// The binary public half of the release key (PB-04).
+    key: []const u8,
     repo: []const u8,
     isos: [2][]const u8,
     out: []const u8,
@@ -168,31 +147,27 @@ fn stageRelease(c: Ctx, o: Opts) !void {
         f.* = .{ .name = name, .sha256 = try sha256.file(c.gpa, c.io, img, name) };
     }
     try write(c, img, "SHA256SUMS", &files);
-    // RL-06: the detached signature and the public half, from the GnuPG home alone.
-    const sums_path = try std.fs.path.join(c.arena, &.{ o.out, "repo", images, "SHA256SUMS" });
-    const sig = try std.fmt.allocPrint(c.arena, "{s}.sig", .{sums_path});
-    const gpg = [_][]const u8{ "gpg", "--homedir", o.key_dir, "--batch", "--no-tty" };
-    _ = try c.run(&(gpg ++ [_][]const u8{ "--yes", "--output", sig, "--detach-sign", sums_path }));
-    const public = try c.run(&(gpg ++ [_][]const u8{"--export"}));
-    if (public.len == 0) return error.NoKey;
-    try img.writeFile(c.io, .{ .sub_path = public_name, .data = public });
-    const fpr = try fingerprint(
-        try c.run(&(gpg ++ [_][]const u8{ "--with-colons", "--list-secret-keys" })),
-    );
-    _ = c.run(&.{ "gpgconf", "--homedir", o.key_dir, "--kill", "gpg-agent" }) catch {};
-    try write(c, out, "MANIFEST", try digests(c, root));
-    var lbuf: [128]u8 = undefined;
-    try c.w.writeAll(try doneLine(&lbuf, o.version, fpr));
+    try Io.Dir.copyFile(cwd, o.key, img, public_name, c.io, .{});
+    try c.w.print("release: {s} staged, unsigned\n", .{o.version});
 }
 
-/// `release stage --version X.Y.Z --key-dir DIR --repo DIR --server ISO --desktop ISO --out DIR`.
+/// RL-05, RL-12: `MANIFEST` of the staged release `out`.
+pub fn manifest(c: Ctx, out: []const u8) !void {
+    var dir = try Io.Dir.cwd().openDir(c.io, out, .{});
+    defer dir.close(c.io);
+    var root = try dir.openDir(c.io, "repo", .{ .iterate = true });
+    defer root.close(c.io);
+    try write(c, dir, "MANIFEST", try digests(c, root));
+}
+
+/// `release stage --version X.Y.Z --key FILE --repo DIR --server ISO --desktop ISO --out DIR`.
 pub fn command(c: Ctx, argv: []const []const u8) !void {
-    const raw = try args.pairs(enum { version, @"key-dir", repo, server, desktop, out }, argv);
+    const raw = try args.pairs(enum { version, key, repo, server, desktop, out }, argv);
     const version = try args.need(raw.get(.version));
     if (!validVersion(version)) return error.BadVersion;
     try stageRelease(c, .{
         .version = version,
-        .key_dir = try args.path(try args.need(raw.get(.@"key-dir"))),
+        .key = try args.path(try args.need(raw.get(.key))),
         .repo = try args.path(try args.need(raw.get(.repo))),
         .isos = .{
             try args.path(try args.need(raw.get(.desktop))),

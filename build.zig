@@ -39,8 +39,8 @@ const test_roots = [_][]const u8{
 const Edition = data.Edition;
 const pkgs = @import("build_pkg.zig");
 const Pkg = pkgs.Pkg;
-/// 08-pipeline RP-04: the repository's address.
-const repo_conf: struct { url: []const u8 } = @import("conf/repo.zon");
+/// 08-pipeline RP-04: the repository's address and the release key's pin (PB-04).
+const repo_conf: pkgs.RepoConf = @import("conf/repo.zon");
 const bm = @import("build_matrix.zig");
 const br = @import("build_release.zig");
 const cells = @import("tools/cells.zig");
@@ -76,7 +76,7 @@ pub fn build(b: *std.Build) void {
     pkg.di = di;
     // 08-pipeline PB-04, RP-02 to RP-06: the keyrings, the repositories, the file server.
     const repo_tool = addTool(b, "repo", tool_target, optimize);
-    pkgs.keyrings(b, &pkg, pkg_tool, repo_tool, paths.cache, paths.signing_key, repo_conf.url);
+    pkgs.keyrings(b, &pkg, .{ pkg_tool, repo_tool }, paths.cache, paths.release_key, repo_conf);
     const serve = serveTool(b, tool_target, optimize);
     const previous = addTool(b, "previous", tool_target, optimize);
     const t: bm.Tools = .{
@@ -103,7 +103,7 @@ pub fn build(b: *std.Build) void {
     imageStep(&mc, edition, with_test);
     _ = bm.full(&mc);
     const repo_step = b.step("repo", "The zethro apt repository");
-    repo_step.dependOn(pkgs.releaseRepo(b, repo_tool, pkg, paths.signing_key));
+    repo_step.dependOn(pkgs.releaseRepo(b, repo_tool, pkg, paths.release_key));
     const site = siteStep(b, tool_target, optimize);
     releaseSteps(b, &mc, .{ tool_target, optimize }, site, repo_tool, paths);
 }
@@ -124,8 +124,11 @@ fn releaseSteps(
         .repo_tool = repo_tool,
         .full_version = manifest.version,
         .url = repo_conf.url,
+        .pin = repo_conf.key,
         .cache = paths.cache,
-        .signing_key = paths.signing_key,
+        .release_key = paths.release_key,
+        .handover = b.option([]const u8, "handover", "release: the signing handover (RL-11)"),
+        .signed = b.option([]const u8, "signed", "release-adopt: the signatures (RL-12)"),
         .commit = b.option(bool, "commit", "point-release: commit on dev/point-*") orelse false,
         .push = b.option(bool, "push", "point-release: push that branch") orelse false,
         .publish = b.option([]const u8, "publish", "publish: the repository's document root"),
@@ -319,8 +322,8 @@ const Paths = struct {
     base: ?[]const u8,
     cache: ?[]const u8,
     run: ?[]const u8,
-    /// 08-pipeline PB-04: a GnuPG home with the release key, never in the repository.
-    signing_key: ?[]const u8,
+    /// 08-pipeline PB-04: the public half of the release key; its secret half is the owner's.
+    release_key: ?[]const u8,
     /// PB-05: the fetch of the base image into the cache, when -Dbase is not given.
     base_step: ?*std.Build.Step = null,
     fn forMatrix(p: Paths) bm.Paths {
@@ -331,7 +334,7 @@ const Paths = struct {
             .base = b.option([]const u8, "base", "The base image of conf/base.zon (a local file)"),
             .cache = b.option([]const u8, "cache", "Directory for derived files and images"),
             .run = b.option([]const u8, "run", "Tmpfs of the cells' disks; default <cache>/run"),
-            .signing_key = b.option([]const u8, "signing-key", "GnuPG home of the release key"),
+            .release_key = b.option([]const u8, "release-key", "The release key's public half"),
         };
     }
 };

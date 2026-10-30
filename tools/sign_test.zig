@@ -23,8 +23,8 @@ const other = "8DB7D9ED77FEF85764E895B673A5DA060FBBE9CA";
 test "validFingerprint: 40 hexadecimal digits in capitals (RP-04)" {
     try testing.expect(sign.validFingerprint(pin));
     const bad = [_][]const u8{
-        "",                                          pin[0..39],
-        pin ++ "0",                                  "2e86f711f7565cb0060620968986ad054c013545",
+        "",                                         pin[0..39],
+        pin ++ "0",                                 "2e86f711f7565cb0060620968986ad054c013545",
         "2E86F711F7565CB0060620968986AD054C01354G", "2E86 F711F7565CB0060620968986AD054C0135",
     };
     for (bad) |b| try testing.expect(!sign.validFingerprint(b));
@@ -193,12 +193,13 @@ test "status: one good signature by the pinned key, SHA-512 (RL-12)" {
 
 test "status: refuses every other verdict (RL-12)" {
     const goodsig = "[GNUPG:] GOODSIG 8986AD054C013545 Zethro Release\n";
-    const wrong_key = goodsig ++ validsig(other, "10", "00");
+    const wrong_key = goodsig ++ comptime validsig(other, "10", "00");
     try testing.expectError(error.WrongKey, sign.status(wrong_key, pin));
-    const sha256 = goodsig ++ validsig(pin, "8", "00");
+    const sha256 = goodsig ++ comptime validsig(pin, "8", "00");
     try testing.expectError(error.WrongDigest, sign.status(sha256, pin));
     try testing.expectError(error.NotOneSignature, sign.status(good ++ good, pin));
-    try testing.expectError(error.NotOneSignature, sign.status(validsig(pin, "10", "00"), pin));
+    const alone = comptime validsig(pin, "10", "00");
+    try testing.expectError(error.NotOneSignature, sign.status(alone, pin));
     try testing.expectError(error.NotOneSignature, sign.status("", pin));
     const verdicts = [_][]const u8{
         "[GNUPG:] BADSIG 8986AD054C013545 Zethro Release\n",
@@ -208,5 +209,6 @@ test "status: refuses every other verdict (RL-12)" {
         "[GNUPG:] REVKEYSIG 8986AD054C013545 Zethro Release\n",
         "[GNUPG:] NO_PUBKEY 8986AD054C013545\n",
     };
-    for (verdicts) |v| try testing.expectError(error.BadSignature, sign.status(good ++ v, pin));
+    inline for (verdicts) |v|
+        try testing.expectError(error.BadSignature, sign.status(good ++ v, pin));
 }

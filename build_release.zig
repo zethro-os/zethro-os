@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-2-Clause
-//! The release steps of `build.zig` (08-pipeline sec. 6, RL-01 to RL-08): `point-release`,
-//! `release`, `publish` and `release-verify`, each a run of the `release` tool. Options are
+//! The release steps of `build.zig` (08-pipeline sec. 6, RL-01 to RL-12): `point-release`,
+//! `release` up to the signing request, `release-adopt`, `publish` and `release-verify`,
+//! each a run of the `release` tool. Options are
 //! read in `build.zig` and given here as values (STYLE B19).
 
 const std = @import("std");
@@ -17,8 +18,12 @@ pub const Ctx = struct {
     /// The version of `build.zig.zon`, `X.Y.Z`; the tag is `v` and it (RL-04).
     full_version: []const u8,
     url: []const u8,
+    /// RP-04: the release key's fingerprint.
+    pin: []const u8,
     cache: ?[]const u8,
-    signing_key: ?[]const u8,
+    release_key: ?[]const u8,
+    handover: ?[]const u8,
+    signed: ?[]const u8,
     commit: bool,
     push: bool,
     publish: ?[]const u8,
@@ -57,13 +62,16 @@ fn point(c: Ctx) void {
     step.dependOn(&run.step);
 }
 
-/// RL-04 to RL-06: `zig build release -Dcache=<dir> -Dsigning-key=<dir>` at the tag.
+/// RL-04 to RL-06, RL-11: `zig build release -Dcache=<dir> -Drelease-key=<file>
+/// -Dhandover=<dir>` at the tag, up to the signing request.
 fn release(c: Ctx, mc: *bm.Ctx) void {
     const b = c.b;
     const step = b.step("release", "The release at its tag, staged in zig-out/release (RL-04)");
     const cache = c.cache orelse return failed(b, step, "release: give -Dcache=<dir>");
-    const key = c.signing_key orelse
-        return failed(b, step, "release not built: give -Dsigning-key=<GnuPG home> (PB-04)");
+    if (c.release_key == null)
+        return failed(b, step, "release not built: give -Drelease-key=<public key> (PB-04)");
+    const handover = c.handover orelse
+        return failed(b, step, "release not built: give -Dhandover=<dir> (RL-11)");
     const check = tool(c, &.{ "check", "--root", ".", "--version", c.full_version }, "release: v");
     // RL-04: no image, repository or cell before the tag check passed.
     var rc = mc.*;
@@ -71,12 +79,13 @@ fn release(c: Ctx, mc: *bm.Ctx) void {
     rc.images = @splat(null);
     rc.test_repo = null;
     const matrix = bm.report(&rc, cache, b.step("release-cells", "The release's matrix (RL-05)"));
-    const repo = pkgs.releaseRepo(b, c.repo_tool, mc.pkg, key);
+    const repo = pkgs.releaseRepo(b, c.repo_tool, mc.pkg, c.release_key);
     repo.dependOn(&check.step);
+    const keyring = "zig-out/keyring/" ++ pkgs.public_name;
     const stage = b.addRunArtifact(c.release);
     stage.setCwd(b.path(""));
     stage.addArgs(
-        &.{ "stage", "--version", c.full_version, "--key-dir", key, "--repo", "zig-out/repo" },
+        &.{ "stage", "--version", c.full_version, "--key", keyring, "--repo", "zig-out/repo" },
     );
     for ([_]cells.Edition{ .server, .desktop }) |e| {
         stage.addArgs(
@@ -85,8 +94,7 @@ fn release(c: Ctx, mc: *bm.Ctx) void {
         stage.step.dependOn(bm.imageRun(&rc, e, null));
     }
     stage.addArgs(&.{ "--out", "zig-out/release" });
-    // RL-06: the line with the key's fingerprint shows; the status decides.
-    stage.stdio = .inherit;
+    stage.expectStdOutMatch("release: ");
     stage.has_side_effects = true;
     stage.step.dependOn(repo);
     stage.step.dependOn(matrix);
@@ -101,7 +109,37 @@ fn release(c: Ctx, mc: *bm.Ctx) void {
     site.has_side_effects = true;
     site.expectStdOutMatch("site: ");
     site.step.dependOn(&stage.step);
-    step.dependOn(&site.step);
+    // RL-06, RL-11: the request; its line, where the signatures are awaited, shows.
+    const request = b.addRunArtifact(c.release);
+    request.setCwd(b.path(""));
+    request.addArgs(&.{
+        "request",      "--root",        ".",      "--stage",
+        stageDir(b),    "--handover",    handover, "--version",
+        c.full_version, "--fingerprint", c.pin,
+    });
+    request.stdio = .inherit;
+    request.has_side_effects = true;
+    request.step.dependOn(&site.step);
+    step.dependOn(&request.step);
+}
+
+fn stageDir(b: *std.Build) []const u8 {
+    return pkgs.fromRoot(b, "zig-out/release");
+}
+
+/// RL-12: `zig build release-adopt -Dsigned=<dir>`, in the clone that staged the release.
+fn adoptStep(c: Ctx) void {
+    const b = c.b;
+    const step = b.step("release-adopt", "The owner's signatures into the staged release (RL-12)");
+    const signed = c.signed orelse return failed(b, step, "release-adopt: give -Dsigned=<dir>");
+    const run = b.addRunArtifact(c.release);
+    run.setCwd(b.path(""));
+    run.addArgs(&.{ "adopt", "--stage", stageDir(b), "--signed", signed });
+    run.addArgs(&.{ "--version", c.full_version, "--fingerprint", c.pin });
+    run.addArgs(&.{ "--work", pkgs.fromRoot(b, "zig-out/release-adopt") });
+    run.stdio = .inherit;
+    run.has_side_effects = true;
+    step.dependOn(&run.step);
 }
 
 /// RL-07: `zig build publish -Dpublish=<dir>`.
@@ -129,6 +167,7 @@ fn verifyStep(c: Ctx) void {
 pub fn steps(c: Ctx, mc: *bm.Ctx) void {
     point(c);
     release(c, mc);
+    adoptStep(c);
     publishStep(c);
     verifyStep(c);
 }

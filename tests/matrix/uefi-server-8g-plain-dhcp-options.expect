@@ -9,9 +9,9 @@ include install
 expect zethro-setup: apt: applied
 expect zethro-setup: upstream: applied
 expect zethro-setup: shell: applied
+expect zethro-setup: security: applied
 expect zethro-setup: network: applied
 expect zethro-setup: ssh: applied
-expect zethro-setup: security: applied
 expect zethro-setup: options: applied
 expect zethro-setup: done,
 expect ok   R-BASE-02

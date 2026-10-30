@@ -7,9 +7,9 @@ expect zethro-setup: apt: no change
 expect zethro-setup: grub: no change
 expect zethro-setup: upstream: no change
 expect zethro-setup: shell: no change
+expect zethro-setup: security: no change
 expect zethro-setup: network: no change
 expect zethro-setup: ssh: no change
-expect zethro-setup: security: no change
 expect zethro-setup: desktop: no change
 expect zethro-setup: examples: no change
 expect zethro-setup: no change

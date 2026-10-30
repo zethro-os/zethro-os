@@ -4,7 +4,8 @@
 //! (NP-03); with R-NET-01 and R-NET-03, each static address of the netplan file read back
 //! from the file and from its interface (NP-03, D06.2); R-NET-04 sshd's effective
 //! configuration (`sshd -T`, SS-01 to SS-05), or SSH off under the strict profile of
-//! R-SEC-10; R-NET-05 timesyncd and resolved running, the stub link, the resolver drop-in.
+//! R-SEC-10; R-NET-05 timesyncd and resolved running, the stub link, the resolver drop-in;
+//! with R-NET-01, a migrated Wi-Fi interface (NP-06), its SSID and passphrase never shown.
 
 const std = @import("std");
 const step = @import("../../setup/step.zig");
@@ -38,6 +39,34 @@ pub fn netplan(c: *step.Ctx, r: *Report) !void {
         a.address,
         a.name,
     });
+}
+
+/// R-NET-01: the netplan file, then the Wi-Fi interfaces of NP-06.
+pub fn netplanFiles(c: *step.Ctx, r: *Report) !void {
+    try netplan(c, r);
+    try wifi(c, r);
+}
+
+/// NP-06: no `wpa-` line left in the interfaces file; the Wi-Fi file mode 0600 and each of
+/// its interfaces named. Its SSID and passphrase are never read into a line.
+pub fn wifi(c: *step.Ctx, r: *Report) !void {
+    const id = "R-NET-01";
+    if (try c.read(net_step.interfaces_path)) |text| if (std.mem.indexOf(u8, text, "wpa-") != null)
+        try r.add(.fail, id, "a Wi-Fi stanza is left in /etc/network/interfaces (NP-06)", .{});
+    const text = try c.read(net_step.wifi_path) orelse return;
+    const st = try c.root.statFile(c.io, net_step.wifi_path, .{});
+    if (st.permissions.toMode() & 0o777 != 0o600)
+        try r.add(.fail, id, "/etc/netplan/zethro-wifi.yaml is not mode 0600", .{});
+    var in_wifis = false;
+    var lines = std.mem.splitScalar(u8, text, '\n');
+    while (lines.next()) |line| {
+        const indent = line.len - std.mem.trimStart(u8, line, " ").len;
+        if (indent <= 2 and line.len > indent) {
+            in_wifis = std.mem.eql(u8, line, "  wifis:");
+        } else if (in_wifis and indent == 4 and std.mem.endsWith(u8, line, ":")) {
+            try r.add(.ok, id, "Wi-Fi {s} by netplan", .{line[4 .. line.len - 1]});
+        }
+    }
 }
 
 /// One address the netplan file sets on an interface.
@@ -329,4 +358,8 @@ test "jail: the server's sshd jail as 07 HD-13 sets it; the desktop has none" {
     var d = report(t);
     try jail(&t.ctx, &d);
     try testing.expectEqual(@as(usize, 0), d.lines.items.len);
+}
+
+test {
+    _ = @import("network_wifi_test.zig");
 }

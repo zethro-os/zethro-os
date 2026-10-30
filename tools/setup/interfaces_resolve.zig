@@ -12,6 +12,7 @@ const Param = interfaces.Param;
 const Bond = interfaces.Bond;
 const Bridge = interfaces.Bridge;
 const Vlan = interfaces.Vlan;
+const Wifi = interfaces.Wifi;
 const Config = interfaces.Config;
 const Error = interfaces.Error;
 const find = interfaces.find;
@@ -26,6 +27,7 @@ pub fn resolve(arena: std.mem.Allocator, recs: []const *Rec) Error!Config {
     var bonds: std.ArrayList(Bond) = .empty;
     var bridges: std.ArrayList(Bridge) = .empty;
     var vlans: std.ArrayList(Vlan) = .empty;
+    var wifis: std.ArrayList(Wifi) = .empty;
     var used: std.StringHashMapUnmanaged(void) = .empty;
     var links: std.StringHashMapUnmanaged(void) = .empty;
     for (recs) |r| {
@@ -39,6 +41,10 @@ pub fn resolve(arena: std.mem.Allocator, recs: []const *Rec) Error!Config {
     for (recs) |r| {
         if (r.isBond() or r.ports != null or r.raw_device != null or dotted(r.name)) continue;
         const member = used.contains(r.name);
+        if (r.ssid != null or r.psk != null) {
+            try wifiOf(arena, r, member or links.contains(r.name), &wifis);
+            continue;
+        }
         if (member and (r.addressed() or r.v4 == .dhcp or r.v4 == .static or r.v6 != .none))
             return error.Unmigratable;
         const manual = r.v4 == .manual or r.v6 == .manual;
@@ -51,7 +57,15 @@ pub fn resolve(arena: std.mem.Allocator, recs: []const *Rec) Error!Config {
         .bonds = bonds.items,
         .bridges = bridges.items,
         .vlans = vlans.items,
+        .wifis = wifis.items,
     } };
+}
+
+/// NP-06: both options, an address or DHCP, in no bond, bridge or VLAN.
+fn wifiOf(arena: std.mem.Allocator, r: *Rec, grouped: bool, out: *std.ArrayList(Wifi)) Error!void {
+    if (r.ssid == null or r.psk == null or grouped) return error.Unmigratable;
+    if (r.v4 == .none and r.v6 == .none) return error.Unmigratable;
+    try out.append(arena, .{ .iface = addressing(r), .ssid = r.ssid.?, .psk = r.psk.? });
 }
 
 /// The bonds, bridges and VLANs of `recs`, their members marked in `used` and their links in

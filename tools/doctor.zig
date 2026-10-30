@@ -69,7 +69,7 @@ pub const checks = [_]struct { []const u8, Check }{
     .{ "R-TOOL-03", tools.zig },
     .{ "R-TOOL-04", tools.examples },
     .{ "R-TOOL-05", tools.manuals },
-    .{ "R-NET-01", network.netplan },
+    .{ "R-NET-01", network.netplanFiles },
     .{ "R-NET-02", network.commands },
     .{ "R-NET-03", network.generate },
     .{ "R-NET-04", network.ssh },

@@ -9,8 +9,10 @@
 //! is no option that skips or weakens a step (ST-04).
 //!
 //! Invariants: a step's `check` is asked again after its `apply`, so a step that does not
-//! settle stops the run instead of reporting success; the first failing step stops the run
-//! and no marker is written.
+//! settle fails instead of reporting success; a failing step is reported and the run goes
+//! on, the firewall and the hardening before the network, so a failed network step never
+//! leaves a host unhardened (ST-17); `check` alone stops the run; after a failure the run
+//! ends with the list of failed steps and no marker is written.
 
 const std = @import("std");
 const Io = std.Io;
@@ -21,17 +23,18 @@ const upstream = @import("upstream.zig");
 pub const log_path = "var/log/zethro-setup.log";
 pub const marker = "var/lib/zethro/setup.done";
 
-/// The steps of 03 sec. 3 built so far, in the chapter's order; `grub` follows `apt` (ST-08),
-/// `ssh` is the SSH part of step 5, `security` the firewall and updates part of step 6.
+/// The steps of 03 sec. 3 in the order of ST-17: `grub` follows `apt` (ST-08), `security`,
+/// the firewall, updates and hardening of step 6, comes before `network`; `ssh` is the SSH
+/// part of step 5.
 pub const steps = [_]step.Step{
     @import("setup/steps/check.zig").step_def,
     @import("setup/steps/apt.zig").step_def,
     @import("setup/steps/grub.zig").step_def,
     @import("setup/steps/upstream.zig").step_def,
     @import("setup/steps/shell.zig").step_def,
+    @import("setup/steps/security.zig").step_def,
     @import("setup/steps/network.zig").step_def,
     @import("setup/steps/ssh.zig").step_def,
-    @import("setup/steps/security.zig").step_def,
     @import("setup/steps/options.zig").step_def,
     @import("setup/steps/desktop.zig").step_def,
     @import("setup/steps/examples.zig").step_def,
@@ -51,10 +54,11 @@ pub fn parseArgs(argv: []const []const u8) args.Error!Options {
 /// What a run did.
 pub const Summary = struct { applied: usize };
 
-/// Runs `list` over `c`, one report line per step on `out`. Errors are the failing step's,
-/// after its line was written.
+/// Runs `list` over `c`, one report line per step on `out`. A failed step is reported and
+/// the next runs, but after `check`; then `error.StepsFailed` after the list (ST-17).
 pub fn runSteps(c: *step.Ctx, list: []const step.Step, out: *Io.Writer) !Summary {
     var applied: usize = 0;
+    var failed: std.ArrayList([]const u8) = .empty;
     for (list) |s| {
         try c.log.print("== {s}\n", .{s.name});
         const changed = runOne(c, s) catch |err| {
@@ -62,14 +66,21 @@ pub fn runSteps(c: *step.Ctx, list: []const step.Step, out: *Io.Writer) !Summary
             try c.log.flush();
             try out.print("zethro-setup: {s}: FAIL {t}\n", .{ s.name, err });
             try out.flush();
-            return err;
+            try failed.append(c.arena, s.name);
+            if (std.mem.eql(u8, s.name, "check")) break;
+            continue;
         };
         if (changed) applied += 1;
         const what = if (changed) "applied" else "no change";
         try out.print("zethro-setup: {s}: {s}\n", .{ s.name, what });
         try out.flush();
     }
-    return .{ .applied = applied };
+    if (failed.items.len == 0) return .{ .applied = applied };
+    try out.writeAll("zethro-setup: failed: ");
+    for (failed.items, 0..) |n, i| try out.print("{s}{s}", .{ if (i > 0) ", " else "", n });
+    try out.writeAll("\n");
+    try out.flush();
+    return error.StepsFailed;
 }
 
 /// ST-01: `apply` only when `check` is false, and `check` must hold after it.
@@ -198,6 +209,7 @@ test {
     _ = @import("setup/users.zig");
     _ = @import("upstream.zig");
     _ = @import("poollock.zig");
+    _ = @import("setup_run_test.zig");
 }
 
 test "steps in the order of 03 ST-17: security before network, examples last" {
@@ -282,21 +294,21 @@ test "a step applies once and is checked again" {
     );
 }
 
-test "a step that does not settle, or fails, stops the run without the marker" {
+test "a step that does not settle, or fails, is reported; the run fails without the marker" {
     var t = try fake.Root.init();
     defer t.deinit();
     var out: Io.Writer.Allocating = .init(testing.allocator);
     defer out.deinit();
-    try testing.expectError(error.NotSettled, runSteps(&t.ctx, &.{
+    try testing.expectError(error.StepsFailed, runSteps(&t.ctx, &.{
         .{ .name = "one", .check = never, .apply = nothing },
         .{ .name = "two", .check = alwaysDone, .apply = nothing },
     }, &out.writer));
-    try testing.expectError(error.Broken, runSteps(&t.ctx, &.{
+    try testing.expectError(error.StepsFailed, runSteps(&t.ctx, &.{
         .{ .name = "three", .check = never, .apply = broken },
     }, &out.writer));
-    try testing.expectEqualStrings(
-        "zethro-setup: one: FAIL NotSettled\nzethro-setup: three: FAIL Broken\n",
-        out.written(),
-    );
+    // ST-17: the step after a failed one runs.
+    try testing.expectEqualStrings("zethro-setup: one: FAIL NotSettled\n" ++
+        "zethro-setup: two: no change\nzethro-setup: failed: one\n" ++
+        "zethro-setup: three: FAIL Broken\nzethro-setup: failed: three\n", out.written());
     try testing.expect(try t.ctx.read(marker) == null);
 }

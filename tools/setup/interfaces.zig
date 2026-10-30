@@ -3,8 +3,9 @@
 //! gives the netplan entries for what it configured, so the netplan file takes over. Covered:
 //! DHCP and SLAAC (the default of the netplan file already covers a plain interface), static
 //! IPv4 and IPv6 with `address`, `netmask`, `gateway` and `dns-nameservers`, bonds, bridges
-//! and VLANs with the options NP-05 names. Anything else (hooks, `mapping`, other methods
-//! and options) is refused, so the step stops and the file stays as it is.
+//! and VLANs with the options NP-05 names, and a Wi-Fi interface with `wpa-ssid` and `wpa-psk`
+//! (NP-06). Anything else (hooks, `mapping`, other methods and options) is refused, so the
+//! step stops and the file stays as it is.
 //!
 //! Invariants: an interface name passes the allow-list of the kernel's names (SC-02);
 //! addresses are written only after they parsed; every option value written is one of a
@@ -32,6 +33,8 @@ pub const Param = struct { key: []const u8, value: []const u8 };
 pub const Bond = struct { iface: Static, members: []const []const u8, params: []const Param };
 pub const Bridge = struct { iface: Static, ports: []const []const u8, params: []const Param };
 pub const Vlan = struct { iface: Static, id: u16, link: []const u8 };
+/// NP-06: a Wi-Fi interface and its one network; the PSK is never logged.
+pub const Wifi = struct { iface: Static, ssid: []const u8, psk: []const u8 };
 
 /// What the netplan file gets beside its catch-all entries.
 pub const Migrated = struct {
@@ -39,6 +42,8 @@ pub const Migrated = struct {
     bonds: []const Bond = &.{},
     bridges: []const Bridge = &.{},
     vlans: []const Vlan = &.{},
+    /// NP-06: written to their own file, `zethro-wifi.yaml`, mode 0600.
+    wifis: []const Wifi = &.{},
 };
 
 pub const Config = struct {
@@ -86,6 +91,8 @@ pub const Rec = struct {
     stp: ?bool = null,
     fd: ?[]const u8 = null,
     raw_device: ?[]const u8 = null,
+    ssid: ?[]const u8 = null,
+    psk: ?[]const u8 = null,
 
     pub fn isBond(r: Rec) bool {
         return r.slaves != null;
@@ -241,6 +248,8 @@ fn option(
         const n = std.fmt.parseUnsigned(u8, v, 10) catch return error.Unmigratable;
         if (n > 30) return error.Unmigratable;
         r.fd = v;
+    } else if (std.mem.eql(u8, key, "wpa-ssid") or std.mem.eql(u8, key, "wpa-psk")) {
+        try wpa(s, key, words.rest());
     } else if (std.mem.eql(u8, key, "vlan-raw-device") or std.mem.eql(u8, key, "vlan_raw_device")) {
         const v = try one(words);
         if (!validName(v)) return error.BadName;
@@ -252,6 +261,27 @@ fn option(
         };
         return error.Unmigratable;
     }
+}
+
+/// NP-06: the SSID, the rest of its line, 1 to 32 bytes and no control byte; the PSK, 8 to
+/// 63 printable ASCII characters or 64 hexadecimal digits; each once, on an `inet` stanza.
+fn wpa(s: *Stanza, key: []const u8, value: []const u8) Error!void {
+    if (s.inet6 or s.method == .manual) return error.Unmigratable;
+    for (value) |b| if (b < 0x20 or b == 0x7f) return error.Unmigratable;
+    if (std.mem.eql(u8, key, "wpa-ssid")) {
+        if (s.rec.ssid != null or value.len == 0 or value.len > 32) return error.Unmigratable;
+        s.rec.ssid = value;
+        return;
+    }
+    if (s.rec.psk != null) return error.Unmigratable;
+    const hex = value.len == 64 and for (value) |b| {
+        if (!std.ascii.isHex(b)) break false;
+    } else true;
+    const phrase = value.len >= 8 and value.len <= 63 and for (value) |b| {
+        if (b >= 0x80) break false;
+    } else true;
+    if (!hex and !phrase) return error.Unmigratable;
+    s.rec.psk = value;
 }
 
 pub fn oneOf(v: []const u8, set: []const []const u8) bool {
@@ -343,6 +373,8 @@ fn maskBits(s: []const u8) Error!u8 {
 
 /// The netplan entries of `m` (`interfaces_write.zig`).
 pub const write = @import("interfaces_write.zig").write;
+/// NP-06: the `wifis` section of `zethro-wifi.yaml` (`interfaces_write.zig`).
+pub const writeWifis = @import("interfaces_write.zig").writeWifis;
 
 /// The file NP-01 leaves: loopback only.
 pub const loopback =
@@ -354,4 +386,5 @@ pub const loopback =
 
 test {
     _ = @import("interfaces_test.zig");
+    _ = @import("interfaces_wifi_test.zig");
 }

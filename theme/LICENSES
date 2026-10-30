@@ -8,7 +8,7 @@ artwork below is not; its own terms follow. Decision of the project owner, D03.2
    Files:     theme/wallpaper/*.svg, theme/icons/src/*.svg, theme/icons/index.theme,
               and every image tools/theme.zig renders from them
               (usr/share/backgrounds/zethro/, usr/share/icons/Zethro/ of zethro-theme)
-   Copyright: 2026 Geo
+   Copyright: 2026 George Vasilache
    Licence:   Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0)
               https://creativecommons.org/licenses/by-sa/4.0/legalcode
 
@@ -17,7 +17,7 @@ artwork below is not; its own terms follow. Decision of the project owner, D03.2
    Files:     theme/mark/ (the Zethro OS mark and the Zethro Core mark, every variant),
               the wordmark "Zethro OS", and every image rendered from them
               (usr/share/zethro/theme/mark/ of zethro-theme, the website files)
-   Copyright: 2026 Geo. All rights reserved.
+   Copyright: 2026 George Vasilache. All rights reserved.
    Use:       Permitted only to identify Zethro OS. No other use, and no modified mark or
               wordmark, without written permission of the project owner; the
               trademark policy is docs/TRADEMARK.md.

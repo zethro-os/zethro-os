@@ -1,11 +1,12 @@
 # Trademarks of Zethro OS
 
-Revision 1, 2026-10-30. Who may use the Zethro names and marks, and how.
+Revision 2, 2026-10-30. Who may use the Zethro names and marks, and how.
 
 The code of Zethro OS is free under the Apache License, Version 2.0 (`LICENSE`). The names
-and marks are not: they belong to the project owner, Geo, and the licence grants no right to
-use them (Apache License section 6). This page is the permission the owner gives; anything
-it does not permit needs the owner's written permission, asked at `zethro.nest@gmail.com`.
+and marks are not: they belong to the project owner, George Vasilache, and the licence
+grants no right to use them (Apache License section 6). This page is the permission the
+owner gives; anything it does not permit needs the owner's written permission, asked at
+`zethro.nest@gmail.com`.
 
 ## 1. What is covered
 

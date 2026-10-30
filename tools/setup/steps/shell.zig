@@ -184,3 +184,7 @@ test "an administrator gets nano's and micro's files, made as the user; own file
     try testing.expect((try t.ctx.read("etc/mc/skins/default.ini")) != null);
     try testing.expect(try check(&t.ctx));
 }
+
+test {
+    _ = @import("prompt_test.zig");
+}

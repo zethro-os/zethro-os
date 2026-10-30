@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: BSD-2-Clause
+# SPDX-License-Identifier: Apache-2.0
 # 09-testing MX-16: the screenshot cell on UEFI; GRUB's menu on the serial line, saved from
 # the screen with the image's theme (04 BT-02), then the screens entry, second.
 timeout 900

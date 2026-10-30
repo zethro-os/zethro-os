@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: BSD-2-Clause
+# SPDX-License-Identifier: Apache-2.0
 # 06 NP-03, 09-testing MX-08: the static address read back.
 expect ok   R-NET-01 static 10.0.2.20/24 on en
 expect ok   R-NET-03 10.0.2.20/24 in use on en

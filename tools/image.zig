@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: BSD-2-Clause
+// SPDX-License-Identifier: Apache-2.0
 //! Image builder (08-pipeline sec. 2, 03-installer sec. 1 and 2): from the base image of
 //! `conf/base.zon`, verified by SHA-256 before it is read (SC-07, PB-01), it writes one
 //! edition's installer image with the preseed, the partition recipe, `late.sh`, the boot

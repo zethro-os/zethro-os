@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: BSD-2-Clause
+// SPDX-License-Identifier: Apache-2.0
 //! The wordmark's font, from the pool, never from the build machine (04-desktop BT-04): the
 //! `fonts-inter` package is checked against its SHA-256 in `conf/packages/pool.lock` before it
 //! is read (SC-07), `Inter-Medium.otf` is taken out of its `data.tar.xz` in memory, and a

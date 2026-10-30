@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: BSD-2-Clause
+// SPDX-License-Identifier: Apache-2.0
 //! Doctor checks of the repository (08-pipeline RP-02): R-PIPE-04, `zethro-keyring`
 //! installed with its key and the `zethro` source naming it; R-SEC-08, every source of apt
 //! naming its key with `Signed-By`, none marked trusted.

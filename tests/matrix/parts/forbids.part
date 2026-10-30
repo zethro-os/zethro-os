@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: BSD-2-Clause
+# SPDX-License-Identifier: Apache-2.0
 # A stage 2 step or a doctor check that fails ends the cell at once.
 forbid FAIL R-
 forbid : FAIL

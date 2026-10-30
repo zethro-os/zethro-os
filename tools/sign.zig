@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: BSD-2-Clause
+// SPDX-License-Identifier: Apache-2.0
 //! The release key's pin and the signing handover (08-pipeline PB-04, RP-04, RL-11, RL-12):
 //! the rules as pure functions; `sign_run.zig` runs gpg, gpgv and the files by them.
 //!

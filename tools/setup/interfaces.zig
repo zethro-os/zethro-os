@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: BSD-2-Clause
+// SPDX-License-Identifier: Apache-2.0
 //! The migration of 06-network NP-01 and NP-05: reads Debian's `/etc/network/interfaces` and
 //! gives the netplan entries for what it configured, so the netplan file takes over. Covered:
 //! DHCP and SLAAC (the default of the netplan file already covers a plain interface), static

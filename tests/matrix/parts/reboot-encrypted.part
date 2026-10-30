@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: BSD-2-Clause
+# SPDX-License-Identifier: Apache-2.0
 # 09-testing MX-14: the second boot, without the first boot's allows.
 reboot
 allow BdsDxe: failed to load Boot0002 "UEFI Misc Device"

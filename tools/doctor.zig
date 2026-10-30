@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: BSD-2-Clause
+// SPDX-License-Identifier: Apache-2.0
 //! `zethro-doctor` (09-testing sec. 5, R-BASE-06): runs the check of every runtime entry of
 //! the coverage table on the running system and prints one line per result, then a summary.
 //! Exit status 1 on any failure, 2 on warnings only, 3 when it cannot run.

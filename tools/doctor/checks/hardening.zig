@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: BSD-2-Clause
+// SPDX-License-Identifier: Apache-2.0
 //! Doctor checks of 07-security sec. 4: AppArmor enabled, no profile in complain mode but
 //! those Debian ships in complain mode (sec. 4.1),
 //! Debian's Firefox profile loaded on the desktop (R-SEC-02, HD-09); and every hardening

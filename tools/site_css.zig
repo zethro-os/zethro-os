@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: BSD-2-Clause
+// SPDX-License-Identifier: Apache-2.0
 //! The website's stylesheet (08-pipeline WS-07) from the design sheet of 04-desktop sec. 2:
 //! the dark variant, the light one under the reader's preference, the fonts by name.
 //!

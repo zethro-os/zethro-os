@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: BSD-2-Clause
+// SPDX-License-Identifier: Apache-2.0
 //! `zethro-update` (08-pipeline sec. 4, ZU-01): the system's processes with the system path,
 //! `C.UTF-8` and no questions from apt, as `zethro-setup` runs them; the work is `update/run.zig`.
 //!

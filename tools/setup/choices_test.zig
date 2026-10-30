@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: BSD-2-Clause
+// SPDX-License-Identifier: Apache-2.0
 //! Unit tests of `choices.zig` (03-installer IN-14, ST-16; 02-base PK-06), kept apart so each
 //! file stays within STANDARD CS-04.
 

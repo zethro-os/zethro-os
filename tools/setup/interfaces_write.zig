@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: BSD-2-Clause
+// SPDX-License-Identifier: Apache-2.0
 //! The netplan text of the migration of 06-network NP-01 and NP-05: the entries `parse` of
 //! `interfaces.zig` gave, indented to follow the netplan file's own `ethernets`.
 //!

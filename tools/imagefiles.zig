@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: BSD-2-Clause
+// SPDX-License-Identifier: Apache-2.0
 //! The text of the files the image builder adds to the base image (03-installer sec. 1 and
 //! 2): the package selection, the preseed of each edition, the boot menus of GRUB (UEFI) and
 //! isolinux (BIOS), the sources file of the installed system, and the pending list.

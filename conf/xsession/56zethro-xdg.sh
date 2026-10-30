@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: BSD-2-Clause
+# SPDX-License-Identifier: Apache-2.0
 # 04-desktop LY-02 (STANDARD LG-02 exception): sourced by Debian's /etc/X11/Xsession; puts
 # /etc/xdg/zethro, then the theme's defaults (TH-01), before the other configuration
 # directories, for the session and for the D-Bus services it starts (xfconfd), as Debian's

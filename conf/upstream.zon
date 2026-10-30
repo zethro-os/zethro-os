@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: BSD-2-Clause
+// SPDX-License-Identifier: Apache-2.0
 // The upstream extras of 02-base sec. 3, pinned (UP-01 to UP-06). Validated by
 // tools/upstream.zig; read by the image builder and compiled into zethro-setup.
 .{

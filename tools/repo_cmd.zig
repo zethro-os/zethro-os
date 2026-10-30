@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: BSD-2-Clause
+// SPDX-License-Identifier: Apache-2.0
 //! The commands of `repo` (08-pipeline PB-04, RP-05, RP-06), on the functions of `repo.zig`.
 //!
 //! Invariants: the output directory is replaced, never merged into (SC-11); gpg-agent is

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: BSD-2-Clause
+// SPDX-License-Identifier: Apache-2.0
 //! Runs one matrix cell (09-testing sec. 3): verifies the image against its SHA-256 (SC-07),
 //! prepares a private copy of the firmware variables and a fresh disk on the run tmpfs
 //! (MX-03), starts the emulator, follows its serial console through a pipe and the

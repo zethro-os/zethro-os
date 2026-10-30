@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: BSD-2-Clause
+// SPDX-License-Identifier: Apache-2.0
 //! Doctor checks of the security baseline so far (07-security, 09-testing sec. 5): R-SEC-01,
 //! the loaded ruleset equals the managed file with its local files, loaded in an empty
 //! network namespace and listed the same way, and no other firewall tool is installed

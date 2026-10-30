@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: BSD-2-Clause
+// SPDX-License-Identifier: Apache-2.0
 //! Step 3 `upstream` of 03-installer sec. 3 (02-base sec. 3, UP-01 to UP-06; ST-13): every
 //! archive of `conf/upstream.zon` the edition installs, under `/opt/<name>-<version>` behind
 //! the `/opt/<name>` link, with `/usr/local/bin/<program>`; with Lite XL, the Zethro scheme

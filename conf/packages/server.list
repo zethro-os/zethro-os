@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: BSD-2-Clause
+# SPDX-License-Identifier: Apache-2.0
 # Server list, 02-base sec. 2 (PK-01 to PK-03): installed on both editions; desktop.list
 # includes it (PL-02). Each line cites its group's rule first, PK-10 to PK-16 (PL-01).
 # Versions are Debian 13's unless pinned. V: names checked against the trixie archive,

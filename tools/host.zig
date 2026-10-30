@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: BSD-2-Clause
+// SPDX-License-Identifier: Apache-2.0
 //! What the matrix runner reads about the machine it runs on (09-testing sec. 3): whether a
 //! directory is on a tmpfs, so a cell's throwaway disk never lands on a durable file system,
 //! and whether KVM may be used.

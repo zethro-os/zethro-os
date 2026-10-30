@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: BSD-2-Clause
+# SPDX-License-Identifier: Apache-2.0
 # Partition recipe of 03-installer IN-01, in partman-auto's expert recipe format (V: the
 # recipes of partman-auto 177, recipes-amd64 and recipes-amd64-efi 30atomic). Sizes are MB of
 # 10^6 bytes, each the chapter's size rounded up: 1074 MB >= 1 GiB, 2148 MB >= 2 GiB; the ESP

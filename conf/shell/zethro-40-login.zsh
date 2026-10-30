@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: BSD-2-Clause
+# SPDX-License-Identifier: Apache-2.0
 # 07-security sec. 3 (R-SEC-03): a login shell says when a newer kernel than the running one
 # is installed, so the administrator reboots; nothing reboots by itself.
 if [[ -o login ]]; then

@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: BSD-2-Clause
+# SPDX-License-Identifier: Apache-2.0
 # 08-pipeline RP-02, 09-testing MX-09: the zethro repository from the runner's file server,
 # verified with the key stage 1 installed; the keyring's version from it.
 ssh repo

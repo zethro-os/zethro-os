@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: BSD-2-Clause
+// SPDX-License-Identifier: Apache-2.0
 //! Doctor checks of resource use (R-BASE-03; 04-desktop sec. 4; 09-testing sec. 5): memory in
 //! use, `MemTotal` less `MemAvailable` (as `free` reports it) less the doctor's own resident
 //! memory, at least 60 seconds after boot, and the disk the installed file systems use, against

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: BSD-2-Clause
+// SPDX-License-Identifier: Apache-2.0
 //! Step 6 `security` of 03-installer sec. 3, firewall and updates part (07-security sec. 2
 //! and 3, R-SEC-01, R-SEC-03; ST-10): the nftables ruleset in `/etc/nftables.d/zethro.nft`
 //! with the local chain fed by `/etc/zethro/local/nftables*.conf` (FW-01), loaded by

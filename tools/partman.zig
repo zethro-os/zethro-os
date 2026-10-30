@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: BSD-2-Clause
+// SPDX-License-Identifier: Apache-2.0
 //! The partition recipe of 03-installer IN-01: `conf/preseed/partman.recipe` filtered for one
 //! firmware, parsed, and sized the way partman-auto sizes it, so the layout can be tested
 //! against the disks it must accept without running the installer.
@@ -166,7 +166,7 @@ pub fn expand(gpa: std.mem.Allocator, entries: []const Entry, disk_mb: u64) Erro
 const testing = std.testing;
 
 const sample =
-    \\# SPDX-License-Identifier: BSD-2-Clause
+    \\# SPDX-License-Identifier: Apache-2.0
     \\# comment
     \\zethro ::
     \\

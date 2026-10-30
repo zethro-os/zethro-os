@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: BSD-2-Clause
+// SPDX-License-Identifier: Apache-2.0
 //! `zethro-update` (08-pipeline sec. 4, ZU-01 to ZU-07): the repository verified before
 //! anything is installed, the change list, the installed Zethro versions kept, the upgrade,
 //! `zethro-setup`, the doctor, the release; and the undo of the Zethro part.

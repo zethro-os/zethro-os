@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: BSD-2-Clause
+# SPDX-License-Identifier: Apache-2.0
 # R-BASE-03: a server above its smallest cell reports the memory, not judged (09-testing
 # sec. 5).
 allow skip R-BASE-03 memory in use

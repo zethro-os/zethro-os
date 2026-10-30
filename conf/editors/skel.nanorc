@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: BSD-2-Clause
+# SPDX-License-Identifier: Apache-2.0
 # nano for a new user (05-shell-tools ED-01): line numbers, the mouse, no soft wrap. The
 # syntax colours come from Debian's /usr/share/nano/*.nanorc, which /etc/nanorc includes.
 set linenumbers

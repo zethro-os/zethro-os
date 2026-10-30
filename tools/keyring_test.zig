@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: BSD-2-Clause
+// SPDX-License-Identifier: Apache-2.0
 //! Unit tests of `keyring.zig` (08-pipeline RP-02, RP-04), kept apart so each file stays
 //! within STANDARD CS-04.
 

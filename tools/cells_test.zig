@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: BSD-2-Clause
+// SPDX-License-Identifier: Apache-2.0
 //! Unit tests of `cells.zig` (09-testing sec. 2, MX-11), kept apart so each file stays within
 //! STANDARD CS-04.
 

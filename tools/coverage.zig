@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: BSD-2-Clause
+// SPDX-License-Identifier: Apache-2.0
 //! The coverage rule of 09-testing sec. 5, part of the lint: every requirement marked T in
 //! the Chk column of `docs/REQUIREMENTS.md` up to the current release has an entry in the
 //! doctor's table (`tools/doctor/table.zig`); the current release is the highest release of

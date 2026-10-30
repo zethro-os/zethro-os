@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: BSD-2-Clause
+// SPDX-License-Identifier: Apache-2.0
 //! The Markdown of the website (08-pipeline WS-05): headings, paragraphs, lists, fenced code,
 //! tables, and inline code, strong text and links; anything else is text.
 //!

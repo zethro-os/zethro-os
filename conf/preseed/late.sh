@@ -1,5 +1,5 @@
 #!/bin/sh
-# SPDX-License-Identifier: BSD-2-Clause
+# SPDX-License-Identifier: Apache-2.0
 # Preseed late command of 03-installer (IN-03, IN-05, IN-07; STANDARD LG-02): writes the
 # edition and stage files for stage 2, puts the installed system's sources file in place, and
 # installs the Zethro packages from the image's pool after every pool file matched its SHA-256.

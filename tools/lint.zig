@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: BSD-2-Clause
+// SPDX-License-Identifier: Apache-2.0
 //! Repository lint, part of `zig build check` (STANDARD checks marked L). Every file is
 //! classified by an allow-list of kinds; an unknown kind, or a language STANDARD LG-03 and
 //! LG-04 do not allow, is a finding. Per kind: ASCII and LF (docs/PROCESS.md rule 9); the
@@ -61,8 +61,8 @@ pub const exceptions = [_]Exception{.{
 pub fn classify(path: []const u8) Kind {
     for (exceptions) |e| if (std.mem.eql(u8, path, e.path)) return .excepted;
     const base = std.fs.path.basename(path);
-    if (std.mem.eql(u8, base, "LICENSE") or std.mem.eql(u8, path, "theme/LICENSES"))
-        return .license;
+    if (std.mem.eql(u8, base, "LICENSE") or std.mem.eql(u8, path, "NOTICE") or
+        std.mem.eql(u8, path, "theme/LICENSES")) return .license;
     if (std.mem.eql(u8, std.fs.path.dirname(path) orelse "", "examples")) {
         for ([_][]const u8{ "hello.c", "hello.py", "Makefile" }) |e|
             if (std.mem.eql(u8, base, e)) return .example;
@@ -158,9 +158,9 @@ pub fn checkText(r: *Report, path: []const u8, kind: Kind, text: []const u8) !vo
     const first = lines.first();
     const header = if (std.mem.startsWith(u8, first, "#!")) lines.next() orelse "" else first;
     // An XML file carries the line as a comment, `<!-- ... -->`.
-    const spdx = "SPDX-License-Identifier: BSD-2-Clause";
+    const spdx = "SPDX-License-Identifier: Apache-2.0";
     if (!std.mem.endsWith(u8, std.mem.trimEnd(u8, header, " ->"), spdx))
-        try r.add(path, 1, "R-DOC-01", "first line is not the SPDX line of BSD-2-Clause", .{});
+        try r.add(path, 1, "R-DOC-01", "first line is not the SPDX line of Apache-2.0", .{});
 }
 
 const printable = blk: {

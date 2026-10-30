@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: BSD-2-Clause
+// SPDX-License-Identifier: Apache-2.0
 //! Unit tests of the doctor's check of R-RT-01 (09-testing sec. 5), against a fake root that
 //! holds the files of `/proc` and `/sys` the check reads.
 

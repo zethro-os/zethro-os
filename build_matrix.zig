@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: BSD-2-Clause
+// SPDX-License-Identifier: Apache-2.0
 //! The image and matrix steps of `build.zig` (08-pipeline sec. 2, 09-testing sec. 2 and 3,
 //! MX-07 to MX-15): the product images, the test images by variant, the quick matrix of
 //! `check`, the full matrix of `zig build matrix` with the previous release and the report.

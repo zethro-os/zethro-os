@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: BSD-2-Clause
+// SPDX-License-Identifier: Apache-2.0
 //! The image's package repository with its pool (03-installer IN-07), as debian-cd writes
 //! one: a stanza per pool file, the component Release of a component the netinst lacks, and
 //! `dists/trixie/Release` with every component and the digests of the indexes rewritten.

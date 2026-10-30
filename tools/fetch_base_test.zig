@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: BSD-2-Clause
+// SPDX-License-Identifier: Apache-2.0
 //! Unit tests of `fetch_base.zig` (08-pipeline PB-05), kept apart so each file stays within
 //! STANDARD CS-04.
 

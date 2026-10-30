@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: BSD-2-Clause
+# SPDX-License-Identifier: Apache-2.0
 # Boot loader on BIOS machines (02-base PK-05; STANDARD PL-02): installed by the installer's
 # grub-installer, not by the edition lists.
 

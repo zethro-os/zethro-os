@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: BSD-2-Clause
+// SPDX-License-Identifier: Apache-2.0
 //! The mounts of 07-security HD-07, part of the hardening of step 6 `security`
 //! (`hardening.zig`; 03-installer ST-14): the `proc` group with its members, the block of
 //! `/etc/fstab` for `/dev/shm` and `/proc`, and the remount that applies both at once.

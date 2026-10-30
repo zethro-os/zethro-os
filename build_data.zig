@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: BSD-2-Clause
+// SPDX-License-Identifier: Apache-2.0
 //! Data of `build.zig`: the repository files
 //! compiled into the tools as anonymous imports, the package lists and managed configuration
 //! of zethro-setup (03-installer ST-08, ST-09) and the design sheet of the theme (04-desktop

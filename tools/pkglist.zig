@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: BSD-2-Clause
+// SPDX-License-Identifier: Apache-2.0
 //! Package lists of 02-base sec. 2 (PK-01, PK-02) in the format of STANDARD PL-01 and PL-02.
 //!
 //! A line is blank, a `#` comment, `include server.list`, or one package:
@@ -176,7 +176,7 @@ fn expectParseError(want: ParseError, want_line: usize, text: []const u8) !void 
 test "parse reads packages, versions, citations and the include" {
     var line_no: usize = 0;
     const l = try parse(testing.allocator,
-        \\# SPDX-License-Identifier: BSD-2-Clause
+        \\# SPDX-License-Identifier: Apache-2.0
         \\include server.list
         \\
         \\bind9-dnsutils  # R-NET-02 dig, nslookup

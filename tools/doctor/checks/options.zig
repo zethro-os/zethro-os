@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: BSD-2-Clause
+// SPDX-License-Identifier: Apache-2.0
 //! The doctor's check of R-SEC-10 (09-testing sec. 5; 07-security HD-04): the security options
 //! `/etc/zethro/options` names, each as the step `options` leaves it (03-installer ST-16):
 //! USBGuard's service running; auditd running with every key of the baseline loaded; under

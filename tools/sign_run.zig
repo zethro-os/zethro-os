@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: BSD-2-Clause
+// SPDX-License-Identifier: Apache-2.0
 //! `release request` and `release adopt` (08-pipeline RL-11, RL-12): the signing request
 //! in the handover, and the project owner's two signatures checked and taken in.
 //!

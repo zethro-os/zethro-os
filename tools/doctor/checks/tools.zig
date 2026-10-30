@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: BSD-2-Clause
+// SPDX-License-Identifier: Apache-2.0
 //! Doctor checks of the developer set (05-shell-tools sec. 2 and 3): every tool of R-TOOL-02
 //! present with the editor, git, mc and environment files in place; Zig the pinned version
 //! behind its links (R-TOOL-03); the examples built and run (R-TOOL-04); a manual page and

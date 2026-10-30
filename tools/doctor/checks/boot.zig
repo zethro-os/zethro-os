@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: BSD-2-Clause
+// SPDX-License-Identifier: Apache-2.0
 //! Doctor checks of the installation and the boot (09-testing sec. 5, release 0.6):
 //! R-INST-05, each volume of `/etc/crypttab` LUKS2 with `/` on one of them, or a plain disk;
 //! R-DESK-06, the boot skins of 03-installer ST-15 in place on the desktop.

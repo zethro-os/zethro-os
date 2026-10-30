@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: BSD-2-Clause
+// SPDX-License-Identifier: Apache-2.0
 //! Unit tests of `stage.zig` (08-pipeline RL-04 to RL-06), kept apart so each file stays
 //! within STANDARD CS-04.
 

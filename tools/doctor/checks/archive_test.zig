@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: BSD-2-Clause
+// SPDX-License-Identifier: Apache-2.0
 //! Unit tests of `archive.zig` (08-pipeline RP-02; R-PIPE-04, R-SEC-08), kept apart so each
 //! file stays within STANDARD CS-04.
 

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: BSD-2-Clause
+// SPDX-License-Identifier: Apache-2.0
 //! SVG to PNG for the theme (04-desktop TH-02): Debian's librsvg draws an SVG into a cairo
 //! image, a Lanczos-3 filter reduces it, cairo writes the PNG. Both libraries are loaded at
 //! run time from their Debian sonames (STANDARD LG-01), on the build machine only.

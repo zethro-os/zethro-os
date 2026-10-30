@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: BSD-2-Clause
+// SPDX-License-Identifier: Apache-2.0
 //! The fetch of `fetch_base.zig` run on the build machine: the base image in the cache, kept
 //! when it matches its pin, fetched once otherwise (08-pipeline PB-05).
 //!

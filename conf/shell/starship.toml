@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: BSD-2-Clause
+# SPDX-License-Identifier: Apache-2.0
 # Zethro OS prompt for Starship (05-shell-tools, Prompt row). One line of context, one line
 # of input. The modules carry the five mark colours in the mark's order, outside in:
 # accent (user and host), cornflower (directory), teal (git), amber (languages), rose (time).

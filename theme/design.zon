@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: BSD-2-Clause
+// SPDX-License-Identifier: Apache-2.0
 // The design sheet of 04-desktop sec. 2, the one source of every skin (ID-02, TH-01).
 // Colours as `#RRGGBB`; the icon sources take the variant's colours by their field names.
 .{

@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: BSD-2-Clause
+# SPDX-License-Identifier: Apache-2.0
 # Packages of the security options of R-SEC-10 (02-base PK-06; STANDARD PL-02): in the pool
 # of both editions, installed only for an option /etc/zethro/options names (03-installer
 # IN-14, ST-16). Each package is named as its option.

@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: BSD-2-Clause
+# SPDX-License-Identifier: Apache-2.0
 expect ok   R-PIPE-04 zethro-keyring @VERSION@
 expect ok   R-SEC-08
 expect zethro-doctor:

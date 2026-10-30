@@ -200,11 +200,12 @@ test {
     _ = @import("poollock.zig");
 }
 
-test "steps in the order of 03-installer sec. 3: upstream before shell, examples last" {
+test "steps in the order of 03 ST-17: security before network, examples last" {
     // ST-16: the security options after the baseline they add to.
+    // ST-17: the firewall and the hardening before the network.
     const want = [_][]const u8{
-        "check",    "apt",     "grub",    "upstream", "shell", "network", "ssh",
-        "security", "options", "desktop", "examples",
+        "check",   "apt", "grub",    "upstream", "shell",    "security",
+        "network", "ssh", "options", "desktop",  "examples",
     };
     try testing.expectEqual(want.len, steps.len);
     for (want, 0..) |w, i| try testing.expectEqualStrings(w, steps[i].name);

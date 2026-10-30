@@ -113,6 +113,15 @@ test "changelog: the releases up to the version, newest first, Debian's format (
     defer one.deinit();
     try mod.changelog(&one.writer, .@"zethro-doctor", "1.0.0", &releases, 1793404800);
     try testing.expect(std.mem.indexOf(u8, one.written(), "1.0.1") == null);
+    // RP-07: the update cell's test version takes its release's entry.
+    var next: std.Io.Writer.Allocating = .init(testing.allocator);
+    defer next.deinit();
+    try mod.changelog(&next.writer, .@"zethro-setup", "1.0.1+t1", &releases, 1793404800);
+    try testing.expect(std.mem.startsWith(
+        u8,
+        next.written(),
+        "zethro-setup (1.0.1+t1) zethro; urgency=medium\n\n  * D10.5, D10.6\n",
+    ));
     var none: std.Io.Writer.Allocating = .init(testing.allocator);
     defer none.deinit();
     const unknown = mod.changelog(&none.writer, .@"zethro-doctor", "2.0.0", &releases, 0);

@@ -1,6 +1,6 @@
 # Zethro OS Requirements Specification
 
-Revision 28, 2026-10-29. Location: `docs/REQUIREMENTS.md`.
+Revision 29, 2026-10-30. Location: `docs/REQUIREMENTS.md`.
 
 Zethro OS is a Debian-based system for desktops and servers. It is minimal, secure by
 default, familiar to a mouse user, complete for a developer at first boot, with a
@@ -148,7 +148,7 @@ order it is built is in `docs/execution_plan.md`.
 | R-SEC-07 | Secure Boot works with Debian's signed shim and kernel; `zethro-doctor` reports its state. | M | 0.8 | S-08 | H | P |
 | R-SEC-08 | Images, packages and the repository index are signed; `zethro-update` and apt verify before install. | M | 0.7 | S-08 | T ||| D |
 | R-SEC-09 | Own code follows the secure coding checklist SC-01 to SC-13 of `docs/execution_plan.md`; every script validates its inputs and never builds a command from unvalidated text. | M | 0.1 | S-11 | I | D |
-| R-SEC-10 | Optional at install: USBGuard, auditd with a baseline rule set, and a stricter profile (no SSH, no outbound except updates) for the server edition. | S | 1.0 | S-08 | T | O |
+| R-SEC-10 | Optional at install: USBGuard, auditd with a baseline rule set, and a stricter profile (no SSH, no outbound except updates) for the server edition. | S | 1.0 | S-08 | T | D |
 
 ### 4.7 PIPE: pipeline and updates
 
@@ -176,7 +176,7 @@ order it is built is in `docs/execution_plan.md`.
 
 | ID | Requirement | Pri | Rel | Src | Chk | St |
 |---|---|---|---|---|---|---|
-| R-RT-01 | The server edition provides what the Zethro Core needs: cgroups v2, Landlock, seccomp, user namespaces, nftables, eBPF tools, AppArmor, all verified by `zethro-doctor`. Note: sched_ext moved to R-RT-02; Debian 13's kernel is built without it (V, `CONFIG_SCHED_CLASS_EXT` not set in the configuration of 6.12.107+deb13-amd64, D10.1). | M | 1.0 | S-10 | T | O |
+| R-RT-01 | The server edition provides what the Zethro Core needs: cgroups v2, Landlock, seccomp, user namespaces, nftables, eBPF tools, AppArmor, all verified by `zethro-doctor`. Note: sched_ext moved to R-RT-02; Debian 13's kernel is built without it (V, `CONFIG_SCHED_CLASS_EXT` not set in the configuration of 6.12.107+deb13-amd64, D10.1). | M | 1.0 | S-10 | T | D |
 | R-RT-02 | Tuned kernel editions (x86-64-v3 and v4 builds of the Debian kernel source with a minimal configuration and sched_ext) as an optional package. | S | 2.0 | S-10 | T, H | O |
 | R-RT-03 | The Zethro Core is preinstalled on both editions. | M | 2.0 | S-10 | T | O |
 
@@ -249,3 +249,4 @@ order it is built is in `docs/execution_plan.md`.
 | 26 | 2026-10-29 | States after D08.2: R-DESK-06 done; R-BASE-04, R-BASE-05, R-SEC-07 in progress, their hardware items in `tests/hardware.md` the project owner's. No requirement text changed |
 | 27 | 2026-10-29 | States after D09.1: R-PIPE-07, R-DOC-03 done. No requirement text changed |
 | 28 | 2026-10-29 | By decision of the project owner (D10 decisions): sched_ext moves from R-RT-01 to R-RT-02, the tuned kernels of 2.0, since Debian 13's kernel lacks it. No requirement changes state |
+| 29 | 2026-10-30 | States after D10.1: R-RT-01, R-SEC-10 done. No requirement text changed |

@@ -62,7 +62,7 @@ const testing = std.testing;
 const fake = @import("../fake.zig");
 
 fn debian13(t: *fake.Root) !void {
-    try t.write("etc/os-release", "PRETTY_NAME=\"Debian GNU/Linux 13 (trixie)\"\n" ++
+    try t.write("usr/lib/os-release", "PRETTY_NAME=\"Debian GNU/Linux 13 (trixie)\"\n" ++
         "ID=debian\nVERSION_ID=\"13\"\n");
     try t.fake.on("dpkg --print-architecture", .{ .ok = true, .stdout = "amd64\n", .stderr = "" });
     try t.fake.on("df ", .{ .ok = true, .stdout = "     Avail\n10737418240\n", .stderr = "" });
@@ -77,14 +77,23 @@ test "check reads the edition of a stage-1 system" {
     try testing.expectEqual(step.Edition.desktop, t.ctx.edition);
 }
 
+test "check reads Debian's own os-release: a system named Zethro OS passes (ST-18)" {
+    var t = try fake.Root.init();
+    defer t.deinit();
+    try debian13(t);
+    try t.write("etc/os-release", "NAME=\"Zethro OS\"\nID=zethro\nID_LIKE=debian\n");
+    try t.write("etc/zethro/edition", "server\n");
+    try testing.expect(try check(&t.ctx));
+}
+
 test "check refuses another release, another architecture, too little space" {
     var t = try fake.Root.init();
     defer t.deinit();
     try debian13(t);
     try t.write("etc/zethro/edition", "server\n");
-    try t.write("etc/os-release", "ID=debian\nVERSION_ID=\"12\"\n");
+    try t.write("usr/lib/os-release", "ID=debian\nVERSION_ID=\"12\"\n");
     try testing.expectError(error.NotDebian13, check(&t.ctx));
-    try t.write("etc/os-release", "ID=ubuntu\nVERSION_ID=\"13\"\n");
+    try t.write("usr/lib/os-release", "ID=ubuntu\nVERSION_ID=\"13\"\n");
     try testing.expectError(error.NotDebian13, check(&t.ctx));
     try debian13(t);
     try t.fake.on("dpkg --print-architecture", .{ .ok = true, .stdout = "arm64\n", .stderr = "" });

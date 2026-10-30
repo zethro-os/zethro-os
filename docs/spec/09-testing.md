@@ -1,6 +1,6 @@
 # 09 Testing
 
-Specification chapter 9. Revision 38, 2026-10-30. Depends on: 01-overview, 03-installer,
+Specification chapter 9. Revision 39, 2026-10-31. Depends on: 01-overview, 03-installer,
 08-pipeline.
 
 ## 1. Kinds of test
@@ -199,7 +199,15 @@ SSH as turned off by the strict profile instead of checking the running server.
 When its parent process is `zethro-update` (`/proc/<ppid>/comm`), which runs it
 right after apt (08-pipeline ZU-05), whatever the updater's version, the doctor reports the
 idle figures of either edition as not measured, `skip R-BASE-03 idle use not measured: after
-an update`. R-NET-01 also fails while a `wpa-` line is left in `/etc/network/interfaces` or
+an update`. From D10.6 (decision of the project owner): R-INST-02 checks `/etc/os-release`
+as 03-installer IN-16 writes it, `ID=zethro`, `ID_LIKE=debian`, `VERSION_ID` the release of
+`/etc/zethro/release`, `VERSION_CODENAME=trixie`, and on UEFI that the entry the machine
+booted, `BootCurrent` of `efibootmgr`, is labelled `Zethro OS` and first in `BootOrder`;
+R-BASE-02 checks that `zethro why` answers for every file of every Zethro package and every
+file under `/etc` that carries the header of ST-03, and that `dpkg --verify` names no
+configuration file Zethro has written, `/etc/adduser.conf`, `/etc/issue` or
+`/etc/os-release` among them, nor any that carries that header.
+R-NET-01 also fails while a `wpa-` line is left in `/etc/network/interfaces` or
 `/etc/netplan/zethro-wifi.yaml` is not mode 0600, and names a migrated Wi-Fi interface,
 `Wi-Fi NAME by netplan`, never its SSID or PSK (06-network NP-06, D10.5). A client socket
 of systemd-networkd's DHCP client (UDP 68, 546) is a client, not
@@ -256,3 +264,4 @@ verified by the screenshot cells (04 ID-03). R-INST-01 is verified by the matrix
 | 36 | 2026-10-29 | Sec. 5: a busy process at idle named by its command line (D10 decisions, D10.2) |
 | 37 | 2026-10-30 | MX-07: four cells at once, each claiming its memory; the run tmpfs 32 GiB (decision of the project owner, D10.4) |
 | 38 | 2026-10-30 | Sec. 5: R-NET-01 and the Wi-Fi stanza of 06 NP-06 (D10.5) |
+| 39 | 2026-10-31 | Sec. 5: os-release, the EFI label, `zethro why` for every Zethro file, `dpkg --verify` (D10.6) |

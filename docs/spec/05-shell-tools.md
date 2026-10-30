@@ -1,11 +1,12 @@
 # 05 Shell and developer tools
 
-Specification chapter 5. Revision 11, 2026-10-30. Depends on: 01-overview, 02-base.
+Specification chapter 5. Revision 12, 2026-10-31. Depends on: 01-overview, 02-base.
 
 ## 1. Shell
 
 zsh with the Zethro configuration (D-04), the default shell of the administrator and of
-every user created afterwards (the `DSHELL` line of `/etc/adduser.conf`, STANDARD CF-04).
+every user created afterwards (the `DSHELL` line of `/etc/adduser.conf`, Zethro's own
+file in place of Debian's, which is diverted, 03-installer ST-18; STANDARD CF-04).
 bash stays for scripts and is the `/bin/sh` of Debian (dash) untouched.
 
 | Part | Setting |
@@ -61,7 +62,21 @@ bash stays for scripts and is the `/bin/sh` of Debian (dash) untouched.
 | DV-04 | `/etc/gitconfig`, the system file of git, holds `init.defaultBranch main`, `pull.rebase true` and `color.ui auto`; the git package ships no `/etc/gitconfig` (V, git 2.47.2-0.2), so the file is Zethro's, not an edit. |
 | DV-05 | Midnight Commander's skin is `/etc/mc/skins/default.ini`, which mc reads when neither an option, `MC_SKIN` nor the user's configuration names one (V, `mc(1)` 4.8.33); the mc packages ship no `/etc/mc/skins/` (V, mc and mc-data 4.8.33-1). It names the 16 terminal colours only, so it follows LK-02; its frames are `+`, `-` and `|`, since mc's own skins draw them with non-ASCII characters (STANDARD CF-05). |
 
-## 4. Revisions
+## 4. The system names itself
+
+`zethro why <argument>` answers where a line of the system comes from (decision of the
+project owner, D10.6). The command is `/usr/bin/zethro`, from `tools/zethro.zig`, in the
+package `zethro-doctor`.
+
+| # | Rule |
+|---|---|
+| ZW-01 | A path, absolute: a file whose first lines carry the header of 03-installer ST-03 answers `written by zethro-setup <version>, rule <ID>`; a file of a package `zethro-*` (`dpkg-query -S`) answers its citation, the first comment line after its SPDX line, or `no header` for a file without one, such as a binary or an image; either then names the package, its version and the increments of that version, the first entry of `/usr/share/doc/<package>/changelog` (08-pipeline RP-08). A path of another package answers `not a Zethro line: <package>`; a path no package owns, `not a Zethro line: no package owns it`. |
+| ZW-02 | A package name: its line in the package lists of `conf/packages/`, compiled into the command, answers `<package>: <the line's comment> (<list>)`; a `zethro-*` package its version and increments; any other, `not a Zethro line: <package> is Debian's`. |
+| ZW-03 | A port number, 1 to 65535: each line of Zethro's ruleset, `/etc/nftables.conf` and the files of 07-security FW-01 the managed configuration includes, whose `dport` names the port and accepts, with the comment line above it; a line of the local file `/etc/zethro/local/nftables.conf` is named as the administrator's; no line answers `not a Zethro line: port <n> is not opened`. |
+| ZW-04 | Anything else answers `not a Zethro line: <argument>`. An argument is checked against an allow-list before it is used (SC-01); the command reads, and changes nothing; exit status 0 for a Zethro answer, 1 for `not a Zethro line`, 2 for a usage error. |
+| ZW-05 | `fastfetch` (02-base PK-21) reads `/etc/xdg/fastfetch/config.jsonc`, written by the step `shell`, which shows the Zethro mark as plain ASCII from `/usr/share/zethro/fastfetch/mark.txt` beside the system's name and release, and Debian's module list otherwise. |
+
+## 5. Revisions
 
 | Rev | Date | Change |
 |---|---|---|
@@ -76,3 +91,4 @@ bash stays for scripts and is the `/bin/sh` of Debian (dash) untouched.
 | 9 | 2026-10-23 | DV-01 the examples under `/var/tmp` (D05.1) |
 | 10 | 2026-10-24 | SH-04 measured in the 4-CPU cells, both quick cells (D06.2 decisions) |
 | 11 | 2026-10-30 | Prompt: one line, user@host, directory and the prompt character U+276F; the time in the right prompt (D10.5, decision of the project owner) |
+| 12 | 2026-10-31 | Sec. 4: `zethro why`, ZW-01 to ZW-05, and fastfetch; `DSHELL` in Zethro's own `adduser.conf` (D10.6, decisions of the project owner) |

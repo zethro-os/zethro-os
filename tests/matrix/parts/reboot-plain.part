@@ -2,5 +2,5 @@
 # 09-testing MX-14: the second boot, without the first boot's allows.
 reboot
 allow BdsDxe: failed to load Boot0002 "UEFI Misc Device"
-expect Debian GNU/Linux 13 zethro ttyS0
+expect Zethro OS @VERSION@ (Debian 13) zethro ttyS0
 end login:

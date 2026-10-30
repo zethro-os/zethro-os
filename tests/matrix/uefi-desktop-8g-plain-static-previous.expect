@@ -5,7 +5,7 @@ timeout 3600
 include uefi
 include install
 include stage2-desktop-previous
-include login
+include login-previous
 include desktop-session
 include update-previous
 include forbids

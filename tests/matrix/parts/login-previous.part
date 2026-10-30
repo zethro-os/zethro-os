@@ -1,0 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
+# The previous release's login prompt, before its update (09-testing MX-12).
+expect Debian GNU/Linux 13 zethro ttyS0
+end login:

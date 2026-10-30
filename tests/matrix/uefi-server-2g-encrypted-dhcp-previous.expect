@@ -6,7 +6,7 @@ include uefi
 include install
 include unlock
 include stage2-server-previous
-include login
+include login-previous
 include update-previous
 include forbids
 include reboot-encrypted

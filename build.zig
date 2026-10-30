@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: BSD-2-Clause
 //! The pipeline of 08-pipeline sec. 1; `zig build` is the only entry point (D-08, STANDARD
-//! LG-04). Steps not yet built fail with the increment that brings them. Targets, options
-//! and links live here only (STYLE B19).
+//! LG-04). Targets, options and links live here only (STYLE B19).
 
 const std = @import("std");
 const builtin = @import("builtin");
@@ -34,7 +33,7 @@ const version = manifest.version[0..std.mem.lastIndexOfScalar(u8, manifest.versi
 /// with the root that imports them.
 const test_roots = [_][]const u8{
     "lint",      "matrix", "image", "setup",  "pkg",      "doctor", "coverage", "theme",
-    "installer", "repo",   "serve", "update", "previous", "site",
+    "installer", "repo",   "serve", "update", "previous", "site",   "release",
 };
 
 const Edition = data.Edition;
@@ -43,6 +42,7 @@ const Pkg = pkgs.Pkg;
 /// 08-pipeline RP-04: the repository's address.
 const repo_conf: struct { url: []const u8 } = @import("conf/repo.zon");
 const bm = @import("build_matrix.zig");
+const br = @import("build_release.zig");
 const cells = @import("tools/cells.zig");
 /// 09-testing MX-12: the previous release.
 const matrix_conf: struct { previous: []const u8 } = @import("conf/matrix.zon");
@@ -104,8 +104,33 @@ pub fn build(b: *std.Build) void {
     _ = bm.full(&mc);
     const repo_step = b.step("repo", "The zethro apt repository");
     repo_step.dependOn(pkgs.releaseRepo(b, repo_tool, pkg, paths.signing_key));
-    siteStep(b, tool_target, optimize);
-    stub(b, "release", "Everything, signed", "D10.1");
+    const site = siteStep(b, tool_target, optimize);
+    releaseSteps(b, &mc, .{ tool_target, optimize }, site, repo_tool, paths);
+}
+
+/// 08-pipeline sec. 6: the point release, the release, its publication and its check.
+fn releaseSteps(
+    b: *std.Build,
+    mc: *bm.Ctx,
+    t: struct { std.Build.ResolvedTarget, std.builtin.OptimizeMode },
+    site: *std.Build.Step.Compile,
+    repo_tool: *std.Build.Step.Compile,
+    paths: Paths,
+) void {
+    br.steps(.{
+        .b = b,
+        .release = addTool(b, "release", t[0], t[1]),
+        .site = site,
+        .repo_tool = repo_tool,
+        .full_version = manifest.version,
+        .url = repo_conf.url,
+        .cache = paths.cache,
+        .signing_key = paths.signing_key,
+        .commit = b.option(bool, "commit", "point-release: commit on dev/point-*") orelse false,
+        .push = b.option(bool, "push", "point-release: push that branch") orelse false,
+        .publish = b.option([]const u8, "publish", "publish: the repository's document root"),
+        .verify_url = b.option([]const u8, "url", "release-verify: the repository's address"),
+    }, mc);
 }
 
 /// `zig build image`: the product image of each edition asked for; with -Dtest also the test
@@ -126,9 +151,10 @@ fn siteStep(
     b: *std.Build,
     target: std.Build.ResolvedTarget,
     optimize: std.builtin.OptimizeMode,
-) void {
+) *std.Build.Step.Compile {
     const sums = b.option([]const u8, "sums", "The release's SHA256SUMS for the site (WS-02)");
-    const run = b.addRunArtifact(addTool(b, "site", target, optimize));
+    const tool = addTool(b, "site", target, optimize);
+    const run = b.addRunArtifact(tool);
     run.setCwd(b.path(""));
     run.addArgs(&.{ "--root", ".", "--out", "zig-out/site", "--version", version });
     run.addArgs(&.{ "--repo", repo_conf.url });
@@ -136,6 +162,7 @@ fn siteStep(
     run.has_side_effects = true;
     passes(run, "site: ");
     b.step("site", "The website (08-pipeline sec. 5)").dependOn(&run.step);
+    return tool;
 }
 
 /// 09-testing MX-09: the runner's file server of the test repository.
@@ -326,9 +353,4 @@ fn fetchBase(b: *std.Build, image: *std.Build.Step.Compile, paths: *Paths, cache
 /// while one holds the terminal); a step passes on status 0 and the tool's success line.
 fn passes(run: *std.Build.Step.Run, line: []const u8) void {
     run.expectStdOutMatch(line);
-}
-
-fn stub(b: *std.Build, name: []const u8, what: []const u8, increment: []const u8) void {
-    const msg = "zig build {s}: not implemented; arrives in {s} (docs/execution_plan.md)";
-    b.step(name, what).dependOn(&b.addFail(b.fmt(msg, .{ name, increment })).step);
 }

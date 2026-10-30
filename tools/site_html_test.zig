@@ -30,6 +30,12 @@ test "links: pages of the site and the repository's host; nothing else" {
     try testing.expect(!html.linkOk("http://repo.zethro.invalid/x", host));
     try testing.expect(!html.linkOk("Install.html", host));
     try testing.expect(!html.linkOk("", host));
+    // 08-pipeline RL-09: plain HTTP to the rehearsal's loopback address alone.
+    try testing.expect(
+        html.linkOk("http://127.0.0.1:8411/images/0.9.1/SHA256SUMS", "127.0.0.1:8411"),
+    );
+    try testing.expect(!html.linkOk("http://127.0.0.1:8411/x", host));
+    try testing.expect(!html.linkOk("https://127.0.0.1:8411/../x", "127.0.0.1:8411"));
 }
 
 fn pageOf(body: []const u8) ![]u8 {

@@ -202,3 +202,18 @@ test "parseStat: utime and stime after the last parenthesis" {
     try testing.expect(mod.parseStat("42 (x) S 1") == null);
     try testing.expect(mod.parseStat("garbage") == null);
 }
+
+test "commandLine: arguments joined by spaces, at most 200 bytes, a kernel thread without" {
+    var buf: [mod.cmdline_max]u8 = undefined;
+    const py = "/usr/bin/python3\x00/usr/lib/x/applet.py\x00--quiet\x00";
+    try testing.expectEqualStrings(
+        "/usr/bin/python3 /usr/lib/x/applet.py --quiet",
+        mod.commandLine(&buf, py),
+    );
+    try testing.expectEqualStrings("no command line", mod.commandLine(&buf, ""));
+    try testing.expectEqualStrings("no command line", mod.commandLine(&buf, "\x00"));
+    const long: [300]u8 = @splat('a');
+    try testing.expectEqual(@as(usize, 200), mod.commandLine(&buf, &long).len);
+    // A control byte other than the separator is shown as `?`, so the report stays one line.
+    try testing.expectEqualStrings("sh -c a?b", mod.commandLine(&buf, "sh\x00-c\x00a\nb"));
+}

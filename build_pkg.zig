@@ -116,7 +116,9 @@ pub fn pkgCall(
 /// RP-07: the tree's packages at the test version `<version>+t1` in `zig-out/test-next`, the
 /// keyring of the test key among them, for the update cell (09-testing MX-10).
 fn testNext(b: *std.Build, p: Pkg, cache: []const u8, url: []const u8) *Step {
-    const step = b.step("test-next", "The packages at the test version of the update cell");
+    // One for each test repository, the nightly's and the release's (08-pipeline RL-04).
+    const name = if (b.top_level_steps.contains("test-next")) "release-test-next" else "test-next";
+    const step = b.step(name, "The packages at the test version of the update cell");
     const version = b.fmt("{s}+t1", .{p.version});
     const out = "zig-out/test-next";
     for (p.exes) |exe| {

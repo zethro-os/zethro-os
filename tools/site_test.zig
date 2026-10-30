@@ -34,6 +34,35 @@ test "hostOf: the host of the repository's address (RP-04)" {
     const host = site.hostOf("https://repo.zethro.invalid/").?;
     try testing.expectEqualStrings("repo.zethro.invalid", host);
     try testing.expectEqual(@as(?[]const u8, null), site.hostOf("http://x/"));
+    // 08-pipeline RL-09: the rehearsal's loopback address, its port kept.
+    try testing.expectEqualStrings("127.0.0.1:8411", site.hostOf("http://127.0.0.1:8411/").?);
+    try testing.expectEqual(@as(?[]const u8, null), site.hostOf("http://127.0.0.1/"));
+}
+
+test "downloads under images/<release>/, the full version, at the rehearsal's address (RL-05)" {
+    var arena: std.heap.ArenaAllocator = .init(testing.allocator);
+    defer arena.deinit();
+    const out = "zig-out/test-site-release";
+    _ = try site.run(testing.allocator, arena.allocator(), testing.io, .{
+        .root = ".",
+        .out = out,
+        .version = "0.9",
+        .release = "0.9.1",
+        .repo_url = "http://127.0.0.1:8411/",
+        .sums = null,
+        .tags = "v0.7.0 2026-10-29 Release 0.7\n",
+    });
+    var dir = try std.Io.Dir.cwd().openDir(testing.io, out, .{});
+    defer dir.close(testing.io);
+    const page = try dir.readFileAlloc(
+        testing.io,
+        "download.html",
+        arena.allocator(),
+        .limited(1 << 20),
+    );
+    const want = "http://127.0.0.1:8411/images/0.9.1/zethro-os-0.9-server-amd64.iso";
+    try testing.expect(std.mem.indexOf(u8, page, want) != null);
+    try std.Io.Dir.cwd().deleteTree(testing.io, out);
 }
 
 test "run: the whole site from the repository, every page checked (WS-01, WS-06)" {

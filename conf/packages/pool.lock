@@ -1,17 +1,17 @@
 # SPDX-License-Identifier: BSD-2-Clause
-# Pool of 03-installer IN-07 (08-pipeline PB-01): the packages of the edition lists and the
-# boot loader lists that the netinst of 13.7.0 lacks, with the dependencies they need on a
-# stage-1 system, as Debian 13.7 ships them; every image carries its edition's entries and
-# those of both in its own package repository, and stage 1 installs from it. V, D07.1:
-# resolved per edition and per firmware by apt-get -s --no-install-recommends install against
-# an empty dpkg status, with the packages of priority required and important,
-# linux-image-amd64 and the edition's lists (Zethro's own packages aside), from the trixie
-# index of deb.debian.org (main contrib non-free non-free-firmware, InRelease of 2026-09-12,
-# 13.7, signature checked with debian-archive-keyring); the union of the two firmwares, less
-# the packages of the netinst's Packages files at the same version. None is on the netinst at
-# another version. An entry only one edition's resolution needs names it in `Edition`.
-# From D10.1 the lists' bpftool and the packages of options.list (02-base PK-06), with the
-# dependencies they add, resolved the same way against the same index (V, D10.1).
+# Pool of 03-installer IN-07 (08-pipeline PB-01), written by `zig build point-release`
+# (RL-02): the packages of the edition lists, the boot loader lists and options.list
+# that the netinst lacks, with the dependencies they need on a stage-1 system; every
+# image carries its edition's entries and those of both in its own package repository,
+# and stage 1 installs from it. Resolved per edition and per firmware by apt-get -s
+# --no-install-recommends install against an empty dpkg status, with the packages of
+# priority required and important, linux-image-amd64 and the lists (Zethro's own
+# packages aside); the union of the two firmwares, less the packages of the netinst's
+# main and contrib Packages files at the same version. An entry only one edition's
+# resolution needs names it in `Edition`.
+# Release: Debian 13.7, debian-13.7.0-amd64-netinst.iso
+# Index: https://deb.debian.org/debian trixie, InRelease of 2026-09-12
+# The index's signature checked with debian-archive-keyring.
 
 Package: 7zip
 Version: 25.01+dfsg-1~deb13u2

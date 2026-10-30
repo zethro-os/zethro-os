@@ -28,8 +28,10 @@ pub fn escape(w: *Io.Writer, s: []const u8) Io.Writer.Error!void {
 /// WS-03: a relative path of the site, or an `https://` address of the repository's host.
 pub fn linkOk(target: []const u8, host: []const u8) bool {
     const https = "https://";
-    if (std.mem.startsWith(u8, target, https)) {
-        const rest = target[https.len..];
+    // 08-pipeline RL-09: the rehearsal's loopback address is plain HTTP.
+    const scheme = if (std.mem.startsWith(u8, host, "127.0.0.1:")) "http://" else https;
+    if (std.mem.startsWith(u8, target, scheme)) {
+        const rest = target[scheme.len..];
         if (!std.mem.startsWith(u8, rest, host)) return false;
         const after = rest[host.len..];
         return after.len == 0 or (after[0] == '/' and localPath(after[1..], true, true));
@@ -114,6 +116,8 @@ const Checker = struct {
 
     fn resolves(k: *Checker, target: []const u8) bool {
         if (std.mem.startsWith(u8, target, "https://")) return true;
+        // 08-pipeline RL-09: the rehearsal's loopback address, which `linkOk` admitted.
+        if (std.mem.startsWith(u8, target, "http://127.0.0.1:")) return true;
         const path = target[0 .. std.mem.indexOfScalar(u8, target, '#') orelse target.len];
         return among(k.files, path);
     }

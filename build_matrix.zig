@@ -42,11 +42,16 @@ pub const Ctx = struct {
     images: [cells.images.len]?*Step = @splat(null),
     serve_install: ?*Step = null,
     test_repo: ?pkgs.TestRepo = null,
+    /// 08-pipeline RL-04: a step every image, repository and cell waits for, or null.
+    gate: ?*Step = null,
 };
 
 /// The test repository of RP-05 and RP-07 and its check, built once for both matrices.
 fn testRepo(c: *Ctx, cache: []const u8) pkgs.TestRepo {
-    if (c.test_repo == null) c.test_repo = pkgs.testRepo(c.b, c.t.repo, c.pkg, cache, c.url);
+    if (c.test_repo == null) {
+        c.test_repo = pkgs.testRepo(c.b, c.t.repo, c.pkg, cache, c.url);
+        if (c.gate) |g| c.test_repo.?.repo.dependOn(g);
+    }
     return c.test_repo.?;
 }
 
@@ -64,6 +69,7 @@ pub fn imageRun(c: *Ctx, e: cells.Edition, variant: ?cells.Image) *Step {
     const run = b.addRunArtifact(c.t.image);
     run.setCwd(b.path(""));
     if (c.paths.base_step) |s| run.step.dependOn(s);
+    if (c.gate) |g| run.step.dependOn(g);
     const p = c.pkg;
     const keyring = if (variant != null)
         pkgs.testKeyringDeb(b, p)
@@ -105,7 +111,7 @@ pub fn imageRun(c: *Ctx, e: cells.Edition, variant: ?cells.Image) *Step {
     return &run.step;
 }
 
-fn isoName(c: *Ctx, e: cells.Edition, variant: ?cells.Image) []const u8 {
+pub fn isoName(c: *Ctx, e: cells.Edition, variant: ?cells.Image) []const u8 {
     const v = variant orelse return c.b.fmt("zethro-os-{s}-{t}-amd64.iso", .{ c.version, e });
     return c.b.fmt("zethro-os-{s}-{t}-amd64-test-{s}.iso", .{ c.version, e, v.variant() });
 }
@@ -145,6 +151,7 @@ fn cellRun(c: *Ctx, cell: cells.Cell, index: usize, out: []const u8, repo: []con
     };
     const run = b.addRunArtifact(c.t.matrix);
     run.setCwd(b.path(""));
+    if (c.gate) |g| run.step.dependOn(g);
     run.addArgs(&.{
         "--cell",     name,
         "--expect",   b.fmt("tests/matrix/{s}.expect", .{name}),
@@ -161,6 +168,8 @@ fn cellRun(c: *Ctx, cell: cells.Cell, index: usize, out: []const u8, repo: []con
         "--user",     "tester",
         "--run",      c.paths.run orelse b.fmt("{s}/run", .{cache}),
         "--repo",     pkgs.fromRoot(b, repo),
+        // 09-testing sec. 3, 08-pipeline RL-10: what `@VERSION@` stands for.
+        "--version",  c.pkg.version,
         "--serve",    pkgs.fromRoot(b, "zig-out/bin/repo-serve"),
     });
     // IN-06: the passphrase kept beside the key; MX-08: the static address.
@@ -221,6 +230,7 @@ fn previous(c: *Ctx, cache: []const u8) *Step {
     const b = c.b;
     const run = b.addRunArtifact(c.t.previous);
     run.setCwd(b.path(""));
+    if (c.gate) |g| run.step.dependOn(g);
     run.addArgs(&.{ "--root", pkgs.root(b), "--tag", c.previous_tag, "--cache", cache });
     run.addArgs(&.{ "--zig", b.graph.zig_exe, "--repo" });
     run.addArtifactArg(c.t.repo);
@@ -260,9 +270,16 @@ pub fn full(c: *Ctx) *Step {
         step.dependOn(&b.addFail(why).step);
         return step;
     };
+    step.dependOn(report(c, cache, b.step("matrix-cells", "The cells of the full matrix")));
+    return step;
+}
+
+/// MX-15: the nightly cells, chained in `cells_step`, and the report, which fails when a
+/// cell failed; also the release's matrix (08-pipeline RL-05).
+pub fn report(c: *Ctx, cache: []const u8, cells_step: *Step) *Step {
+    const b = c.b;
     const test_repo = testRepo(c, cache);
     const previous_repo = previous(c, cache);
-    const cells_step = b.step("matrix-cells", "The cells of the full matrix");
     // MX-16: the screenshot cells after the 30.
     const nightly = cells.nightly;
     var runs: [nightly.len]*Step.Run = undefined;
@@ -281,11 +298,10 @@ pub fn full(c: *Ctx) *Step {
         runs[i] = run;
         chain(cells_step, runs[0..i], run);
     }
-    const report = b.addRunArtifact(c.t.matrix);
-    report.setCwd(b.path(""));
-    report.addArgs(&.{ "report", "--dir", "zig-out/matrix", "--root", "." });
-    report.has_side_effects = true;
-    report.step.dependOn(cells_step);
-    step.dependOn(&report.step);
-    return step;
+    const run = b.addRunArtifact(c.t.matrix);
+    run.setCwd(b.path(""));
+    run.addArgs(&.{ "report", "--dir", "zig-out/matrix", "--root", "." });
+    run.has_side_effects = true;
+    run.step.dependOn(cells_step);
+    return &run.step;
 }

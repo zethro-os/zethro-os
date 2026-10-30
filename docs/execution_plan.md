@@ -1,6 +1,6 @@
 # Zethro OS Execution Plan
 
-Revision 59, 2026-10-30. Location: `docs/execution_plan.md`.
+Revision 60, 2026-10-30. Location: `docs/execution_plan.md`.
 
 The order in which Zethro OS is built and how each piece is checked and accepted. The
 working rules, the secure coding checklist and the test method are those of the Zethro
@@ -38,7 +38,7 @@ kernel project, kept as they are; this document restates what the distribution n
 | D10.1 | 1.0 | Core readiness, security options, installer questions, 1.0 documents | L | `accepted` |
 | D10.2 | 1.0 | Release tooling, rehearsed end to end | M | `accepted` |
 | D10.4 | 1.0 | Build machine: four cells by memory, its runbook; before D10.3 | S | `accepted` |
-| D10.3 | 1.0 | Release 1.0 | S | `planned` |
+| D10.3 | 1.0 | Release 1.0 | M | `in progress` |
 | D20.x | 2.0 | Live installer; Core preinstalled; kernel editions | - | `planned` |
 
 Size: S two hours, M one day, L three days of working time (`docs/PROCESS.md` rule 14). The next
@@ -446,19 +446,24 @@ Before D10.3, though numbered after it (decision of the project owner, 2026-10-3
 
 | Field | Content |
 |---|---|
-| Read | `docs/RELEASING.md`; REQUIREMENTS sec. 3 |
-| Files | `conf/repo.zon`, `docs/REQUIREMENTS.md` (states), `evidence/D10.3.md` |
+| Read | `docs/RELEASING.md`; REQUIREMENTS sec. 3; 08 sec. 2, 3 and 6 |
+| Files | `conf/repo.zon`, `build.zig.zon`, `docs/REQUIREMENTS.md` (states), 08, `docs/RELEASING.md`, `docs/BUILD.md`, `docs/guides/admin.md`; `build.zig`, `build_release.zig`, `build_pkg.zig`, `build_matrix.zig`; `tools/release.zig`, `tools/stage.zig`, `tools/sign*.zig`, `tools/repo_cmd.zig` and their tests; `evidence/D10.3.md` |
 | Closes | Release 1.0 of REQUIREMENTS sec. 3 |
-| Security | SC-07, SC-10 |
+| Security | SC-01, SC-05, SC-07, SC-10, SC-11 |
 
 | # | Task |
 |---|---|
-| 1 | The release with the project owner's key, address and mirror, when the project owner supplies them; the tag `v1.0.0` is the project owner's (decision of the project owner, D10). |
-| 2 | Every requirement of 1.0 verified, the hardware checklist's among them. |
+| 1 | The release key stays in the project owner's keyring: the build takes its public half, `-Drelease-key`, checked against the fingerprint pinned in `conf/repo.zon`; `release` stops at the signing request in `/store/zethro/release/<version>/`; the owner signs with `gpg` in their own session; `release-adopt` checks and takes in the two signatures (08 PB-04, RL-11, RL-12; decisions of the project owner, D10.3). |
+| 2 | The repository's address `https://repo.zethro.pro/`; no mirror for 1.0, the address's host the only one (decisions of the project owner). |
+| 3 | The version 1.0.0 in `build.zig.zon`, so the project owner's tag `v1.0.0` is the release's. |
+| 4 | The rehearsal from a fresh clone with the second local account `zsigner` holding the test key and signing as the owner does (RL-09; decision of the project owner, D10.3). |
+| 5 | At the tag `v1.0.0`, which the project owner creates: `zig build release` up to the request; then the owner's signatures, `release-adopt`, `publish` and `release-verify`. |
+| 6 | Every requirement of 1.0 verified, the hardware checklist's among them. |
 
 | Evidence |
 |---|
-| I: every must requirement of 1.0 in state V; the release published and verified from its address |
+| T: the unit tests of the request and of every refusal of `release-adopt`; the quick matrix |
+| I: the rehearsal with `zsigner`; the request of `v1.0.0`; every must requirement of 1.0 in state V; the release published and verified from its address |
 
 ### D20.x Release 2.0
 
@@ -543,3 +548,4 @@ own plan exists.
 | 57 | 2026-10-30 | D10.1 in review: the options cell passed in run 5, which the project owner allowed, and the full matrix of D10.2's rehearsal passed with all 34 cells (`evidence/D10.1.md`) |
 | 58 | 2026-10-30 | D10.2 in review: the rehearsal from a fresh clone, `zig build release` as one command among it, the full matrix with all 34 cells (`evidence/D10.2.md`) |
 | 59 | 2026-10-30 | D10.1, D10.2, D10.4 accepted (merged); the repository's address `https://repo.zethro.pro/` in `conf/repo.zon` and RP-04 (decision of the project owner) |
+| 60 | 2026-10-30 | D10.3 in progress, size M: the release signed by the project owner through a signing request, the version 1.0.0, the rehearsal with `zsigner`, no mirror for 1.0 (decisions of the project owner) |

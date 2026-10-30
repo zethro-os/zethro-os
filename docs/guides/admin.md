@@ -226,6 +226,19 @@ that is built and tried on this machine (R-RT-01):
 $ sudo apt-get install libseccomp-dev libnftables-dev libcurl4-openssl-dev
 ```
 
+The release handover. The release key stays in the project owner's keyring; the build
+leaves the files to sign in `/store/zethro/release/<version>/` and the owner signs them in
+their own session (08-pipeline RL-11). The directory belongs to the build user and a group
+of the build user and the signers, setgid, so each version's `request/` and `signed/` are
+the group's; the release key's public half lies beside them:
+
+```
+$ sudo groupadd zrelease
+$ sudo adduser zethro zrelease && sudo adduser <signer> zrelease
+$ sudo install -d -o zethro -g zrelease -m 2775 /store/zethro/release
+$ ls -ld /store/zethro/release            # drwxrwsr-x zethro zrelease
+```
+
 The nightly timer. The units of the next section, installed and enabled; then
 `systemctl list-timers zethro-matrix.timer` names the next run at 01:00, and the morning
 after, `journalctl -u zethro-matrix.service` its result.

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: BSD-2-Clause
+// SPDX-License-Identifier: Apache-2.0
 //! The files only a test image carries (03-installer IN-06; SC-10): the sudoers entry that
 //! lets the test user run stage 2 and the doctor, and on the desktop test image the LightDM
 //! drop-in that logs the test user in after the greeter has shown. Fixed text; never in a

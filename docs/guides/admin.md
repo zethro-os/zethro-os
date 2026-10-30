@@ -201,7 +201,8 @@ the tuned kernels of release 2.0 (R-RT-02).
 ## The build machine
 
 This section and the next are for the machine that builds Zethro OS, not for an installed
-system. Each item is done once, as root, and checked as the `zethro` user that builds.
+system. Each item is done once, as root, and checked as the `zethro` user that builds. The
+whole procedure, from a bare Debian 13, is `docs/guides/host.md` in the repository.
 
 The cells' disks. The matrix's tmpfs, 32 GiB for four cells at once (09-testing MX-07), as
 the line of `tests/matrix/README.md` in `/etc/fstab`; `df -h /store/zethro/cache/run` shows
@@ -224,6 +225,19 @@ that is built and tried on this machine (R-RT-01):
 
 ```
 $ sudo apt-get install libseccomp-dev libnftables-dev libcurl4-openssl-dev
+```
+
+The release handover. The release key stays in the project owner's keyring; the build
+leaves the files to sign in `/store/zethro/release/<version>/` and the owner signs them in
+their own session (08-pipeline RL-11). The directory belongs to the build user and a group
+of the build user and the signers, setgid, so each version's `request/` and `signed/` are
+the group's; the release key's public half lies beside them:
+
+```
+$ sudo groupadd zrelease
+$ sudo adduser zethro zrelease && sudo adduser <signer> zrelease
+$ sudo install -d -o zethro -g zrelease -m 2775 /store/zethro/release
+$ ls -ld /store/zethro/release            # drwxrwsr-x zethro zrelease
 ```
 
 The nightly timer. The units of the next section, installed and enabled; then

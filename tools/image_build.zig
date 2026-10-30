@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: BSD-2-Clause
+// SPDX-License-Identifier: Apache-2.0
 //! The build of one installer image (08-pipeline sec. 2, steps 1 to 4): read and check the
 //! pin and the lists, verify the base image (SC-07), write the stage tree under the cache
 //! directory with the pool of `image_pool.zig`, validate every preseed with its consumer

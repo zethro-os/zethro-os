@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: BSD-2-Clause
+// SPDX-License-Identifier: Apache-2.0
 //! Unit tests of `publish.zig` (08-pipeline RL-07), kept apart so each file stays within
 //! STANDARD CS-04.
 

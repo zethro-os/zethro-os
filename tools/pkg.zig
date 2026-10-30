@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: BSD-2-Clause
+// SPDX-License-Identifier: Apache-2.0
 //! `zig build pkg` (08-pipeline sec. 1 and 3, RP-01): the Debian packages of the Zethro tools,
 //! `zethro-setup` with its unit (03-installer ST-08), `zethro-doctor` (09-testing sec. 5) and
 //! `zethro-theme`, the tree of `tools/theme.zig` (04-desktop TH-01), and `zethro-keyring`,

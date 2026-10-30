@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: BSD-2-Clause
+// SPDX-License-Identifier: Apache-2.0
 //! The coverage list of 09-testing sec. 5: every requirement marked T up to the current
 //! release, and how it is verified: by a check of the doctor on the running system, by the
 //! matrix, or by the build. Plain data, so the lint reads it without the checks.

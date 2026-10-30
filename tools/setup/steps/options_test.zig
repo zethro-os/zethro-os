@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: BSD-2-Clause
+// SPDX-License-Identifier: Apache-2.0
 //! Unit tests of the step `options` (03-installer ST-16; 07-security HD-04, HD-15, HD-16),
 //! kept apart so each file stays within STANDARD CS-04.
 

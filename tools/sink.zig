@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: BSD-2-Clause
+// SPDX-License-Identifier: Apache-2.0
 //! The sink of a cell's lines (09-testing sec. 3): the log, the last lines for the report,
 //! and the matcher.
 //!

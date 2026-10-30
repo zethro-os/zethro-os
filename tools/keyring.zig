@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: BSD-2-Clause
+// SPDX-License-Identifier: Apache-2.0
 //! The `zethro-keyring` package's two files (08-pipeline RP-02, RP-04): the repository's
 //! public key and the `zethro` source naming it, at the address of `conf/repo.zon`; the
 //! address the test images name instead (09-testing MX-09).

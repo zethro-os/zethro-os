@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: BSD-2-Clause
+// SPDX-License-Identifier: Apache-2.0
 //! The roles of the interfaces `interfaces.zig` read (06-network NP-05): bonds, bridges and
 //! VLANs with their members and links; every member and link configured in the file, none in
 //! two groups, `manual` only where an interface carries no address of its own by its role.

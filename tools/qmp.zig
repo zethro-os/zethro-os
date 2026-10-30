@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: BSD-2-Clause
+// SPDX-License-Identifier: Apache-2.0
 //! The QEMU machine protocol client of the matrix runner (09-testing sec. 3): `screendump`
 //! of a cell's screen to a PNG file, over the cell's own Unix socket.
 //!

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: BSD-2-Clause
+// SPDX-License-Identifier: Apache-2.0
 //! Unit tests of the doctor's check of R-SEC-10 (09-testing sec. 5; 07-security HD-04) and of
 //! the strict profile's effect on the SSH checks of R-INST-02 and R-NET-04.
 

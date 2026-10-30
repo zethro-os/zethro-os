@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: BSD-2-Clause
+// SPDX-License-Identifier: Apache-2.0
 //! Unit tests of `stage.zig` (08-pipeline RL-04 to RL-06), kept apart so each file stays
 //! within STANDARD CS-04.
 
@@ -30,23 +30,6 @@ test "validVersion: three numbers" {
     try testing.expect(stage.validVersion("0.9.12"));
     const bad = [_][]const u8{ "1.0", "1.0.0.0", "1..0", "v1.0.0", "1.0.0-rc1", "", "1.0.a" };
     for (bad) |b| try testing.expect(!stage.validVersion(b));
-}
-
-test "fingerprint: the one secret key of gpg's colon listing (RL-06)" {
-    const one =
-        \\sec:u:255:22:0123456789ABCDEF:1761700000:::u:::scESC:::+:::ed25519:::0:
-        \\fpr:::::::::0123456789ABCDEF0123456789ABCDEF01234567:
-        \\grp:::::::::00112233445566778899AABBCCDDEEFF00112233:
-        \\uid:u::::1761700000::HASH::Zethro OS test key::::::::::0:
-        \\
-    ;
-    try testing.expectEqualStrings(
-        "0123456789ABCDEF0123456789ABCDEF01234567",
-        try stage.fingerprint(one),
-    );
-    try testing.expectError(error.NoKey, stage.fingerprint(""));
-    const two = one ++ one;
-    try testing.expectError(error.SeveralKeys, stage.fingerprint(two));
 }
 
 test "sums: SHA256SUMS of the images, sorted by name" {

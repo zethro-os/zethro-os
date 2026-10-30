@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: BSD-2-Clause
+// SPDX-License-Identifier: Apache-2.0
 //! The package and repository steps of `build.zig` (08-pipeline sec. 3, PB-01, PB-04,
 //! RP-05, RP-06): the Zethro packages, the `zethro-keyring` of the release key and of the
 //! per-build test key, and the repository of each. Options are read in `build.zig` and given
@@ -21,13 +21,16 @@ pub const Pkg = struct {
     /// The `pkg` tool and the binaries it packs, for the test version of RP-07.
     tool: *Step.Compile,
     exes: [3]*Step.Compile,
-    /// RP-02: the keyring of the release key (with -Dsigning-key) and of the test key.
+    /// RP-02: the keyring of the release key (with -Drelease-key) and of the test key.
     release_keyring: ?*Step = null,
     test_keyring: ?*Step = null,
 };
 
 pub const test_key = "test-signing-key";
 pub const public_name = "zethro-archive-keyring.pgp";
+
+/// RP-04: `conf/repo.zon`, the repository's address and the release key's fingerprint.
+pub const RepoConf = struct { url: []const u8, key: []const u8 };
 
 /// The repository's root as an absolute path, for the paths QEMU and apt take whole.
 pub fn root(b: *std.Build) []const u8 {
@@ -152,25 +155,30 @@ pub fn repoCall(
     return run;
 }
 
-/// PB-04, RP-02: the keyring of the release key in `zig-out/pkg` with -Dsigning-key, and with
-/// -Dcache the per-build test key in `<cache>/test-signing-key` and its keyring in
-/// `zig-out/test-pkg`. Each keyring's source names `url` (RP-04).
+/// PB-04, RP-02: with -Drelease-key, its public half checked against the pin and turned into
+/// the binary keyring, and its `zethro-keyring` in `zig-out/pkg`; with -Dcache the per-build
+/// test key in `<cache>/test-signing-key` and its keyring in `zig-out/test-pkg`. Each
+/// keyring's source names the address of `conf.url` (RP-04).
 pub fn keyrings(
     b: *std.Build,
     p: *Pkg,
-    pkg_tool: *Step.Compile,
-    repo_tool: *Step.Compile,
+    tools: struct { *Step.Compile, *Step.Compile },
     cache: ?[]const u8,
-    signing_key: ?[]const u8,
-    url: []const u8,
+    release_key: ?[]const u8,
+    conf: RepoConf,
 ) void {
-    if (signing_key) |k| {
+    const pkg_tool, const repo_tool = tools;
+    if (release_key) |k| {
         const public = "zig-out/keyring/" ++ public_name;
-        const argv = &.{ "pubkey", "--key-dir", k, "--out", public };
-        const export_run = repoCall(b, repo_tool, argv, "repo: public key ");
-        const extra = &.{ "--key", public, "--url", url };
+        const work = fromRoot(b, "zig-out/keyring/gnupg");
+        const argv = &.{
+            "import", "--key", k,       "--fingerprint", conf.key,
+            "--work", work,    "--out", public,
+        };
+        const import_run = repoCall(b, repo_tool, argv, "repo: release key ");
+        const extra = &.{ "--key", public, "--url", conf.url };
         const run = pkgCall(b, pkg_tool, "zethro-keyring", p.version, "zig-out/pkg", extra);
-        run.step.dependOn(&export_run.step);
+        run.step.dependOn(&import_run.step);
         p.step.dependOn(&run.step);
         p.release_keyring = &run.step;
     }
@@ -178,37 +186,39 @@ pub fn keyrings(
         const dir = b.fmt("{s}/{s}", .{ c, test_key });
         const key_run = repoCall(b, repo_tool, &.{ "key", "--dir", dir }, "repo: key ");
         const public = b.fmt("{s}/{s}", .{ dir, public_name });
-        const extra = &.{ "--key", public, "--url", url };
+        const extra = &.{ "--key", public, "--url", conf.url };
         const run = pkgCall(b, pkg_tool, "zethro-keyring", p.version, "zig-out/test-pkg", extra);
         run.step.dependOn(&key_run.step);
         p.test_keyring = &run.step;
     }
 }
 
-/// RP-05: a repository of the packages of `zig-out/pkg` and the keyring `keyring_deb`,
-/// signed with the key in `key_dir`, at `out`.
+/// RP-05: a repository of the packages of `zig-out/pkg` and the keyring `keyring_deb` at
+/// `out`, signed with the key in `key_dir`; without one, unsigned (RL-11).
 pub fn repoBuild(
     b: *std.Build,
     tool: *Step.Compile,
     p: Pkg,
-    key_dir: []const u8,
+    key_dir: ?[]const u8,
     keyring_deb: []const u8,
     out: []const u8,
 ) *Step.Run {
     const run = repoCall(b, tool, &.{
-        "build",     "--key-dir", key_dir, "--pkg-dir", "zig-out/pkg", "--keyring", keyring_deb,
-        "--version", p.version,   "--out", out,
+        "build",     "--pkg-dir", "zig-out/pkg", "--keyring", keyring_deb,
+        "--version", p.version,   "--out",       out,
     }, b.fmt("repo: {s}\n", .{out}));
+    if (key_dir) |k| run.addArgs(&.{ "--key-dir", k });
     run.step.dependOn(p.tools);
     run.step.dependOn(p.theme_step);
     return run;
 }
 
-/// `zig build repo`: the release repository in `zig-out/repo`; only with -Dsigning-key (PB-04).
-pub fn releaseRepo(b: *std.Build, tool: *Step.Compile, p: Pkg, signing_key: ?[]const u8) *Step {
-    const k = signing_key orelse
-        return &b.addFail("repo not built: give -Dsigning-key=<GnuPG home> (PB-04)").step;
-    const run = repoBuild(b, tool, p, k, deb(b, p, "zethro-keyring", "all"), "zig-out/repo");
+/// `zig build repo`: the release repository in `zig-out/repo`, unsigned until the release
+/// adopts the project owner's `InRelease` (RL-12); only with -Drelease-key (PB-04).
+pub fn releaseRepo(b: *std.Build, tool: *Step.Compile, p: Pkg, release_key: ?[]const u8) *Step {
+    if (release_key == null)
+        return &b.addFail("repo not built: give -Drelease-key=<public key> (PB-04)").step;
+    const run = repoBuild(b, tool, p, null, deb(b, p, "zethro-keyring", "all"), "zig-out/repo");
     run.step.dependOn(p.release_keyring.?);
     return &run.step;
 }

@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: BSD-2-Clause
+# SPDX-License-Identifier: Apache-2.0
 # 05-shell-tools SH-01: loads the Zethro configuration in order. A user's ~/.zshrc sources
 # this file, so only interactive shells read it (SH-03).
 for zethro_part in /etc/zsh/zshrc.d/zethro-*.zsh(N); do

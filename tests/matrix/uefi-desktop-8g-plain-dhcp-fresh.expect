@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: BSD-2-Clause
+# SPDX-License-Identifier: Apache-2.0
 # Matrix cell (09-testing sec. 2, MX-11): UEFI, desktop, 8 GiB, 4 CPUs, plain,
 # DHCP, fresh.
 timeout 3600

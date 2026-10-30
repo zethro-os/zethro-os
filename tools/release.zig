@@ -1,7 +1,8 @@
-// SPDX-License-Identifier: BSD-2-Clause
+// SPDX-License-Identifier: Apache-2.0
 //! `release` (08-pipeline sec. 6): `point`, the point release of RL-01 to RL-03; `check`,
-//! the tag of RL-04; `stage`, the staged release of RL-05 and RL-06; `publish`, RL-07;
-//! `verify`, the user's view of RL-08. Each subcommand prints one success line last.
+//! the tag of RL-04; `stage`, the staged release of RL-05; `request`, the signing request of
+//! RL-06 and RL-11; `adopt`, the signatures taken in, RL-12; `publish`, RL-07; `verify`, the
+//! user's view of RL-08. Each subcommand prints one success line last.
 
 const std = @import("std");
 const Io = std.Io;
@@ -9,18 +10,22 @@ const point_run = @import("point_run.zig");
 const stage = @import("stage.zig");
 const publish = @import("publish.zig");
 const verify = @import("verify.zig");
+const sign_run = @import("sign_run.zig");
 
 const usage =
     \\usage: release point --root DIR --cache DIR --user NAME [--commit yes|no] [--push yes|no]
     \\       release check --root DIR --version X.Y.Z
-    \\       release stage --version X.Y.Z --key-dir DIR --repo DIR --server ISO --desktop ISO
+    \\       release stage --version X.Y.Z --key FILE --repo DIR --server ISO --desktop ISO
     \\                     --out DIR
+    \\       release request --root DIR --stage DIR --handover DIR --version X.Y.Z
+    \\                       --fingerprint FPR
+    \\       release adopt --stage DIR --signed DIR --version X.Y.Z --fingerprint FPR --work DIR
     \\       release publish --from DIR --to DIR
     \\       release verify --url URL --version X.Y.Z --work DIR --user NAME [--site DIR]
     \\
 ;
 
-const Sub = enum { point, check, stage, publish, verify };
+const Sub = enum { point, check, stage, request, adopt, publish, verify };
 
 pub fn main(init: std.process.Init) !u8 {
     const arena = init.arena.allocator();
@@ -34,6 +39,8 @@ pub fn main(init: std.process.Init) !u8 {
         .point => point_run.command(c, argv[2..]),
         .check => stage.check(c, argv[2..]),
         .stage => stage.command(c, argv[2..]),
+        .request => sign_run.requestCommand(c, argv[2..]),
+        .adopt => sign_run.adoptCommand(c, argv[2..]),
         .publish => publish.command(c, argv[2..]),
         .verify => verify.command(c, argv[2..]),
     } else error.Usage;
@@ -49,6 +56,7 @@ pub fn main(init: std.process.Init) !u8 {
 test {
     _ = @import("point.zig");
     _ = @import("stage.zig");
+    _ = @import("sign.zig");
     _ = @import("publish.zig");
     _ = @import("verify.zig");
 }

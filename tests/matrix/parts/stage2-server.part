@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: BSD-2-Clause
+# SPDX-License-Identifier: Apache-2.0
 # Stage 2 on the first boot, before the login prompt (03-installer ST-08).
 expect zethro-setup: apt: applied
 expect zethro-setup: upstream: applied

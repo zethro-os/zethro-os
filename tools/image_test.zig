@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: BSD-2-Clause
+// SPDX-License-Identifier: Apache-2.0
 //! Unit tests of `image.zig` (03-installer sec. 1, 08-pipeline sec. 2), kept apart so each
 //! file stays within STANDARD CS-04.
 

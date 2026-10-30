@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: BSD-2-Clause
+// SPDX-License-Identifier: Apache-2.0
 //! Doctor checks of the network (06-network, 09-testing sec. 5): R-NET-01 the netplan file
 //! and its renderer; R-NET-02 each tool of 06 sec. 4 by name; R-NET-03 `netplan generate`
 //! (NP-03); with R-NET-01 and R-NET-03, each static address of the netplan file read back

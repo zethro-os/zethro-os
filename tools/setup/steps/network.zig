@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: BSD-2-Clause
+// SPDX-License-Identifier: Apache-2.0
 //! Step 5 `network` of 03-installer sec. 3, network part (06-network sec. 1 to 3, R-NET-01,
 //! R-NET-03, R-NET-05): the netplan file with the edition's renderer, Debian's interfaces
 //! file migrated into it (NP-01), systemd-resolved with its drop-in and the stub link, and

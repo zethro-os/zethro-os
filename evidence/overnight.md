@@ -20,3 +20,7 @@ mode, decision of the project owner, 2026-10-29): the time, the increment, its s
 | 2026-10-29 21:57 | D10.1, D10.2 | Owner allowed a fourth run of the options cell: nightly run 4 at `ff9dc20` running; the doctor names a busy process by its command line (`d45471e`); rehearsal from a fresh clone next |
 | 2026-10-30 00:04 | D10.1, D10.2, D10.4 | Options cell run 4 failed (USBGuard without a USB bus), fifth fix `ce03a1b` not run, rule 12; D10.4 four cells by memory: full matrix 3702 s to 2777 s; runbook in the admin guide; D10.4 in review |
 | 2026-10-30 10:05 | D10.1, D10.2, D10.4 | Owner allowed a fifth run: run 5 at `de7ecb1`, options cell passed, a desktop update cell 833 MiB of 800 once; rehearsal from a fresh clone 57 min, `zig build release` 34 of 34; D10.1 and D10.2 in review; stopped before D10.3 |
+| 2026-10-30 14:30 | D10.3 | Signing request specified, tested and built (`5d6decf`); version 1.0.0; quick 74 of 74 at `ac49687`; waiting for the owner to create zsigner's test key |
+| 2026-10-30 16:15 | D10.3 | Rehearsal up to its request: release 2689 s, 90 of 90, matrix 34 of 34; two gpg faults fixed on the way; waiting for zsigner's two signatures |
+| 2026-10-30 17:50 | D10.3 | Rehearsal done: adopt 1 s, publish 4 s, verify passed from the test address; four tampered signatures refused; next the licence documents and the host guide |
+| 2026-10-30 18:30 | D10.3 | Apache-2.0 with NOTICE, DCO, trademark policy; 294 SPDX lines; quick 74 of 74 at `0a88062`; host guide `e0091b0`; stopped for the tag v1.0.0 |

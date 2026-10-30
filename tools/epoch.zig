@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: BSD-2-Clause
+// SPDX-License-Identifier: Apache-2.0
 //! The commit date of 08-pipeline PB-01, read by the tool that needs it when it runs, never
 //! by the build's configuration: `git log -1 --format=%ct` in the repository, and without
 //! git or outside a repository the build's `SOURCE_DATE_EPOCH`.

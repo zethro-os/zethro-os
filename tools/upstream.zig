@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: BSD-2-Clause
+// SPDX-License-Identifier: Apache-2.0
 //! The upstream extras of 02-base sec. 3 as read from `conf/upstream.zon` (UP-01 to UP-04):
 //! for each archive its name, version, URL, SHA-256, archive file name, install path, the
 //! edition that installs it, the leading directories it holds and its program (UP-05), and

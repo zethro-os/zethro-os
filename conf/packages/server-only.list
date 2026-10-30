@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: BSD-2-Clause
+# SPDX-License-Identifier: Apache-2.0
 # Packages of the server edition alone (STANDARD PL-02 rev 2); the server edition installs
 # this list with server.list, and desktop.list never includes it.
 

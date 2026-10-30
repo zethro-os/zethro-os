@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: BSD-2-Clause
+// SPDX-License-Identifier: Apache-2.0
 //! A build-machine tool run for the image builder (08-pipeline sec. 2), by argument vector
 //! (ZT-03), its errors shown escaped (SC-04).
 

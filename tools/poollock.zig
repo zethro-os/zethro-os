@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: BSD-2-Clause
+// SPDX-License-Identifier: Apache-2.0
 //! The pool lock of 03-installer IN-07 (`conf/packages/pool.lock`): one stanza per package in
 //! the manner of a Debian `Packages` index, fields `Package`, `Version`, `Filename`, `Size`
 //! and `SHA256`, and `Edition` on an entry only one edition's resolution needs, stanzas
@@ -218,7 +218,7 @@ pub fn writeSums(w: *Io.Writer, entries: []const Entry) Io.Writer.Error!void {
 const testing = std.testing;
 
 const sample =
-    \\# SPDX-License-Identifier: BSD-2-Clause
+    \\# SPDX-License-Identifier: Apache-2.0
     \\# Pool of 03-installer IN-07.
     \\
     \\Package: systemd-resolved

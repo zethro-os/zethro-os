@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: BSD-2-Clause
+# SPDX-License-Identifier: Apache-2.0
 # The examples of Zethro OS (05-shell-tools DV-01). `make` builds the C and the Zig program,
 # `make run` builds them and runs all three, `make clean` removes what was built. Zig keeps
 # its cache in .zig-cache beside the sources.

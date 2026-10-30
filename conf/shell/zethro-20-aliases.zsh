@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: BSD-2-Clause
+# SPDX-License-Identifier: Apache-2.0
 # 05-shell-tools sec. 1 Aliases; SH-02: one line each, none shadows a standard command.
 # SH-02: long listing.
 alias ll='ls -l'

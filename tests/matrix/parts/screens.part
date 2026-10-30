@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: BSD-2-Clause
+# SPDX-License-Identifier: Apache-2.0
 # 09-testing MX-16: the graphical installer of the screens entry, which writes nothing to the
 # serial line, driven by keys after timed waits; its screens saved for a person to compare.
 # The language, then its location (question 1); the network by DHCP; the disk (question 5),

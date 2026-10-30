@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: BSD-2-Clause
+// SPDX-License-Identifier: Apache-2.0
 //! Unit tests of `image_repo.zig` (03-installer IN-07), kept apart so each file stays within
 //! STANDARD CS-04.
 

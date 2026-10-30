@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: BSD-2-Clause
+// SPDX-License-Identifier: Apache-2.0
 //! The commands of `repo` (08-pipeline PB-04, RP-05, RP-06), on the functions of `repo.zig`.
 //!
 //! Invariants: the output directory is replaced, never merged into (SC-11); gpg-agent is
@@ -11,6 +11,7 @@ const args = @import("args.zig");
 const pkglist = @import("pkglist.zig");
 const repo = @import("repo.zig");
 const epoch = @import("epoch.zig");
+const sign = @import("sign.zig");
 
 const max_output = 1 << 20;
 const max_deb = 256 * 1024 * 1024;
@@ -27,12 +28,14 @@ const Opt = enum {
     repo,
     work,
     user,
+    key,
+    fingerprint,
 };
 
 const usage =
     \\usage: repo key --dir DIR
-    \\       repo pubkey --key-dir DIR --out FILE
-    \\       repo build --key-dir DIR --pkg-dir DIR --keyring DEB --version V --out DIR
+    \\       repo import --key FILE --fingerprint FPR --work DIR --out FILE
+    \\       repo build [--key-dir DIR] --pkg-dir DIR --keyring DEB --version V --out DIR
     \\                  [--epoch SECONDS] [--extra-dir DIR]
     \\       repo verify --repo DIR --keyring FILE --work DIR --user NAME
     \\
@@ -102,8 +105,46 @@ fn pubkey(c: Ctx, dir: []const u8, out: []const u8) !void {
     try Io.Dir.cwd().writeFile(c.io, .{ .sub_path = out, .data = data });
 }
 
+/// PB-04: the public half in `key`, armored or binary, checked to be the one public key
+/// `fingerprint` and written binary to `out`; gpg works in `work`, never in a user's home,
+/// and keeps no keyring there, so no gpg-agent is needed, whose socket path a deep `work`
+/// would exceed (E, D10.3).
+fn import(
+    c: Ctx,
+    key_file: []const u8,
+    fingerprint: []const u8,
+    work: []const u8,
+    out: []const u8,
+) !void {
+    if (!sign.validFingerprint(fingerprint) or !sign.handoverOk(work)) return error.BadValue;
+    const cwd = Io.Dir.cwd();
+    try cwd.deleteTree(c.io, work);
+    try cwd.createDirPath(c.io, work);
+    try cwd.setFilePermissions(c.io, work, .fromMode(0o700), .{});
+    const gpg = [_][]const u8{ "gpg", "--homedir", work, "--batch", "--no-autostart" };
+    const colons = try c.run(&(gpg ++ [_][]const u8{ "--with-colons", "--show-keys", key_file }));
+    const found = sign.publicFingerprint(colons) catch |err| {
+        try c.w.print("repo: {s} must hold one public key and no secret one\n", .{key_file});
+        return err;
+    };
+    if (!std.mem.eql(u8, found, fingerprint)) {
+        const what = .{ key_file, found, fingerprint };
+        try c.w.print("repo: {s} is the key {s}, not the pin {s}\n", what);
+        return error.WrongKey;
+    }
+    const raw = try cwd.readFileAlloc(c.io, key_file, c.arena, .limited(max_output));
+    const data = if (sign.armored(raw))
+        try c.run(&(gpg ++ [_][]const u8{ "--output", "-", "--dearmor", key_file }))
+    else
+        raw;
+    if (data.len == 0) return error.NoKey;
+    if (std.fs.path.dirname(out)) |p| try cwd.createDirPath(c.io, p);
+    try cwd.writeFile(c.io, .{ .sub_path = out, .data = data });
+}
+
 const Build = struct {
-    key_dir: []const u8,
+    /// RP-05: the key that signs `InRelease`; the release repository has none (RL-11).
+    key_dir: ?[]const u8,
     pkg_dir: []const u8,
     keyring: []const u8,
     /// RP-07: every package of this directory too, the test version.
@@ -147,7 +188,7 @@ fn debs(c: Ctx, b: Build) ![]const []const u8 {
 
 /// RP-05: the pool, `Packages`, `Release`, `InRelease` under `b.out`, replaced whole.
 fn build(c: Ctx, b: Build) !void {
-    try repo.keyDir(b.key_dir);
+    if (b.key_dir) |k| try repo.keyDir(k);
     const cwd = Io.Dir.cwd();
     try cwd.deleteTree(c.io, b.out);
     var out = try cwd.createDirPathOpen(c.io, b.out, .{});
@@ -173,10 +214,11 @@ fn build(c: Ctx, b: Build) !void {
     const entry: repo.Index = .{ .path = index, .size = packages.written().len, .sha256 = sha };
     try repo.release(&rel.writer, b.version, b.epoch, &.{entry});
     try out.writeFile(c.io, .{ .sub_path = "dists/zethro/Release", .data = rel.written() });
+    const k = b.key_dir orelse return;
     const release_path = try std.fmt.allocPrint(c.arena, "{s}/dists/zethro/Release", .{b.out});
     const signed = try std.fmt.allocPrint(c.arena, "{s}/dists/zethro/InRelease", .{b.out});
-    _ = try c.run(&repo.signArgv(b.key_dir, release_path, signed));
-    try c.stopAgent(b.key_dir);
+    _ = try c.run(&repo.signArgv(k, release_path, signed));
+    try c.stopAgent(k);
 }
 
 /// RP-06: apt-get accepts `repo_dir` with `keyring`, and refuses it with a key made here.
@@ -252,14 +294,15 @@ fn command(c: Ctx, argv: []const []const u8) !void {
     if (std.mem.eql(u8, cmd, "key")) {
         try key(c, try need(raw, .dir));
         try c.w.print("repo: key {s}\n", .{raw.get(.dir).?});
-    } else if (std.mem.eql(u8, cmd, "pubkey")) {
-        try pubkey(c, try need(raw, .@"key-dir"), try need(raw, .out));
-        try c.w.print("repo: public key {s}\n", .{raw.get(.out).?});
+    } else if (std.mem.eql(u8, cmd, "import")) {
+        const fpr = try args.need(raw.get(.fingerprint));
+        try import(c, try need(raw, .key), fpr, try need(raw, .work), try need(raw, .out));
+        try c.w.print("repo: release key {s} {s}\n", .{ fpr, raw.get(.out).? });
     } else if (std.mem.eql(u8, cmd, "build")) {
         const version = try args.need(raw.get(.version));
         if (!pkglist.validVersion(version)) return error.BadValue;
         try build(c, .{
-            .key_dir = try need(raw, .@"key-dir"),
+            .key_dir = if (raw.get(.@"key-dir")) |k| try args.path(k) else null,
             .pkg_dir = try need(raw, .@"pkg-dir"),
             .keyring = try need(raw, .keyring),
             .extra_dir = if (raw.get(.@"extra-dir")) |x| try args.path(x) else null,

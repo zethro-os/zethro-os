@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: BSD-2-Clause
+// SPDX-License-Identifier: Apache-2.0
 //! Repository walk of the lint (`lint.zig`): lists the files under the root, collects the
 //! rule and requirement IDs the documents define, runs the checks of each file's kind and
 //! the edition check of PL-02, and writes the report.
@@ -284,7 +284,7 @@ test "checkList: citations must be defined, only desktop.list includes" {
     var ids: std.StringHashMapUnmanaged(void) = .empty;
     try ids.put(arena.allocator(), "R-NET-02", {});
     try ids.put(arena.allocator(), "PK-12", {});
-    const sp = "# SPDX-License-Identifier: BSD-2-Clause\n";
+    const sp = "# SPDX-License-Identifier: Apache-2.0\n";
     // 02-base PK-10 to PK-19: a rule first; a requirement first is a PL-01 finding.
     try checkList(
         testing.allocator,
@@ -331,7 +331,7 @@ test "run: a clean tree, then one finding per bad file" {
     try tmp.dir.createDirPath(io, "conf/packages");
     const ids_md = "| R-NET-02 | T |\n| SS-06 | S |\n| PK-12 | N |\n| PK-13 | S |\n";
     try tmp.dir.writeFile(io, .{ .sub_path = "docs/R.md", .data = ids_md });
-    const sp = "# SPDX-License-Identifier: BSD-2-Clause\n";
+    const sp = "# SPDX-License-Identifier: Apache-2.0\n";
     try tmp.dir.writeFile(
         io,
         .{ .sub_path = "conf/packages/server.list", .data = sp ++ "curl  # PK-12 R-NET-02\n" },

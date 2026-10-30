@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: BSD-2-Clause
+# SPDX-License-Identifier: Apache-2.0
 # Stage 2 again, which changes nothing, then the doctor (09-testing sec. 5); the cell's own
 # lines follow in the doctor's order, and every check must pass (forbids).
 ssh doctor

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: BSD-2-Clause
+// SPDX-License-Identifier: Apache-2.0
 //! The hardening part of step 6 `security` (07-security sec. 4, R-SEC-04; 03-installer
 //! ST-14): one file per setting, the `proc` group and the two lines of `/etc/fstab` for
 //! `/dev/shm` and `/proc` (HD-07), the faillock and umask profiles enabled through

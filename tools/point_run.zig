@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: BSD-2-Clause
+// SPDX-License-Identifier: Apache-2.0
 //! `release point` (08-pipeline RL-01 to RL-03), run on the build machine: Debian's current
 //! netinst against the pin; on a newer point release the netinst fetched as PB-05 fetches it,
 //! the pool resolved again against the signed index, and the three files written; with

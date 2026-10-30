@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: BSD-2-Clause
+// SPDX-License-Identifier: Apache-2.0
 //! The administrators of 03-installer ST-10: members of `sudo` with a user ID from 1000, read
 //! from `/etc/group` and `/etc/passwd` below the root, for the shell step and the doctor.
 //!

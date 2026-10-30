@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: BSD-2-Clause
+// SPDX-License-Identifier: Apache-2.0
 //! The cpio archive of 03-installer IN-12, in the `newc` format the kernel unpacks as an
 //! initramfs (Linux, `Documentation/driver-api/early-userspace/buffer-format.rst`): one
 //! 110-byte ASCII header per entry, the name, the data, each padded to four bytes, and the

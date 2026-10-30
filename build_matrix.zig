@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: BSD-2-Clause
+// SPDX-License-Identifier: Apache-2.0
 //! The image and matrix steps of `build.zig` (08-pipeline sec. 2, 09-testing sec. 2 and 3,
 //! MX-07 to MX-15): the product images, the test images by variant, the quick matrix of
 //! `check`, the full matrix of `zig build matrix` with the previous release and the report.
@@ -65,7 +65,7 @@ pub fn imageRun(c: *Ctx, e: cells.Edition, variant: ?cells.Image) *Step {
     const cache = c.paths.cache orelse return &b.addFail(missing).step;
     // RP-02: the keyring of the image's key, the release key's on a product image (PB-04).
     const keyring_step = (if (variant != null) c.pkg.test_keyring else c.pkg.release_keyring) orelse
-        return &b.addFail("image not built: give -Dsigning-key=<GnuPG home> (PB-04)").step;
+        return &b.addFail("image not built: give -Drelease-key=<public key> (PB-04)").step;
     const run = b.addRunArtifact(c.t.image);
     run.setCwd(b.path(""));
     if (c.paths.base_step) |s| run.step.dependOn(s);

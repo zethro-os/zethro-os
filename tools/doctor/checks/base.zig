@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: BSD-2-Clause
+// SPDX-License-Identifier: Apache-2.0
 //! Doctor checks of the base (09-testing sec. 5): R-BASE-02, every listed package installed
 //! (02-base PK-02, the listed part, with the packages of the chosen options, PK-06); R-INST-02,
 //! the stage files and SSH, off under the strict profile of R-SEC-10; R-INST-03, the marker of

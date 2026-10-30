@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: BSD-2-Clause
+// SPDX-License-Identifier: Apache-2.0
 //! The step framework of `zethro-setup` (03-installer sec. 3): the context every step gets,
 //! the command boundary, and managed files (ST-01 to ST-03, ST-09).
 //!
@@ -152,7 +152,7 @@ pub fn text(arena: std.mem.Allocator, m: Managed) ![]const u8 {
 pub fn body(comptime file: []const u8) []const u8 {
     inline for (.{ "# ", "<!-- ", "-- ", "// " }) |open| {
         const close = if (open[0] == '<') " -->" else "";
-        const spdx = open ++ "SPDX-License-Identifier: BSD-2-Clause" ++ close ++ "\n";
+        const spdx = open ++ "SPDX-License-Identifier: Apache-2.0" ++ close ++ "\n";
         if (comptime std.mem.startsWith(u8, file, spdx)) return file[spdx.len..];
     }
     @compileError("a managed file starts with its SPDX line");
@@ -265,7 +265,7 @@ test "header names the rule and the local file" {
 test "body drops the SPDX line only" {
     try testing.expectEqualStrings(
         "# rule\nkey value\n",
-        body("# SPDX-License-Identifier: BSD-2-Clause\n# rule\nkey value\n"),
+        body("# SPDX-License-Identifier: Apache-2.0\n# rule\nkey value\n"),
     );
 }
 
@@ -346,7 +346,7 @@ test "header: the local file of the same name, or the one the managed file names
 }
 
 test "an XML file: the SPDX comment stripped, the header as an XML comment (ST-03)" {
-    const file = "<!-- SPDX-License-Identifier: BSD-2-Clause -->\n<channel/>\n";
+    const file = "<!-- SPDX-License-Identifier: Apache-2.0 -->\n<channel/>\n";
     try testing.expectEqualStrings("<channel/>\n", body(file));
     var a: std.heap.ArenaAllocator = .init(testing.allocator);
     defer a.deinit();

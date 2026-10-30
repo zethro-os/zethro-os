@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: BSD-2-Clause
+# SPDX-License-Identifier: Apache-2.0
 # Zethro OS prompt, Nerd Font variant (05-shell-tools). Powerline segments in the five mark
 # colours, outside in: accent, cornflower, teal, amber, rose. Needs a Nerd Font on the
 # client (JetBrainsMono Nerd Font); the plain variant is conf/shell/starship.toml.

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: BSD-2-Clause
+// SPDX-License-Identifier: Apache-2.0
 //! Step 1 `check` of 03-installer sec. 3: Debian 13 on amd64, free space, and the edition
 //! file of IN-03, which it reads into the context. On a system without that file, the
 //! edition given with `--edition` is written with stage `1` (ST-08, R-INST-04); without

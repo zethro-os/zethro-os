@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: BSD-2-Clause
+// SPDX-License-Identifier: Apache-2.0
 // The terminal scheme of 04-desktop LK-02: the 16 colours desaturated toward the palette of
 // `design.zon`, the background and text of the dark variant, the cursor teal, the selection
 // the accent at 20 percent over the background.

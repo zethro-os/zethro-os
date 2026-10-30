@@ -1,5 +1,5 @@
 #!/bin/sh
-# SPDX-License-Identifier: BSD-2-Clause
+# SPDX-License-Identifier: Apache-2.0
 # The security options of R-SEC-10 (03-installer IN-14; STANDARD LG-02). `ask <edition>`, by
 # partman/early_command: zethro/options at priority low, for the expert entry alone, strict on
 # the server alone; the chosen packages added to pkgsel/include. `write`, by the late command:

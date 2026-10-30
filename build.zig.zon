@@ -1,9 +1,9 @@
-// SPDX-License-Identifier: BSD-2-Clause
+// SPDX-License-Identifier: Apache-2.0
 // Package manifest of the pipeline (08-pipeline sec. 1). No dependencies: the Zig standard
 // library and the Debian tools of 08 are all the build uses (STANDARD LG-01).
 .{
     .name = .zethro_os,
-    .version = "0.9.0",
+    .version = "1.0.0",
     .fingerprint = 0x4bd1e0ac89f5cbe5, // Changing this has security and trust implications.
     .minimum_zig_version = "0.17.0",
     .dependencies = .{},

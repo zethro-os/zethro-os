@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: BSD-2-Clause
+// SPDX-License-Identifier: Apache-2.0
 //! The pools of an image (03-installer IN-02, IN-07; 08-pipeline sec. 2 step 2): the packages
 //! of `conf/packages/pool.lock` in the image's package repository, at the `Filename` of their
 //! entries; the Zethro packages, and on a test image the upstream archives, in `/zethro/pool`

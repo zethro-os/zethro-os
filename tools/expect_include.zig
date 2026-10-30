@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: BSD-2-Clause
+// SPDX-License-Identifier: Apache-2.0
 //! `include NAME` of the expectation format (09-testing sec. 3), split from `expect.zig` in
 //! D08.2: each such line replaced by `parts/NAME.part` beside the file.
 //!

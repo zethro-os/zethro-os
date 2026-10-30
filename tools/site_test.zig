@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: BSD-2-Clause
+// SPDX-License-Identifier: Apache-2.0
 //! Unit tests of `site.zig` (08-pipeline sec. 5), kept apart so each file stays within
 //! STANDARD CS-04.
 

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: BSD-2-Clause
+// SPDX-License-Identifier: Apache-2.0
 //! Step `grub` (03-installer ST-07, ST-08), after `apt`: on UEFI, `/etc/grub.d/25_bli` is
 //! set to mode 0644 through `dpkg-statoverride`, so `grub-mkconfig` skips it and Debian's
 //! signed GRUB no longer asks for the `bli` module it lacks; the configuration is then

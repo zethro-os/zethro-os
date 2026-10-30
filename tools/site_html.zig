@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: BSD-2-Clause
+// SPDX-License-Identifier: Apache-2.0
 //! The HTML of the website (08-pipeline WS-03, WS-04, WS-06): the one encoder, the links a
 //! page may hold, the frame of every page with its policy, and the check every page passes
 //! before the site is done.

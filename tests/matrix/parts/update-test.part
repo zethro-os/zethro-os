@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: BSD-2-Clause
+# SPDX-License-Identifier: Apache-2.0
 # 09-testing MX-10: zethro-update to the test version of the same tree, the doctor, the undo
 # back to the image's Zethro packages, the doctor again (08-pipeline ZU-01 to ZU-07).
 # 08-pipeline ZU-05: the doctor under zethro-update leaves out its idle figures.

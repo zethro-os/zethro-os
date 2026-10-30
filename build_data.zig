@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: BSD-2-Clause
+// SPDX-License-Identifier: Apache-2.0
 //! Data of `build.zig`: the repository files
 //! compiled into the tools as anonymous imports, the package lists and managed configuration
 //! of zethro-setup (03-installer ST-08, ST-09) and the design sheet of the theme (04-desktop
@@ -15,6 +15,7 @@ pub const files = [_][2][]const u8{
     .{ "list_options", "conf/packages/options.list" },
     // 08-pipeline RL-03: the pin and the lock the point release writes, from their templates.
     .{ "conf_base", "conf/base.zon" },
+    .{ "conf_repo", "conf/repo.zon" },
     .{ "pool_lock", "conf/packages/pool.lock" },
     .{ "conf_apt_recommends", "conf/apt/50-zethro-recommends.conf" },
     .{ "conf_netplan", "conf/netplan/zethro.yaml" },

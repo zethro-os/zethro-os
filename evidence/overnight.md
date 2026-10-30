@@ -23,3 +23,4 @@ mode, decision of the project owner, 2026-10-29): the time, the increment, its s
 | 2026-10-30 14:30 | D10.3 | Signing request specified, tested and built (`5d6decf`); version 1.0.0; quick 74 of 74 at `ac49687`; waiting for the owner to create zsigner's test key |
 | 2026-10-30 16:15 | D10.3 | Rehearsal up to its request: release 2689 s, 90 of 90, matrix 34 of 34; two gpg faults fixed on the way; waiting for zsigner's two signatures |
 | 2026-10-30 17:50 | D10.3 | Rehearsal done: adopt 1 s, publish 4 s, verify passed from the test address; four tampered signatures refused; next the licence documents and the host guide |
+| 2026-10-30 18:30 | D10.3 | Apache-2.0 with NOTICE, DCO, trademark policy; 294 SPDX lines; quick 74 of 74 at `0a88062`; host guide `e0091b0`; stopped for the tag v1.0.0 |

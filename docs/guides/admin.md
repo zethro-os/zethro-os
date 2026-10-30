@@ -201,7 +201,8 @@ the tuned kernels of release 2.0 (R-RT-02).
 ## The build machine
 
 This section and the next are for the machine that builds Zethro OS, not for an installed
-system. Each item is done once, as root, and checked as the `zethro` user that builds.
+system. Each item is done once, as root, and checked as the `zethro` user that builds. The
+whole procedure, from a bare Debian 13, is `docs/guides/host.md` in the repository.
 
 The cells' disks. The matrix's tmpfs, 32 GiB for four cells at once (09-testing MX-07), as
 the line of `tests/matrix/README.md` in `/etc/fstab`; `df -h /store/zethro/cache/run` shows

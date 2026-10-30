@@ -15,6 +15,7 @@ pub const files = [_][2][]const u8{
     .{ "list_options", "conf/packages/options.list" },
     // 08-pipeline RL-03: the pin and the lock the point release writes, from their templates.
     .{ "conf_base", "conf/base.zon" },
+    .{ "conf_repo", "conf/repo.zon" },
     .{ "pool_lock", "conf/packages/pool.lock" },
     .{ "conf_apt_recommends", "conf/apt/50-zethro-recommends.conf" },
     .{ "conf_netplan", "conf/netplan/zethro.yaml" },

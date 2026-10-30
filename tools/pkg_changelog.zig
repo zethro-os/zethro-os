@@ -48,6 +48,13 @@ fn date(w: *Io.Writer, secs: i64) Io.Writer.Error!void {
     });
 }
 
+/// RP-07: `<version>+t<n>`, the update cell's test version, is its release's.
+fn releaseOf(version: []const u8) []const u8 {
+    const plus = std.mem.indexOf(u8, version, "+t") orelse return version;
+    for (version[plus + 2 ..]) |c| if (!std.ascii.isDigit(c)) return version;
+    return if (plus + 2 < version.len) version[0..plus] else version;
+}
+
 /// RP-08: the changelog of `name` at `version`.
 pub fn changelog(
     w: *Io.Writer,
@@ -56,13 +63,14 @@ pub fn changelog(
     releases: []const Release,
     secs: i64,
 ) !void {
+    const release = releaseOf(version);
     const from = for (releases, 0..) |r, i| {
-        if (std.mem.eql(u8, r.version, version)) break i;
+        if (std.mem.eql(u8, r.version, release)) break i;
     } else return error.UnknownRelease;
     for (releases[from..], 0..) |r, i| {
         if (i > 0) try w.writeByte('\n');
         const head = "{s} ({s}) zethro; urgency=medium\n\n  * {s}\n\n";
-        try w.print(head, .{ name, r.version, r.increments });
+        try w.print(head, .{ name, if (i == 0) version else r.version, r.increments });
         try w.writeAll(" -- Geo <zethro.nest@gmail.com>  ");
         try date(w, secs);
         try w.writeByte('\n');

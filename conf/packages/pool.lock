@@ -323,6 +323,12 @@ Size: 466424
 SHA256: ac35080546f1a1581163b2ebcb9796b08eb4abca3d3643082b76dce505cbd6d8
 Edition: server
 
+Package: fastfetch
+Version: 2.40.4+dfsg-1
+Filename: pool/main/f/fastfetch/fastfetch_2.40.4+dfsg-1_amd64.deb
+Size: 542872
+SHA256: bcb27d235d2a44b18a44345b5667d382d945891fd3d1b53b1d8bc4e003c32f44
+
 Package: fd-find
 Version: 10.2.0-1+b5
 Filename: pool/main/r/rust-fd-find/fd-find_10.2.0-1+b5_amd64.deb
@@ -3683,6 +3689,12 @@ Filename: pool/main/liby/libyuv/libyuv0_0.0.1904.20250204-1_amd64.deb
 Size: 173700
 SHA256: 1a6827fe94fa5572a032332df7313ed408e9c0ad78f3a1248391bddc6d920ef2
 Edition: desktop
+
+Package: libyyjson0
+Version: 0.10.0+ds-1+b1
+Filename: pool/main/y/yyjson/libyyjson0_0.10.0+ds-1+b1_amd64.deb
+Size: 89260
+SHA256: 37980c1c76344e0af7ffeac2a3ed65db2e1a7e5de3a050225498e77935cf367e
 
 Package: libz3-4
 Version: 4.13.3-1

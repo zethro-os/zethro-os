@@ -115,3 +115,4 @@ zethro-update  # PK-16 R-PIPE-05
 zethro-examples  # PK-16 R-TOOL-04
 zethro-keyring  # PK-16 R-PIPE-04 08-pipeline RP-02
 bpftool  # PK-20 R-RT-01 the eBPF tool, root only (07-security sec. 4)
+fastfetch  # PK-21 the system names itself (05-shell-tools ZW-05)

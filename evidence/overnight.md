@@ -21,3 +21,4 @@ mode, decision of the project owner, 2026-10-29): the time, the increment, its s
 | 2026-10-30 00:04 | D10.1, D10.2, D10.4 | Options cell run 4 failed (USBGuard without a USB bus), fifth fix `ce03a1b` not run, rule 12; D10.4 four cells by memory: full matrix 3702 s to 2777 s; runbook in the admin guide; D10.4 in review |
 | 2026-10-30 10:05 | D10.1, D10.2, D10.4 | Owner allowed a fifth run: run 5 at `de7ecb1`, options cell passed, a desktop update cell 833 MiB of 800 once; rehearsal from a fresh clone 57 min, `zig build release` 34 of 34; D10.1 and D10.2 in review; stopped before D10.3 |
 | 2026-10-30 14:30 | D10.3 | Signing request specified, tested and built (`5d6decf`); version 1.0.0; quick 74 of 74 at `ac49687`; waiting for the owner to create zsigner's test key |
+| 2026-10-30 16:15 | D10.3 | Rehearsal up to its request: release 2689 s, 90 of 90, matrix 34 of 34; two gpg faults fixed on the way; waiting for zsigner's two signatures |

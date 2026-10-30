@@ -134,7 +134,7 @@ fn import(
     }
     const raw = try cwd.readFileAlloc(c.io, key_file, c.arena, .limited(max_output));
     const data = if (sign.armored(raw))
-        try c.run(&(gpg ++ [_][]const u8{ "--dearmor", key_file }))
+        try c.run(&(gpg ++ [_][]const u8{ "--output", "-", "--dearmor", key_file }))
     else
         raw;
     if (data.len == 0) return error.NoKey;

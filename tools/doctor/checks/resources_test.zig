@@ -217,3 +217,9 @@ test "commandLine: arguments joined by spaces, at most 200 bytes, a kernel threa
     // A control byte other than the separator is shown as `?`, so the report stays one line.
     try testing.expectEqualStrings("sh -c a?b", mod.commandLine(&buf, "sh\x00-c\x00a\nb"));
 }
+
+test "the matrix's disk claims are the doctor's disk limits (09-testing MX-07)" {
+    const cells = @import("../../cells.zig");
+    try testing.expectEqual(mod.limits(.server).disk_mib, cells.disk_limit_mib.get(.server));
+    try testing.expectEqual(mod.limits(.desktop).disk_mib, cells.disk_limit_mib.get(.desktop));
+}

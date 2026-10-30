@@ -1,6 +1,6 @@
 # Zethro OS Execution Plan
 
-Revision 56, 2026-10-30. Location: `docs/execution_plan.md`.
+Revision 58, 2026-10-30. Location: `docs/execution_plan.md`.
 
 The order in which Zethro OS is built and how each piece is checked and accepted. The
 working rules, the secure coding checklist and the test method are those of the Zethro
@@ -35,8 +35,8 @@ kernel project, kept as they are; this document restates what the distribution n
 | D08.1 | 0.8 | Full matrix and nightly report | L | `accepted` |
 | D08.2 | 0.8 | Screenshots, GRUB font, hardware checklist | M | `accepted` |
 | D09.1 | 0.9 | Website and guides | M | `accepted` |
-| D10.1 | 1.0 | Core readiness, security options, installer questions, 1.0 documents | L | `in progress` |
-| D10.2 | 1.0 | Release tooling, rehearsed end to end | M | `in progress` |
+| D10.1 | 1.0 | Core readiness, security options, installer questions, 1.0 documents | L | `review` |
+| D10.2 | 1.0 | Release tooling, rehearsed end to end | M | `review` |
 | D10.4 | 1.0 | Build machine: four cells by memory, its runbook; before D10.3 | S | `review` |
 | D10.3 | 1.0 | Release 1.0 | S | `planned` |
 | D20.x | 2.0 | Live installer; Core preinstalled; kernel editions | - | `planned` |
@@ -540,3 +540,5 @@ own plan exists.
 | 54 | 2026-10-29 | D10.1 stopped by PROCESS rule 12: the options cell failed three times, the fourth fix committed but not run (`evidence/D10.1.md` sec. 7); D10.2 in progress from `dev/D10.1` (overnight mode) |
 | 55 | 2026-10-29 | D10.2: the tooling and the rehearsal but `zig build release` as one command, which waits for D10.1's options cell (`evidence/D10.2.md` sec. 7); D10.3 waits for the project owner's key, address and mirror |
 | 56 | 2026-10-30 | D10.1 stopped again by PROCESS rule 12 after the fourth run of the options cell, the fifth fix not run; D10.4, the build machine, from `dev/D10.2` before D10.3, in review (decisions of the project owner, overnight mode) |
+| 57 | 2026-10-30 | D10.1 in review: the options cell passed in run 5, which the project owner allowed, and the full matrix of D10.2's rehearsal passed with all 34 cells (`evidence/D10.1.md`) |
+| 58 | 2026-10-30 | D10.2 in review: the rehearsal from a fresh clone, `zig build release` as one command among it, the full matrix with all 34 cells (`evidence/D10.2.md`) |

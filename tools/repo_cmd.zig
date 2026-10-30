@@ -106,7 +106,9 @@ fn pubkey(c: Ctx, dir: []const u8, out: []const u8) !void {
 }
 
 /// PB-04: the public half in `key`, armored or binary, checked to be the one public key
-/// `fingerprint` and written binary to `out`; gpg works in `work`, never in a user's home.
+/// `fingerprint` and written binary to `out`; gpg works in `work`, never in a user's home,
+/// and keeps no keyring there, so no gpg-agent is needed, whose socket path a deep `work`
+/// would exceed (E, D10.3).
 fn import(
     c: Ctx,
     key_file: []const u8,
@@ -130,8 +132,11 @@ fn import(
         try c.w.print("repo: {s} is the key {s}, not the pin {s}\n", what);
         return error.WrongKey;
     }
-    _ = try c.run(&(gpg ++ [_][]const u8{ "--import", key_file }));
-    const data = try c.run(&(gpg ++ [_][]const u8{ "--export", fingerprint }));
+    const raw = try cwd.readFileAlloc(c.io, key_file, c.arena, .limited(max_output));
+    const data = if (sign.armored(raw))
+        try c.run(&(gpg ++ [_][]const u8{ "--dearmor", key_file }))
+    else
+        raw;
     if (data.len == 0) return error.NoKey;
     if (std.fs.path.dirname(out)) |p| try cwd.createDirPath(c.io, p);
     try cwd.writeFile(c.io, .{ .sub_path = out, .data = data });

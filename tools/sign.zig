@@ -69,6 +69,11 @@ pub fn publicFingerprint(colons: []const u8) error{ NoKey, SeveralKeys, SecretKe
     return found orelse error.NoKey;
 }
 
+/// PB-04: the public half as `gpg --armor --export` writes it; otherwise it is binary.
+pub fn armored(data: []const u8) bool {
+    return std.mem.startsWith(u8, data, "-----BEGIN PGP PUBLIC KEY BLOCK-----\n");
+}
+
 /// RL-11: the handover is an absolute path of plain characters without `..`.
 pub fn handoverOk(dir: []const u8) bool {
     _ = args.path(dir) catch return false;

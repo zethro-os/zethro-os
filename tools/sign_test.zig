@@ -212,3 +212,10 @@ test "status: refuses every other verdict (RL-12)" {
     inline for (verdicts) |v|
         try testing.expectError(error.BadSignature, sign.status(good ++ v, pin));
 }
+
+test "armored: an ASCII-armored public key block, else binary (PB-04)" {
+    try testing.expect(sign.armored("-----BEGIN PGP PUBLIC KEY BLOCK-----\n\nmDMEaQ\n"));
+    try testing.expect(!sign.armored("\x98\x33\x04"));
+    try testing.expect(!sign.armored(""));
+    try testing.expect(!sign.armored("-----BEGIN PGP PRIVATE KEY BLOCK-----\n"));
+}

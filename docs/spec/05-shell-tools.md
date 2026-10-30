@@ -65,8 +65,9 @@ bash stays for scripts and is the `/bin/sh` of Debian (dash) untouched.
 ## 4. The system names itself
 
 `zethro why <argument>` answers where a line of the system comes from (decision of the
-project owner, D10.6). The command is `/usr/bin/zethro`, from `tools/zethro.zig`, in the
-package `zethro-doctor`.
+project owner, D10.6). The command is `/usr/bin/zethro`, a link to `zethro-doctor`, which
+answers as `zethro` when called by that name (builder decision, D10.6); its code is
+`tools/why.zig`, in the package `zethro-doctor`.
 
 | # | Rule |
 |---|---|
@@ -74,7 +75,7 @@ package `zethro-doctor`.
 | ZW-02 | A package name: its line in the package lists of `conf/packages/`, compiled into the command, answers `<package>: <the line's comment> (<list>)`; a `zethro-*` package its version and increments; any other, `not a Zethro line: <package> is Debian's`. |
 | ZW-03 | A port number, 1 to 65535: each line of Zethro's ruleset, `/etc/nftables.conf` and the files of 07-security FW-01 the managed configuration includes, whose `dport` names the port and accepts, with the comment line above it; a line of the local file `/etc/zethro/local/nftables.conf` is named as the administrator's; no line answers `not a Zethro line: port <n> is not opened`. |
 | ZW-04 | Anything else answers `not a Zethro line: <argument>`. An argument is checked against an allow-list before it is used (SC-01); the command reads, and changes nothing; exit status 0 for a Zethro answer, 1 for `not a Zethro line`, 2 for a usage error. |
-| ZW-05 | `fastfetch` (02-base PK-21) reads `/etc/xdg/fastfetch/config.jsonc`, written by the step `shell`, which shows the Zethro mark as plain ASCII from `/usr/share/zethro/fastfetch/mark.txt` beside the system's name and release, and Debian's module list otherwise. |
+| ZW-05 | `fastfetch` (02-base PK-21) reads `/etc/xdg/fastfetch/config.jsonc`, written by the step `shell` from `conf/fastfetch/config.json`, which carries the Zethro mark as plain ASCII, shown beside the system's name and release, and fastfetch's own module list otherwise. |
 
 ## 5. Revisions
 

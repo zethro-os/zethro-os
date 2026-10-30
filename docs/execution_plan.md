@@ -37,7 +37,7 @@ kernel project, kept as they are; this document restates what the distribution n
 | D09.1 | 0.9 | Website and guides | M | `accepted` |
 | D10.1 | 1.0 | Core readiness, security options, installer questions, 1.0 documents | L | `in progress` |
 | D10.2 | 1.0 | Release tooling, rehearsed end to end | M | `in progress` |
-| D10.4 | 1.0 | Build machine: four cells by memory, its runbook; before D10.3 | S | `in progress` |
+| D10.4 | 1.0 | Build machine: four cells by memory, its runbook; before D10.3 | S | `review` |
 | D10.3 | 1.0 | Release 1.0 | S | `planned` |
 | D20.x | 2.0 | Live installer; Core preinstalled; kernel editions | - | `planned` |
 
@@ -539,4 +539,4 @@ own plan exists.
 | 53 | 2026-10-29 | D08.1, D08.2, D09.1 accepted (merged); D10 split into D10.1, the Core's needs, the security options, the installer's questions and the 1.0 documents, D10.2, the release tooling rehearsed with test values, and D10.3, the release (decisions of the project owner, D10); D10.1 in progress |
 | 54 | 2026-10-29 | D10.1 stopped by PROCESS rule 12: the options cell failed three times, the fourth fix committed but not run (`evidence/D10.1.md` sec. 7); D10.2 in progress from `dev/D10.1` (overnight mode) |
 | 55 | 2026-10-29 | D10.2: the tooling and the rehearsal but `zig build release` as one command, which waits for D10.1's options cell (`evidence/D10.2.md` sec. 7); D10.3 waits for the project owner's key, address and mirror |
-| 56 | 2026-10-30 | D10.1 stopped again by PROCESS rule 12 after the fourth run of the options cell, the fifth fix not run; D10.4, the build machine, in progress from `dev/D10.2` before D10.3 (decisions of the project owner, overnight mode) |
+| 56 | 2026-10-30 | D10.1 stopped again by PROCESS rule 12 after the fourth run of the options cell, the fifth fix not run; D10.4, the build machine, from `dev/D10.2` before D10.3, in review (decisions of the project owner, overnight mode) |

@@ -18,3 +18,4 @@ mode, decision of the project owner, 2026-10-29): the time, the increment, its s
 | 2026-10-29 17:45 | D10.1 | Nightly 33 of 34 at `f19c865`: the options cell failed a third time; stopped by PROCESS rule 12, fourth fix `179e5ff` not run; quick 3 of 3 at `179e5ff`; D10.2 next |
 | 2026-10-29 18:24 | D10.2 | Tooling done; point release reproduced the pin and lock; stage, publish and verify passed at the test address; `zig build release` waits on D10.1's options cell; stopped before D10.3 |
 | 2026-10-29 21:57 | D10.1, D10.2 | Owner allowed a fourth run of the options cell: nightly run 4 at `ff9dc20` running; the doctor names a busy process by its command line (`d45471e`); rehearsal from a fresh clone next |
+| 2026-10-30 00:04 | D10.1, D10.2, D10.4 | Options cell run 4 failed (USBGuard without a USB bus), fifth fix `ce03a1b` not run, rule 12; D10.4 four cells by memory: full matrix 3702 s to 2777 s; runbook in the admin guide; D10.4 in review |

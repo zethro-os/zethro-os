@@ -1,6 +1,6 @@
 # Zethro OS Execution Plan
 
-Revision 58, 2026-10-30. Location: `docs/execution_plan.md`.
+Revision 59, 2026-10-30. Location: `docs/execution_plan.md`.
 
 The order in which Zethro OS is built and how each piece is checked and accepted. The
 working rules, the secure coding checklist and the test method are those of the Zethro
@@ -35,9 +35,9 @@ kernel project, kept as they are; this document restates what the distribution n
 | D08.1 | 0.8 | Full matrix and nightly report | L | `accepted` |
 | D08.2 | 0.8 | Screenshots, GRUB font, hardware checklist | M | `accepted` |
 | D09.1 | 0.9 | Website and guides | M | `accepted` |
-| D10.1 | 1.0 | Core readiness, security options, installer questions, 1.0 documents | L | `review` |
-| D10.2 | 1.0 | Release tooling, rehearsed end to end | M | `review` |
-| D10.4 | 1.0 | Build machine: four cells by memory, its runbook; before D10.3 | S | `review` |
+| D10.1 | 1.0 | Core readiness, security options, installer questions, 1.0 documents | L | `accepted` |
+| D10.2 | 1.0 | Release tooling, rehearsed end to end | M | `accepted` |
+| D10.4 | 1.0 | Build machine: four cells by memory, its runbook; before D10.3 | S | `accepted` |
 | D10.3 | 1.0 | Release 1.0 | S | `planned` |
 | D20.x | 2.0 | Live installer; Core preinstalled; kernel editions | - | `planned` |
 
@@ -296,7 +296,7 @@ answer).
 | # | Task |
 |---|---|
 | 1 | The version 0.7.0 (decision of the project owner, D07.1). |
-| 2 | `conf/repo.zon`: the repository's address, `https://repo.zethro.invalid/` until the project owner supplies the domain at D10.1, read by everything that needs it; test images override it (decision of the project owner, D07.1). |
+| 2 | `conf/repo.zon`: the repository's address, `https://repo.zethro.pro/` from 2026-10-30, a placeholder until then, read by everything that needs it; test images override it (decision of the project owner, D07.1). |
 | 3 | `zig build repo -Dsigning-key=<dir>`: the `zethro` suite with its pool, `Packages`, `Release` and the signed `InRelease`; it refuses without the key. The matrix signs with a test key generated per build under the cache; the project owner creates the release key before D10.1 (decision of the project owner, D07.1). |
 | 4 | The `zethro-keyring` package: the public key and the `zethro` source; on every image and installed in stage 1 (RP-02). |
 | 5 | apt verification: on the build machine, apt accepts the repository with its key and refuses it with another; in both quick cells the installed system fetches the test repository from a static file server the runner starts, reachable from the guest only (QEMU `guestfwd`), and verifies it (decision of the project owner, D07.1). |
@@ -542,3 +542,4 @@ own plan exists.
 | 56 | 2026-10-30 | D10.1 stopped again by PROCESS rule 12 after the fourth run of the options cell, the fifth fix not run; D10.4, the build machine, from `dev/D10.2` before D10.3, in review (decisions of the project owner, overnight mode) |
 | 57 | 2026-10-30 | D10.1 in review: the options cell passed in run 5, which the project owner allowed, and the full matrix of D10.2's rehearsal passed with all 34 cells (`evidence/D10.1.md`) |
 | 58 | 2026-10-30 | D10.2 in review: the rehearsal from a fresh clone, `zig build release` as one command among it, the full matrix with all 34 cells (`evidence/D10.2.md`) |
+| 59 | 2026-10-30 | D10.1, D10.2, D10.4 accepted (merged); the repository's address `https://repo.zethro.pro/` in `conf/repo.zon` and RP-04 (decision of the project owner) |

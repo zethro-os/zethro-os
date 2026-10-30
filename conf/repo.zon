@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BSD-2-Clause
 // 08-pipeline RP-04: the address of the zethro repository, read by everything that needs it.
-// A placeholder until the project owner supplies the domain at D10.1 (decision, D07.1); test
-// images name the runner's file server instead (09-testing MX-09).
+// The project owner's domain (decision, 2026-10-30); test images name the runner's file
+// server instead (09-testing MX-09).
 .{
-    .url = "https://repo.zethro.invalid/",
+    .url = "https://repo.zethro.pro/",
 }

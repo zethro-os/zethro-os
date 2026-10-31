@@ -88,7 +88,8 @@ pub fn classify(path: []const u8) Kind {
         .{ ".lock", .config },    .{ ".zsh", .config },   .{ ".xml", .config },
         .{ ".lua", .config },     .{ ".json", .config },  .{ ".micro", .config },
         .{ ".nanorc", .config },  .{ ".ini", .config },   .{ ".desktop", .config },
-        .{ ".part", .config },    .{ ".timer", .config },
+        .{ ".part", .config },    .{ ".timer", .config }, .{ ".1", .config },
+        .{ ".8", .config },
     };
     for (suffixes) |s| if (std.mem.eql(u8, ext, s[0])) return s[1];
     return .forbidden;

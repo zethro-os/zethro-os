@@ -94,3 +94,8 @@ test "checks refuse what is outside their allow-list" {
     try testing.expectError(error.BadValue, int(u8, "65", 1, 64));
     try testing.expectError(error.BadValue, oneOf(enum { x }, "y"));
 }
+
+/// 05-shell-tools DV-03: what a root-only command says when run without root.
+pub fn notRoot(w: *std.Io.Writer, command: []const u8) std.Io.Writer.Error!void {
+    try w.print("{s}: run it as root: sudo {s}\n", .{ command, command });
+}

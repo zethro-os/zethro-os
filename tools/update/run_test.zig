@@ -97,7 +97,7 @@ test "update: verified, unreachable Debian passed over, previous kept, setup, do
     try testing.expectEqualStrings(kept, previous);
     try testing.expect(t.fake.called("apt-get full-upgrade -y -o Dpkg::Options::=--force-confold"));
     try testing.expect(t.fake.called("/usr/sbin/zethro-setup"));
-    try testing.expect(t.fake.called("/usr/sbin/zethro-doctor"));
+    try testing.expect(t.fake.called("/usr/bin/zethro-doctor"));
     try testing.expectEqualStrings("0.7.0+t1\n", (try t.ctx.read(run.release_path)).?);
 }
 
@@ -159,7 +159,7 @@ test "update: a removal stops it; nothing to do is no change; a failing doctor i
     try testing.expect(has(apt_out, shown));
     try t.fake.on("apt-get full-upgrade -y", .{ .ok = true, .stdout = "", .stderr = "" });
     try t.fake.answer("apt-get -s full-upgrade", simulation);
-    try t.fake.on("/usr/sbin/zethro-doctor", .{ .ok = false, .stdout = "", .stderr = "" });
+    try t.fake.on("/usr/bin/zethro-doctor", .{ .ok = false, .stdout = "", .stderr = "" });
     const failing, _ = try go(t, .update);
     try testing.expectEqual(@as(u8, 1), failing);
 }

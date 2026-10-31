@@ -1,0 +1,35 @@
+.\" SPDX-License-Identifier: Apache-2.0
+.\" 03-installer sec. 3, 05-shell-tools DV-03: the manual page of zethro-setup.
+.TH ZETHRO-SETUP 8 "2026-10-31" "Zethro OS" "Zethro OS"
+.SH NAME
+zethro-setup \- stage 2 of Zethro OS: turn Debian 13 into Zethro OS
+.SH SYNOPSIS
+.B sudo zethro-setup
+.RB [ \-\-edition " server|desktop]"
+.br
+.B zethro-setup \-\-help
+.SH DESCRIPTION
+.B zethro-setup
+runs its steps in order: check, apt, grub, upstream, shell, security, network, ssh,
+options, desktop and examples. Each step changes the system only where it is not yet as
+Zethro OS has it, so a second run changes nothing and says so. A failed step is reported
+and the run goes on; the run then fails with the list of failed steps. It runs on the
+first boot after the installer, until it succeeds, and may be run again at any time.
+Run without root, it says how to run it.
+.TP
+.B \-\-edition
+The edition, for a Debian system without
+.IR /etc/zethro/edition .
+.SH FILES
+.TP
+.I /var/log/zethro-setup.log
+the commands of each run and their output.
+.TP
+.I /etc/zethro/local/
+the local files a managed file names in its first line; never touched.
+.SH EXIT STATUS
+0 when every step passed, 1 when a step failed, 2 on a usage error, 3 without root.
+.SH SEE ALSO
+.BR zethro-doctor (1),
+.BR zethro-update (8),
+.BR zethro (1)

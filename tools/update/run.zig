@@ -17,13 +17,56 @@ const keyring = @import("../keyring.zig");
 pub const previous_path = "var/lib/zethro/update/previous";
 pub const release_path = "etc/zethro/release";
 
-pub const Mode = enum { update, undo };
+pub const Mode = enum { update, undo, help };
 
-/// ZU-01: no argument updates, `--undo` undoes; anything else is null.
+pub const usage = "usage: zethro-update [--undo | --help]\n";
+
+/// ZU-01: no argument updates, `--undo` undoes, `--help` prints the usage (05 DV-03);
+/// anything else is null.
 pub fn mode(argv: []const []const u8) ?Mode {
     if (argv.len == 0) return .update;
     if (argv.len == 1 and std.mem.eql(u8, argv[0], "--undo")) return .undo;
+    if (argv.len == 1 and std.mem.eql(u8, argv[0], "--help")) return .help;
     return null;
+}
+
+pub const RepoState = enum { verified, unverified, unreached };
+
+fn aboutSignature(line: []const u8) bool {
+    const words = [_][]const u8{
+        "NO_PUBKEY", "not signed", "signature", "GPG error", "OpenPGP", "EXPKEYSIG", "BADSIG",
+    };
+    for (words) |s| if (std.mem.indexOf(u8, line, s) != null) return true;
+    return false;
+}
+
+/// ZU-02: apt's lines for the zethro repository `uri` and the indented lines under its
+/// `Err:`: a line about the signature or the key is not verified; an `Err:` without one, or
+/// no `InRelease` fetched, is unreachable.
+pub fn repoState(text: []const u8, uri: []const u8) RepoState {
+    var fetched = false;
+    var err = false;
+    var sig = false;
+    var in_err = false;
+    var lines = std.mem.splitScalar(u8, text, '\n');
+    while (lines.next()) |line| {
+        if (in_err and std.mem.startsWith(u8, line, "  ")) {
+            sig = sig or aboutSignature(line);
+            continue;
+        }
+        in_err = false;
+        if (std.mem.indexOf(u8, line, uri) == null) continue;
+        if (std.mem.startsWith(u8, line, "Err:")) {
+            err = true;
+            in_err = true;
+        }
+        sig = sig or aboutSignature(line);
+        const get = std.mem.startsWith(u8, line, "Get:") or std.mem.startsWith(u8, line, "Hit:");
+        if (get and std.mem.indexOf(u8, line, "zethro InRelease") != null) fetched = true;
+    }
+    if (sig) return .unverified;
+    if (err or !fetched) return .unreached;
+    return .verified;
 }
 
 pub const Change = struct { name: []const u8, old: []const u8, new: []const u8 };
@@ -93,46 +136,56 @@ fn fail(w: *Io.Writer, comptime f: []const u8, a: anytype) !u8 {
     return 1;
 }
 
+/// Why the update stops before anything is installed, and its exit status (ZU-01).
+const Fault = struct { why: []const u8, code: u8, line: bool = false };
+
 /// ZU-02: the `zethro` source names its key, and apt fetched and verified its `InRelease`;
-/// a Debian source that did not answer is reported. Null when verified, else the reason.
-fn verify(c: *step.Ctx, w: *Io.Writer) !?[]const u8 {
-    const src = try c.read(keyring.sources_path) orelse return "no zethro source";
+/// a Debian source that did not answer is reported. Null when verified.
+fn verify(c: *step.Ctx, w: *Io.Writer) !?Fault {
+    const src = try c.read(keyring.sources_path) orelse
+        return .{ .why = "no zethro source", .code = 1 };
     if (std.mem.indexOf(u8, src, "\nSigned-By: /" ++ keyring.key_path ++ "\n") == null)
-        return "the zethro source does not name its key";
+        return .{ .why = "the zethro source does not name its key", .code = 1 };
     const uri_line = std.mem.indexOf(u8, src, "URIs: ") orelse
-        return "the zethro source has no URI";
+        return .{ .why = "the zethro source has no URI", .code = 1 };
     const uri_end = std.mem.indexOfScalarPos(u8, src, uri_line, '\n') orelse src.len;
     const uri = std.mem.trimEnd(u8, src[uri_line + "URIs: ".len .. uri_end], "/");
     const out = try c.run(&.{ "apt-get", "update" });
     const text = try std.mem.concat(c.arena, u8, &.{ out.stdout, out.stderr });
-    const release = try std.fmt.allocPrint(c.arena, "{s} zethro InRelease", .{uri});
-    var fetched = false;
     var lines = std.mem.splitScalar(u8, text, '\n');
     while (lines.next()) |line| {
-        const ours = std.mem.indexOf(u8, line, uri) != null;
-        if (ours and (std.mem.startsWith(u8, line, "Err:") or
-            std.mem.indexOf(u8, line, "NO_PUBKEY") != null or
-            std.mem.indexOf(u8, line, "not signed") != null))
-            return "the zethro repository is not verified";
-        if (ours and std.mem.indexOf(u8, line, release) != null and
-            (std.mem.startsWith(u8, line, "Get:") or std.mem.startsWith(u8, line, "Hit:")))
-            fetched = true;
-        if (!ours and std.mem.startsWith(u8, line, "Err:")) {
-            var words = std.mem.tokenizeScalar(u8, line, ' ');
-            _ = words.next();
-            try say(w, "{s} unreachable", .{words.next() orelse "a source"});
-        }
+        const debian = std.mem.indexOf(u8, line, uri) == null;
+        if (!debian or !std.mem.startsWith(u8, line, "Err:")) continue;
+        var words = std.mem.tokenizeScalar(u8, line, ' ');
+        _ = words.next();
+        try say(w, "{s} unreachable", .{words.next() orelse "a source"});
     }
-    if (std.mem.indexOf(u8, text, "not signed") != null and !fetched)
-        return "a source is not signed";
-    return if (fetched) null else "the zethro repository did not answer";
+    return switch (repoState(text, uri)) {
+        .verified => null,
+        .unverified => .{
+            .why = "the zethro repository is not verified; nothing installed",
+            .code = 1,
+            .line = true,
+        },
+        .unreached => .{
+            .why = "the zethro repository is unreachable; nothing installed",
+            .code = 4,
+            .line = true,
+        },
+    };
+}
+
+/// A fault's line, then its status: the repository's states as ZU-02 words them.
+fn stop(w: *Io.Writer, f: Fault) !u8 {
+    if (f.line) try say(w, "{s}", .{f.why}) else _ = try fail(w, "{s}", .{f.why});
+    return f.code;
 }
 
 /// ZU-05, ZU-06: setup, the doctor, the release of the installed `zethro-setup`; after an
 /// upgrade its changes again, the release's changelog entry (ZU-03), before `done`.
 fn finish(c: *step.Ctx, w: *Io.Writer, entry: []const Change) !u8 {
     if (!(try c.run(&.{"/usr/sbin/zethro-setup"})).ok) return fail(w, "zethro-setup", .{});
-    const doctor = try c.run(&.{"/usr/sbin/zethro-doctor"});
+    const doctor = try c.run(&.{"/usr/bin/zethro-doctor"});
     try w.writeAll(doctor.stdout);
     const v = try c.must(&.{ "dpkg-query", "-W", "-f", "${Version}", "zethro-setup" });
     const version = std.mem.trim(u8, v.stdout, " \n");
@@ -157,7 +210,7 @@ fn update(c: *step.Ctx, w: *Io.Writer) !u8 {
     };
     if (try c.read(release_path)) |r| current = std.mem.trim(u8, r, " \n");
     try say(w, "release {s}", .{current});
-    if (try verify(c, w)) |why| return fail(w, "{s}", .{why});
+    if (try verify(c, w)) |f| return stop(w, f);
     try say(w, "zethro source verified", .{});
     const sim = try c.must(&.{ "apt-get", "-s", "full-upgrade" });
     const ch = try changes(c.arena, sim.stdout);
@@ -216,6 +269,10 @@ fn undo(c: *step.Ctx, w: *Io.Writer) !u8 {
 pub fn main(c: *step.Ctx, w: *Io.Writer, m: Mode) !u8 {
     return switch (m) {
         .update => update(c, w),
+        .help => {
+            try w.writeAll(usage);
+            return 0;
+        },
         .undo => undo(c, w),
     };
 }

@@ -42,7 +42,7 @@ kernel project, kept as they are; this document restates what the distribution n
 | D10.5 | 1.0.1 | Wi-Fi migration; stage 2 hardens before the network and finishes every step | S | `accepted` |
 | D10.6 | 1.0.1 | The system names itself: `zethro why`, `os-release`, the boot entry; H1's findings | M | `accepted` |
 | D10.7 | 1.0.1 | The commands: `/usr/bin`, root, manual pages; the updater's two failures; the prompt's git | S | `accepted` |
-| D10.8 | 1.0.1 | Authorship: the copyright line, the manual pages' authors, the addresses; the expert entry's name | S | `in progress` |
+| D10.8 | 1.0.1 | Authorship: the copyright line, the manual pages' authors, the addresses; the expert entry's name | S | `review` |
 | D20.x | 2.0 | Live installer; Core preinstalled; kernel editions | - | `planned` |
 
 Size: S two hours, M one day, L three days of working time (`docs/PROCESS.md` rule 14). The next

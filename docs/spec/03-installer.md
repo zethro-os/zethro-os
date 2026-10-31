@@ -1,6 +1,6 @@
 # 03 Installation
 
-Specification chapter 3. Revision 30, 2026-10-31. Depends on: 01-overview, 02-base.
+Specification chapter 3. Revision 31, 2026-10-31. Depends on: 01-overview, 02-base.
 
 Two stages. Stage 1 is Debian's installer, driven by a Zethro preseed, which produces a
 minimal system. Stage 2 is `zethro-setup`, started on first boot, which makes it Zethro OS.
@@ -26,7 +26,7 @@ each only once. Derived files are cached outside the repository.
 |---|---|
 | Install Zethro OS desktop | Graphical installer, desktop preseed |
 | Install Zethro OS server | Graphical installer, server preseed |
-| Install Zethro OS, expert | Graphical installer, the image's edition with its preseed at priority low: every question the preseed leaves open, the security options of IN-14 among them (decision of the project owner, D10); until D10.1 the Debian installer without the preseed |
+| Install Zethro OS, expert (custom partitioning) | Graphical installer, the image's edition with its preseed at priority low: every question the preseed leaves open, the security options of IN-14 among them (decision of the project owner, D10), and the partitioning left to the user: partman's own method question, `Manual` among its choices, and its partition menu (IN-08; decision of the project owner, D10.8); until D10.1 the Debian installer without the preseed |
 | Rescue | Debian rescue mode |
 
 ## 2. Stage 1: preseed
@@ -61,7 +61,7 @@ Preset values:
 |---|---|---|
 | Mirror | None during the install: packages come from the image only (IN-05); the installed system's sources name `deb.debian.org` and the suite of 02-base | IN-05 |
 | Partitioning | GPT; EFI system partition 512 MiB on UEFI, BIOS boot partition 1 MiB on BIOS; `/boot` 1 GiB ext4; LVM with `/` ext4 and swap of 2 GiB (no hibernation; the size does not follow RAM or disk) (encrypted together with `/` when chosen) | IN-01 |
-| Encryption | When question 4 is yes: the LVM of the recipe inside one LUKS2 volume (cryptsetup's default format, V), `/boot` and the EFI system partition outside it; the disk is not overwritten with random data first (`partman-auto-crypto/erase_disks false`), so a reused disk should be wiped before the install (`docs/guides/install.md`; decision of the project owner, D06.1) | IN-08 |
+| Encryption | When question 4 is yes: the LVM of the recipe inside one LUKS2 volume (cryptsetup's default format, V), `/boot` and the EFI system partition outside it; the disk is not overwritten with random data first (`partman-auto-crypto/erase_disks false`), so a reused disk should be wiped before the install (`docs/guides/install.md`; decision of the project owner, D06.1) | IN-08 | In the expert entry, at debconf priority low (`debconf/priority`), `encrypt.sh` asks no question 4 and sets no method: it marks `partman/choose_partition`, which the preseed answers with `finish`, unseen, so partman asks its method, guided or `Manual`, encrypted or not, and shows its partition menu; the hook of IN-15 is still installed (decision of the project owner, D10.8). No cell can partition by hand; the entry is checked by hand on the hardware checklist.
 | Packages | The server list, through the `pkgsel` include, plus `zethro-setup` from the local pool; until D07.1 only the list packages present on the base image; the rest, with their dependencies, from the pool of IN-07 in the `apt` step of stage 2 on a test image, recorded as pending on a product image; the boot loader of the firmware from that firmware's list, the preseed chosen by the boot entry (02-base PK-05) | IN-02 |
 | Root | Locked; the user is in `sudo` | - |
 | Time | UTC hardware clock; zone from question 1, changeable | - |
@@ -167,3 +167,4 @@ defaults. Specified when its increment starts.
 | 28 | 2026-10-30 | ST-16: USBGuard's drop-in, the unit skipped on a machine without a USB bus (E, D10.1 run 4) |
 | 29 | 2026-10-30 | ST-17: `security` before `network`; a failed step reported and the run continued, the unit failing at the end with the list (D10.5, decision of the project owner; E, machine H1) |
 | 30 | 2026-10-31 | IN-16: os-release, the EFI entry `Zethro OS` first; ST-18: the names kept by stage 2, `adduser.conf` diverted (D10.6, decisions of the project owner; E, machine H1) |
+| 31 | 2026-10-31 | Sec. 1, IN-08: the expert entry with custom partitioning (D10.8, decision of the project owner) |

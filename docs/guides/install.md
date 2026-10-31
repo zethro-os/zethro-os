@@ -40,8 +40,11 @@ both commands destroy everything on it.
 
 ## The expert entry
 
-**Install Zethro OS, expert** installs the image's edition with the same answers, but asks
-every question they leave open, at Debian's lowest priority, and the security options: USBGuard,
+**Install Zethro OS, expert (custom partitioning)** is where custom partitioning lives. It
+installs the image's edition with the same answers, but leaves the disk to you: Debian's
+partitioner offers its guided methods, with or without encryption, and `Manual`, where you
+set every partition, file system and mount point yourself. It also asks every other question
+the answers leave open, at Debian's lowest priority, and the security options: USBGuard,
 auditd with a baseline rule set and, on the server, the strict profile, which turns SSH off
 (R-SEC-10). Each option can also be added later; see the administrator guide.
 

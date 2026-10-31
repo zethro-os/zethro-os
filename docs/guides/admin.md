@@ -327,3 +327,9 @@ back to the Zethro packages it replaced:
 ```
 $ sudo zethro-update --undo
 ```
+
+## Help
+
+Write to `support_os@zethro.pro` with the release (`cat /etc/zethro/release`), the edition
+and the doctor's failing lines (`sudo zethro-doctor`). A weakness goes to
+`security@zethro.pro` instead (`SECURITY.md`).

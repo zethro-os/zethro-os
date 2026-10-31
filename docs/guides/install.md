@@ -44,3 +44,8 @@ both commands destroy everything on it.
 every question they leave open, at Debian's lowest priority, and the security options: USBGuard,
 auditd with a baseline rule set and, on the server, the strict profile, which turns SSH off
 (R-SEC-10). Each option can also be added later; see the administrator guide.
+
+## Help
+
+Write to `support_os@zethro.pro` with the release (`cat /etc/zethro/release`), the edition and
+what you saw. A weakness goes to `security@zethro.pro` instead (`SECURITY.md`).

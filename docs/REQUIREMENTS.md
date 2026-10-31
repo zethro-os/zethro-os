@@ -1,6 +1,6 @@
 # Zethro OS Requirements Specification
 
-Revision 30, 2026-10-30. Location: `docs/REQUIREMENTS.md`.
+Revision 31, 2026-10-31. Location: `docs/REQUIREMENTS.md`.
 
 Zethro OS is a Debian-based system for desktops and servers. It is minimal, secure by
 default, familiar to a mouse user, complete for a developer at first boot, with a
@@ -167,7 +167,7 @@ order it is built is in `docs/execution_plan.md`.
 
 | ID | Requirement | Pri | Rel | Src | Chk | St |
 |---|---|---|---|---|---|---|
-| R-DOC-01 | Every own code and configuration file starts with the SPDX line and a header: purpose, specification section; Markdown, HTML, SVG and `.theme` files carry the licence through `LICENSE`. | M | 0.1 | S-11 | I | D |
+| R-DOC-01 | Every own code and configuration file starts with the SPDX line, then the copyright line `Copyright 2026 George Vasilache <george@zethro.pro>` (decision of the project owner, D10.8), and a header: purpose, specification section; Markdown, HTML, SVG and `.theme` files carry the licence through `LICENSE`. | M | 0.1 | S-11 | I | D |
 | R-DOC-02 | Documents before code: a configuration or a package enters the system only after its chapter says so. | M | 0.1 | S-11 | I | D |
 | R-DOC-03 | Install guide, user guide (desktop and shell basics), administrator guide (netplan, firewall, updates). | M | 0.9 | S-09 | I | D |
 | R-DOC-04 | One increment at a time, tests first, review before merge, as `docs/execution_plan.md` section 2. | M | 0.1 | S-11 | I | D |
@@ -251,3 +251,4 @@ order it is built is in `docs/execution_plan.md`.
 | 28 | 2026-10-29 | By decision of the project owner (D10 decisions): sched_ext moves from R-RT-01 to R-RT-02, the tuned kernels of 2.0, since Debian 13's kernel lacks it. No requirement changes state |
 | 29 | 2026-10-30 | States after D10.1: R-RT-01, R-SEC-10 done. No requirement text changed |
 | 30 | 2026-10-30 | States after D10.2: R-PIPE-06 done by its rehearsal. No requirement text changed |
+| 31 | 2026-10-31 | By decision of the project owner (D10.8): R-DOC-01 names the copyright line after the SPDX line. No requirement changes state |

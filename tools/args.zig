@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 George Vasilache <george@zethro.pro>
 //! Command-line options of the pipeline tools (`matrix`, `image`): `--name value` pairs and
 //! the allow-list checks every value passes before use (STANDARD ZT-04, SC-02).
 //!

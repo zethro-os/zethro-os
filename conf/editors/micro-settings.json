@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 George Vasilache <george@zethro.pro>
 // micro for a new user (05-shell-tools ED-02): the Zethro colour scheme. micro reads this
 // file as JSON5, so it takes comments.
 {

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 George Vasilache <george@zethro.pro>
 //! The fixed commands an `ssh` phase of the matrix runs in the guest (09-testing sec. 3 and
 //! 5). ssh joins a command into one string for the guest's shell, so each is a constant and
 //! never holds data (SC-05).

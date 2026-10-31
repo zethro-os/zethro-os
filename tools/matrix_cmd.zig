@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 George Vasilache <george@zethro.pro>
 //! The matrix runner's commands besides one cell (09-testing MX-01, MX-15): `--list`, the
 //! cells of the full matrix one per line, and `report --dir DIR --root DIR`, the nightly
 //! report from the cells' result files, the commit from git, which fails when a cell failed.

@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 George Vasilache <george@zethro.pro>
 # 09-testing MX-15: zethro-matrix.service each night; a night missed while the machine was off
 # runs at the next boot.
 [Unit]

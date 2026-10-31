@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 George Vasilache <george@zethro.pro>
 //! The lines of a doctor run (09-testing sec. 5): one per check result, `ok  R-NET-02
 //! ifconfig present` or `FAIL R-SEC-05 unexpected listener 0.0.0.0:111`; `warn` for what
 //! needs a person (SS-02), `skip` for what this machine cannot measure.

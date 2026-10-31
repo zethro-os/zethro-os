@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 George Vasilache <george@zethro.pro>
 # 09-testing MX-14: the first boot's allows, UEFI. E: the empty disk boots first by design
 # (bootindex 1); OVMF reports it before the CD.
 allow BdsDxe: failed to load Boot0002 "UEFI Misc Device"

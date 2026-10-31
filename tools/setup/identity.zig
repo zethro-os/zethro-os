@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 George Vasilache <george@zethro.pro>
 //! The texts the system names itself with (03-installer IN-16, ST-18): `/etc/os-release`,
 //! `/etc/issue`, the login message, and Zethro's `/etc/adduser.conf` from Debian's. Written
 //! by the image builder for stage 1 and by stage 2.

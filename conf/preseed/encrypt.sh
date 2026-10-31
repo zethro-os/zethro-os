@@ -1,5 +1,6 @@
 #!/bin/sh
 # SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 George Vasilache <george@zethro.pro>
 # Question 4 of 03-installer sec. 2 (IN-08; STANDARD LG-02), run by partman/early_command
 # under the installer's debconf frontend: asks zethro/encrypt and sets partman's method,
 # encrypted LVM or LVM, so the installer's own question of the method is never shown; on a

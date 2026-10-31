@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 George Vasilache <george@zethro.pro>
 //! The files of 05-shell-tools sec. 2 and 3 that step 4 `shell` writes (03-installer ST-13):
 //! the login environment, git's and Midnight Commander's system settings, and the skeleton
 //! files of nano and micro, which an administrator who has none also gets.

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 George Vasilache <george@zethro.pro>
 //! Doctor checks of the system's names (09-testing sec. 5, D10.6): with R-INST-02,
 //! `/etc/os-release` as 03-installer IN-16 writes it and, on UEFI, the entry the machine
 //! booted labelled `Zethro OS` and first; with R-BASE-02, every Zethro file answering

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 George Vasilache <george@zethro.pro>
 //! The doctor's check of R-RT-01 (09-testing sec. 5): what the Zethro Core needs of the
 //! system, read from `/proc` and `/sys` and two commands: cgroups v2 with its controllers,
 //! Landlock among the active security modules, seccomp filters, user namespaces, the Zethro

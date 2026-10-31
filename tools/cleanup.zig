@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 George Vasilache <george@zethro.pro>
 //! QEMU never outlives the runner (09-testing sec. 3): the emulator starts under
 //! `setpriv --pdeathsig KILL` in its own process group, and while a cell runs, SIGINT,
 //! SIGTERM and SIGHUP kill that group and remove the cell's disk and directory on the run

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 George Vasilache <george@zethro.pro>
 //! A build-machine tool run for the image builder (08-pipeline sec. 2), by argument vector
 //! (ZT-03), its errors shown escaped (SC-04).
 

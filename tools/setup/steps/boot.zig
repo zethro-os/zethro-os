@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 George Vasilache <george@zethro.pro>
 //! The boot part of step 7 `desktop` (03-installer ST-15; 04-desktop sec. 1 Boot, sec. 2.1,
 //! BT-03): the GRUB drop-in with the timeout, the theme and `splash`; the GRUB theme of
 //! `zethro-theme` copied to `/boot`, where GRUB reads it before any encrypted volume is open;

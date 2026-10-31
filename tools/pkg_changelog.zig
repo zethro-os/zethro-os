@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 George Vasilache <george@zethro.pro>
 //! The package changelog of 08-pipeline RP-08: `/usr/share/doc/<name>/changelog`, one entry
 //! per release of `conf/releases.zon` up to the package's version, newest first, in Debian's
 //! format, dated with the commit date (PB-01).

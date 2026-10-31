@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 George Vasilache <george@zethro.pro>
 //! Unit tests of the names stage 2 keeps (03-installer ST-18): `os-release`, `issue` and the
 //! login message in the step `grub`, Debian's files diverted, GRUB regenerated after them;
 //! Zethro's `adduser.conf` and fastfetch's configuration in the step `shell`.

@@ -1,5 +1,6 @@
 #!/bin/sh
 # SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 George Vasilache <george@zethro.pro>
 # GRUB's boot device on BIOS (03-installer IN-15; STANDARD LG-02): a partman finish hook,
 # copied by encrypt.sh to /lib/partman/finish.d/30zethro_bootdev, run after partman has
 # mounted the new system; sets grub-installer/bootdev to the disk of /target/boot, the disk of

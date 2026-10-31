@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 George Vasilache <george@zethro.pro>
 # Zethro OS prompt for Starship (05-shell-tools, Prompt row, D10.5, D10.7). One line:
 # user@host in accent, the directory in cornflower, in a git repository the branch and its
 # state in teal, the prompt character in accent, rose after a failed command; the time in

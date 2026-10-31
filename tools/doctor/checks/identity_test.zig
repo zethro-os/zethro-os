@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 George Vasilache <george@zethro.pro>
 //! Unit tests of the doctor's identity checks (09-testing sec. 5, D10.6): `/etc/os-release`,
 //! the UEFI entry the machine booted, the conffiles `dpkg --verify` names, and every Zethro
 //! file answering `zethro why`.

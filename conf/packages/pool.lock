@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 George Vasilache <george@zethro.pro>
 # Pool of 03-installer IN-07 (08-pipeline PB-01), written by `zig build point-release`
 # (RL-02): the packages of the edition lists, the boot loader lists and options.list
 # that the netinst lacks, with the dependencies they need on a stage-1 system; every

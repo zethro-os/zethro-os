@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 George Vasilache <george@zethro.pro>
 # 09-testing MX-15: the nightly run of the full matrix on the build machine, not on an image.
 # It runs in a clone kept for it, brought up to date with main first; looks for a Debian
 # point release, which it pins, commits on dev/point-<major>.<minor> and pushes (08-pipeline

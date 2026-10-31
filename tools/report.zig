@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 George Vasilache <george@zethro.pro>
 //! The nightly report of the full matrix (09-testing MX-15): each cell's result, the first
 //! line of its runner's report, read back from `zig-out/matrix/<cell>.result`; the report
 //! with the commit, the date, one row per cell in the matrix's order, and the totals.

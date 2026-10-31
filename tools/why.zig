@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 George Vasilache <george@zethro.pro>
 //! `zethro why` (05-shell-tools ZW-01 to ZW-04): where a line of the system comes from. A
 //! path answers with the header of 03-installer ST-03 or the citation of its Zethro package,
 //! its version and increments; a package name with its line in the package lists; a port
@@ -54,13 +55,15 @@ fn comment(line: []const u8) ?[]const u8 {
     return null;
 }
 
-/// ZW-01: the first comment line after the SPDX line, past a shebang.
+/// ZW-01: the first comment line after the SPDX line and the copyright line, past a shebang.
 pub fn citation(text: []const u8) ?[]const u8 {
     var lines = std.mem.splitScalar(u8, text, '\n');
     var first = lines.next() orelse return null;
     if (std.mem.startsWith(u8, first, "#!")) first = lines.next() orelse return null;
     if (std.mem.indexOf(u8, first, "SPDX-License-Identifier:") == null) return null;
-    const next = lines.next() orelse return null;
+    var next = lines.next() orelse return null;
+    // R-DOC-01 (D10.8): past the copyright line.
+    if (std.mem.indexOf(u8, next, "Copyright ") != null) next = lines.next() orelse return null;
     return comment(next);
 }
 

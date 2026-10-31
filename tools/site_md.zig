@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 George Vasilache <george@zethro.pro>
 //! The Markdown of the website (08-pipeline WS-05): headings, paragraphs, lists, fenced code,
 //! tables, and inline code, strong text and links; anything else is text.
 //!

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 George Vasilache <george@zethro.pro>
 //! `site` (08-pipeline sec. 5, WS-01 to WS-08): the static website of Zethro OS from the
 //! repository: the home and the downloads, the guides of `docs/guides/`, the screenshots of
 //! `site/screens/`, the changelog of the tags, the stylesheet of the design sheet; then the

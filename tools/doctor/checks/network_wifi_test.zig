@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 George Vasilache <george@zethro.pro>
 //! Unit tests of the doctor's Wi-Fi check (06-network NP-06, 09-testing sec. 5): the
 //! installer's stanza gone from the interfaces file, the netplan file's mode, the interface
 //! named and its SSID and passphrase never.

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 George Vasilache <george@zethro.pro>
 //! The pipeline of 08-pipeline sec. 1; `zig build` is the only entry point (D-08, STANDARD
 //! LG-04). Targets, options and links live here only (STYLE B19).
 

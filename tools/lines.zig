@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 George Vasilache <george@zethro.pro>
 //! The lines of the QEMU matrix (09-testing sec. 3): a byte stream from the console or from
 //! SSH becomes lines with every byte outside printable ASCII shown as `\xNN` before it is
 //! matched or reported (SC-04), and the ordered matching of one phase's expectations.

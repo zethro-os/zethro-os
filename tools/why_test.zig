@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 George Vasilache <george@zethro.pro>
 //! Unit tests of `why.zig` (05-shell-tools ZW-01 to ZW-04): what an argument is, the header
 //! of a managed file, the citation of a packaged file, the changelog's increments, the owner
 //! dpkg names, a package's list line and the ruleset's lines for a port.

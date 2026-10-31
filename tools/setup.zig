@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 George Vasilache <george@zethro.pro>
 //! `zethro-setup`, stage 2 of 03-installer sec. 3 (D-05, R-INST-02 to R-INST-04): runs the
 //! steps in the order of the chapter's table, each `apply` only where its `check` is false
 //! (ST-01), reports one line per step on standard output for the console, and writes the

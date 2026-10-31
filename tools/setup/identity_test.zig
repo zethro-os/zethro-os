@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 George Vasilache <george@zethro.pro>
 //! Unit tests of `identity.zig` (03-installer IN-16, ST-18): the texts the system names
 //! itself with, and Zethro's `adduser.conf` from Debian's.
 

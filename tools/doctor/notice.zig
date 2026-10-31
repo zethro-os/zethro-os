@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 George Vasilache <george@zethro.pro>
 //! `zethro-doctor --reboot-notice` (07-security sec. 3, R-SEC-03): the line the top bar's
 //! generic monitor shows, the same sentence and test as the shell's login notice
 //! (`conf/shell/zethro-40-login.zsh`): a newer kernel than the running one is in `/boot`.

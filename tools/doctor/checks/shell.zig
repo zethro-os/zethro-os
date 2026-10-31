@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 George Vasilache <george@zethro.pro>
 //! Doctor checks of the shell (05-shell-tools sec. 1, R-TOOL-01): zsh is the login shell of
 //! every administrator and the default of new users; the managed zsh files and the skeleton
 //! are in place; Starship is the pinned version behind its links; the plugins exist; and a

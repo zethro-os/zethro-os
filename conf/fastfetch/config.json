@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 George Vasilache <george@zethro.pro>
 // 05-shell-tools ZW-05 (02-base PK-21): fastfetch with the Zethro mark in plain ASCII, in the
 // accent colour, beside the system's name and release; fastfetch's default modules, named
 // here since a configuration without them shows none. fastfetch reads JSON with comments

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 George Vasilache <george@zethro.pro>
 //! `release verify` (08-pipeline RL-08): a published release as a user sees it. The sums,
 //! their signature and the key from `<address>images/<release>/`, the signature checked with
 //! gpgv against that key; each image against the sums; the repository by apt with that key,

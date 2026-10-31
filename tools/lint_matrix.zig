@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 George Vasilache <george@zethro.pro>
 //! The lint of the QEMU matrix (09-testing MX-01): the cell count 09 sec. 2 states equals the
 //! cells of `cells.zig`; every cell has its expectation file under `tests/matrix/` and every
 //! file there is a cell's; each file parses, its parts included (sec. 3).

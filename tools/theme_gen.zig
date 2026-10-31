@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 George Vasilache <george@zethro.pro>
 //! The text skins of 04-desktop TH-01, each written from the design sheet: the GTK overrides
 //! and theme index of a variant, the xfconf defaults of the look (`xsettings`, the terminal),
 //! the terminal's colour scheme file, the greeter's settings and the icon sources filled with a

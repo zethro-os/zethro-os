@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 George Vasilache <george@zethro.pro>
 //! `release` (08-pipeline sec. 6): `point`, the point release of RL-01 to RL-03; `check`,
 //! the tag of RL-04; `stage`, the staged release of RL-05; `request`, the signing request of
 //! RL-06 and RL-11; `adopt`, the signatures taken in, RL-12; `publish`, RL-07; `verify`, the

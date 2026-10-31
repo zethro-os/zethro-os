@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 George Vasilache <george@zethro.pro>
 //! The phases of a matrix cell (09-testing sec. 3), split from `runner.zig` in D08.1: the
 //! serial console followed against its expectations, a check over SSH, a screenshot and a
 //! key press over QMP. Each returns the reason of a failure, or null.

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 George Vasilache <george@zethro.pro>
 //! Repository lint, part of `zig build check` (STANDARD checks marked L). Every file is
 //! classified by an allow-list of kinds; an unknown kind, or a language STANDARD LG-03 and
 //! LG-04 do not allow, is a finding. Per kind: ASCII and LF (docs/PROCESS.md rule 9); the
@@ -157,11 +158,32 @@ pub fn checkText(r: *Report, path: []const u8, kind: Kind, text: []const u8) !vo
     if (!needsSpdx(kind)) return;
     var lines = std.mem.splitScalar(u8, text, '\n');
     const first = lines.first();
-    const header = if (std.mem.startsWith(u8, first, "#!")) lines.next() orelse "" else first;
-    // An XML file carries the line as a comment, `<!-- ... -->`.
+    const shebang = std.mem.startsWith(u8, first, "#!");
+    const header = if (shebang) lines.next() orelse "" else first;
+    // An XML file carries the lines as comments, `<!-- ... -->`.
     const spdx = "SPDX-License-Identifier: Apache-2.0";
     if (!std.mem.endsWith(u8, std.mem.trimEnd(u8, header, " ->"), spdx))
-        try r.add(path, 1, "R-DOC-01", "first line is not the SPDX line of Apache-2.0", .{});
+        return r.add(path, 1, "R-DOC-01", "first line is not the SPDX line of Apache-2.0", .{});
+    // D10.8: the copyright line follows.
+    const raw = lines.next() orelse "";
+    // The address ends in `>`; only an XML comment's ` -->` is taken off.
+    const next = if (std.mem.endsWith(u8, raw, " -->")) raw[0 .. raw.len - 4] else raw;
+    if (!std.mem.endsWith(u8, next, copyright)) {
+        const at: usize = if (shebang) 3 else 2;
+        try r.add(path, at, "R-DOC-01", "no copyright line after the SPDX line", .{});
+    }
+    if (std.mem.startsWith(u8, path, "conf/man/") and !manEnding(text))
+        try r.add(path, 1, "DV-03", "the page does not end with AUTHOR, then COPYRIGHT", .{});
+}
+
+/// R-DOC-01 (D10.8): the copyright line of every own file.
+pub const copyright = "Copyright 2026 George Vasilache <george@zethro.pro>";
+
+/// 05 DV-03 (D10.8): a manual page ends with AUTHOR, then COPYRIGHT, in the GNU form.
+fn manEnding(text: []const u8) bool {
+    const tail = ".SH AUTHOR\nWritten by George Vasilache <george@zethro.pro>.\n" ++
+        ".SH COPYRIGHT\nCopyright 2026 George Vasilache. Apache License 2.0.\n";
+    return std.mem.endsWith(u8, text, tail);
 }
 
 const printable = blk: {
@@ -220,6 +242,7 @@ test {
     _ = lint_repo;
     _ = lint_zig;
     _ = @import("lint_matrix.zig");
+    _ = @import("lint_text_test.zig");
 }
 
 const testing = std.testing;
@@ -329,55 +352,7 @@ test "checkText: columns bind prose and code, not tables, artwork or generated H
         "# SPDX-License-Identifier: Apache-2.0\n# Copyright 2026 George Vasilache " ++
             "<george@zethro.pro>\n" ++ repeat("w", max_columns) ++ "\n",
     );
-    try testing.expectEqualStrings("CF-05:3 ", f.rules());
-}
-
-test "checkText: the SPDX line and the copyright line on code and configuration only" {
-    var f: Fixture = undefined;
-    f.init();
-    defer f.arena.deinit();
-    const c = "Copyright 2026 George Vasilache <george@zethro.pro>";
-    const zig = "// SPDX-License-Identifier: Apache-2.0\n// " ++ c ++ "\n";
-    try checkText(&f.report, "a.zig", .zig, zig);
-    const list = "# SPDX-License-Identifier: Apache-2.0\n# " ++ c ++ "\n";
-    try checkText(&f.report, "a.list", .list, list);
-    try checkText(
-        &f.report,
-        "a.sh",
-        .shell,
-        "#!/bin/sh\n# SPDX-License-Identifier: Apache-2.0\n# " ++ c ++ "\n",
-    );
-    try checkText(&f.report, "a.md", .markdown, "# Title\n");
-    // An XML file carries the lines as comments; a manual page as groff's.
-    try checkText(
-        &f.report,
-        "a.xml",
-        .config,
-        "<!-- SPDX-License-Identifier: Apache-2.0 -->\n<!-- " ++ c ++ " -->\n",
-    );
-    try checkText(&f.report, "b.zig", .zig, "const std = @import(\"std\");\n");
-    try checkText(&f.report, "b.toml", .config, "# SPDX-License-Identifier: MIT\n# " ++ c ++ "\n");
-    try checkText(&f.report, "b.xml", .config, "<!-- SPDX-License-Identifier: MIT -->\n");
-    // The licence before D10.3 is no longer the project's.
-    try checkText(&f.report, "c.zig", .zig, "// SPDX-License-Identifier: BSD-2-Clause\n");
-    // D10.8: the copyright line follows the SPDX line.
-    try checkText(&f.report, "d.zig", .zig, "// SPDX-License-Identifier: Apache-2.0\n//! x\n");
-    try checkText(&f.report, "b.sh", .shell, "#!/bin/sh\n# SPDX-License-Identifier: Apache-2.0\n");
-    const want = "R-DOC-01:1 R-DOC-01:1 R-DOC-01:1 R-DOC-01:1 R-DOC-01:2 R-DOC-01:3 ";
-    try testing.expectEqualStrings(want, f.rules());
-}
-
-test "checkText: a manual page ends with AUTHOR, then COPYRIGHT (05 DV-03)" {
-    var f: Fixture = undefined;
-    f.init();
-    defer f.arena.deinit();
-    const head = ".\\\" SPDX-License-Identifier: Apache-2.0\n.\\\" Copyright 2026 George " ++
-        "Vasilache <george@zethro.pro>\n.TH X 1\n.SH NAME\nx\n";
-    const tail = ".SH AUTHOR\nWritten by George Vasilache <george@zethro.pro>.\n" ++
-        ".SH COPYRIGHT\nCopyright 2026 George Vasilache. Apache License 2.0.\n";
-    try checkText(&f.report, "conf/man/x.1", .config, head ++ tail);
-    try checkText(&f.report, "conf/man/y.8", .config, head);
-    try testing.expectEqualStrings("DV-03:1 ", f.rules());
+    try testing.expectEqualStrings("CF-05:2 ", f.rules());
 }
 
 test "checkText: excepted files keep the ASCII rule" {

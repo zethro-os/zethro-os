@@ -1,5 +1,6 @@
 #!/bin/sh
 # SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 George Vasilache <george@zethro.pro>
 # 03-installer IN-16, from the late command on UEFI: an entry Zethro OS for the loader that
 # grub-installer registered, \EFI\debian\shimx64.efi on the ESP, first in BootOrder
 # (efibootmgr -c puts it there), and the entries labelled debian removed. in-target logs a

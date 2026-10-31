@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 George Vasilache <george@zethro.pro>
 //! Unit tests of `sign.zig` (08-pipeline PB-04, RP-04, RL-11, RL-12): the key's pin, the
 //! signing request and every refusal of `release-adopt` that needs no gpg.
 

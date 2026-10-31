@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 George Vasilache <george@zethro.pro>
 //! SHA-256 of files, for every check before use (SC-03, SC-07): the base image and the
 //! built images (image builder, matrix runner) and the pool of 03-installer IN-07 (image
 //! builder, `zethro-setup`). Split from `runner.zig` in D02.1, which needs it in three tools.

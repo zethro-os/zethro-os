@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 George Vasilache <george@zethro.pro>
 //! The security options of R-SEC-10 a system chose (03-installer IN-14, ST-16; 07-security
 //! HD-04): `/etc/zethro/options`, one name a line, written by the expert install or by an
 //! administrator; and the packages of `options.list` they need (02-base PK-06).

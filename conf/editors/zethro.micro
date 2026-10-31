@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 George Vasilache <george@zethro.pro>
 # The Zethro colour scheme of micro (05-shell-tools ED-02): the 16 terminal colours by name
 # only, so it follows the terminal scheme of 04-desktop LK-02.
 color-link default "white,default"

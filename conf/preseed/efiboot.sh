@@ -16,11 +16,15 @@ say "efivars $(find /target/sys/firmware/efi/efivars -type f 2>/dev/null | wc -l
 part=$(printf '%s' "$esp" | sed 's/.*[^0-9]//')
 disk=$(printf '%s' "$esp" | sed 's/[0-9]*$//; s/\([0-9]\)p$/\1/')
 say "disk ${disk:-none} part ${part:-none}"
-in-target efibootmgr -q -c -d "$disk" -p "$part" -L 'Zethro OS' -l '\EFI\debian\shimx64.efi'
+in-target efibootmgr -q -c -d "$disk" -p "$part" -L 'Zethro OS' \
+	-l '\EFI\debian\shimx64.efi' </dev/null
 say "entry made"
-in-target sh -c 'efibootmgr >/tmp/zethro-efi.txt'
-awk '/^Boot[0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f]\*? debian(\t|$)/ {
-	print substr($1, 5, 4) }' /target/tmp/zethro-efi.txt | while read -r n; do
-	in-target efibootmgr -q -b "$n" -B
+in-target sh -c 'efibootmgr >/tmp/zethro-efi.txt' </dev/null
+old=$(awk '/^Boot[0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f]\*? debian(\t|$)/ {
+	print substr($1, 5, 4) }' /target/tmp/zethro-efi.txt)
+for n in $old; do
+	in-target efibootmgr -q -b "$n" -B </dev/null
+	say "entry $n removed"
 done
 rm -f /target/tmp/zethro-efi.txt
+say "done"

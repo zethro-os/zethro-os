@@ -77,3 +77,34 @@ test "ZW-05: fastfetch's configuration carries the mark, in plain ASCII" {
     try testing.expect(std.mem.indexOf(u8, f.body, "\"logo\"") != null);
     for (f.body) |b| try testing.expect(b < 0x80);
 }
+
+const efi_debian = "BootCurrent: 0003\nBootOrder: 0003,0001\nBoot0001* UiApp\tFv\n" ++
+    "Boot0003* debian\tHD(1,GPT,48be76fc)/\\EFI\\debian\\shimx64.efi\n";
+
+test "ST-18: on UEFI, an updated system gets the entry Zethro OS, debian removed" {
+    var t = try fake.Root.init();
+    defer t.deinit();
+    t.ctx.firmware = .uefi;
+    try t.fake.answer("dpkg-query -W", "1.0.1");
+    try t.fake.answer("dpkg-divert --listpackage", "zethro-setup\n");
+    try t.fake.answer("efibootmgr", efi_debian);
+    try t.fake.answer("findmnt", "/dev/vda1\n");
+    try testing.expect(!try grub.check(&t.ctx));
+    try grub.apply(&t.ctx);
+    try testing.expect(t.fake.called("efibootmgr -q -c -d /dev/vda -p 1 -L Zethro OS -l " ++
+        "\\EFI\\debian\\shimx64.efi"));
+    try testing.expect(t.fake.called("efibootmgr -q -b 0003 -B"));
+    try t.fake.answer("efibootmgr", "BootOrder: 0005,0001\nBoot0001* UiApp\tFv\n" ++
+        "Boot0005* Zethro OS\tHD(1)\n");
+    try testing.expect(try grub.check(&t.ctx));
+}
+
+test "ST-18: on BIOS, no boot entry" {
+    var t = try fake.Root.init();
+    defer t.deinit();
+    t.ctx.firmware = .bios;
+    try t.fake.answer("dpkg-query -W", "1.0.1");
+    try t.fake.answer("dpkg-divert --listpackage", "zethro-setup\n");
+    try grub.apply(&t.ctx);
+    try testing.expect(!t.fake.called("efibootmgr"));
+}

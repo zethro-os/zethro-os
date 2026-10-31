@@ -36,13 +36,18 @@ const efi =
     "Boot0001* UEFI QEMU HARDDISK QM00001 \tPciRoot(0x0)/Pci(0x1,0x0)\n" ++
     "Boot0004* Zethro OS\tHD(1,GPT,48be76fc,0x800,0x100000)/\\EFI\\debian\\shimx64.efi\n";
 
-test "efiEntryOk: the entry booted is Zethro OS and first (IN-16)" {
+test "efiEntryOk: the first entry of BootOrder is Zethro OS (IN-16, ST-18)" {
     try identity.efiEntryOk(efi);
     const debian = "BootCurrent: 0003\nBootOrder: 0003\nBoot0003* debian\tHD(1)\n";
     try testing.expectError(error.NotLabelled, identity.efiEntryOk(debian));
-    const later = "BootCurrent: 0004\nBootOrder: 0001,0004\nBoot0004* Zethro OS\tHD(1)\n";
+    const later = "BootCurrent: 0004\nBootOrder: 0001,0004\nBoot0001* UiApp\tFv\n" ++
+        "Boot0004* Zethro OS\tHD(1)\n";
     try testing.expectError(error.NotFirst, identity.efiEntryOk(later));
-    try testing.expectError(error.NoCurrent, identity.efiEntryOk("BootOrder: 0001\n"));
+    // After an update, before the reboot: booted from debian, Zethro OS first for the next.
+    const updated = "BootCurrent: 0003\nBootOrder: 0005,0003\nBoot0003* debian\tHD(1)\n" ++
+        "Boot0005* Zethro OS\tHD(1)\n";
+    try identity.efiEntryOk(updated);
+    try testing.expectError(error.NoOrder, identity.efiEntryOk("Boot0001* x\n"));
 }
 
 test "changedConffiles: the conffiles dpkg --verify names (ST-18)" {

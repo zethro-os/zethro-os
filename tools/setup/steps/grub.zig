@@ -62,6 +62,7 @@ const fake = @import("../fake.zig");
 fn named(t: *fake.Root) !void {
     try t.fake.answer("dpkg-query -W", "1.0.1");
     try t.fake.answer("dpkg-divert --listpackage", "zethro-setup\n");
+    try t.fake.answer("efibootmgr", "BootOrder: 0005\nBoot0005* Zethro OS\tHD(1)\n");
     try identity.apply(&t.ctx);
 }
 

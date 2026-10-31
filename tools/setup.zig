@@ -211,6 +211,7 @@ test {
     _ = @import("poollock.zig");
     _ = @import("setup_run_test.zig");
     _ = @import("setup/identity.zig");
+    _ = @import("setup/efi.zig");
     _ = @import("setup/steps/grub_identity.zig");
 }
 

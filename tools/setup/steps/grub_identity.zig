@@ -67,3 +67,29 @@ pub fn apply(c: *step.Ctx) !void {
     try step.writeAtomic(c, issue_path, try text(c, identity.issue, v), 0o644, null);
     try step.writeAtomic(c, motd_path, try text(c, identity.motd, v), 0o644, null);
 }
+
+const efi = @import("../efi.zig");
+
+/// ST-18, UEFI: the entry `Zethro OS` first, none labelled `debian`.
+pub fn efiCurrent(c: *step.Ctx) !bool {
+    const out = try c.must(&.{"efibootmgr"});
+    return efi.settled(c.arena, out.stdout);
+}
+
+/// ST-18, UEFI: the entry made on the ESP of `/boot/efi` when missing, `debian` removed,
+/// `Zethro OS` put first.
+pub fn efiApply(c: *step.Ctx) !void {
+    const out = try c.must(&.{"efibootmgr"});
+    const p = try efi.plan(c.arena, out.stdout);
+    if (p.create) {
+        const src = try c.must(&.{ "findmnt", "-n", "-o", "SOURCE", "/boot/efi" });
+        const d = efi.espDevice(src.stdout) orelse return error.NoEsp;
+        _ = try c.must(&.{
+            "efibootmgr", "-q", "-c", "-d", d.disk, "-p", d.part, "-L", efi.label, "-l", efi.loader,
+        });
+    }
+    for (p.remove) |n| _ = try c.must(&.{ "efibootmgr", "-q", "-b", n, "-B" });
+    if (!p.create) if (p.first) |o| {
+        _ = try c.must(&.{ "efibootmgr", "-q", "-o", o });
+    };
+}

@@ -20,6 +20,7 @@ pub const step_def: step.Step = .{ .name = "grub", .check = check, .apply = appl
 /// True with the names of ST-18 current and, on UEFI with the script, the override in place.
 pub fn check(c: *step.Ctx) !bool {
     if (!try identity.current(c)) return false;
+    if (c.firmware == .uefi and !try identity.efiCurrent(c)) return false;
     return bliDone(c);
 }
 
@@ -48,6 +49,7 @@ fn isOurs(line: []const u8) bool {
 /// regenerated.
 pub fn apply(c: *step.Ctx) !void {
     if (!try identity.current(c)) try identity.apply(c);
+    if (c.firmware == .uefi and !try identity.efiCurrent(c)) try identity.efiApply(c);
     const add = [_][]const u8{
         "dpkg-statoverride", "--update", "--add", "root", "root", "0644", script,
     };

@@ -9,6 +9,7 @@ const step = @import("../../setup/step.zig");
 const Report = @import("../report.zig").Report;
 const why = @import("../../why.zig");
 const base = @import("base.zig");
+const efi = @import("../../setup/efi.zig");
 
 /// R-BASE-02: the listed packages, then every Zethro file and the conffiles.
 pub fn packagesAndFiles(c: *step.Ctx, r: *Report) !void {
@@ -49,19 +50,20 @@ fn field(text: []const u8, key: []const u8) ?[]const u8 {
     return null;
 }
 
-/// IN-16: `BootCurrent` is first in `BootOrder` and its entry is labelled `Zethro OS`.
+/// IN-16, ST-18: the first entry of `BootOrder`, the next boot's, is labelled `Zethro OS`.
 pub fn efiEntryOk(out: []const u8) !void {
-    const current = field(out, "BootCurrent:") orelse return error.NoCurrent;
-    const order = field(out, "BootOrder:") orelse return error.NoCurrent;
-    var lines = std.mem.splitScalar(u8, out, '\n');
-    const label = while (lines.next()) |line| {
-        if (!std.mem.startsWith(u8, line, "Boot") or line.len < 10) continue;
-        if (!std.mem.eql(u8, line[4..8], current)) continue;
-        const rest = std.mem.trimStart(u8, line[8..], "* ");
-        break std.mem.trim(u8, std.mem.sliceTo(rest, '\t'), " ");
-    } else return error.NoCurrent;
-    if (!std.mem.eql(u8, label, "Zethro OS")) return error.NotLabelled;
-    if (!std.mem.startsWith(u8, order, current)) return error.NotFirst;
+    var buf: [8192]u8 = undefined;
+    var fba: std.heap.FixedBufferAllocator = .init(&buf);
+    const a = fba.allocator();
+    const o = try efi.order(a, out);
+    if (o.len == 0) return error.NoOrder;
+    const all = try efi.entries(a, out);
+    var ours = false;
+    for (all) |e| if (std.mem.eql(u8, e.label, efi.label)) {
+        if (std.mem.eql(u8, e.num, o[0])) return;
+        ours = true;
+    };
+    return if (ours) error.NotFirst else error.NotLabelled;
 }
 
 /// ST-18: the configuration files `dpkg --verify` names as changed.
@@ -85,9 +87,9 @@ pub fn names(c: *step.Ctx, r: *Report) !void {
         try r.add(.ok, id, "os-release: Zethro OS {s}, like Debian, trixie", .{release});
     } else |err| try r.add(.fail, id, "os-release: {t}", .{err});
     if (c.firmware != .uefi) return;
-    const efi = try c.run(&.{"efibootmgr"});
-    if (efiEntryOk(efi.stdout)) {
-        try r.add(.ok, id, "UEFI: booted from the entry Zethro OS, first", .{});
+    const boot = try c.run(&.{"efibootmgr"});
+    if (efiEntryOk(boot.stdout)) {
+        try r.add(.ok, id, "UEFI: the entry Zethro OS first in BootOrder", .{});
     } else |err| try r.add(.fail, id, "UEFI: {t}", .{err});
 }
 

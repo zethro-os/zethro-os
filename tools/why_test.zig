@@ -157,3 +157,9 @@ test "shown: the files of ST-18 shown as they are, without a header (ZW-01)" {
     try testing.expectEqualStrings("ST-18", why.shown("/etc/motd.d/zethro").?);
     try testing.expect(why.shown("/etc/motd") == null);
 }
+
+test "citation: past the copyright line of D10.8 (ZW-01)" {
+    const text = "# SPDX-License-Identifier: Apache-2.0\n# Copyright 2026 George Vasilache " ++
+        "<george@zethro.pro>\n# 03-installer ST-08: stage 2.\n[Unit]\n";
+    try testing.expectEqualStrings("03-installer ST-08: stage 2.", why.citation(text).?);
+}

@@ -24,3 +24,4 @@ mode, decision of the project owner, 2026-10-29): the time, the increment, its s
 | 2026-10-30 16:15 | D10.3 | Rehearsal up to its request: release 2689 s, 90 of 90, matrix 34 of 34; two gpg faults fixed on the way; waiting for zsigner's two signatures |
 | 2026-10-30 17:50 | D10.3 | Rehearsal done: adopt 1 s, publish 4 s, verify passed from the test address; four tampered signatures refused; next the licence documents and the host guide |
 | 2026-10-30 18:30 | D10.3 | Apache-2.0 with NOTICE, DCO, trademark policy; 294 SPDX lines; quick 74 of 74 at `0a88062`; host guide `e0091b0`; stopped for the tag v1.0.0 |
+| 2026-10-31 06:30 | D10.5, D10.6 | D10.5 full 34 of 34, in review; D10.6 the system names itself, full 34 of 34 at `1462b26`, in review; version 1.0.1; stopped for the merge and the tag v1.0.1 |

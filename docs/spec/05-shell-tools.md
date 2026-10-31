@@ -1,6 +1,6 @@
 # 05 Shell and developer tools
 
-Specification chapter 5. Revision 10, 2026-10-24. Depends on: 01-overview, 02-base.
+Specification chapter 5. Revision 11, 2026-10-30. Depends on: 01-overview, 02-base.
 
 ## 1. Shell
 
@@ -10,7 +10,7 @@ bash stays for scripts and is the `/bin/sh` of Debian (dash) untouched.
 
 | Part | Setting |
 |---|---|
-| Prompt | Starship, installed under `/opt/starship-<version>` with the `/opt/starship` link (L-04, 02-base sec. 3), with `conf/shell/starship.toml`: one line with user@host in accent, directory in cornflower, git branch and state in teal, language versions in amber when inside a project, time in rose (the five mark colours, in the mark's order); a second line for the input whose prompt character is the spiral glyph U+058E in accent, in the error colour after a failed command |
+| Prompt | Starship, installed under `/opt/starship-<version>` with the `/opt/starship` link (L-04, 02-base sec. 3), with `conf/shell/starship.toml`: one line, user@host in accent, the directory in cornflower, then the prompt character U+276F HEAVY RIGHT-POINTING ANGLE QUOTATION MARK ORNAMENT, written `\u276F` in the file, in accent, rose after a failed command; the time, in rose, in the right prompt alone; no blank line between prompts; no other character outside ASCII, so no symbol font is needed (decision of the project owner, D10.5). A personal prompt, such as one with images, is the user's own `~/.config/starship.toml`, not the product's |
 | Highlighting | `zsh-syntax-highlighting`: commands green when they exist, red when they do not; paths underlined |
 | Suggestions | `zsh-autosuggestions` from history, accepted with the right arrow |
 | History | 100,000 lines, shared between terminals, timestamps, duplicates dropped, `Ctrl+R` through fzf |
@@ -75,3 +75,4 @@ bash stays for scripts and is the `/bin/sh` of Debian (dash) untouched.
 | 8 | 2026-10-23 | DV-03 after R-TOOL-05 revision 17 and PK-15 (5) (D04.1 answers) |
 | 9 | 2026-10-23 | DV-01 the examples under `/var/tmp` (D05.1) |
 | 10 | 2026-10-24 | SH-04 measured in the 4-CPU cells, both quick cells (D06.2 decisions) |
+| 11 | 2026-10-30 | Prompt: one line, user@host, directory and the prompt character U+276F; the time in the right prompt (D10.5, decision of the project owner) |

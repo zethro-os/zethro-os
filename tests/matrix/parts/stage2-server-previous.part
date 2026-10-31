@@ -1,0 +1,9 @@
+# SPDX-License-Identifier: Apache-2.0
+# Stage 2 of the previous release (09-testing MX-12), in its order, before 03-installer ST-17.
+expect zethro-setup: apt: applied
+expect zethro-setup: upstream: applied
+expect zethro-setup: shell: applied
+expect zethro-setup: network: applied
+expect zethro-setup: ssh: applied
+expect zethro-setup: security: applied
+expect zethro-setup: done,

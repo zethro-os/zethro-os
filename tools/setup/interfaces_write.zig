@@ -11,6 +11,7 @@ const interfaces = @import("interfaces.zig");
 const Static = interfaces.Static;
 const Param = interfaces.Param;
 const Migrated = interfaces.Migrated;
+const Wifi = interfaces.Wifi;
 
 fn list(w: *Io.Writer, items: []const []const u8) Io.Writer.Error!void {
     try w.writeByte('[');
@@ -66,5 +67,30 @@ pub fn write(w: *Io.Writer, m: Migrated) Io.Writer.Error!void {
     for (m.vlans) |v| {
         try w.print("    {s}:\n      id: {d}\n      link: {s}\n", .{ v.iface.name, v.id, v.link });
         try writeAddressing(w, v.iface);
+    }
+}
+
+/// A YAML double-quoted scalar; the parser let no control byte through.
+fn quoted(w: *Io.Writer, s: []const u8) Io.Writer.Error!void {
+    try w.writeByte('"');
+    for (s) |b| {
+        if (b == '"' or b == '\\') try w.writeByte('\\');
+        try w.writeByte(b);
+    }
+    try w.writeByte('"');
+}
+
+/// NP-06: the `wifis` section, each interface's addressing and its one access point.
+pub fn writeWifis(w: *Io.Writer, wifis: []const Wifi) Io.Writer.Error!void {
+    if (wifis.len == 0) return;
+    try w.writeAll("  wifis:\n");
+    for (wifis) |x| {
+        try w.print("    {s}:\n", .{x.iface.name});
+        try writeAddressing(w, x.iface);
+        try w.writeAll("      access-points:\n        ");
+        try quoted(w, x.ssid);
+        try w.writeAll(":\n          password: ");
+        try quoted(w, x.psk);
+        try w.writeByte('\n');
     }
 }

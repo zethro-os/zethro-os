@@ -201,8 +201,8 @@ right after apt (08-pipeline ZU-05), whatever the updater's version, the doctor 
 idle figures of either edition as not measured, `skip R-BASE-03 idle use not measured: after
 an update`. From D10.6 (decision of the project owner): R-INST-02 checks `/etc/os-release`
 as 03-installer IN-16 writes it, `ID=zethro`, `ID_LIKE=debian`, `VERSION_ID` the version of
-the installed `zethro-setup`, `VERSION_CODENAME=trixie`, and on UEFI that the entry the machine
-booted, `BootCurrent` of `efibootmgr`, is labelled `Zethro OS` and first in `BootOrder`;
+the installed `zethro-setup`, `VERSION_CODENAME=trixie`, and on UEFI that the first entry of
+`BootOrder` (`efibootmgr`), the one the next boot takes, is labelled `Zethro OS`;
 R-BASE-02 checks that `zethro why` answers for every file of every Zethro package and every
 file under `/etc` that carries the header of ST-03, and that `dpkg --verify` of the
 packages whose files Zethro diverts, `adduser` and `base-files`, names none of

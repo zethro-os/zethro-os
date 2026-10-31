@@ -11,12 +11,14 @@
 
 const std = @import("std");
 const Io = std.Io;
+const why = @import("why.zig");
 const step = @import("setup/step.zig");
 const table = @import("doctor/table.zig");
 const report = @import("doctor/report.zig");
 const upstream = @import("upstream.zig");
 const boot_checks = @import("doctor/checks/boot.zig");
 const base = @import("doctor/checks/base.zig");
+const identity = @import("doctor/checks/identity.zig");
 const network = @import("doctor/checks/network.zig");
 const shell = @import("doctor/checks/shell.zig");
 const tools = @import("doctor/checks/tools.zig");
@@ -58,9 +60,9 @@ pub const Check = *const fn (c: *step.Ctx, r: *report.Report) anyerror!void;
 
 /// The check of each runtime entry, by requirement ID.
 pub const checks = [_]struct { []const u8, Check }{
-    .{ "R-BASE-02", base.packages },
+    .{ "R-BASE-02", identity.packagesAndFiles },
     .{ "R-BASE-03", resources.resources },
-    .{ "R-INST-02", base.stage },
+    .{ "R-INST-02", identity.stageAndNames },
     .{ "R-INST-03", base.marker },
     .{ "R-INST-05", boot_checks.luks },
     .{ "R-DESK-06", boot_checks.skins },
@@ -144,7 +146,11 @@ pub fn main(init: std.process.Init) !u8 {
     var out_buf: [4096]u8 = undefined;
     var stdout: Io.File.Writer = .init(.stdout(), io, &out_buf);
     const out = &stdout.interface;
-    const run_mode = mode((try init.minimal.args.toSlice(arena))[1..]) orelse {
+    const argv = try init.minimal.args.toSlice(arena);
+    // 05 ZW-01: called as `zethro`, the doctor answers `zethro why`, for any user.
+    const called = std.fs.path.basename(argv[0]);
+    if (std.mem.eql(u8, called, "zethro")) return whyMain(init, argv[1..], out);
+    const run_mode = mode(argv[1..]) orelse {
         try out.writeAll("usage: zethro-doctor [--reboot-notice]\n");
         try out.flush();
         return 3;
@@ -194,10 +200,45 @@ pub fn main(init: std.process.Init) !u8 {
     return r.exitStatus();
 }
 
+/// 05 ZW-01 to ZW-04: `zethro why <argument>`, read-only, as any user; 0 for a Zethro
+/// answer, 1 for `not a Zethro line`, 2 for a usage error.
+fn whyMain(init: std.process.Init, argv: []const []const u8, out: *Io.Writer) !u8 {
+    if (argv.len != 2 or !std.mem.eql(u8, argv[0], "why")) {
+        try out.writeAll("usage: zethro why <path | package | port>\n");
+        try out.flush();
+        return 2;
+    }
+    const io = init.io;
+    const arena = init.arena.allocator();
+    var root = try Io.Dir.cwd().openDir(io, "/", .{});
+    defer root.close(io);
+    var env: std.process.Environ.Map = .init(arena);
+    try env.put("PATH", "/usr/sbin:/usr/bin:/sbin:/bin");
+    try env.put("LANG", "C.UTF-8");
+    var system: System = .{ .gpa = init.gpa, .io = io, .env = &env };
+    var discard_buf: [256]u8 = undefined;
+    var discard: Io.Writer.Discarding = .init(&discard_buf);
+    var c: step.Ctx = .{
+        .arena = arena,
+        .io = io,
+        .root = root,
+        .root_path = "/",
+        .sys = .{ .ptr = &system, .runFn = System.run },
+        .log = &discard.writer,
+        .edition = .server,
+        .firmware = .bios,
+    };
+    const zethro = try why.answer(&c, out, argv[1]);
+    try out.flush();
+    return if (zethro) 0 else 1;
+}
+
 const testing = std.testing;
 const fake = @import("setup/fake.zig");
 
 test {
+    _ = @import("why.zig");
+    _ = @import("doctor/checks/identity.zig");
     _ = @import("doctor/report.zig");
     _ = @import("doctor/checks/base.zig");
     _ = @import("doctor/checks/network.zig");

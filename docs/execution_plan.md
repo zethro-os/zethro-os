@@ -1,6 +1,6 @@
 # Zethro OS Execution Plan
 
-Revision 62, 2026-10-30. Location: `docs/execution_plan.md`.
+Revision 63, 2026-10-31. Location: `docs/execution_plan.md`.
 
 The order in which Zethro OS is built and how each piece is checked and accepted. The
 working rules, the secure coding checklist and the test method are those of the Zethro
@@ -40,6 +40,7 @@ kernel project, kept as they are; this document restates what the distribution n
 | D10.4 | 1.0 | Build machine: four cells by memory, its runbook; before D10.3 | S | `accepted` |
 | D10.3 | 1.0 | Release 1.0 | M | `in progress` |
 | D10.5 | 1.0.1 | Wi-Fi migration; stage 2 hardens before the network and finishes every step | S | `review` |
+| D10.6 | 1.0.1 | The system names itself: `zethro why`, `os-release`, the boot entry; H1's findings | M | `review` |
 | D20.x | 2.0 | Live installer; Core preinstalled; kernel editions | - | `planned` |
 
 Size: S two hours, M one day, L three days of working time (`docs/PROCESS.md` rule 14). The next
@@ -492,6 +493,27 @@ owner). Release 1.0.1 replaces the unsigned request of 1.0.0.
 |---|
 | T: the unit tests; the quick and the full matrix |
 
+### D10.6 The system names itself (1.0.1)
+
+| Field | Content |
+|---|---|
+| Read | 03 sec. 2 and 3; 05 sec. 4; 08 sec. 3; 09 sec. 5 |
+| Files | 02, 03, 05, 08, 09; `conf/releases.zon`, `conf/packages/server.list`, `pool.lock`, `conf/preseed/late.sh`, `conf/shell/`; `tools/zethro.zig`, `tools/why*.zig`, `tools/pkg*.zig`, `tools/setup/steps/{check,grub,shell}.zig`, `tools/doctor/checks/` and their tests |
+| Closes | - |
+| Security | SC-01, SC-05, SC-11; CF-04 |
+
+| # | Task |
+|---|---|
+| 1 | `zethro why` for a path, a package and a port (05 ZW-01 to ZW-04); the package changelog (08 RP-08); the doctor checks that every Zethro file answers. |
+| 2 | `/etc/os-release` as Zethro OS, `VERSION_CODENAME=trixie`; GRUB's menu title follows; `/etc/issue` and the login message name the release; fastfetch with the mark in ASCII (03 IN-16, ST-18; 02 PK-21; 05 ZW-05). |
+| 3 | The UEFI entry `Zethro OS`, first in `BootOrder`; the doctor checks the label (03 IN-16). |
+| 4 | Machine H1's findings decided and recorded: the time zone, the console keymap, `wireless-tools`, `/etc/adduser.conf` (diverted, ST-18; `dpkg --verify` in the doctor), idle memory, boot time. |
+
+| Evidence |
+|---|
+| T: unit tests; the quick and the full matrix |
+| I: H1's probe output, read in the evidence |
+
 ### D20.x Release 2.0
 
 Live image with Calamares (R-INST-06), the Zethro Core preinstalled (R-RT-03), tuned
@@ -578,3 +600,4 @@ own plan exists.
 | 60 | 2026-10-30 | D10.3 in progress, size M: the release signed by the project owner through a signing request, the version 1.0.0, the rehearsal with `zsigner`, no mirror for 1.0 (decisions of the project owner) |
 | 61 | 2026-10-30 | D10.3 tasks 7 and 8: the Apache-2.0 licence, `NOTICE`, the DCO, the trademark policy; the build host's guide (decisions of the project owner) |
 | 62 | 2026-10-30 | D10.5 in progress, release 1.0.1: the Wi-Fi migration and the hardening before the network (decision of the project owner; E, machine H1) |
+| 63 | 2026-10-31 | D10.6 in progress, release 1.0.1: the system names itself; H1's findings (decisions of the project owner) |

@@ -38,3 +38,11 @@ done
 for deb in /target/var/lib/zethro/pool/zethro-*_amd64.deb; do
 	in-target dpkg -i "/var/lib/zethro/pool/${deb##*/}"
 done
+
+# IN-16: the system names itself; Debian's os-release diverted, kept beside as .debian.
+in-target dpkg-divert --package zethro-setup --divert /etc/os-release.debian \
+	--rename /etc/os-release
+cp /cdrom/zethro/os-release /target/etc/os-release
+
+# IN-16: on UEFI, the entry Zethro OS first in BootOrder (efiboot.sh).
+if [ -d /sys/firmware/efi ]; then sh /cdrom/preseed/efiboot.sh; fi

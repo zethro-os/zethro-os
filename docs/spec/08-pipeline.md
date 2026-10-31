@@ -1,6 +1,6 @@
 # 08 Pipeline, packages, updates, website
 
-Specification chapter 8. Revision 17, 2026-10-30. Depends on: 01-overview, 02-base, 03-installer.
+Specification chapter 8. Revision 18, 2026-10-31. Depends on: 01-overview, 02-base, 03-installer.
 
 `zig build` drives everything (D-08, D-09). The build machine is Debian 13 with Zig 0.17.0,
 QEMU (`qemu-system-x86`, `qemu-utils`, `ovmf`) and the Debian tools the builder calls:
@@ -52,7 +52,7 @@ The live image and Calamares (R-INST-06, release 2.0; L-02) have no pipeline ste
 | Package | Content |
 |---|---|
 | `zethro-setup` | The tool, its steps, the managed configuration templates, the systemd first-boot unit |
-| `zethro-doctor` | The checker |
+| `zethro-doctor` | The checker, and `zethro why` (05-shell-tools ZW-01) |
 | `zethro-update` | The updater |
 | `zethro-theme` | GTK overrides, icon overrides, wallpapers, terminal scheme, Plymouth, GRUB and LightDM themes, fonts configuration |
 | `zethro-examples` | The example programs and the guides as manual pages |
@@ -67,6 +67,7 @@ The live image and Calamares (R-INST-06, release 2.0; L-02) have no pipeline ste
 | RP-05 | `zig build repo` writes `zig-out/repo/` with the `zethro-keyring` of the release key, without `InRelease`, which the project owner signs at the release (RL-11); `zig build check` writes `zig-out/test-repo/` with the test key and its `zethro-keyring`, signed. Each holds: `pool/main/<first letter>/<name>/<file>.deb`; `dists/zethro/main/binary-amd64/Packages`, each package's control fields with `Filename`, `Size` and `SHA256`; `dists/zethro/Release` with `Origin` and `Label` `Zethro OS`, `Suite` and `Codename` `zethro`, the version, `Date` from the commit date, `Architectures: amd64 all`, `Components: main` and the SHA-256 of each index; and, signed, `InRelease`, `Release` clear-signed with SHA-512. |
 | RP-06 | apt verification on the build machine, in `zig build check`: `apt-get update`, with a private state directory and the repository as a `file:` source, accepts the repository with its key and refuses it with a key generated for the check (decision of the project owner, D07.1). |
 | RP-07 | For the update cell, `zig build check` also builds the tree's packages at a test version above the manifest's, `<version>+t1`, into `zig-out/test-next`, and the test repository holds them beside the packages at the manifest's version; the release repository never does (SC-10; decision of the project owner, D07.2). |
+| RP-08 | Each Zethro package carries `/usr/share/doc/<name>/changelog`, newest first, one entry per release of `conf/releases.zon` up to its own version, in Debian's format: `<name> (<version>) zethro; urgency=medium`, a line `  * <increments>`, the trailer line with the commit date of PB-01; `conf/releases.zon` names each release from 1.0.0 with its increments, and a build of a version it lacks fails, but for the test version of RP-07, `<version>+t1`, which takes its release's entry under its own version (D10.6). `zethro why` reads the first entry (05-shell-tools ZW-01). |
 
 ## 4. `zethro-update`
 
@@ -160,3 +161,4 @@ does the rest (R-PIPE-06). `docs/RELEASING.md` is the procedure.
 | 15 | 2026-10-29 | Sec. 6: RL-01 to RL-10, the point release, the release, its publication, its check and the rehearsal; RP-04 the rehearsal's address; WS-02 the images below the full version (D10 decisions, D10.2) |
 | 16 | 2026-10-30 | RP-04: the repository's address `https://repo.zethro.pro/` (decision of the project owner) |
 | 17 | 2026-10-30 | PB-04: the release key in the project owner's keyring, its public half and fingerprint pin in the build; RP-04 `.key`; RP-05 the release repository unsigned until adopted; RL-04 to RL-06, RL-09: the signing request; RL-11 the request, RL-12 `release-adopt` (D10.3, decisions of the project owner) |
+| 18 | 2026-10-31 | RP-08: the package changelog from `conf/releases.zon`; `zethro why` in `zethro-doctor` (D10.6) |

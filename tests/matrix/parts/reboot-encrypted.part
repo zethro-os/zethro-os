@@ -3,5 +3,5 @@
 reboot
 allow BdsDxe: failed to load Boot0002 "UEFI Misc Device"
 unlock Please unlock disk
-expect Debian GNU/Linux 13 zethro ttyS0
+expect Zethro OS @VERSION@ (Debian 13) zethro ttyS0
 end login:

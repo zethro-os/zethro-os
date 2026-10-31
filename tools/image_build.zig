@@ -9,6 +9,7 @@
 //! (SC-11); a test image's key pair is made there, only the public half in the image (IN-06).
 
 const std = @import("std");
+const identity = @import("setup/identity.zig");
 const Io = std.Io;
 const image = @import("image.zig");
 const imagefiles = @import("imagefiles.zig");
@@ -250,6 +251,13 @@ fn loadLists(
     return lists.items;
 }
 
+/// IN-05, IN-08, IN-09, IN-14, IN-15, IN-16: the scripts of the preseed's commands, the
+/// partman hook and the Zethro questions.
+const preseed_scripts = [_][]const u8{
+    "late.sh",    "encrypt.sh", "bootdev.sh",       "sshkey.sh",
+    "options.sh", "efiboot.sh", "zethro.templates",
+};
+
 /// Boot menus, partition recipes, `late.sh`, the sources file and the pending list.
 fn writeFixed(
     arena: std.mem.Allocator,
@@ -280,12 +288,7 @@ fn writeFixed(
             text,
         );
     }
-    // IN-05, IN-08, IN-09, IN-14, IN-15: the scripts of the preseed's commands, the partman
-    // hook and the Zethro questions.
-    const scripts = [_][]const u8{
-        "late.sh", "encrypt.sh", "bootdev.sh", "sshkey.sh", "options.sh", "zethro.templates",
-    };
-    for (scripts) |f| {
+    for (preseed_scripts) |f| {
         const from = try std.fmt.allocPrint(arena, "conf/preseed/{s}", .{f});
         const data = try root.readFileAlloc(io, from, arena, .limited(max_conf));
         try put(io, try std.fmt.allocPrint(arena, "{s}/preseed/{s}", .{ stage, f }), data);
@@ -305,6 +308,21 @@ fn writeFixed(
     text.clearRetainingCapacity();
     try imagefiles.pendingList(&text.writer, pending);
     try put(io, try join(arena, stage, "zethro/pending.list"), text.written());
+    // 03 IN-16: the os-release the late command puts in place, the release the setup
+    // package carries.
+    text.clearRetainingCapacity();
+    try identity.osRelease(&text.writer, try debVersion(o.setup));
+    try put(io, try join(arena, stage, "zethro/os-release"), text.written());
+}
+
+/// The version of `<name>_<version>_<arch>.deb`.
+pub fn debVersion(path: []const u8) ![]const u8 {
+    const file = std.fs.path.basename(path);
+    var parts = std.mem.splitScalar(u8, file, '_');
+    _ = parts.next() orelse return error.BadPackageName;
+    const v = parts.next() orelse return error.BadPackageName;
+    if (!pkglist.validVersion(v)) return error.BadPackageName;
+    return v;
 }
 
 /// IN-12: the skin's `initrd/` packed as the second initrd, sorted, directories first.

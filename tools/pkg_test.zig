@@ -82,6 +82,57 @@ test "specs: the setup unit enabled by a link; the doctor is its binary alone" {
     const d = spec(.@"zethro-doctor");
     try testing.expectEqual(@as(usize, 0), d.files.len);
     try testing.expectEqual(@as(usize, 0), d.enabled.len);
+    // 05 ZW-01: zethro, a link to the doctor, which answers as zethro by that name.
+    try testing.expectEqualStrings("usr/bin/zethro", d.links[0][0]);
+    try testing.expectEqualStrings("../sbin/zethro-doctor", d.links[0][1]);
+}
+
+test "changelog: the releases up to the version, newest first, Debian's format (RP-08)" {
+    const releases = [_]mod.Release{
+        .{ .version = "1.0.1", .increments = "D10.5, D10.6" },
+        .{ .version = "1.0.0", .increments = "D10.1, D10.2, D10.3, D10.4" },
+    };
+    var w: std.Io.Writer.Allocating = .init(testing.allocator);
+    defer w.deinit();
+    try mod.changelog(&w.writer, .@"zethro-setup", "1.0.1", &releases, 1793404800);
+    try testing.expectEqualStrings(
+        \\zethro-setup (1.0.1) zethro; urgency=medium
+        \\
+        \\  * D10.5, D10.6
+        \\
+        \\ -- Geo <zethro.nest@gmail.com>  Sat, 31 Oct 2026 00:00:00 +0000
+        \\
+        \\zethro-setup (1.0.0) zethro; urgency=medium
+        \\
+        \\  * D10.1, D10.2, D10.3, D10.4
+        \\
+        \\ -- Geo <zethro.nest@gmail.com>  Sat, 31 Oct 2026 00:00:00 +0000
+        \\
+    , w.written());
+    var one: std.Io.Writer.Allocating = .init(testing.allocator);
+    defer one.deinit();
+    try mod.changelog(&one.writer, .@"zethro-doctor", "1.0.0", &releases, 1793404800);
+    try testing.expect(std.mem.indexOf(u8, one.written(), "1.0.1") == null);
+    // RP-07: the update cell's test version takes its release's entry.
+    var next: std.Io.Writer.Allocating = .init(testing.allocator);
+    defer next.deinit();
+    try mod.changelog(&next.writer, .@"zethro-setup", "1.0.1+t1", &releases, 1793404800);
+    try testing.expect(std.mem.startsWith(
+        u8,
+        next.written(),
+        "zethro-setup (1.0.1+t1) zethro; urgency=medium\n\n  * D10.5, D10.6\n",
+    ));
+    var none: std.Io.Writer.Allocating = .init(testing.allocator);
+    defer none.deinit();
+    const unknown = mod.changelog(&none.writer, .@"zethro-doctor", "2.0.0", &releases, 0);
+    try testing.expectError(error.UnknownRelease, unknown);
+}
+
+test "the committed conf/releases.zon names this tree's version (RP-08)" {
+    const releases = try mod.parseReleases(testing.allocator, @embedFile("conf_releases"));
+    defer testing.allocator.free(releases);
+    try testing.expect(releases.len >= 2);
+    try testing.expectEqualStrings("1.0.0", releases[releases.len - 1].version);
 }
 
 test "the theme: a tree, no binary, architecture all" {

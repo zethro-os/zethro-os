@@ -1,0 +1,7 @@
+// SPDX-License-Identifier: Apache-2.0
+// 08-pipeline RP-08: each release from 1.0.0 with the increments it carries, newest first;
+// each Zethro package's changelog is written from it, and a build of a version it lacks fails.
+.{
+    .{ .version = "1.0.1", .increments = "D10.5, D10.6" },
+    .{ .version = "1.0.0", .increments = "D10.1, D10.2, D10.3, D10.4" },
+}

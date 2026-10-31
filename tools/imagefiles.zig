@@ -217,7 +217,7 @@ pub fn title(w: *Io.Writer, e: Entry) !void {
         .testing => |ed| try w.print("Install Zethro OS {t}, unattended test", .{ed}),
         .screens => |ed| try w.print("Install Zethro OS {t}, screens", .{ed}),
         .install => |ed| try w.print("Install Zethro OS {t}", .{ed}),
-        .expert => try w.writeAll("Install Zethro OS, expert"),
+        .expert => try w.writeAll("Install Zethro OS, expert (custom partitioning)"),
         .rescue => try w.writeAll("Rescue"),
     }
 }

@@ -8,7 +8,7 @@ desktop** or **Install Zethro OS server**; stage 1 needs no network.
 
 | # | Question | Note |
 |---|---|---|
-| 1 | Language | Debian then asks the country, and the time zone where the country has several |
+| 1 | Language | Debian then asks the country, and the time zone where the country has several; the country sets the clock's zone, so choose the one you are in (English proposes the United States). `sudo timedatectl set-timezone Europe/Paris` changes it later |
 | 2 | Keyboard | From the language by default |
 | 3 | User | Full name, user name, password twice; the user administers the system with `sudo`, root stays locked |
 | 4 | Encrypt the disk | Yes by default; the passphrase is asked after question 5 and at every boot |

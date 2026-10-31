@@ -101,10 +101,16 @@ pub fn examples(c: *step.Ctx, r: *Report) !void {
     try r.add(.ok, id, "the examples build and run", .{});
 }
 
+/// 05 DV-03: the Zethro commands, each with its manual page and `--help`.
+pub const zethro_commands = [_]Tool{
+    .{ .name = "zethro" },       .{ .name = "zethro-doctor" },
+    .{ .name = "zethro-setup" }, .{ .name = "zethro-update" },
+};
+
 pub fn manuals(c: *step.Ctx, r: *Report) !void {
     const id = "R-TOOL-05";
     const before = r.count(.fail);
-    for (debian) |t| {
+    for (debian ++ zethro_commands) |t| {
         if (!(try c.run(&.{ "man", "-w", t.name })).ok)
             try r.add(.fail, id, "no manual page {s}", .{t.name});
         if (!(try c.run(&.{ t.name, t.help })).ok)
@@ -151,6 +157,16 @@ fn finished(t: *fake.Root) !void {
         try step.install(&t.ctx, m);
     try t.fake.answer("python3 --version", "Python 3.13.5\n");
     try t.fake.answer("/usr/local/bin/zig version", "0.17.0\n");
+}
+
+test "R-TOOL-05: the four Zethro commands, each with its manual and --help (05 DV-03)" {
+    var names: [zethro_commands.len][]const u8 = undefined;
+    for (zethro_commands, &names) |c, *n| n.* = c.name;
+    try testing.expectEqualStrings("zethro", names[0]);
+    try testing.expectEqualStrings("zethro-doctor", names[1]);
+    try testing.expectEqualStrings("zethro-setup", names[2]);
+    try testing.expectEqualStrings("zethro-update", names[3]);
+    for (zethro_commands) |c| try testing.expectEqualStrings("--help", c.help);
 }
 
 test "R-TOOL-02, R-TOOL-03, R-TOOL-05 on a finished server" {

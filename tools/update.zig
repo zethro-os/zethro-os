@@ -7,6 +7,7 @@
 const std = @import("std");
 const Io = std.Io;
 const step = @import("setup/step.zig");
+const args = @import("args.zig");
 const run = @import("update/run.zig");
 
 const System = struct {
@@ -43,14 +44,19 @@ pub fn main(init: std.process.Init) !u8 {
     var stdout: Io.File.Writer = .init(.stdout(), io, &out_buf);
     const out = &stdout.interface;
     const m = run.mode((try init.minimal.args.toSlice(arena))[1..]) orelse {
-        try out.writeAll("usage: zethro-update [--undo]\n");
+        try out.writeAll(run.usage);
         try out.flush();
         return 2;
     };
-    if (std.os.linux.geteuid() != 0) {
-        try out.writeAll("zethro-update: must run as root\n");
+    if (m == .help) {
+        try out.writeAll(run.usage);
         try out.flush();
-        return 2;
+        return 0;
+    }
+    if (std.os.linux.geteuid() != 0) {
+        try args.notRoot(out, "zethro-update");
+        try out.flush();
+        return 3;
     }
     var root = try Io.Dir.cwd().openDir(io, "/", .{});
     defer root.close(io);

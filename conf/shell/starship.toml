@@ -1,10 +1,11 @@
 # SPDX-License-Identifier: Apache-2.0
-# Zethro OS prompt for Starship (05-shell-tools, Prompt row, D10.5). One line: user@host in
-# accent, the directory in cornflower, the prompt character in accent, rose after a failed
-# command; the time in rose on the right. Plain ASCII but the prompt character, so no symbol
+# Zethro OS prompt for Starship (05-shell-tools, Prompt row, D10.5, D10.7). One line:
+# user@host in accent, the directory in cornflower, in a git repository the branch and its
+# state in teal, the prompt character in accent, rose after a failed command; the time in
+# rose on the right. Plain ASCII but the prompt character, so no symbol
 # font is needed. A personal prompt is ~/.config/starship.toml, not this file.
 
-format = "[$username@$hostname](bold #7B5CD6) $directory$character"
+format = "[$username@$hostname](bold #7B5CD6) $directory$git_branch$git_status$character"
 right_format = "$time"
 add_newline = false
 command_timeout = 800
@@ -26,6 +27,23 @@ format = "[$path]($style)[$read_only](#E27C86) "
 truncation_length = 4
 truncate_to_repo = true
 read_only = ""
+
+[git_branch]
+style = "#6FC3D6"
+format = "[$branch]($style) "
+symbol = ""
+
+[git_status]
+style = "#6FC3D6"
+format = "([$all_status$ahead_behind]($style) )"
+ahead = "+${count}"
+behind = "-${count}"
+diverged = "+${ahead_count}-${behind_count}"
+modified = "*"
+staged = "+"
+untracked = "?"
+conflicted = "!"
+stashed = ""
 
 [time]
 disabled = false

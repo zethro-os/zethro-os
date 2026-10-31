@@ -1,0 +1,35 @@
+.\" SPDX-License-Identifier: Apache-2.0
+.\" 09-testing sec. 5, 05-shell-tools DV-03: the manual page of zethro-doctor.
+.TH ZETHRO-DOCTOR 1 "2026-10-31" "Zethro OS" "Zethro OS"
+.SH NAME
+zethro-doctor \- check a running Zethro OS system
+.SH SYNOPSIS
+.B sudo zethro-doctor
+.br
+.B zethro-doctor \-\-reboot\-notice
+.br
+.B zethro-doctor \-\-help
+.SH DESCRIPTION
+Without arguments, as root,
+.B zethro-doctor
+checks the system against the requirements of Zethro OS and prints one line per check:
+.BR ok ,
+.BR FAIL ,
+.B warn
+or
+.BR skip ,
+the requirement's identifier and what it found, then a summary line. It changes nothing.
+Run without root, it says how to run it.
+.TP
+.B \-\-reboot\-notice
+As any user: whether a newer kernel waits for a reboot, the line of the desktop's top bar.
+.SH EXIT STATUS
+0 when every check passes, 1 with a failure, 2 with warnings and no failure, 3 without
+root or on a usage error.
+.SH FILES
+.I /etc/zethro/
+the edition, the stage, the options and the release.
+.SH SEE ALSO
+.BR zethro (1),
+.BR zethro-setup (8),
+.BR zethro-update (8)

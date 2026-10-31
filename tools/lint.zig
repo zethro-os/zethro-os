@@ -88,7 +88,8 @@ pub fn classify(path: []const u8) Kind {
         .{ ".lock", .config },    .{ ".zsh", .config },   .{ ".xml", .config },
         .{ ".lua", .config },     .{ ".json", .config },  .{ ".micro", .config },
         .{ ".nanorc", .config },  .{ ".ini", .config },   .{ ".desktop", .config },
-        .{ ".part", .config },    .{ ".timer", .config },
+        .{ ".part", .config },    .{ ".timer", .config }, .{ ".1", .config },
+        .{ ".8", .config },
     };
     for (suffixes) |s| if (std.mem.eql(u8, ext, s[0])) return s[1];
     return .forbidden;
@@ -277,6 +278,8 @@ test "classify by exception, directory and suffix" {
         .{ "LICENSE", .license },
         .{ "theme/LICENSES", .license },
         .{ "NOTICE", .license },
+        .{ "conf/man/zethro.1", .config },
+        .{ "conf/man/zethro-update.8", .config },
         .{ "tests/lynis-accepted.list", .config },
         .{ "conf/editors/zethro.lua", .config },
         .{ "conf/editors/micro-settings.json", .config },

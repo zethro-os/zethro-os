@@ -40,12 +40,13 @@ pub const steps = [_]step.Step{
     @import("setup/steps/examples.zig").step_def,
 };
 
-pub const Options = struct { edition: ?step.Edition = null };
+pub const Options = struct { edition: ?step.Edition = null, help: bool = false };
 
-const usage = "usage: zethro-setup [--edition server|desktop]\n";
+const usage = "usage: zethro-setup [--edition server|desktop | --help]\n";
 
-/// Parses the arguments after the program name.
+/// Parses the arguments after the program name; `--help` alone asks for the usage.
 pub fn parseArgs(argv: []const []const u8) args.Error!Options {
+    if (argv.len == 1 and std.mem.eql(u8, argv[0], "--help")) return .{ .help = true };
     const raw = try args.pairs(enum { edition }, argv);
     const edition = raw.get(.edition) orelse return .{};
     return .{ .edition = try args.oneOf(step.Edition, edition) };
@@ -145,10 +146,15 @@ pub fn main(init: std.process.Init) !u8 {
         try out.flush();
         return 2;
     };
-    if (std.os.linux.geteuid() != 0) {
-        try out.writeAll("zethro-setup: must run as root\n");
+    if (o.help) {
+        try out.writeAll(usage);
         try out.flush();
-        return 2;
+        return 0;
+    }
+    if (std.os.linux.geteuid() != 0) {
+        try args.notRoot(out, "zethro-setup");
+        try out.flush();
+        return 3;
     }
     var root = try Io.Dir.cwd().openDir(io, "/", .{});
     defer root.close(io);
@@ -245,6 +251,8 @@ test "parseArgs: no option, or one edition; nothing else" {
     try testing.expectError(error.UnknownOption, parseArgs(&.{"--skip-security"}));
     const twice = [_][]const u8{ "--edition", "server", "--edition", "server" };
     try testing.expectError(error.Repeated, parseArgs(&twice));
+    // 05 DV-03: --help, as any user.
+    try testing.expect((try parseArgs(&.{"--help"})).help);
 }
 
 var applied_flag = false;

@@ -1,6 +1,6 @@
 # Zethro OS Execution Plan
 
-Revision 63, 2026-10-31. Location: `docs/execution_plan.md`.
+Revision 64, 2026-10-31. Location: `docs/execution_plan.md`.
 
 The order in which Zethro OS is built and how each piece is checked and accepted. The
 working rules, the secure coding checklist and the test method are those of the Zethro
@@ -39,8 +39,9 @@ kernel project, kept as they are; this document restates what the distribution n
 | D10.2 | 1.0 | Release tooling, rehearsed end to end | M | `accepted` |
 | D10.4 | 1.0 | Build machine: four cells by memory, its runbook; before D10.3 | S | `accepted` |
 | D10.3 | 1.0 | Release 1.0 | M | `in progress` |
-| D10.5 | 1.0.1 | Wi-Fi migration; stage 2 hardens before the network and finishes every step | S | `review` |
-| D10.6 | 1.0.1 | The system names itself: `zethro why`, `os-release`, the boot entry; H1's findings | M | `review` |
+| D10.5 | 1.0.1 | Wi-Fi migration; stage 2 hardens before the network and finishes every step | S | `accepted` |
+| D10.6 | 1.0.1 | The system names itself: `zethro why`, `os-release`, the boot entry; H1's findings | M | `accepted` |
+| D10.7 | 1.0.1 | The commands: `/usr/bin`, root, manual pages; the updater's two failures; the prompt's git | S | `review` |
 | D20.x | 2.0 | Live installer; Core preinstalled; kernel editions | - | `planned` |
 
 Size: S two hours, M one day, L three days of working time (`docs/PROCESS.md` rule 14). The next
@@ -514,6 +515,27 @@ owner). Release 1.0.1 replaces the unsigned request of 1.0.0.
 | T: unit tests; the quick and the full matrix |
 | I: H1's probe output, read in the evidence |
 
+### D10.7 The commands (1.0.1)
+
+| Field | Content |
+|---|---|
+| Read | 05 sec. 1, 3 and 4; 08 sec. 3 and 4; 09 sec. 5 |
+| Files | 05, 08, 09, the plan, `docs/guides/install.md`; `conf/man/`, `conf/shell/starship.toml`; `tools/pkg.zig`, `tools/doctor.zig`, `tools/setup.zig`, `tools/update.zig`, `tools/update/run.zig`, `tools/doctor/checks/tools.zig`, `tools/lint.zig` and their tests |
+| Closes | - |
+| Security | SC-01, SC-04 |
+
+| # | Task |
+|---|---|
+| 1 | `zethro-doctor` and `zethro` in `/usr/bin`, the link `/usr/sbin/zethro-doctor` kept (08 sec. 3). |
+| 2 | The root-only commands say so without root; `--help` for each (05 DV-03). |
+| 3 | A manual page per command, checked by the doctor (05 DV-03, 09 sec. 5). |
+| 4 | `zethro-update` tells an unreachable repository from an unverified one (08 ZU-01, ZU-02). |
+| 5 | The git branch in the prompt again (05 sec. 1). |
+
+| Evidence |
+|---|
+| T: unit tests; the full matrix |
+
 ### D20.x Release 2.0
 
 Live image with Calamares (R-INST-06), the Zethro Core preinstalled (R-RT-03), tuned
@@ -601,3 +623,4 @@ own plan exists.
 | 61 | 2026-10-30 | D10.3 tasks 7 and 8: the Apache-2.0 licence, `NOTICE`, the DCO, the trademark policy; the build host's guide (decisions of the project owner) |
 | 62 | 2026-10-30 | D10.5 in progress, release 1.0.1: the Wi-Fi migration and the hardening before the network (decision of the project owner; E, machine H1) |
 | 63 | 2026-10-31 | D10.6 in progress, release 1.0.1: the system names itself; H1's findings (decisions of the project owner) |
+| 64 | 2026-10-31 | D10.5 and D10.6 accepted (merged); D10.7 in progress: the commands, the updater's two failures, the prompt's git (decisions of the project owner) |

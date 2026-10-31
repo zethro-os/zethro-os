@@ -1,6 +1,6 @@
 # 08 Pipeline, packages, updates, website
 
-Specification chapter 8. Revision 18, 2026-10-31. Depends on: 01-overview, 02-base, 03-installer.
+Specification chapter 8. Revision 19, 2026-10-31. Depends on: 01-overview, 02-base, 03-installer.
 
 `zig build` drives everything (D-08, D-09). The build machine is Debian 13 with Zig 0.17.0,
 QEMU (`qemu-system-x86`, `qemu-utils`, `ovmf`) and the Debian tools the builder calls:
@@ -52,7 +52,7 @@ The live image and Calamares (R-INST-06, release 2.0; L-02) have no pipeline ste
 | Package | Content |
 |---|---|
 | `zethro-setup` | The tool, its steps, the managed configuration templates, the systemd first-boot unit |
-| `zethro-doctor` | The checker, and `zethro why` (05-shell-tools ZW-01) |
+| `zethro-doctor` | The checker, `/usr/bin/zethro-doctor`, with the link `/usr/sbin/zethro-doctor`, since an updater of a release before 1.0.1 calls it there; `zethro why` by the link `/usr/bin/zethro` (05-shell-tools ZW-01); the manual pages `zethro(1)` and `zethro-doctor(1)` (D10.7) |
 | `zethro-update` | The updater |
 | `zethro-theme` | GTK overrides, icon overrides, wallpapers, terminal scheme, Plymouth, GRUB and LightDM themes, fonts configuration |
 | `zethro-examples` | The example programs and the guides as manual pages |
@@ -84,8 +84,8 @@ Undo (R-PIPE-05): the previous Zethro package versions and upstream versions sta
 
 | # | Rule |
 |---|---|
-| ZU-01 | `zethro-update` and `zethro-update --undo`, run as root, from the package `zethro-update` (`/usr/sbin/zethro-update`). Each step prints one line, `zethro-update: ...`; the tool exits 0 when it is done and the doctor passes, 1 otherwise, and 2 on a bad argument. |
-| ZU-02 | Before anything is installed, `apt-get update`: the `zethro` source must name the keyring with `Signed-By` (RP-02) and its `InRelease` must be fetched and verified, with no `Err:`, `is not signed` or `NO_PUBKEY` for it; otherwise the tool stops with nothing installed (R-SEC-08). A Debian source that does not answer is reported, `zethro-update: <URI> unreachable`, and passed over (decision of the project owner, D07.2). |
+| ZU-01 | `zethro-update` and `zethro-update --undo`, run as root, from the package `zethro-update` (`/usr/sbin/zethro-update`). Each step prints one line, `zethro-update: ...`; the tool exits 0 when it is done and the doctor passes, 1 otherwise, 2 on a bad argument, 3 without root, 4 when the zethro repository is unreachable (ZU-02); `--help` prints its usage, exit 0 (05 DV-03). |
+| ZU-02 | Before anything is installed, `apt-get update`: the `zethro` source must name the keyring with `Signed-By` (RP-02) and its `InRelease` must be fetched and verified, with no `Err:`, `is not signed` or `NO_PUBKEY` for it; otherwise the tool stops with nothing installed (R-SEC-08). From D10.7 (decision of the project owner) the tool tells the two failures of the zethro repository apart, by apt's lines for its URI and the indented lines under them: a line about the signature or the key (`NO_PUBKEY`, `not signed`, `signature`, `GPG error`, `OpenPGP`, `EXPKEYSIG`, `BADSIG`) stops it with `zethro-update: the zethro repository is not verified; nothing installed`, exit 1; an `Err:` without one, or no `InRelease` fetched, with `zethro-update: the zethro repository is unreachable; nothing installed`, exit 4, so a later run may simply try again. A Debian source that does not answer is reported, `zethro-update: <URI> unreachable`, and passed over (decision of the project owner, D07.2). |
 | ZU-03 | What will change comes from `apt-get -s full-upgrade`: one line per package, `zethro-update: <package> <old> -> <new>`, or `zethro-update: no change`, which ends the run. A simulation that would remove a package stops the update before anything is installed (03-installer ST-12). The same lines, printed again at the end, are the release's changelog entry. |
 | ZU-04 | Before the upgrade, the installed version of every `zethro-*` package is written atomically to `/var/lib/zethro/update/previous`, one `<package> <version>` per line. |
 | ZU-05 | The upgrade: `apt-get full-upgrade -y` keeping changed configuration files (`--force-confold`); then `zethro-setup`, whose `apt` step purges the packages the lists dropped (PK-04) and whose `upstream` step installs the extras next to the old and switches their links (UP-03); then `zethro-doctor`, which, its parent process being `zethro-update`, reports its idle figures of R-BASE-03 as not measured, since right after apt the system is not idle (09-testing sec. 5; E, D08.1: memory in use rose with each apt run, 291, 338 then 400 MiB on a 2 GiB server; builder decision, D08.1, owner to confirm); then `/etc/zethro/release`, the version of the installed `zethro-setup`; then `zethro-update: done, release <version>`. A failed apt command shows its error lines, `zethro-update: apt: <line>`, escaped (SC-04). |
@@ -162,3 +162,4 @@ does the rest (R-PIPE-06). `docs/RELEASING.md` is the procedure.
 | 16 | 2026-10-30 | RP-04: the repository's address `https://repo.zethro.pro/` (decision of the project owner) |
 | 17 | 2026-10-30 | PB-04: the release key in the project owner's keyring, its public half and fingerprint pin in the build; RP-04 `.key`; RP-05 the release repository unsigned until adopted; RL-04 to RL-06, RL-09: the signing request; RL-11 the request, RL-12 `release-adopt` (D10.3, decisions of the project owner) |
 | 18 | 2026-10-31 | RP-08: the package changelog from `conf/releases.zon`; `zethro why` in `zethro-doctor` (D10.6) |
+| 19 | 2026-10-31 | `zethro-doctor` in `/usr/bin` with a link in `/usr/sbin`; ZU-01, ZU-02: unreachable told from unverified, exit 4 (D10.7, decisions of the project owner) |

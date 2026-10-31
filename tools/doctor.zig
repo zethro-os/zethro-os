@@ -33,7 +33,9 @@ const sec_step = @import("setup/steps/security.zig");
 
 /// What a run does: the checks, or, inside the empty network namespace the firewall check
 /// starts it in, load the managed ruleset and list it (07-security FW-03).
-pub const Mode = enum { checks, list_managed_ruleset, reboot_notice };
+pub const Mode = enum { checks, list_managed_ruleset, reboot_notice, help };
+
+const usage = "usage: zethro-doctor [--reboot-notice | --help]\n";
 
 pub fn mode(args: []const []const u8) ?Mode {
     if (args.len == 0) return .checks;
@@ -41,6 +43,8 @@ pub fn mode(args: []const []const u8) ?Mode {
         return .list_managed_ruleset;
     // 07-security sec. 3: the top bar's reboot notice, for any user.
     if (args.len == 1 and std.mem.eql(u8, args[0], "--reboot-notice")) return .reboot_notice;
+    // 05 DV-03: the usage, for any user.
+    if (args.len == 1 and std.mem.eql(u8, args[0], "--help")) return .help;
     return null;
 }
 
@@ -151,20 +155,13 @@ pub fn main(init: std.process.Init) !u8 {
     const called = std.fs.path.basename(argv[0]);
     if (std.mem.eql(u8, called, "zethro")) return whyMain(init, argv[1..], out);
     const run_mode = mode(argv[1..]) orelse {
-        try out.writeAll("usage: zethro-doctor [--reboot-notice]\n");
+        try out.writeAll(usage);
         try out.flush();
         return 3;
     };
-    if (run_mode == .reboot_notice) {
-        var boot = try Io.Dir.cwd().openDir(io, "/boot", .{ .iterate = true });
-        defer boot.close(io);
-        const uts = std.posix.uname();
-        try notice.write(arena, io, boot, std.mem.sliceTo(&uts.release, 0), out);
-        try out.flush();
-        return 0;
-    }
+    if (try anyUser(arena, io, out, run_mode)) |code| return code;
     if (std.os.linux.geteuid() != 0) {
-        try out.writeAll("zethro-doctor: must run as root\n");
+        try @import("args.zig").notRoot(out, "zethro-doctor");
         try out.flush();
         return 3;
     }
@@ -200,11 +197,33 @@ pub fn main(init: std.process.Init) !u8 {
     return r.exitStatus();
 }
 
+/// The modes any user runs: the usage (05 DV-03) and the reboot notice (07 sec. 3).
+fn anyUser(arena: std.mem.Allocator, io: Io, out: *Io.Writer, m: Mode) !?u8 {
+    switch (m) {
+        .help => try out.writeAll(usage),
+        .reboot_notice => {
+            var boot = try Io.Dir.cwd().openDir(io, "/boot", .{ .iterate = true });
+            defer boot.close(io);
+            const uts = std.posix.uname();
+            try notice.write(arena, io, boot, std.mem.sliceTo(&uts.release, 0), out);
+        },
+        else => return null,
+    }
+    try out.flush();
+    return 0;
+}
+
 /// 05 ZW-01 to ZW-04: `zethro why <argument>`, read-only, as any user; 0 for a Zethro
 /// answer, 1 for `not a Zethro line`, 2 for a usage error.
 fn whyMain(init: std.process.Init, argv: []const []const u8, out: *Io.Writer) !u8 {
+    const why_usage = "usage: zethro why <path | package | port>\n";
+    if (argv.len == 1 and std.mem.eql(u8, argv[0], "--help")) {
+        try out.writeAll(why_usage);
+        try out.flush();
+        return 0;
+    }
     if (argv.len != 2 or !std.mem.eql(u8, argv[0], "why")) {
-        try out.writeAll("usage: zethro why <path | package | port>\n");
+        try out.writeAll(why_usage);
         try out.flush();
         return 2;
     }
@@ -273,6 +292,18 @@ test "mode: no argument runs the checks; the internal listing mode; anything els
     try testing.expectEqual(Mode.list_managed_ruleset, mode(&.{"--list-managed-ruleset"}).?);
     try testing.expect(mode(&.{"--fix"}) == null);
     try testing.expect(mode(&.{ "--list-managed-ruleset", "x" }) == null);
+    // 05 DV-03: --help, as any user.
+    try testing.expectEqual(Mode.help, mode(&.{"--help"}).?);
+}
+
+test "notRoot: a root-only command says how to run it (05 DV-03)" {
+    var w: Io.Writer.Allocating = .init(testing.allocator);
+    defer w.deinit();
+    try @import("args.zig").notRoot(&w.writer, "zethro-doctor");
+    try testing.expectEqualStrings(
+        "zethro-doctor: run it as root: sudo zethro-doctor\n",
+        w.written(),
+    );
 }
 
 test "an empty system fails; a check that errors becomes a failure line, not a crash" {

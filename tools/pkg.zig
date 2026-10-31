@@ -60,24 +60,43 @@ pub const Spec = struct {
     links: []const [2][]const u8 = &.{},
 };
 
+/// 05 DV-03: a manual page of `conf/man/`, to its section's directory.
+fn man(comptime page: []const u8) File {
+    const to = "usr/share/man/man" ++ page[page.len - 1 ..] ++ "/" ++ page;
+    return .{ .from = "conf/man/" ++ page, .to = to, .mode = 0o644 };
+}
+
+/// The files of the tool packages, at module level so their slices outlive `spec`.
+const setup_files = [_]File{ .{
+    .from = "conf/systemd/zethro-setup.service",
+    .to = unit_dir ++ "/zethro-setup.service",
+    .mode = 0o644,
+}, man("zethro-setup.8") };
+const doctor_files = [_]File{ man("zethro.1"), man("zethro-doctor.1") };
+const update_files = [_]File{man("zethro-update.8")};
+
+/// D10.7: the doctor, which users run, in `/usr/bin`; the others in `/usr/sbin`.
+pub fn exeDir(p: Package) []const u8 {
+    return if (p == .@"zethro-doctor") "usr/bin" else "usr/sbin";
+}
+
 pub fn spec(p: Package) Spec {
     return switch (p) {
         .@"zethro-setup" => .{
-            .files = &.{.{
-                .from = "conf/systemd/zethro-setup.service",
-                .to = unit_dir ++ "/zethro-setup.service",
-                .mode = 0o644,
-            }},
+            .files = &setup_files,
             .enabled = &.{"zethro-setup.service"},
             .depends = "apt, dpkg",
             .description = "Zethro OS stage 2\n Turns a Debian 13 system into Zethro OS " ++
                 "(03-installer sec. 3).",
         },
         .@"zethro-doctor" => .{
-            .files = &.{},
+            .files = &doctor_files,
             .enabled = &.{},
-            // 05 ZW-01: `zethro`, which the doctor answers as by that name.
-            .links = &.{.{ "usr/bin/zethro", "../sbin/zethro-doctor" }},
+            // 05 ZW-01, D10.7: `zethro` answered by the doctor; the old path for old updaters.
+            .links = &.{
+                .{ "usr/bin/zethro", "zethro-doctor" },
+                .{ "usr/sbin/zethro-doctor", "../bin/zethro-doctor" },
+            },
             .depends = "nftables, iproute2, util-linux",
             .description = "Zethro OS checker\n Verifies a running Zethro OS system, one line " ++
                 "per requirement (09-testing sec. 5).",
@@ -102,7 +121,7 @@ pub fn spec(p: Package) Spec {
             .section = "devel",
         },
         .@"zethro-update" => .{
-            .files = &.{},
+            .files = &update_files,
             .enabled = &.{},
             .depends = "apt, zethro-setup, zethro-doctor, zethro-keyring",
             .description = "Zethro OS updater\n Moves a system to the current release of the " ++
@@ -225,7 +244,7 @@ fn build(gpa: std.mem.Allocator, arena: std.mem.Allocator, io: Io, o: Options) !
     try root.createDirPath(io, "DEBIAN");
     try place(io, root, "DEBIAN/control", try controlText(arena, o), 0o644);
     if (o.exe) |exe| {
-        const to = try std.fmt.allocPrint(arena, "usr/sbin/{t}", .{o.name});
+        const to = try std.fmt.allocPrint(arena, "{s}/{t}", .{ exeDir(o.name), o.name });
         try copy(io, cwd, exe, root, to, 0o755);
     }
     if (o.tree) |t| try copyTree(arena, io, cwd, t, root);

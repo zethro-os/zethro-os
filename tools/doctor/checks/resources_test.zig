@@ -226,11 +226,11 @@ test "the matrix's disk claims are the doctor's disk limits (09-testing MX-07)" 
 
 test "btimeOf: the boot's time of /proc/stat (09 sec. 5)" {
     const stat = "cpu  1 2 3\nintr 5\nctxt 9\nbtime 1793404800\nprocesses 77\n";
-    try testing.expectEqual(@as(?i64, 1793404800), resources.btimeOf(stat));
-    try testing.expectEqual(@as(?i64, null), resources.btimeOf("cpu 1\n"));
+    try testing.expectEqual(@as(?i64, 1793404800), mod.btimeOf(stat));
+    try testing.expectEqual(@as(?i64, null), mod.btimeOf("cpu 1\n"));
 }
 
 test "updatedThisBoot: the release file written after the boot (D10.1 decision 2)" {
-    try testing.expect(resources.updatedThisBoot(1793404900, 1793404800));
-    try testing.expect(!resources.updatedThisBoot(1793404700, 1793404800));
+    try testing.expect(mod.updatedThisBoot(1793404900, 1793404800));
+    try testing.expect(!mod.updatedThisBoot(1793404700, 1793404800));
 }

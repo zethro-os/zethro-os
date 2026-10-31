@@ -55,7 +55,8 @@ pub fn resources(c: *step.Ctx, r: *Report) !void {
     const lim = limits(c.edition);
     try disk(c, r, lim);
     // 08-pipeline ZU-05: right after apt the system is not idle.
-    if (try underUpdate(c)) return r.add(.skip, id, "idle use not measured: after an update", .{});
+    if (try underUpdate(c) or try updateThisBoot(c))
+        return r.add(.skip, id, "idle use not measured: after an update", .{});
     if (c.edition == .desktop and !try graphicalSession(c))
         return r.add(.skip, id, "idle use not measured: no graphical session", .{});
     const wait = settle(try readProc(c, "proc/uptime") orelse "");
@@ -240,6 +241,28 @@ fn sample(c: *step.Ctx) !Sample {
         try out.put(c.arena, pid, .{ .ticks = p.ticks, .name = try c.arena.dupe(u8, p.name) });
     }
     return out;
+}
+
+/// The `btime` line of `/proc/stat`: the boot's time in seconds.
+pub fn btimeOf(stat: []const u8) ?i64 {
+    var lines = std.mem.splitScalar(u8, stat, '\n');
+    while (lines.next()) |line| if (std.mem.startsWith(u8, line, "btime "))
+        return std.fmt.parseInt(i64, std.mem.trim(u8, line[6..], " "), 10) catch null;
+    return null;
+}
+
+/// 09 sec. 5 (D10.1 decision 2): the release file written after the boot.
+pub fn updatedThisBoot(release_mtime: i64, btime: i64) bool {
+    return release_mtime > btime;
+}
+
+/// Whether `zethro-update` ran during this boot, by `/etc/zethro/release`'s time.
+fn updateThisBoot(c: *step.Ctx) !bool {
+    const st = c.root.statFile(c.io, "etc/zethro/release", .{}) catch return false;
+    const stat = try readProc(c, "proc/stat") orelse return false;
+    const btime = btimeOf(stat) orelse return false;
+    const secs: i64 = @intCast(@divFloor(st.mtime.nanoseconds, std.time.ns_per_s));
+    return updatedThisBoot(secs, btime);
 }
 
 /// Whether the doctor's parent is `zethro-update`, of any version (09-testing sec. 5).

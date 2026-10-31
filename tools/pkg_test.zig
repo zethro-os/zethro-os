@@ -80,11 +80,29 @@ test "specs: the setup unit enabled by a link; the doctor is its binary alone" {
     try testing.expectEqualStrings("conf/systemd/zethro-setup.service", s.files[0].from);
     try testing.expectEqualStrings("zethro-setup.service", s.enabled[0]);
     const d = spec(.@"zethro-doctor");
-    try testing.expectEqual(@as(usize, 0), d.files.len);
     try testing.expectEqual(@as(usize, 0), d.enabled.len);
-    // 05 ZW-01: zethro, a link to the doctor, which answers as zethro by that name.
+    // 05 ZW-01, D10.7: the doctor in /usr/bin; zethro a link to it; the old path a link.
+    try testing.expectEqualStrings("usr/bin", mod.exeDir(.@"zethro-doctor"));
+    try testing.expectEqualStrings("usr/sbin", mod.exeDir(.@"zethro-setup"));
     try testing.expectEqualStrings("usr/bin/zethro", d.links[0][0]);
-    try testing.expectEqualStrings("../sbin/zethro-doctor", d.links[0][1]);
+    try testing.expectEqualStrings("zethro-doctor", d.links[0][1]);
+    try testing.expectEqualStrings("usr/sbin/zethro-doctor", d.links[1][0]);
+    try testing.expectEqualStrings("../bin/zethro-doctor", d.links[1][1]);
+}
+
+test "manual pages: one per command, in the package that ships it (05 DV-03)" {
+    const want = [_]struct { mod.Package, []const u8 }{
+        .{ .@"zethro-doctor", "usr/share/man/man1/zethro.1" },
+        .{ .@"zethro-doctor", "usr/share/man/man1/zethro-doctor.1" },
+        .{ .@"zethro-setup", "usr/share/man/man8/zethro-setup.8" },
+        .{ .@"zethro-update", "usr/share/man/man8/zethro-update.8" },
+    };
+    for (want) |w| {
+        const found = for (spec(w[0]).files) |f| {
+            if (std.mem.eql(u8, f.to, w[1])) break f.mode == 0o644;
+        } else false;
+        try testing.expect(found);
+    }
 }
 
 test "changelog: the releases up to the version, newest first, Debian's format (RP-08)" {

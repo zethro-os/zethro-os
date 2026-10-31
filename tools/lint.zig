@@ -277,6 +277,8 @@ test "classify by exception, directory and suffix" {
         .{ "LICENSE", .license },
         .{ "theme/LICENSES", .license },
         .{ "NOTICE", .license },
+        .{ "conf/man/zethro.1", .config },
+        .{ "conf/man/zethro-update.8", .config },
         .{ "tests/lynis-accepted.list", .config },
         .{ "conf/editors/zethro.lua", .config },
         .{ "conf/editors/micro-settings.json", .config },

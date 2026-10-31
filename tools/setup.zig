@@ -245,6 +245,8 @@ test "parseArgs: no option, or one edition; nothing else" {
     try testing.expectError(error.UnknownOption, parseArgs(&.{"--skip-security"}));
     const twice = [_][]const u8{ "--edition", "server", "--edition", "server" };
     try testing.expectError(error.Repeated, parseArgs(&twice));
+    // 05 DV-03: --help, as any user.
+    try testing.expect((try parseArgs(&.{"--help"})).help);
 }
 
 var applied_flag = false;

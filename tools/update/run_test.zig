@@ -124,7 +124,6 @@ test "update: a source without its key, or a repository not verified, installs n
         "Err:1 http://10.0.2.100 zethro InRelease\n  is not signed\n",
         "Get:1 http://10.0.2.100 zethro InRelease\n" ++
             "W: GPG error: http://10.0.2.100 zethro InRelease: NO_PUBKEY 0123\n",
-        "Ign:1 http://10.0.2.100 zethro InRelease\n",
     }) |bad| {
         var u = try fake.Root.init();
         defer u.deinit();
@@ -194,4 +193,55 @@ test "undo: nothing recorded is nothing to undo; a bad line is refused" {
     const bad, _ = try go(t, .undo);
     try testing.expectEqual(@as(u8, 1), bad);
     try testing.expect(!t.fake.called("apt-get install"));
+}
+
+test "repoState: the zethro repository verified, unreachable or not verified (ZU-02)" {
+    const uri = "http://10.0.2.100";
+    try testing.expectEqual(run.RepoState.verified, run.repoState(fetched, uri));
+    for ([_][]const u8{
+        "Ign:1 http://10.0.2.100 zethro InRelease\n",
+        "Err:1 http://10.0.2.100 zethro InRelease\n  Could not resolve '10.0.2.100'\n",
+        "Err:1 http://10.0.2.100 zethro InRelease\n  404  Not Found [IP: 10.0.2.100 80]\n",
+        "Err:1 http://10.0.2.100 zethro InRelease\n  Could not connect to 10.0.2.100:80\n",
+        "",
+    }) |out| try testing.expectEqual(run.RepoState.unreached, run.repoState(out, uri));
+    for ([_][]const u8{
+        "Err:1 http://10.0.2.100 zethro InRelease\n  is not signed\n",
+        "Get:1 http://10.0.2.100 zethro InRelease\n" ++
+            "W: GPG error: http://10.0.2.100 zethro InRelease: NO_PUBKEY 0123\n",
+        "Err:1 http://10.0.2.100 zethro InRelease\n  Sub-process /usr/bin/sqv returned an " ++
+            "error code (1), error message is: Missing key 0123, which is needed to verify " ++
+            "signature.\n",
+        "Get:1 http://10.0.2.100 zethro InRelease\nE: The repository 'http://10.0.2.100 " ++
+            "zethro InRelease' is not signed.\n",
+    }) |out| try testing.expectEqual(run.RepoState.unverified, run.repoState(out, uri));
+}
+
+test "update: unreachable is 4, not verified is 1, each named, nothing installed (ZU-01)" {
+    const cases = [_]struct { []const u8, u8, []const u8 }{
+        .{
+            "Err:1 http://10.0.2.100 zethro InRelease\n  Temporary failure resolving 'x'\n",
+            4,
+            "zethro-update: the zethro repository is unreachable; nothing installed",
+        },
+        .{
+            "Err:1 http://10.0.2.100 zethro InRelease\n  is not signed\n",
+            1,
+            "zethro-update: the zethro repository is not verified; nothing installed",
+        },
+    };
+    for (cases) |case| {
+        var u = try fake.Root.init();
+        defer u.deinit();
+        try system(u);
+        try u.fake.answer("apt-get update", case[0]);
+        const code, const out = try go(u, .update);
+        try testing.expectEqual(case[1], code);
+        try testing.expect(has(out, case[2]));
+        try testing.expect(!u.fake.called("apt-get full-upgrade -y"));
+    }
+}
+
+test "mode: --help (05 DV-03)" {
+    try testing.expectEqual(run.Mode.help, run.mode(&.{"--help"}).?);
 }

@@ -273,6 +273,18 @@ test "mode: no argument runs the checks; the internal listing mode; anything els
     try testing.expectEqual(Mode.list_managed_ruleset, mode(&.{"--list-managed-ruleset"}).?);
     try testing.expect(mode(&.{"--fix"}) == null);
     try testing.expect(mode(&.{ "--list-managed-ruleset", "x" }) == null);
+    // 05 DV-03: --help, as any user.
+    try testing.expectEqual(Mode.help, mode(&.{"--help"}).?);
+}
+
+test "notRoot: a root-only command says how to run it (05 DV-03)" {
+    var w: Io.Writer.Allocating = .init(testing.allocator);
+    defer w.deinit();
+    try @import("args.zig").notRoot(&w.writer, "zethro-doctor");
+    try testing.expectEqualStrings(
+        "zethro-doctor: run it as root: sudo zethro-doctor\n",
+        w.written(),
+    );
 }
 
 test "an empty system fails; a check that errors becomes a failure line, not a crash" {

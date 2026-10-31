@@ -153,6 +153,16 @@ fn finished(t: *fake.Root) !void {
     try t.fake.answer("/usr/local/bin/zig version", "0.17.0\n");
 }
 
+test "R-TOOL-05: the four Zethro commands, each with its manual and --help (05 DV-03)" {
+    var names: [zethro_commands.len][]const u8 = undefined;
+    for (zethro_commands, &names) |c, *n| n.* = c.name;
+    try testing.expectEqualStrings("zethro", names[0]);
+    try testing.expectEqualStrings("zethro-doctor", names[1]);
+    try testing.expectEqualStrings("zethro-setup", names[2]);
+    try testing.expectEqualStrings("zethro-update", names[3]);
+    for (zethro_commands) |c| try testing.expectEqualStrings("--help", c.help);
+}
+
 test "R-TOOL-02, R-TOOL-03, R-TOOL-05 on a finished server" {
     var t = try fake.Root.init();
     defer t.deinit();

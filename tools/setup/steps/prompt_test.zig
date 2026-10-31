@@ -29,7 +29,11 @@ test "prompt: one line, user@host, directory, then the character" {
     const format = value("format") orelse return error.NoFormat;
     try testing.expect(std.mem.indexOf(u8, toml, "\"\"\"") == null);
     var at: usize = 0;
-    for ([_][]const u8{ "$username", "$hostname", "$directory", "$character" }) |m| {
+    // D10.7: the git branch and state between the directory and the character.
+    const order = [_][]const u8{
+        "$username", "$hostname", "$directory", "$git_branch", "$git_status", "$character",
+    };
+    for (order) |m| {
         const i = std.mem.indexOfPos(u8, format, at, m) orelse return error.MissingModule;
         at = i + m.len;
     }

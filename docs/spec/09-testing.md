@@ -197,7 +197,10 @@ and active, the managed rules file current and every key of 07-security HD-15 in
 nothing listening on port 22. Under `strict`, R-NET-04 and the SSH part of R-INST-02 report
 SSH as turned off by the strict profile instead of checking the running server.
 When its parent process is `zethro-update` (`/proc/<ppid>/comm`), which runs it
-right after apt (08-pipeline ZU-05), whatever the updater's version, the doctor reports the
+right after apt (08-pipeline ZU-05), whatever the updater's version, or when `zethro-update`
+ran during this boot, `/etc/zethro/release` written after the boot's time (`btime` of
+`/proc/stat`) (decision of the project owner, D10.1 decision 2; E, D10.6: a desktop 816 MiB of
+800 at the doctor run right after its update), the doctor reports the
 idle figures of either edition as not measured, `skip R-BASE-03 idle use not measured: after
 an update`. From D10.6 (decision of the project owner): R-INST-02 checks `/etc/os-release`
 as 03-installer IN-16 writes it, `ID=zethro`, `ID_LIKE=debian`, `VERSION_ID` the version of

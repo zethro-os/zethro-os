@@ -367,3 +367,24 @@ test "the security options: a multiselect of substituted choices, no default (IN
     // Asked at priority low by the expert entry alone, so it is none of the six.
     try testing.expect(sixQuestion("zethro/options") == null);
 }
+
+test "the expert entry leaves partitioning to the user (03 IN-08, D10.8)" {
+    const encrypt = @embedFile("preseed_encrypt");
+    // At priority low: the hook of IN-15 first, then no question 4, no method, the menu open.
+    const order = [_][]const u8{
+        "cp /cdrom/preseed/bootdev.sh /lib/partman/finish.d/30zethro_bootdev\n",
+        "db_get debconf/priority\n",
+        "if [ \"$RET\" = low ]; then\n",
+        "db_fset partman/choose_partition seen false\n",
+        "exit 0\n",
+        "db_input critical zethro/encrypt",
+    };
+    var at: usize = 0;
+    for (order) |want| {
+        const i = std.mem.indexOfPos(u8, encrypt, at, want) orelse {
+            std.debug.print("missing in order: {s}\n", .{want});
+            return error.Missing;
+        };
+        at = i + want.len;
+    }
+}

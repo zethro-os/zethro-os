@@ -1,6 +1,6 @@
 # 09 Testing
 
-Specification chapter 9. Revision 39, 2026-10-31. Depends on: 01-overview, 03-installer,
+Specification chapter 9. Revision 40, 2026-10-31. Depends on: 01-overview, 03-installer,
 08-pipeline.
 
 ## 1. Kinds of test
@@ -202,8 +202,12 @@ ran during this boot, `/etc/zethro/release` written after the boot's time (`btim
 `/proc/stat`) (decision of the project owner, D10.1 decision 2; E, D10.6: a desktop 816 MiB of
 800 at the doctor run right after its update), the doctor reports the
 idle figures of either edition as not measured, `skip R-BASE-03 idle use not measured: after
-an update`. From D10.6 (decision of the project owner): R-INST-02 checks `/etc/os-release`
-as 03-installer IN-16 writes it, `ID=zethro`, `ID_LIKE=debian`, `VERSION_ID` the version of
+an update`. From D10.7 (decision of the project owner) the doctor is
+`/usr/bin/zethro-doctor`, with the link `/usr/sbin/zethro-doctor` for the updaters of earlier
+releases and the cells' sudoers entry; R-TOOL-05 checks the manual page and `--help` of
+`zethro`, `zethro-doctor`, `zethro-setup` and `zethro-update` with Debian's commands. From
+D10.6 (decision of the project owner): R-INST-02 checks `/etc/os-release` as 03-installer
+IN-16 writes it, `ID=zethro`, `ID_LIKE=debian`, `VERSION_ID` the version of
 the installed `zethro-setup`, `VERSION_CODENAME=trixie`, and on UEFI that the first entry of
 `BootOrder` (`efibootmgr`), the one the next boot takes, is labelled `Zethro OS`;
 R-BASE-02 checks that `zethro why` answers for every file of every Zethro package and every
@@ -270,3 +274,4 @@ verified by the screenshot cells (04 ID-03). R-INST-01 is verified by the matrix
 | 37 | 2026-10-30 | MX-07: four cells at once, each claiming its memory; the run tmpfs 32 GiB (decision of the project owner, D10.4) |
 | 38 | 2026-10-30 | Sec. 5: R-NET-01 and the Wi-Fi stanza of 06 NP-06 (D10.5) |
 | 39 | 2026-10-31 | Sec. 5: os-release, the EFI label, `zethro why` for every Zethro file, `dpkg --verify` (D10.6) |
+| 40 | 2026-10-31 | Sec. 5: the doctor in `/usr/bin`; R-TOOL-05 the Zethro commands (D10.7) |

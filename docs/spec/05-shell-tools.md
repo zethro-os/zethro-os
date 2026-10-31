@@ -1,6 +1,6 @@
 # 05 Shell and developer tools
 
-Specification chapter 5. Revision 12, 2026-10-31. Depends on: 01-overview, 02-base.
+Specification chapter 5. Revision 13, 2026-10-31. Depends on: 01-overview, 02-base.
 
 ## 1. Shell
 
@@ -11,7 +11,7 @@ bash stays for scripts and is the `/bin/sh` of Debian (dash) untouched.
 
 | Part | Setting |
 |---|---|
-| Prompt | Starship, installed under `/opt/starship-<version>` with the `/opt/starship` link (L-04, 02-base sec. 3), with `conf/shell/starship.toml`: one line, user@host in accent, the directory in cornflower, then the prompt character U+276F HEAVY RIGHT-POINTING ANGLE QUOTATION MARK ORNAMENT, written `\u276F` in the file, in accent, rose after a failed command; the time, in rose, in the right prompt alone; no blank line between prompts; no other character outside ASCII, so no symbol font is needed (decision of the project owner, D10.5). A personal prompt, such as one with images, is the user's own `~/.config/starship.toml`, not the product's |
+| Prompt | Starship, installed under `/opt/starship-<version>` with the `/opt/starship` link (L-04, 02-base sec. 3), with `conf/shell/starship.toml`: one line, user@host in accent, the directory in cornflower, inside a git repository the branch and its state in teal, `*` changed, `+` staged, `?` untracked, `!` conflicts, `+n` and `-n` ahead and behind (decision of the project owner, D10.7), then the prompt character U+276F HEAVY RIGHT-POINTING ANGLE QUOTATION MARK ORNAMENT, written `\u276F` in the file, in accent, rose after a failed command; the time, in rose, in the right prompt alone; no blank line between prompts; no other character outside ASCII, so no symbol font is needed (decision of the project owner, D10.5). A personal prompt, such as one with images, is the user's own `~/.config/starship.toml`, not the product's |
 | Highlighting | `zsh-syntax-highlighting`: commands green when they exist, red when they do not; paths underlined |
 | Suggestions | `zsh-autosuggestions` from history, accepted with the right arrow |
 | History | 100,000 lines, shared between terminals, timestamps, duplicates dropped, `Ctrl+R` through fzf |
@@ -58,16 +58,17 @@ bash stays for scripts and is the `/bin/sh` of Debian (dash) untouched.
 |---|---|
 | DV-01 | `/usr/share/zethro/examples` holds `hello.c`, `hello.py`, `hello.zig` and a `Makefile`, each with a comment that explains how it is built; `zethro-doctor` builds and runs all three (R-TOOL-04) in a private temporary directory under `/var/tmp`, as `/tmp` is `noexec` (07 sec. 4), which it removes afterwards (07-security sec. 5). The package `zethro-examples` installs them (PK-16). |
 | DV-02 | No language runtime beyond Python and the C library is preinstalled; Node, Java, Go and Rust are one apt line each, listed in the user guide. |
-| DV-03 | Manual pages are installed for everything listed; `man` and `--help` are verified by the doctor (R-TOOL-05). The upstream extras ship no manual page (V, D04.1: none in the Zig, Lite XL or Starship archive); for them the doctor verifies the version option alone: `zig version`, `starship --version`. Lite XL, a graphical editor, has neither: any option opens the editor (V, 2.1.8), so R-TOOL-05, which binds command-line tools, does not reach it. The manual pages of GCC and GDB come from `gcc-doc` and `gdb-doc` (02-base PK-15 (5)). |
+| DV-03 | Manual pages are installed for everything listed; `man` and `--help` are verified by the doctor (R-TOOL-05). The upstream extras ship no manual page (V, D04.1: none in the Zig, Lite XL or Starship archive); for them the doctor verifies the version option alone: `zig version`, `starship --version`. Lite XL, a graphical editor, has neither: any option opens the editor (V, 2.1.8), so R-TOOL-05, which binds command-line tools, does not reach it. The manual pages of GCC and GDB come from `gcc-doc` and `gdb-doc` (02-base PK-15 (5)). | From D10.7 (decision of the project owner) each Zethro command has its manual page, in the package that ships it: `zethro(1)` and `zethro-doctor(1)` in `zethro-doctor`, `zethro-setup(8)`, `zethro-update(8)`; each answers `--help` with its usage, exit 0, as any user; the doctor checks the four with Debian's commands. The commands that need root, `zethro-doctor` without arguments, `zethro-setup` and `zethro-update`, say so when run without it, `<command>: run it as root: sudo <command>`, exit 3 (decision of the project owner, D10.7).
 | DV-04 | `/etc/gitconfig`, the system file of git, holds `init.defaultBranch main`, `pull.rebase true` and `color.ui auto`; the git package ships no `/etc/gitconfig` (V, git 2.47.2-0.2), so the file is Zethro's, not an edit. |
 | DV-05 | Midnight Commander's skin is `/etc/mc/skins/default.ini`, which mc reads when neither an option, `MC_SKIN` nor the user's configuration names one (V, `mc(1)` 4.8.33); the mc packages ship no `/etc/mc/skins/` (V, mc and mc-data 4.8.33-1). It names the 16 terminal colours only, so it follows LK-02; its frames are `+`, `-` and `|`, since mc's own skins draw them with non-ASCII characters (STANDARD CF-05). |
 
 ## 4. The system names itself
 
 `zethro why <argument>` answers where a line of the system comes from (decision of the
-project owner, D10.6). The command is `/usr/bin/zethro`, a link to `zethro-doctor`, which
-answers as `zethro` when called by that name (builder decision, D10.6); its code is
-`tools/why.zig`, in the package `zethro-doctor`.
+project owner, D10.6). The command is `/usr/bin/zethro`, a link to `/usr/bin/zethro-doctor`,
+which answers as `zethro` when called by that name (builder decision, D10.6); its code is
+`tools/why.zig`, in the package `zethro-doctor`. Both commands are in `/usr/bin`, on every
+user's path (decision of the project owner, D10.7).
 
 | # | Rule |
 |---|---|
@@ -93,3 +94,4 @@ answers as `zethro` when called by that name (builder decision, D10.6); its code
 | 10 | 2026-10-24 | SH-04 measured in the 4-CPU cells, both quick cells (D06.2 decisions) |
 | 11 | 2026-10-30 | Prompt: one line, user@host, directory and the prompt character U+276F; the time in the right prompt (D10.5, decision of the project owner) |
 | 12 | 2026-10-31 | Sec. 4: `zethro why`, ZW-01 to ZW-05, and fastfetch; `DSHELL` in Zethro's own `adduser.conf` (D10.6, decisions of the project owner) |
+| 13 | 2026-10-31 | Prompt: the git branch and state again; ZW: both commands in `/usr/bin`; DV-03: a manual page and `--help` for each Zethro command, the root-only commands say so (D10.7, decisions of the project owner) |

@@ -101,6 +101,10 @@ fn managedFiles(c: *step.Ctx) ![]const []const u8 {
     while (walker.next(c.io) catch null) |e| {
         if (e.kind != .file) continue;
         const rel = try std.fmt.allocPrint(c.arena, "etc/{s}", .{e.path});
+        // A managed file is small; reading every large file would weigh on the memory
+        // that R-BASE-03 measures next.
+        const st = c.root.statFile(c.io, rel, .{}) catch continue;
+        if (st.size > 64 * 1024) continue;
         const text = (c.read(rel) catch continue) orelse continue;
         if (why.managedRule(text) != null) try out.append(c.arena, rel);
     }
@@ -134,10 +138,10 @@ pub fn zethroFiles(c: *step.Ctx, r: *Report) !void {
     try conffiles(c, r);
 }
 
-/// ST-18: `dpkg --verify` names none of the configuration files Zethro writes.
+/// ST-18: `dpkg --verify` of the packages whose files Zethro diverts names none of them.
 fn conffiles(c: *step.Ctx, r: *Report) !void {
     const id = "R-BASE-02";
-    const out = try c.run(&.{ "dpkg", "--verify" });
+    const out = try c.run(&.{ "dpkg", "--verify", "adduser", "base-files" });
     var bad: usize = 0;
     for (try changedConffiles(c.arena, out.stdout)) |p| {
         const written = [_][]const u8{ "/etc/adduser.conf", "/etc/issue", "/etc/os-release" };

@@ -6,10 +6,18 @@
 # command's output, so the list is read back through a file of the target. Fixed strings.
 set -eu
 
+# The facts on the console, so a cell shows where this stopped.
+say() { printf 'efiboot: %s\n' "$*" >/dev/console; }
 esp=$(awk '$2 == "/target/boot/efi" { print $1 }' /proc/mounts)
+say "esp ${esp:-none}"
+if [ -x /target/usr/bin/efibootmgr ]; then say "efibootmgr in the target"; else
+	say "no efibootmgr"; fi
+say "efivars $(find /target/sys/firmware/efi/efivars -type f 2>/dev/null | wc -l)"
 part=$(printf '%s' "$esp" | sed 's/.*[^0-9]//')
 disk=$(printf '%s' "$esp" | sed 's/[0-9]*$//; s/\([0-9]\)p$/\1/')
+say "disk ${disk:-none} part ${part:-none}"
 in-target efibootmgr -q -c -d "$disk" -p "$part" -L 'Zethro OS' -l '\EFI\debian\shimx64.efi'
+say "entry made"
 in-target sh -c 'efibootmgr >/tmp/zethro-efi.txt'
 awk '/^Boot[0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f]\*? debian(\t|$)/ {
 	print substr($1, 5, 4) }' /target/tmp/zethro-efi.txt | while read -r n; do

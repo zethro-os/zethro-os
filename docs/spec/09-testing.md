@@ -204,9 +204,11 @@ as 03-installer IN-16 writes it, `ID=zethro`, `ID_LIKE=debian`, `VERSION_ID` the
 the installed `zethro-setup`, `VERSION_CODENAME=trixie`, and on UEFI that the entry the machine
 booted, `BootCurrent` of `efibootmgr`, is labelled `Zethro OS` and first in `BootOrder`;
 R-BASE-02 checks that `zethro why` answers for every file of every Zethro package and every
-file under `/etc` that carries the header of ST-03, and that `dpkg --verify` names no
-configuration file Zethro has written, `/etc/adduser.conf`, `/etc/issue` or
-`/etc/os-release` among them, nor any that carries that header.
+file under `/etc` that carries the header of ST-03, and that `dpkg --verify` of the
+packages whose files Zethro diverts, `adduser` and `base-files`, names none of
+`/etc/adduser.conf`, `/etc/issue` and `/etc/os-release`; the walk of `/etc` reads files of at
+most 64 KiB, so the check does not weigh on the memory R-BASE-03 measures after it (E,
+D10.6: with `dpkg --verify` of every package before it, a fresh desktop used 832 MiB).
 R-NET-01 also fails while a `wpa-` line is left in `/etc/network/interfaces` or
 `/etc/netplan/zethro-wifi.yaml` is not mode 0600, and names a migrated Wi-Fi interface,
 `Wi-Fi NAME by netplan`, never its SSID or PSK (06-network NP-06, D10.5). A client socket

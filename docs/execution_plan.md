@@ -44,7 +44,7 @@ kernel project, kept as they are; this document restates what the distribution n
 | D10.7 | 1.0.1 | The commands: `/usr/bin`, root, manual pages; the updater's two failures; the prompt's git | S | `accepted` |
 | D10.8 | 1.0.1 | Authorship: the copyright line, the manual pages' authors, the addresses; the custom partitioning entry's name | S | `accepted` |
 | D10.9 | 1.0.1 | The documents on the system: `zethro-doc`, a copyright file in every package; the favicon; neutral host names | S | `accepted` |
-| D10.10 | 1.0.2 | Installer entries: four entries; the disk question with model, bus and size; the custom partitioning entries; the titles; the disk label | M | `in progress` |
+| D10.10 | 1.0.2 | Installer entries: four entries; the disk question with model, bus and size; the custom partitioning entries; the titles; the disk label | M | `review` |
 | D10.11 | 1.0.2 | The doctor reports pending packages | S | `planned` |
 | D20.x | 2.0 | Live installer; Core preinstalled; kernel editions | - | `planned` |
 

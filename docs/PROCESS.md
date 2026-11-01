@@ -72,7 +72,7 @@ exists on one host that is not on GitHub or in a bundle by the end of the day.
 | Address | Use |
 |---|---|
 | `zethro.nest@gmail.com` | The public identity: commit author, GitHub organisation, licence contact, website |
-| `zethro.project@gmail.com` | Internal: notifications, service sign-ups, alerts; never on a commit or a public page |
+| `george@zethro.pro` | Internal: notifications, service sign-ups, alerts; never on a commit or a public page |
 
 Commits are authored `Geo <zethro.nest@gmail.com>`; the trailer follows rule 15.
 
@@ -94,4 +94,4 @@ Commits are authored `Geo <zethro.nest@gmail.com>`; the trailer follows rule 15.
 | 3 | 2026-10-18 | Rule 15, commit trailer; commit author |
 | 4 | 2026-10-18 | Documents review round 2 (`evidence/docs-review-2.md`). Rule 15 extended; rule 14 in working time; the party doing the work is the builder |
 | 5 | 2026-10-18 | Written for a human reader, with the builder as the working party; history consolidated. |
-| 6 | 2026-11-01 | The machines by role, without names, places or hardware; rule 14 sizes without hours (decisions of the project owner, D10.9) |
+| 6 | 2026-11-01 | The machines by role, without names, places or hardware; rule 14 sizes without hours; the internal address `george@zethro.pro` (decisions of the project owner, D10.9) |

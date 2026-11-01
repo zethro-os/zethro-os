@@ -1,6 +1,6 @@
 # Zethro OS Standard
 
-Revision 11, 2026-10-23. Applies to every own file: Zig tools, shell glue, configuration
+Revision 12, 2026-11-01. Applies to every own file: Zig tools, shell glue, configuration
 files, preseed, packaging, website generator. The Zethro kernel standard is the parent;
 this file states what differs for a distribution repository.
 
@@ -15,7 +15,7 @@ this file states what differs for a distribution repository.
 
 | ID | Rule | Check |
 |---|---|---|
-| LG-01 | Zig 0.17.0 exactly, installed under `/opt/zig` by checksum, for every tool. Binaries target x86-64-v3 (`-Dcpu=x86_64_v3`). Exception: the build-machine tools `image`, `matrix` (the runner) and `lint` target x86-64-v3 with the `sha` feature added, so SHA-256 of an image uses the CPU's instructions; they never ship. Every binary in a package or an image, and every other tool, stays plain x86-64-v3 (decision of the project owner, runner speed task). Dependencies outside the Zig standard library are only Debian 13 C libraries, linked dynamically, each named in the chapter that uses it with the package and the reason; no vendored C, no patched C, no C source in this repository beyond what `@cImport` translates. | L |
+| LG-01 | Zig 0.17.0 exactly, installed under `/opt/zig` by checksum, for every tool. Binaries that ship, the Zethro tools and the installer's `zethro-di`, target x86-64-v2 (`-Dcpu=x86_64_v2`), so Intel processors since 2008 and AMD processors since 2011 run them (SSE4.2, POPCNT); nothing in Zethro's code needs AVX2 (decision of the project owner, 2026-11-01). Exception: the build-machine tools `image`, `matrix` (the runner) and `lint` target x86-64-v3 with the `sha` feature added, so SHA-256 of an image uses the CPU's instructions; they never ship. Every binary in a package or an image, and every other tool, stays plain x86-64-v3 (decision of the project owner, runner speed task). Dependencies outside the Zig standard library are only Debian 13 C libraries, linked dynamically, each named in the chapter that uses it with the package and the reason; no vendored C, no patched C, no C source in this repository beyond what `@cImport` translates. | L |
 | LG-02 | POSIX shell (`#!/bin/sh`, dash-compatible) only where Debian expects a script: the preseed's commands (`late_command`, and `partman/early_command` for a question of the installer, 03-installer IN-08; decision of the project owner, D06.1), run by the installer's BusyBox shell, `DEBIAN/postinst`, systemd `ExecStart` lines. Each such script is under 50 lines, calls a Zig tool for anything beyond moving files, and passes `shellcheck` with no warnings. One exception: a session fragment Debian reads only as shell (`/etc/X11/Xsession.d`) may be shell, kept in `conf/xsession/`, under 30 lines, `shellcheck` clean (decision of the project owner, D03.1). A second exception: the login environment Debian reads only as shell (`/etc/profile.d/zethro.sh`) may be shell, kept in `conf/shell/`, under 30 lines, `shellcheck` clean (decision of the project owner, D04.1). | L |
 | LG-03 | Python only in `site/` for generation if Zig is impractical there; never on the installed system's path as a Zethro dependency. | R |
 | LG-04 | No other language. No Makefile. `zig build` is the only entry point. A Zig version change or a new C library is its own increment with the matrix green before and after. | L |
@@ -84,3 +84,4 @@ requirement IDs; one increment per branch `dev/<increment>`.
 | 9 | 2026-10-19 | LG-01: the `sha` feature for the build-machine tools `image`, `matrix` and `lint` (runner speed task). |
 | 10 | 2026-10-23 | LG-02: the login environment `/etc/profile.d/zethro.sh` (D04.1 answers). |
 | 11 | 2026-10-23 | LG-02: the preseed's early partitioning command, for question 4 of the installer (D06.1 decisions). |
+| 12 | 2026-11-01 | LG-01: the shipped binaries on x86-64-v2; the build-machine tools stay on x86-64-v3 (decision of the project owner) |

@@ -1,6 +1,6 @@
 # 08 Pipeline, packages, updates, website
 
-Specification chapter 8. Revision 19, 2026-10-31. Depends on: 01-overview, 02-base, 03-installer.
+Specification chapter 8. Revision 20, 2026-11-01. Depends on: 01-overview, 02-base, 03-installer.
 
 `zig build` drives everything (D-08, D-09). The build machine is Debian 13 with Zig 0.17.0,
 QEMU (`qemu-system-x86`, `qemu-utils`, `ovmf`) and the Debian tools the builder calls:
@@ -68,6 +68,7 @@ The live image and Calamares (R-INST-06, release 2.0; L-02) have no pipeline ste
 | RP-06 | apt verification on the build machine, in `zig build check`: `apt-get update`, with a private state directory and the repository as a `file:` source, accepts the repository with its key and refuses it with a key generated for the check (decision of the project owner, D07.1). |
 | RP-07 | For the update cell, `zig build check` also builds the tree's packages at a test version above the manifest's, `<version>+t1`, into `zig-out/test-next`, and the test repository holds them beside the packages at the manifest's version; the release repository never does (SC-10; decision of the project owner, D07.2). |
 | RP-08 | Each Zethro package carries `/usr/share/doc/<name>/changelog`, newest first, one entry per release of `conf/releases.zon` up to its own version, in Debian's format: `<name> (<version>) zethro; urgency=medium`, a line `  * <increments>`, the trailer line with the commit date of PB-01; `conf/releases.zon` names each release from 1.0.0 with its increments, and a build of a version it lacks fails, but for the test version of RP-07, `<version>+t1`, which takes its release's entry under its own version (D10.6). `zethro why` reads the first entry (05-shell-tools ZW-01). |
+| RP-09 | Each Zethro package carries `/usr/share/doc/<name>/copyright` in Debian's machine-readable format 1.0: `Upstream-Name: Zethro OS`, the contact of `NOTICE`, and `Files: *` under `Apache-2.0` with the copyright line of R-DOC-01. `zethro-theme` adds the stanzas of `theme/LICENSES`: the wallpapers and icons under `CC-BY-SA-4.0`, the mark and the wordmark with all rights reserved and the trademark policy. Each licence's text is named by its file in `/usr/share/common-licenses/` (decision of the project owner, D10.9). |
 
 ## 4. `zethro-update`
 
@@ -163,3 +164,4 @@ does the rest (R-PIPE-06). `docs/RELEASING.md` is the procedure.
 | 17 | 2026-10-30 | PB-04: the release key in the project owner's keyring, its public half and fingerprint pin in the build; RP-04 `.key`; RP-05 the release repository unsigned until adopted; RL-04 to RL-06, RL-09: the signing request; RL-11 the request, RL-12 `release-adopt` (D10.3, decisions of the project owner) |
 | 18 | 2026-10-31 | RP-08: the package changelog from `conf/releases.zon`; `zethro why` in `zethro-doctor` (D10.6) |
 | 19 | 2026-10-31 | `zethro-doctor` in `/usr/bin` with a link in `/usr/sbin`; ZU-01, ZU-02: unreachable told from unverified, exit 4 (D10.7, decisions of the project owner) |
+| 20 | 2026-11-01 | RP-09: the copyright file of every Zethro package (D10.9, decision of the project owner) |

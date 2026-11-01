@@ -1,6 +1,6 @@
 # 05 Shell and developer tools
 
-Specification chapter 5. Revision 14, 2026-10-31. Depends on: 01-overview, 02-base.
+Specification chapter 5. Revision 15, 2026-11-01. Depends on: 01-overview, 02-base.
 
 ## 1. Shell
 
@@ -61,6 +61,7 @@ bash stays for scripts and is the `/bin/sh` of Debian (dash) untouched.
 | DV-03 | Manual pages are installed for everything listed; `man` and `--help` are verified by the doctor (R-TOOL-05). The upstream extras ship no manual page (V, D04.1: none in the Zig, Lite XL or Starship archive); for them the doctor verifies the version option alone: `zig version`, `starship --version`. Lite XL, a graphical editor, has neither: any option opens the editor (V, 2.1.8), so R-TOOL-05, which binds command-line tools, does not reach it. The manual pages of GCC and GDB come from `gcc-doc` and `gdb-doc` (02-base PK-15 (5)). | From D10.7 (decision of the project owner) each Zethro command has its manual page, in the package that ships it: `zethro(1)` and `zethro-doctor(1)` in `zethro-doctor`, `zethro-setup(8)`, `zethro-update(8)`; each answers `--help` with its usage, exit 0, as any user; the doctor checks the four with Debian's commands. The commands that need root, `zethro-doctor` without arguments, `zethro-setup` and `zethro-update`, say so when run without it, `<command>: run it as root: sudo <command>`, exit 3 (decision of the project owner, D10.7). From D10.8 (decision of the project owner) each page ends, in the GNU form, with `AUTHOR`, `Written by George Vasilache <george@zethro.pro>.`, then `COPYRIGHT`, `Copyright 2026 George Vasilache. Apache License 2.0.`; the lint checks the two sections and their order.
 | DV-04 | `/etc/gitconfig`, the system file of git, holds `init.defaultBranch main`, `pull.rebase true` and `color.ui auto`; the git package ships no `/etc/gitconfig` (V, git 2.47.2-0.2), so the file is Zethro's, not an edit. |
 | DV-05 | Midnight Commander's skin is `/etc/mc/skins/default.ini`, which mc reads when neither an option, `MC_SKIN` nor the user's configuration names one (V, `mc(1)` 4.8.33); the mc packages ship no `/etc/mc/skins/` (V, mc and mc-data 4.8.33-1). It names the 16 terminal colours only, so it follows LK-02; its frames are `+`, `-` and `|`, since mc's own skins draw them with non-ASCII characters (STANDARD CF-05). |
+| DV-06 | `/usr/share/doc/zethro` holds the documents of the release's tag as they are in the repository: the specification, `docs/spec/*.md`, in `spec/`, and the guides, `docs/guides/*.md`, in `guides/`, from the package `zethro-doc`, architecture all, on both editions (02-base PK-16; decision of the project owner, D10.9). |
 
 ## 4. The system names itself
 
@@ -77,6 +78,7 @@ user's path (decision of the project owner, D10.7).
 | ZW-03 | A port number, 1 to 65535: each line of Zethro's ruleset, `/etc/nftables.d/zethro.nft` (07-security sec. 2), whose `dport` names the port and accepts, with the nearest comment line above it; a line of the administrator's files `/etc/zethro/local/nftables*.conf` (FW-01) is named as theirs; no line answers `not a Zethro line: port <n> is not opened`. |
 | ZW-04 | Anything else answers `not a Zethro line: <argument>`. An argument is checked against an allow-list before it is used (SC-01); the command reads, and changes nothing; exit status 0 for a Zethro answer, 1 for `not a Zethro line`, 2 for a usage error. |
 | ZW-05 | `fastfetch` (02-base PK-21) reads `/etc/xdg/fastfetch/config.jsonc`, written by the step `shell` from `conf/fastfetch/config.json`, which carries the Zethro mark as plain ASCII, shown beside the system's name and release, and fastfetch's own module list otherwise. |
+| ZW-06 | A Zethro answer of ZW-01 ends with the line `  chapter /usr/share/doc/zethro/spec/<chapter>.md` (DV-06) when the chapter is installed: for a managed file, the chapter in which a table line begins with `\| <ID> \|` of its rule; for a packaged file, the chapter whose number begins its citation (`03-installer ST-08: ...`, `06 NP-01: ...`). No chapter found, no line (decision of the project owner, D10.9). |
 
 ## 5. Revisions
 
@@ -96,3 +98,4 @@ user's path (decision of the project owner, D10.7).
 | 12 | 2026-10-31 | Sec. 4: `zethro why`, ZW-01 to ZW-05, and fastfetch; `DSHELL` in Zethro's own `adduser.conf` (D10.6, decisions of the project owner) |
 | 13 | 2026-10-31 | Prompt: the git branch and state again; ZW: both commands in `/usr/bin`; DV-03: a manual page and `--help` for each Zethro command, the root-only commands say so (D10.7, decisions of the project owner) |
 | 14 | 2026-10-31 | DV-03: the manual pages end with AUTHOR and COPYRIGHT (D10.8, decision of the project owner) |
+| 15 | 2026-11-01 | DV-06: the documents in `/usr/share/doc/zethro`; ZW-06: `zethro why` names the installed chapter (D10.9, decisions of the project owner) |

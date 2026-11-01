@@ -1,6 +1,6 @@
 # 02 Base system and packages
 
-Specification chapter 2. Revision 21, 2026-10-31. Depends on: 01-overview.
+Specification chapter 2. Revision 22, 2026-11-01. Depends on: 01-overview.
 
 Debian 13 "trixie", released 2025-08-09, kernel 6.12 LTS, GCC 14.2, Python 3.13, Xfce 4.20,
 supported for five years (Debian release announcement).
@@ -51,7 +51,7 @@ line cites its group's rule first, then the requirement it serves (PK-01, PL-01)
 | PK-13 | Security | `apparmor`, `apparmor-utils` (not `apparmor-profiles`, 07 HD-11), `libpam-tmpdir`, `libpam-pwquality` (07 sec. 4 Login), `mokutil` (07 HD-10), `lynis`, `debsums`, `acct`, `sysstat` (07 sec. 4 Accounting), `apt-listchanges` (07 sec. 4 Package tools; not `apt-show-versions`, 07 sec. 4.1), `fail2ban` (server edition only: `server-only.list`, 06-network SS-06) |
 | PK-14 | Shell and tools | `zsh`, `zsh-autosuggestions`, `zsh-syntax-highlighting`, `fzf`, `bash-completion`, `nano`, `micro`, `mc`, `htop`, `tmux`, `tree`, `jq`, `ripgrep`, `fd-find`, `bat`, `unzip`, `zip`, `less`, `man-db`, `manpages`, `manpages-dev`, `file`, `lsof`, `strace`, `pciutils`, `usbutils`, `dmidecode`, `smartmontools` |
 | PK-15 | Development | `build-essential` (GCC 14, make), `gdb`, `gcc-doc`, `gdb-doc` (5), `pkg-config`, `git`, `python3`, `python3-pip`, `python3-venv`, `python3-dev`, `cmake`, `ninja-build` |
-| PK-16 | Zethro | `zethro-setup`, `zethro-doctor`, `zethro-update`, `zethro-examples`, `zethro-keyring` (08-pipeline RP-02, D07.1) |
+| PK-16 | Zethro | `zethro-setup`, `zethro-doctor`, `zethro-update`, `zethro-examples`, `zethro-keyring` (08-pipeline RP-02, D07.1), `zethro-doc` (05-shell-tools DV-06, D10.9) |
 | PK-20 | Core readiness | `bpftool` (R-RT-01, the eBPF tool; 6) |
 | PK-21 | Identity | `fastfetch` (D10.6): the system's name, release and mark at a command, with the configuration of 05-shell-tools ZW-05 (decision of the project owner, D10.6; V, not on the 13.7.0 netinst, so it comes from the pool) |
 
@@ -144,3 +144,4 @@ it links into `/usr/local/bin`.
 | 19 | 2026-10-24 | Mirror: the `zethro` repository; PK-16 `zethro-keyring` (D07.1) |
 | 20 | 2026-10-29 | PK-06, `options.list` (D10 decisions); PK-20 `bpftool` and note (6) (D10.1) |
 | 21 | 2026-10-31 | PK-21: `fastfetch` (D10.6) |
+| 22 | 2026-11-01 | PK-16: `zethro-doc` (D10.9, decision of the project owner) |

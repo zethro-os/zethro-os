@@ -1,6 +1,6 @@
 # 09 Testing
 
-Specification chapter 9. Revision 41, 2026-11-02. Depends on: 01-overview, 03-installer,
+Specification chapter 9. Revision 42, 2026-11-02. Depends on: 01-overview, 03-installer,
 08-pipeline.
 
 ## 1. Kinds of test
@@ -216,6 +216,10 @@ D10.6 (decision of the project owner): R-INST-02 checks `/etc/os-release` as 03-
 IN-16 writes it, `ID=zethro`, `ID_LIKE=debian`, `VERSION_ID` the version of
 the installed `zethro-setup`, `VERSION_CODENAME=trixie`, and on UEFI that the first entry of
 `BootOrder` (`efibootmgr`), the one the next boot takes, is labelled `Zethro OS`;
+From D10.11 (decision of the project owner): R-BASE-02 also checks the packages `zethro-*`
+the lists name, each installed (03-installer ST-19), and reports each name of
+`/var/lib/zethro/pending.list`, the packages stage 2 left for a run with the network (03
+ST-05), as `warn R-BASE-02 pending: <package>`, so a system that waits for them says so.
 R-BASE-02 checks that `zethro why` answers for every file of every Zethro package and every
 file under `/etc` that carries the header of ST-03, and that `dpkg --verify` of the
 packages whose files Zethro diverts, `adduser` and `base-files`, names none of
@@ -282,3 +286,4 @@ verified by the screenshot cells (04 ID-03). R-INST-01 is verified by the matrix
 | 39 | 2026-10-31 | Sec. 5: os-release, the EFI label, `zethro why` for every Zethro file, `dpkg --verify` (D10.6) |
 | 40 | 2026-10-31 | Sec. 5: the doctor in `/usr/bin`; R-TOOL-05 the Zethro commands (D10.7) |
 | 41 | 2026-11-02 | Sec. 2: the quick matrix takes the four entries, two screenshot cells and two custom cells; MX-11 the path `custom`; MX-13 four test images in the quick matrix; MX-16 the custom cells; MX-17 the options question preseeded alone (D10.10, decisions of the project owner) |
+| 42 | 2026-11-02 | Sec. 5: R-BASE-02 the listed Zethro packages and the pending ones (D10.11, decision of the project owner) |

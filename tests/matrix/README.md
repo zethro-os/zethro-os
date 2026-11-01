@@ -49,7 +49,7 @@ the previous release's. Until D10.1 a partitioning screen came before the disk; 
 preseed now answers it (03-installer IN-08), so the disk follows the location.
 
 The options cell, `uefi-server-8g-plain-dhcp-options`, runs last (MX-17). It installs the
-ninth test image, whose preseed chooses every security option of the expert entry
+ninth test image, whose preseed chooses every security option
 (03-installer IN-14); the strict profile turns SSH off, so the cell reads the console alone:
 stage 2 with the step `options`, then the doctor's lines, which the image's
 `zethro-test-doctor.service` writes there, then the login prompt.

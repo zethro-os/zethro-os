@@ -42,9 +42,9 @@ kernel project, kept as they are; this document restates what the distribution n
 | D10.5 | 1.0.1 | Wi-Fi migration; stage 2 hardens before the network and finishes every step | S | `accepted` |
 | D10.6 | 1.0.1 | The system names itself: `zethro why`, `os-release`, the boot entry; H1's findings | M | `accepted` |
 | D10.7 | 1.0.1 | The commands: `/usr/bin`, root, manual pages; the updater's two failures; the prompt's git | S | `accepted` |
-| D10.8 | 1.0.1 | Authorship: the copyright line, the manual pages' authors, the addresses; the expert entry's name | S | `accepted` |
+| D10.8 | 1.0.1 | Authorship: the copyright line, the manual pages' authors, the addresses; the custom partitioning entry's name | S | `accepted` |
 | D10.9 | 1.0.1 | The documents on the system: `zethro-doc`, a copyright file in every package; the favicon; neutral host names | S | `accepted` |
-| D10.10 | 1.0.2 | Installer entries: the disk question with model, bus and size; the expert entry's partition menu; the titles; the disk label | M | `in progress` |
+| D10.10 | 1.0.2 | Installer entries: four entries; the disk question with model, bus and size; the custom partitioning entries; the titles; the disk label | M | `in progress` |
 | D10.11 | 1.0.2 | The doctor reports pending packages | S | `planned` |
 | D20.x | 2.0 | Live installer; Core preinstalled; kernel editions | - | `planned` |
 
@@ -399,7 +399,7 @@ answer).
 | # | Task |
 |---|---|
 | 1 | R-RT-01 without sched_ext, which moves to R-RT-02 with a revision line, since Debian 13's kernel lacks it (decision of the project owner, D10); the eBPF tool `bpftool` on both editions; the doctor's check of R-RT-01. |
-| 2 | R-SEC-10: one question, shown only in the expert install, offers USBGuard, auditd with a baseline rule set and, on the server, the strict profile; the default install keeps its six questions (decision of the project owner, D10); stage 2 applies the choice; the doctor checks it; a cell installs with every option. |
+| 2 | R-SEC-10: one question, shown only in the install of Debian's advanced entry, offers USBGuard, auditd with a baseline rule set and, on the server, the strict profile; the default install keeps its six questions (decision of the project owner, D10); stage 2 applies the choice; the doctor checks it; a cell installs with every option. |
 | 3 | GRUB stays on Unifont (decision of the project owner, D10, confirming D08.2). |
 | 4 | Two or more disks: the product preseed presets the guided method on the chosen disk, so no seventh question appears; a two-disk screenshot cell (decision of the project owner, D10). |
 | 5 | The question audit runs at the priority the product install uses, so it sees what the user sees (decision of the project owner, D10). |
@@ -554,7 +554,7 @@ owner). Release 1.0.1 replaces the unsigned request of 1.0.0.
 | 1 | After the SPDX line, `Copyright 2026 George Vasilache <george@zethro.pro>` in every own source and configuration file; the lint checks both lines (R-DOC-01). |
 | 2 | Each manual page ends with AUTHOR and COPYRIGHT in the GNU form (05 DV-03). |
 | 3 | `george@zethro.pro` in `NOTICE` and the trademark policy; `security@zethro.pro` in `SECURITY.md`; `support_os@zethro.pro` in the install and administrator guides. |
-| 4 | The expert entry's name and what the install guide says of it (03 sec. 1). |
+| 4 | The custom partitioning entry's name and what the install guide says of it (03 sec. 1). |
 
 | Evidence |
 |---|
@@ -587,23 +587,26 @@ From the hardware test of 1.0.1 (decisions of the project owner, 2026-11-02).
 
 | Field | Content |
 |---|---|
-| Read | 03 sec. 1, sec. 2, IN-01, IN-06, IN-08, IN-10, IN-11, IN-14; 09 MX-11, MX-13, MX-16 |
-| Files | 03, 09, the plan, `docs/PROCESS.md` sec. 5, the install guide; `conf/preseed/` (`encrypt.sh`, `options.sh`, `expert.sh`, `title.templates`, `zethro.templates`, `test.cfg`, the expert recipes); `tools/installer.zig`, `tools/imagefiles.zig`, `tools/image_build.zig`, `tools/image_test_values.zig`, `tools/partman.zig`, `tools/cells.zig`, `tests/matrix/` and their tests |
+| Read | 03 sec. 1, sec. 2, IN-01, IN-06, IN-08, IN-09, IN-10, IN-11, IN-14; 09 MX-11, MX-13, MX-16 |
+| Files | 02, 03, 07, 09, the plan, `docs/PROCESS.md` sec. 5, the install and administrator guides; `conf/preseed/` (`encrypt.sh`, `sshkey.sh`, `options.sh`, `custom.sh`, `title.templates`, `zethro.templates`, `test.cfg`, the custom partitioning recipes); `tools/disks.zig`, `tools/installer.zig`, `tools/imagefiles.zig`, `tools/image_build.zig`, `tools/image_test_values.zig`, `tools/partman.zig`, `tools/cells.zig`, `build_matrix.zig`, `tests/matrix/` and their tests |
 | Closes | - |
-| Security | SC-01, SC-02 |
+| Security | SC-01, SC-02, ST-06 |
 
 | # | Task |
 |---|---|
-| 1 | Question 5 Zethro's: every storage unit with its model, bus and size, the installation medium left out, one whole unit; no other partitioning question in the default entries (03 IN-17). |
-| 2 | The expert entry: the six questions, then partman's menu once with the EFI system partition and `/boot` proposed and `/` the user's, encrypted or not; an encrypted volume without `/boot` refused before the passphrase; nothing else of Debian's expert install (03 IN-18). |
-| 3 | `Zethro OS` in the installer's main menu title; speech synthesis on the boot menus' shortcut (03 IN-19). |
-| 4 | `/.disk/info` reads `Zethro OS <version> <edition> amd64` (03 IN-20). |
-| 5 | The quick matrix with both entries, the disk question and the partition menu saved (09 MX-16). |
-| 6 | `docs/PROCESS.md` sec. 5: the public address may appear, the personal one never. |
+| 1 | The boot menus: `Install Zethro OS desktop`, `Install Zethro OS server`, and each `(custom partitioning)`, nothing else; accessibility on the first screen's keys (03 sec. 1, IN-19). |
+| 2 | Question 5 Zethro's: every storage unit with its model, bus and size, the installation medium left out, one whole unit, its one line under the title; no other partitioning question (03 IN-17). |
+| 3 | Nothing written before the last question: questions 4, 5, the passphrase and 6 before partman writes (03 IN-09, IN-21). |
+| 4 | The custom partitioning entries: the plain entry's install with question 5 replaced by partman's menu, once, with the EFI system partition and `/boot` proposed and `/` the user's, encrypted or not; an encrypted volume without `/boot` refused before the passphrase; nothing else of Debian's installer (03 IN-18). |
+| 5 | No security options question in any entry (03 IN-14). |
+| 6 | `Zethro OS` in the installer's main menu title (03 IN-19). |
+| 7 | `/.disk/info` reads `Zethro OS <version> <edition> amd64` (03 IN-20). |
+| 8 | The quick matrix with the four entries, the disk question and the partition menu saved (09 MX-16). |
+| 9 | `docs/PROCESS.md` sec. 5: the public address may appear, the personal one never. |
 
 | Evidence |
 |---|
-| T: unit tests; the quick matrix with its screens; the full matrix. H: both entries on the hardware checklist |
+| T: unit tests; the quick matrix with its screens; the full matrix. H: the four entries on the hardware checklist |
 
 ### D10.11 The doctor reports pending packages (1.0.2)
 
@@ -700,6 +703,6 @@ own plan exists.
 | 62 | 2026-10-30 | D10.5 in progress, release 1.0.1: the Wi-Fi migration and the hardening before the network (decision of the project owner; E, machine H1) |
 | 63 | 2026-10-31 | D10.6 in progress, release 1.0.1: the system names itself; H1's findings (decisions of the project owner) |
 | 64 | 2026-10-31 | D10.5 and D10.6 accepted (merged); D10.7 in progress: the commands, the updater's two failures, the prompt's git (decisions of the project owner) |
-| 65 | 2026-10-31 | D10.7 accepted (merged); D10.8 in progress: the copyright line, the manual pages' authors, the addresses, the expert entry's name (decisions of the project owner) |
+| 65 | 2026-10-31 | D10.7 accepted (merged); D10.8 in progress: the copyright line, the manual pages' authors, the addresses, the custom partitioning entry's name (decisions of the project owner) |
 | 66 | 2026-11-01 | D10.8 accepted (merged); the shipped binaries on x86-64-v2 (merged); D10.9 in progress: `zethro-doc`, the copyright files, the favicon, neutral host names (decisions of the project owner) |
 | 67 | 2026-11-02 | D10.9 accepted (merged); release 1.0.1 signed, publication waits for the repository's address (`evidence/release-1.0.1.md`); D10.10 in progress, the installer entries; D10.11 planned, the doctor's pending packages (decisions of the project owner) |

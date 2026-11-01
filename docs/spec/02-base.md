@@ -1,6 +1,6 @@
 # 02 Base system and packages
 
-Specification chapter 2. Revision 22, 2026-11-01. Depends on: 01-overview.
+Specification chapter 2. Revision 23, 2026-11-02. Depends on: 01-overview.
 
 Debian 13 "trixie", released 2025-08-09, kernel 6.12 LTS, GCC 14.2, Python 3.13, Xfce 4.20,
 supported for five years (Debian release announcement).
@@ -43,7 +43,7 @@ line cites its group's rule first, then the requirement it serves (PK-01, PL-01)
 
 | Rule | Group | Packages |
 |---|---|---|
-| PK-06 | Options | `options.list`: `usbguard` and `auditd`, the packages of the options of R-SEC-10 (07-security HD-04). The pool of 03-installer IN-07 carries them and their dependencies on both editions, so a chosen option installs offline; `zethro-setup` installs the package of each option `/etc/zethro/options` names, and the doctor counts it as listed (PK-02) on a system that chose it (decision of the project owner, D10: the options are asked in the expert install alone) |
+| PK-06 | Options | `options.list`: `usbguard` and `auditd`, the packages of the options of R-SEC-10 (07-security HD-04). The pool of 03-installer IN-07 carries them and their dependencies on both editions, so a chosen option installs offline; `zethro-setup` installs the package of each option `/etc/zethro/options` names, and the doctor counts it as listed (PK-02) on a system that chose it (decision of the project owner, D10; from D10.10 no install asks them, 03-installer IN-14) |
 | PK-10 | Kernel and firmware | The kernel and firmware of sec. 1 |
 | PK-11 | System | `systemd`, `systemd-timesyncd`, `systemd-resolved`, `sudo`, `locales`, `tzdata`, `ca-certificates`, `apt-transport-https`, `gnupg`, `unattended-upgrades`, `needrestart`, `lvm2`, `cryptsetup`, `plymouth` |
 | PK-05 | Boot loader | UEFI: `grub-efi-amd64`, `grub-efi-amd64-signed`, `shim-signed`, `efibootmgr`; BIOS: `grub-pc` |
@@ -145,3 +145,4 @@ it links into `/usr/local/bin`.
 | 20 | 2026-10-29 | PK-06, `options.list` (D10 decisions); PK-20 `bpftool` and note (6) (D10.1) |
 | 21 | 2026-10-31 | PK-21: `fastfetch` (D10.6) |
 | 22 | 2026-11-01 | PK-16: `zethro-doc` (D10.9, decision of the project owner) |
+| 23 | 2026-11-02 | PK-06: no install asks the options (D10.10, decision of the project owner) |

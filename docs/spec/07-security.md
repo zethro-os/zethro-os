@@ -1,6 +1,6 @@
 # 07 Security
 
-Specification chapter 7. Revision 15, 2026-10-29. Depends on: 01-overview, 02-base, 06-network.
+Specification chapter 7. Revision 16, 2026-11-02. Depends on: 01-overview, 02-base, 06-network.
 
 Principles, from FreeBSD's practice and the hardening guides of the security-oriented
 distributions: ship closed and open deliberately; one place for each setting; every setting
@@ -85,7 +85,7 @@ without touching the others; verified by the doctor and by Lynis.
 | HD-01 | Every setting above has a test in the matrix (09-testing) that reads it back on a fresh install. |
 | HD-02 | Every setting has a relax instruction in the administrator guide: which file to add under `/etc/zethro/local/` or `/etc/sysctl.d/` with a later sort order. |
 | HD-03 | A Lynis run is part of the matrix; the hardening index must be at least 80; every warning Lynis reports is either fixed or listed in `tests/lynis-accepted.list` with a one-line reason (R-SEC-06). |
-| HD-04 | The options of R-SEC-10 at 1.0, chosen in the expert install (03-installer IN-14) or later by a line in `/etc/zethro/options` and a run of `zethro-setup` (03 ST-16; decision of the project owner, D10): `usbguard`, USBGuard with the devices present when it is installed as Debian's package writes the policy; `auditd`, auditd with the baseline rules of HD-15; and on the server `strict`, the strict profile of HD-16: no SSH, no outbound connection but the updates and what they need. Until D10.1 the rule named `zethro-setup --profile strict`; the options file takes its place, so the tool keeps one option and no profile switch (ST-04). |
+| HD-04 | The options of R-SEC-10 at 1.0, preseeded at install (03-installer IN-14) or later by a line in `/etc/zethro/options` and a run of `zethro-setup` (03 ST-16; decision of the project owner, D10): `usbguard`, USBGuard with the devices present when it is installed as Debian's package writes the policy; `auditd`, auditd with the baseline rules of HD-15; and on the server `strict`, the strict profile of HD-16: no SSH, no outbound connection but the updates and what they need. Until D10.1 the rule named `zethro-setup --profile strict`; the options file takes its place, so the tool keeps one option and no profile switch (ST-04). |
 | HD-05 | The desktop edition never asks the user a security question it can answer itself; the only visible effects are the key-only SSH note in the installer and the reboot notice. |
 | HD-06 | The sysctl files are read back by `sysctl -n` for every key; they take effect through `systemd-sysctl.service`, restarted after a change. `kernel.kexec_load_disabled=1` cannot be undone until the next boot; its relax instruction says so. |
 | HD-07 | `/dev/shm` and `/proc` are mounted by systemd before any unit, and only `/etc/fstab` gives them other options, through `systemd-remount-fs.service` (V, `systemd-remount-fs.service(8)`, systemd 257). `/etc/fstab` belongs to no package: the installer writes it; `zethro-setup` keeps two lines of it, after a comment that names this rule, checked with `findmnt --verify --tab-file` before the file is replaced. `/tmp` takes its options from a drop-in for Debian's `tmp.mount` (V, systemd 257.7-1: `mode=1777,strictatime,nosuid,nodev,size=50%,nr_inodes=1m`), which adds `noexec`. `hidepid=2` uses the group `proc` (`gid=`), of which the administrators and, on the desktop, `polkitd` are members, so that polkit still sees the processes it authorises. |
@@ -160,3 +160,4 @@ configuration generator and Zig tool. The classes that occur here:
 | 13 | 2026-10-23 | Owner decisions of D05.1: sec. 4.1 the 23 complain-mode profiles, `apt-listbugs` and `apt-show-versions` decided; HD-13 the fail2ban jail; the listing rule of revision 8 renumbered HD-14 |
 | 14 | 2026-10-28 | HD-12: the sysstat answer also in the product preseed, for stage 1 (D07.1) |
 | 15 | 2026-10-29 | Sec. 2: the chain `ssh`, the strict file's include; HD-04, the options of R-SEC-10; HD-15, the audit baseline; HD-16, the strict profile (D10 decisions, D10.1) |
+| 16 | 2026-11-02 | HD-04: the options preseeded at install or chosen later; no install asks them (D10.10, decision of the project owner) |

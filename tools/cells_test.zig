@@ -22,7 +22,7 @@ test "the full matrix: 30 cells, 24 fresh and 6 from the previous release, names
         switch (c.path) {
             .fresh => fresh += 1,
             .previous => previous += 1,
-            .update, .screens, .options => return error.NotInFull,
+            .update, .screens, .custom, .options => return error.NotInFull,
         }
         // No desktop at 2 GiB.
         try testing.expect(!(c.edition == .desktop and c.memory_gib == 2));

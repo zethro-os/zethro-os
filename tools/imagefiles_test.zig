@@ -85,7 +85,7 @@ test "preseed: shared part, package include, late command with question 6; no te
     // IN-09: question 6 follows late.sh in the product's own late command; IN-14: the
     // options file after it.
     try testing.expect(has(p, "d-i preseed/late_command string sh /cdrom/preseed/late.sh server" ++
-        " && sh /cdrom/preseed/sshkey.sh && sh /cdrom/preseed/options.sh write\n"));
+        " && sh /cdrom/preseed/sshkey.sh write && sh /cdrom/preseed/options.sh write\n"));
     try testing.expect(!has(p, "zethro/options"));
     try testing.expect(!has(p, "zethro/encrypt"));
     try testing.expect(!has(p, "zethro-di questions"));
@@ -121,7 +121,7 @@ test "preseed of an encrypted test image: question 4 with its passphrase, questi
     try testing.expect(has(p, "d-i zethro/ssh-key string " ++ test_key ++ "\n"));
     try testing.expect(!has(p, "test_key.pub"));
     try testing.expect(has(p, "late_command string sh /cdrom/preseed/late.sh server" ++
-        " && sh /cdrom/preseed/sshkey.sh && sh /cdrom/preseed/options.sh write && "));
+        " && sh /cdrom/preseed/sshkey.sh write && sh /cdrom/preseed/options.sh write && "));
     // IN-14: only the options variant answers the options question.
     try testing.expect(!has(p, "zethro/options"));
     try testing.expect(!has(p, "zethro-test-doctor"));

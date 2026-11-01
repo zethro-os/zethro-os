@@ -1,0 +1,88 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 George Vasilache <george@zethro.pro>
+//! Tests of the boot entries and image files of D10.10 (03-installer IN-06, IN-18 to IN-20):
+//! the custom screens entry, no other entry, the title's templates, the disk label. Kept
+//! apart from `imagefiles_test.zig` so each file stays within STANDARD CS-04.
+
+const std = @import("std");
+const Io = std.Io;
+const mod = @import("imagefiles.zig");
+const Menu = mod.Menu;
+
+const testing = std.testing;
+
+fn render(comptime f: anytype, args: anytype) ![]u8 {
+    var out: Io.Writer.Allocating = .init(testing.allocator);
+    errdefer out.deinit();
+    try @call(.auto, f, .{&out.writer} ++ args);
+    return out.toOwnedSlice();
+}
+
+const server_product: Menu = .{ .edition = .server, .testing = false, .version = "1.0" };
+const desktop_product: Menu = .{ .edition = .desktop, .testing = false, .version = "1.0" };
+const server_test: Menu = .{ .edition = .server, .testing = true, .version = "1.0" };
+const none: []const []const u8 = &.{};
+
+fn has(text: []const u8, part: []const u8) bool {
+    return std.mem.indexOf(u8, text, part) != null;
+}
+
+test "no entry of speech or rescue; Debian's word in no title (03 sec. 1, IN-19)" {
+    const g = try render(mod.grubMenu, .{server_product});
+    defer testing.allocator.free(g);
+    try testing.expect(!has(g, "speakup") and !has(g, "--hotkey") and !has(g, "Rescue"));
+    const m = try render(mod.isolinuxMenu, .{desktop_product});
+    defer testing.allocator.free(m);
+    try testing.expect(!has(m, "speakup") and !has(m, "^") and !has(m, "Rescue"));
+    var lines = std.mem.splitScalar(u8, m, '\n');
+    while (lines.next()) |l| if (std.mem.startsWith(u8, l, "    menu label "))
+        try testing.expect(!has(l, "expert"));
+}
+
+test "test menus: the custom screens entry third, the custom entry with the screens preseed" {
+    const g = try render(mod.grubMenu, .{server_test});
+    defer testing.allocator.free(g);
+    const screens = std.mem.indexOf(u8, g, "menuentry 'Install Zethro OS server, screens'").?;
+    const custom = std.mem.indexOf(u8, g, "menuentry 'Install Zethro OS server, custom screens'").?;
+    const product = std.mem.indexOf(u8, g, "menuentry 'Install Zethro OS server'").?;
+    try testing.expect(screens < custom and custom < product);
+    try testing.expect(has(g, "preseed/file=/cdrom/preseed/zethro-server-uefi-custom-screens" ++
+        ".cfg partman-auto/expert_recipe_file=/cdrom/preseed/partman-uefi.recipe " ++
+        "zethro/custom=true"));
+    const m = try render(mod.isolinuxMenu, .{server_test});
+    defer testing.allocator.free(m);
+    const third = "label entry2\n    menu label Install Zethro OS server, custom screens\n";
+    try testing.expect(has(m, third));
+    const p = try render(mod.grubMenu, .{server_product});
+    defer testing.allocator.free(p);
+    try testing.expect(!has(p, "custom screens"));
+}
+
+test "preseed: the title's templates first, by the early command (03 IN-19)" {
+    const p = try render(mod.preseed, .{ "# common\n", .server, "uefi", none, none, null });
+    defer testing.allocator.free(p);
+    try testing.expect(has(p, "d-i preseed/early_command string debconf-loadtemplate " ++
+        "debian-installer /cdrom/preseed/title.templates\n"));
+}
+
+test "preseed of the custom screens: question 4 yes without a passphrase (09 MX-16)" {
+    const t: mod.Test = .{
+        .overlay = "# screens\n",
+        .key = "ssh-ed25519 AAAA",
+        .passphrase = null,
+        .static = false,
+        .custom = true,
+    };
+    const p = try render(mod.preseed, .{ "# common\n", .server, "uefi", none, none, t });
+    defer testing.allocator.free(p);
+    try testing.expect(has(p, "d-i zethro/encrypt boolean true\n"));
+    try testing.expect(!has(p, "partman-crypto/passphrase"));
+    // IN-14: no security option chosen, so the cell reaches partman's menu.
+    try testing.expect(has(p, "d-i zethro/options multiselect\n"));
+}
+
+test "diskInfo: Zethro OS, the version, the edition, amd64 (03 IN-20)" {
+    const d = try render(mod.diskInfo, .{ "1.0.2", .desktop });
+    defer testing.allocator.free(d);
+    try testing.expectEqualStrings("Zethro OS 1.0.2 desktop amd64", d);
+}

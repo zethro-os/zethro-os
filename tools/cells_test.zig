@@ -43,11 +43,14 @@ test "the screenshot cells: the plain DHCP image, the server on both firmwares, 
     try testing.expect(find(&cells.screens, "bios-server-2g-plain-dhcp-screens") != null);
     try testing.expect(find(&cells.screens, "uefi-desktop-8g-plain-dhcp-screens") != null);
     for (cells.screens) |c| try testing.expectEqual(cells.Path.screens, c.path);
-    try testing.expectEqual(@as(usize, 37), cells.all.len);
-    // MX-15: the nightly run and its report, the 30, the screenshot cells, the options cell.
-    try testing.expectEqual(@as(usize, 34), cells.nightly.len);
+    try testing.expectEqual(@as(usize, 43), cells.all.len);
+    // MX-15: the nightly run and its report, the 30, the screenshot cells, from D10.10 the
+    // custom cells, the options cell.
+    try testing.expectEqual(@as(usize, 36), cells.nightly.len);
     try testing.expectEqual(cells.Path.screens, cells.nightly[32].path);
-    try testing.expectEqual(cells.Path.options, cells.nightly[33].path);
+    try testing.expectEqual(cells.Path.custom, cells.nightly[33].path);
+    try testing.expectEqual(cells.Path.custom, cells.nightly[34].path);
+    try testing.expectEqual(cells.Path.options, cells.nightly[35].path);
 }
 
 test "the options cell: the server at 8 GiB, plain, DHCP, its own image variant (MX-17)" {
@@ -96,15 +99,35 @@ test "names: firmware, edition, memory, encryption, network, path (MX-11)" {
     try testing.expectEqualStrings("plain-static", d.variant());
 }
 
-test "the quick matrix: two fresh cells of 09 sec. 2, in the full one, and the update cell" {
+test "the quick matrix: two fresh cells, the four entries' screens, the update cell" {
     var buf: [cells.max_name]u8 = undefined;
-    try testing.expectEqual(@as(usize, 3), cells.quick.len);
+    try testing.expectEqual(@as(usize, 7), cells.quick.len);
     const server = "uefi-server-2g-encrypted-dhcp-fresh";
     try testing.expectEqualStrings(server, cells.quick[0].name(&buf));
     try testing.expectEqualStrings("bios-desktop-8g-plain-static-fresh", cells.quick[1].name(&buf));
-    const update = "uefi-server-2g-encrypted-dhcp-update";
-    try testing.expectEqualStrings(update, cells.quick[2].name(&buf));
     for (cells.quick[0..2]) |q| try testing.expect(find(&cells.full, q.name(&buf)) != null);
+    // 09 sec. 2, D10.10: the four entries, the disk question and the partition menu.
+    const names = [_][]const u8{
+        "uefi-server-2g-plain-dhcp-screens", "uefi-desktop-8g-plain-dhcp-screens",
+        "uefi-server-2g-plain-dhcp-custom",  "uefi-desktop-8g-plain-dhcp-custom",
+    };
+    for (names, cells.quick[2..6]) |n, q| try testing.expectEqualStrings(n, q.name(&buf));
+    for (names[0..2]) |n| try testing.expect(find(&cells.screens, n) != null);
+    for (names[2..4]) |n| try testing.expect(find(&cells.custom, n) != null);
+    // MX-10: the update cell last.
+    const update = "uefi-server-2g-encrypted-dhcp-update";
+    try testing.expectEqualStrings(update, cells.quick[6].name(&buf));
+}
+
+test "the custom cells: the plain DHCP images of both editions, on UEFI (MX-16)" {
+    try testing.expectEqual(@as(usize, 2), cells.custom.len);
+    for (cells.custom) |c| {
+        try testing.expectEqual(cells.Path.custom, c.path);
+        try testing.expectEqualStrings("plain-dhcp", c.variant());
+        try testing.expectEqual(cells.Firmware.uefi, c.firmware);
+    }
+    try testing.expectEqual(cells.Edition.server, cells.custom[0].edition);
+    try testing.expectEqual(cells.Edition.desktop, cells.custom[1].edition);
 }
 
 test "the nine variants of the test images, the ninth the options' (MX-13, MX-17)" {

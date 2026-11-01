@@ -122,7 +122,7 @@ test "preseed of an encrypted test image: question 4 with its passphrase, questi
     try testing.expect(!has(p, "test_key.pub"));
     try testing.expect(has(p, "late_command string sh /cdrom/preseed/late.sh server" ++
         " && sh /cdrom/preseed/sshkey.sh && sh /cdrom/preseed/options.sh write && "));
-    // IN-14: only the options variant answers the expert entry's question.
+    // IN-14: only the options variant answers the options question.
     try testing.expect(!has(p, "zethro/options"));
     try testing.expect(!has(p, "zethro-test-doctor"));
     // IN-06: the test user may run zethro-setup alone; the file is checked by visudo.
@@ -180,7 +180,7 @@ test "preseed of the options test image: every option, the doctor on the console
     const t: Test = .{ .overlay = "x\n", .key = test_key, .passphrase = null, .options = true };
     const p = try render(preseed, .{ "", .server, "uefi", &[_][]const u8{}, &[_][]const u8{}, t });
     defer testing.allocator.free(p);
-    // 03 IN-14: the question of the expert entry, answered in the test preseed.
+    // 03 IN-14: the options question, answered in the test preseed.
     try testing.expect(has(p, "d-i zethro/options multiselect usbguard, auditd, strict\n"));
     // IN-06: the doctor's unit copied and enabled before the audit, which stays last.
     const unit = " && cp /cdrom/zethro/zethro-test-doctor.service /target/etc/systemd/system/" ++
@@ -206,29 +206,37 @@ test "preseed refuses a key or passphrase that would break its line" {
     }
 }
 
-test "grub menu: both editions, expert and rescue; the test entry only in test images" {
+test "grub menu: four entries, the plain and the custom one of each edition; nothing else" {
     const g = try render(
         grubMenu,
         .{Menu{ .edition = .server, .testing = false, .version = "0.6" }},
     );
     defer testing.allocator.free(g);
-    try testing.expect(has(g, "menuentry 'Install Zethro OS server'"));
-    try testing.expect(has(g, "menuentry 'Install Zethro OS desktop'"));
-    // 03 sec. 1: the expert entry installs the image's edition with its preseed at priority low.
-    try testing.expect(has(g, "menuentry 'Install Zethro OS, expert (custom partitioning)'"));
-    try testing.expect(!has(g, "all questions"));
-    try testing.expect(has(g, "auto=true priority=low " ++
-        "preseed/file=/cdrom/preseed/zethro-server-uefi.cfg " ++
-        "partman-auto/expert_recipe_file=/cdrom/preseed/partman-uefi.recipe theme=dark"));
-    try testing.expect(has(g, "menuentry 'Rescue'"));
-    try testing.expect(
-        std.mem.indexOf(u8, g, "'Install Zethro OS server'").? <
-            std.mem.indexOf(u8, g, "'Install Zethro OS desktop'").?,
-    );
-    try testing.expect(has(g, "preseed/file=/cdrom/preseed/zethro-server-uefi.cfg"));
-    try testing.expect(
-        has(g, "partman-auto/expert_recipe_file=/cdrom/preseed/partman-uefi.recipe"),
-    );
+    // 03 sec. 1, D10.10: desktop, server, then each with custom partitioning, in that order.
+    const order = [_][]const u8{
+        "menuentry 'Install Zethro OS desktop' {",
+        "menuentry 'Install Zethro OS server' {",
+        "menuentry 'Install Zethro OS desktop (custom partitioning)' {",
+        "menuentry 'Install Zethro OS server (custom partitioning)' {",
+    };
+    var at: usize = 0;
+    for (order) |o| {
+        const i = std.mem.indexOfPos(u8, g, at, o) orelse return error.Missing;
+        at = i + o.len;
+    }
+    try testing.expectEqual(@as(usize, 4), std.mem.count(u8, g, "menuentry "));
+    try testing.expect(!has(g, "Rescue") and !has(g, "rescue/enable"));
+    try testing.expect(!has(g, "priority=low"));
+    // IN-18: the custom entry is the plain one's install with zethro/custom=true.
+    try testing.expect(has(g, "auto=true preseed/file=/cdrom/preseed/zethro-server-uefi.cfg " ++
+        "partman-auto/expert_recipe_file=/cdrom/preseed/partman-uefi.recipe zethro/custom=true " ++
+        "theme=dark vga=788 --- quiet"));
+    try testing.expect(has(g, "auto=true preseed/file=/cdrom/preseed/zethro-desktop-uefi.cfg " ++
+        "partman-auto/expert_recipe_file=/cdrom/preseed/partman-uefi.recipe zethro/custom=true "));
+    try testing.expectEqual(@as(usize, 2), std.mem.count(u8, g, "zethro/custom=true"));
+    // The word of Debian's advanced install is in no title (D10.10).
+    try testing.expectEqual(@as(usize, 4), std.mem.count(u8, g, "expert_recipe_file"));
+    try testing.expectEqual(@as(usize, 4), std.mem.count(u8, g, "expert"));
     try testing.expect(!has(g, "console=ttyS0"));
     try testing.expect(!has(g, "set timeout"));
     const t = try render(
@@ -291,6 +299,9 @@ test "isolinux menu: BIOS recipe; desktop image lists desktop first; the skin" {
         std.mem.indexOf(u8, m, "Install Zethro OS desktop").? <
             std.mem.indexOf(u8, m, "Install Zethro OS server").?,
     );
+    try testing.expect(has(m, "label entry3\n    menu label Install Zethro OS server " ++
+        "(custom partitioning)\n"));
+    try testing.expect(!has(m, "label entry4"));
     try testing.expect(!has(m, "serial 0"));
     // 04 sec. 2.1: vesamenu with the skin's settings and the version in the title.
     try testing.expect(std.mem.startsWith(u8, m, "ui vesamenu.c32\ninclude zethro.cfg\n" ++
@@ -325,7 +336,7 @@ test "test menus: the screens entry second, graphical with the skin, its own pre
     try testing.expect(first < screens and screens < product);
     try testing.expect(has(g, "preseed/file=/cdrom/preseed/zethro-server-uefi-screens.cfg "));
     const both = "    initrd /install.amd/gtk/initrd.gz /install.amd/gtk/zethro-skin.cpio\n";
-    try testing.expectEqual(@as(usize, 5), std.mem.count(u8, g, both));
+    try testing.expectEqual(@as(usize, 6), std.mem.count(u8, g, both));
     const m = try render(
         isolinuxMenu,
         .{Menu{ .edition = .server, .testing = true, .version = "0.8" }},
@@ -382,4 +393,8 @@ test "the product preseed answers the package questions of stage 1 (03-installer
     defer testing.allocator.free(text);
     try testing.expect(has(text, "\niperf3 iperf3/start_daemon boolean false\n"));
     try testing.expect(has(text, "\nsysstat sysstat/enable boolean true\n"));
+}
+
+test {
+    _ = @import("imagefiles_entries_test.zig");
 }

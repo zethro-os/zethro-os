@@ -1,0 +1,119 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 George Vasilache <george@zethro.pro>
+//! Tests of the installer's scripts of D10.10 (03-installer IN-14, IN-17 to IN-21): question
+//! 5, the order of the questions, the custom partitioning entries and their guard, the title.
+//! Kept apart from `installer_test.zig` so each file stays within STANDARD CS-04.
+
+const std = @import("std");
+
+const testing = std.testing;
+
+fn inOrder(text: []const u8, order: []const []const u8) !void {
+    var at: usize = 0;
+    for (order) |want| {
+        const i = std.mem.indexOfPos(u8, text, at, want) orelse {
+            std.debug.print("missing in order: {s}\n", .{want});
+            return error.Missing;
+        };
+        at = i + want.len;
+    }
+}
+
+test "question 5: the units of zethro-di, one whole unit for partman-auto (03 IN-17)" {
+    const encrypt = @embedFile("preseed_encrypt");
+    try inOrder(encrypt, &.{
+        "db_input critical zethro/encrypt",
+        "/tmp/zethro-di disks",
+        "db_subst zethro/disk CHOICES \"$codes\"\n",
+        "db_subst zethro/disk DESCRIPTIONS \"$descs\"\n",
+        "db_input critical zethro/disk",
+        "db_set partman-auto/disk \"$disk\"\n",
+    });
+    // No unit: the reason, and partman stops; the answer only from the listed units.
+    try testing.expect(std.mem.indexOf(u8, encrypt, "db_input critical zethro/no-disk") != null);
+    try testing.expect(std.mem.indexOf(u8, encrypt, "case \", $codes, \" in") != null);
+    // Neither of partman's own questions of the disk is answered or asked any more.
+    try testing.expect(std.mem.indexOf(u8, encrypt, "init_automatically_partition") == null);
+    try testing.expect(std.mem.indexOf(u8, encrypt, "select_disk") == null);
+    const templates = @embedFile("zethro_templates");
+    const at = std.mem.indexOf(u8, templates, "Template: zethro/disk\n").?;
+    const end = std.mem.indexOfPos(u8, templates, at, "\n\n") orelse templates.len;
+    const stanza = templates[at..end];
+    try testing.expect(std.mem.indexOf(u8, stanza, "\nType: select\n") != null);
+    try testing.expect(std.mem.indexOf(u8, stanza, "\nChoices-C: ${CHOICES}\n") != null);
+    try testing.expect(std.mem.indexOf(u8, stanza, "\nChoices: ${DESCRIPTIONS}\n") != null);
+    // The one line under the title (decision of the project owner, D10.10).
+    const line = "\n Choose the drive for Zethro OS. The whole drive will be used. Nothing is\n" ++
+        " written until the last question.\n";
+    try testing.expect(std.mem.indexOf(u8, stanza, line) != null);
+    // IN-06: the test overlay answers question 5 with the cells' first disk.
+    const t = @embedFile("preseed_test");
+    try testing.expect(std.mem.indexOf(u8, t, "d-i zethro/disk string /dev/vda\n") != null);
+    try testing.expect(std.mem.indexOf(u8, t, "partman-auto/disk") == null);
+}
+
+test "nothing written before the last question: 4, 5, the passphrase, 6 (03 IN-21)" {
+    const encrypt = @embedFile("preseed_encrypt");
+    try inOrder(encrypt, &.{
+        "db_input critical zethro/encrypt",
+        "db_input critical zethro/disk",
+        "db_input critical partman-crypto/passphrase\n",
+        "db_input critical partman-crypto/passphrase-again\n",
+        "sh /cdrom/preseed/sshkey.sh ask",
+        "db_set partman-auto/method",
+    });
+    // The passphrase checked as partman-crypto checks it, then left answered and seen.
+    for ([_][]const u8{
+        "partman-crypto/passphrase-empty",
+        "partman-crypto/passphrase-mismatch",
+        "partman-crypto/weak_passphrase",
+        "-lt 8",
+        "db_fset partman-crypto/passphrase seen true",
+    }) |want| try testing.expect(std.mem.indexOf(u8, encrypt, want) != null);
+    // Question 6 asked before partman and written by the late command.
+    const key = @embedFile("preseed_sshkey");
+    try testing.expect(std.mem.indexOf(u8, key, "\task)") != null);
+    try testing.expect(std.mem.indexOf(u8, key, "\twrite)") != null);
+}
+
+test "the custom partitioning entries: partman's menu in place of question 5 (03 IN-18)" {
+    const encrypt = @embedFile("preseed_encrypt");
+    try inOrder(encrypt, &.{
+        "cp /cdrom/preseed/bootdev.sh /lib/partman/finish.d/30zethro_bootdev\n",
+        "*\" zethro/custom=true \"*) custom=true ;;",
+        "db_input critical zethro/encrypt",
+        "sh /cdrom/preseed/sshkey.sh ask",
+        "if [ \"$custom\" = true ]; then\n",
+        "db_set partman-auto/method regular\n",
+        "db_set partman-auto/disk \"$first\"\n",
+        "partman-$firmware-custom-$kind.recipe",
+        "cp /cdrom/preseed/custom.sh /lib/partman/display.d/15zethro_custom\n",
+        "/lib/partman/choose_partition/35crypto/do_option.debian\n",
+        "cp /cdrom/preseed/custom.sh /lib/partman/check.d/06zethro_boot\n",
+        "db_fset partman/choose_partition seen false\n",
+    });
+    // No priority low: the custom entries ask what the plain entries ask.
+    try testing.expect(std.mem.indexOf(u8, encrypt, "debconf/priority") == null);
+    const custom = @embedFile("preseed_custom");
+    // The guard: a partition for encryption and no /boot is refused before the passphrase.
+    try inOrder(custom, &.{
+        "/boot",
+        "db_input critical zethro/crypto-no-boot",
+        "exec /lib/partman/choose_partition/35crypto/do_option.debian",
+    });
+    try testing.expect(std.mem.indexOf(u8, custom, "crypto_prepare_method") != null);
+    const templates = @embedFile("zethro_templates");
+    try testing.expect(std.mem.indexOf(u8, templates, "Template: zethro/crypto-no-boot\n") != null);
+    // IN-14: no entry asks the security options; a preseeded answer is taken.
+    const options = @embedFile("preseed_options");
+    try testing.expect(std.mem.indexOf(u8, options, "db_input") == null);
+    try testing.expect(std.mem.indexOf(u8, options, "db_get zethro/options") != null);
+}
+
+test "the main menu's title names Zethro OS (03 IN-19)" {
+    const t = @embedFile("title_templates");
+    try testing.expect(std.mem.startsWith(u8, t, "Template: debian-installer/main-menu-title\n"));
+    const title = "\nDescription: Zethro OS installer main menu\n";
+    try testing.expect(std.mem.indexOf(u8, t, title) != null);
+    try testing.expect(std.mem.indexOf(u8, t, "Debian") == null);
+}

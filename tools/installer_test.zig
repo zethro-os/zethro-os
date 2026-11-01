@@ -201,7 +201,7 @@ test "the six questions by debconf name (03-installer sec. 2)" {
         .{ 2, "keyboard-configuration/xkb-keymap" }, .{ 3, "passwd/user-fullname" },
         .{ 3, "passwd/username" },                   .{ 3, "passwd/user-password-again" },
         .{ 4, "zethro/encrypt" },                    .{ 4, "partman-crypto/passphrase" },
-        .{ 4, "partman-crypto/weak_passphrase" },    .{ 5, "partman-auto/select_disk" },
+        .{ 4, "partman-crypto/weak_passphrase" },    .{ 5, "zethro/disk" },
         .{ 6, "zethro/ssh-key" },                    .{ 6, "zethro/ssh-key-invalid" },
     };
     for (named) |n| try testing.expectEqual(@as(?u8, n[0]), sixQuestion(n[1]));
@@ -209,6 +209,8 @@ test "the six questions by debconf name (03-installer sec. 2)" {
         "partman-auto/init_automatically_partition", "netcfg/get_nameservers",
         "localechooser/countrylist",                 "grub-installer/choose_bootdev",
         "partman-crypto/confirm",                    "time/zones",
+        // 03 IN-17, D10.10: question 5 is Zethro's own; partman's is never asked.
+        "partman-auto/select_disk",
     };
     for (others) |o| try testing.expectEqual(@as(?u8, null), sixQuestion(o));
 }
@@ -314,7 +316,11 @@ test "scrub keeps every line but the debconf protocol, so no answer is left" {
 
 test "the templates define the questions of the six that are Zethro's own" {
     const templates = @embedFile("zethro_templates");
-    for ([_][]const u8{ "zethro/encrypt", "zethro/ssh-key", "zethro/ssh-key-invalid" }) |t| {
+    const own = [_][]const u8{
+        "zethro/encrypt", "zethro/disk",            "zethro/no-disk",
+        "zethro/ssh-key", "zethro/ssh-key-invalid",
+    };
+    for (own) |t| {
         const line = try std.mem.concat(testing.allocator, u8, &.{ "Template: ", t, "\n" });
         defer testing.allocator.free(line);
         try testing.expect(std.mem.indexOf(u8, templates, line) != null);
@@ -354,37 +360,19 @@ test "the security options: a multiselect of substituted choices, no default (IN
     try testing.expect(std.mem.indexOf(u8, stanza, "\nChoices-C: ${CHOICES}\n") != null);
     try testing.expect(std.mem.indexOf(u8, stanza, "\nChoices: ${DESCRIPTIONS}\n") != null);
     try testing.expect(std.mem.indexOf(u8, stanza, "\nDefault:") == null);
-    // IN-14: asked at partitioning; the chosen options' packages through pkgsel/include, so
+    // IN-14: taken at partitioning; the chosen options' packages through pkgsel/include, so
     // Debian's package selection installs them from the image; no apt-install, no mount.
     const script = @embedFile("preseed_options");
-    try testing.expect(std.mem.indexOf(u8, script, "db_input low zethro/options") != null);
     try testing.expect(std.mem.indexOf(u8, script, "db_set pkgsel/include") != null);
     try testing.expect(std.mem.indexOf(u8, script, "apt-install") == null);
     try testing.expect(std.mem.indexOf(u8, script, "mount") == null);
     // The edition by allow-list, and the file written only in the late command's mode.
     try testing.expect(std.mem.indexOf(u8, script, "\tdesktop | server) edition=$2 ;;") != null);
     try testing.expect(std.mem.indexOf(u8, script, "write)") != null);
-    // Asked at priority low by the expert entry alone, so it is none of the six.
+    // Asked by no entry from D10.10, so it is none of the six.
     try testing.expect(sixQuestion("zethro/options") == null);
 }
 
-test "the expert entry leaves partitioning to the user (03 IN-08, D10.8)" {
-    const encrypt = @embedFile("preseed_encrypt");
-    // At priority low: the hook of IN-15 first, then no question 4, no method, the menu open.
-    const order = [_][]const u8{
-        "cp /cdrom/preseed/bootdev.sh /lib/partman/finish.d/30zethro_bootdev\n",
-        "db_get debconf/priority\n",
-        "if [ \"$RET\" = low ]; then\n",
-        "db_fset partman/choose_partition seen false\n",
-        "exit 0\n",
-        "db_input critical zethro/encrypt",
-    };
-    var at: usize = 0;
-    for (order) |want| {
-        const i = std.mem.indexOfPos(u8, encrypt, at, want) orelse {
-            std.debug.print("missing in order: {s}\n", .{want});
-            return error.Missing;
-        };
-        at = i + want.len;
-    }
+test {
+    _ = @import("installer_flow_test.zig");
 }

@@ -18,7 +18,8 @@ It comes in two editions, each an installer image:
 | **Desktop** | A personal computer: the Xfce desktop with the Zethro theme, a web browser, files, an editor, an image viewer, a document reader |
 | **Server** | A machine you reach over the network: no desktop, SSH by key, the firewall closed but for SSH |
 
-Both run on 64-bit x86 computers, with UEFI (Secure Boot included) or a classic BIOS.
+Both run on 64-bit x86 computers, Intel processors since 2008 and AMD processors since 2011,
+with UEFI (Secure Boot included) or a classic BIOS.
 
 ## What is in 1.0
 
@@ -83,9 +84,6 @@ problems below, and 1.0.1 fixes them. If you never saw 1.0.0, read this section 
 
 ## Known limitations
 
-- **The processor.** Zethro's own programs need a 64-bit x86 processor with the x86-64-v3
-  instruction set (AVX2 among them), found in most processors made since about 2015. The
-  installer runs one of them too, so an older processor cannot install Zethro OS.
 - **Memory and disk.** The editions are tested with 2 GiB of memory for the server and 8 GiB
   for the desktop; an installed server uses under 2.5 GiB of disk, a desktop under 6 GiB.
   The installer uses the whole disk unless you choose custom partitioning.

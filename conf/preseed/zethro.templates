@@ -7,6 +7,27 @@ Description: Encrypt the disk?
  .
  Without encryption, anyone who holds the disk can read it.
 
+Template: zethro/disk
+Type: select
+Choices-C: ${CHOICES}
+Choices: ${DESCRIPTIONS}
+Description: Drive:
+ Choose the drive for Zethro OS. The whole drive will be used. Nothing is
+ written until the last question.
+
+Template: zethro/no-disk
+Type: error
+Description: No drive to install on
+ No drive was found besides the installation medium. Connect a drive and
+ start the installation again.
+
+Template: zethro/crypto-no-boot
+Type: error
+Description: /boot is needed outside the encrypted volume
+ The computer starts from /boot before the passphrase is asked, so an
+ encrypted / needs a partition mounted on /boot that is not encrypted. Create
+ one, or keep the proposed one, then configure the encrypted volumes.
+
 Template: zethro/ssh-key
 Type: string
 Description: SSH public key (optional):

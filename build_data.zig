@@ -8,6 +8,9 @@
 pub const files = [_][2][]const u8{
     // 03-installer IN-01: the recipe under test is the repository's own file.
     .{ "partman_recipe", "conf/preseed/partman.recipe" },
+    // 03-installer IN-18: the custom partitioning entries' recipes.
+    .{ "partman_custom_plain", "conf/preseed/partman-custom-plain.recipe" },
+    .{ "partman_custom_crypto", "conf/preseed/partman-custom-crypto.recipe" },
     .{ "list_server", "conf/packages/server.list" },
     .{ "list_server_only", "conf/packages/server-only.list" },
     .{ "list_desktop", "conf/packages/desktop.list" },
@@ -28,6 +31,13 @@ pub const files = [_][2][]const u8{
     .{ "preseed_screens", "conf/preseed/screens.cfg" },
     .{ "preseed_encrypt", "conf/preseed/encrypt.sh" },
     .{ "preseed_bootdev", "conf/preseed/bootdev.sh" },
+    .{ "preseed_custom", "conf/preseed/custom.sh" },
+    .{ "preseed_disk", "conf/preseed/disk.sh" },
+    .{ "preseed_passphrase", "conf/preseed/passphrase.sh" },
+    .{ "preseed_cryptboot", "conf/preseed/cryptboot.sh" },
+    .{ "preseed_prepare", "conf/preseed/prepare.sh" },
+    .{ "preseed_sshkey", "conf/preseed/sshkey.sh" },
+    .{ "title_templates", "conf/preseed/title.templates" },
     .{ "preseed_options", "conf/preseed/options.sh" },
     .{ "theme_mark", "theme/mark/zethro-mark.svg" },
     .{ "conf_grub_dropin", "conf/grub/zethro.cfg" },

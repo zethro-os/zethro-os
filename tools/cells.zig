@@ -11,7 +11,7 @@ pub const Firmware = enum { uefi, bios };
 pub const Edition = enum { server, desktop };
 /// MX-11: a fresh install, from the previous release (MX-12), the update cell (MX-10), a
 /// screenshot cell (MX-16), or the options cell (MX-17).
-pub const Path = enum { fresh, previous, update, screens, options };
+pub const Path = enum { fresh, previous, update, screens, custom, options };
 
 pub const max_name = 64;
 
@@ -132,7 +132,8 @@ pub const full = blk: {
     break :blk out;
 };
 
-/// 09-testing sec. 2: the quick matrix of `zig build check`, its update cell last (MX-10).
+/// 09-testing sec. 2: the quick matrix of `zig build check`: two fresh cells, from D10.10 the
+/// four entries' screens (MX-16), its update cell last (MX-10).
 pub const quick = [_]Cell{
     .{
         .firmware = .uefi,
@@ -150,6 +151,10 @@ pub const quick = [_]Cell{
         .static = true,
         .path = .fresh,
     },
+    screens[0],
+    screens[2],
+    custom[0],
+    custom[1],
     .{
         .firmware = .uefi,
         .edition = .server,
@@ -157,6 +162,27 @@ pub const quick = [_]Cell{
         .encrypted = true,
         .static = false,
         .path = .update,
+    },
+};
+
+/// MX-16, D10.10: the custom cells, the plain DHCP images of both editions on UEFI, each with
+/// its entry's partition menu.
+pub const custom = [_]Cell{
+    .{
+        .firmware = .uefi,
+        .edition = .server,
+        .memory_gib = 2,
+        .encrypted = false,
+        .static = false,
+        .path = .custom,
+    },
+    .{
+        .firmware = .uefi,
+        .edition = .desktop,
+        .memory_gib = 8,
+        .encrypted = false,
+        .static = false,
+        .path = .custom,
     },
 };
 
@@ -195,11 +221,11 @@ pub const options = [_]Cell{.{
 
 /// MX-15: the cells of the nightly run and its report, the 30, the screenshot cells, the
 /// options cell.
-pub const nightly = full ++ screens ++ options;
+pub const nightly = full ++ screens ++ custom ++ options;
 
 /// Every cell with an expectation file: the full, the quick, the screenshot and the options
 /// cells; the quick matrix's fresh cells are also in the full one, so a name may come twice.
-pub const all = full ++ quick ++ screens ++ options;
+pub const all = full ++ quick ++ screens ++ custom ++ options;
 
 /// The loopback port of a cell's SSH: one per cell, so cells at once never share one.
 pub fn port(index: usize) u16 {

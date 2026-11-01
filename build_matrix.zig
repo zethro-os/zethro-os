@@ -149,7 +149,7 @@ fn cellRun(c: *Ctx, cell: cells.Cell, index: usize, out: []const u8, repo: []con
     const timeout: []const u8 = switch (cell.path) {
         .fresh => if (cell.edition == .desktop) "2400" else "1500",
         .previous, .update => "2400",
-        .screens => "900",
+        .screens, .custom => "900",
         .options => "2400",
     };
     const run = b.addRunArtifact(c.t.matrix);
@@ -178,8 +178,8 @@ fn cellRun(c: *Ctx, cell: cells.Cell, index: usize, out: []const u8, repo: []con
     // IN-06: the passphrase kept beside the key; MX-08: the static address.
     if (cell.encrypted) run.addArgs(&.{ "--passphrase", b.fmt("{s}/passphrase", .{keys}) });
     if (cell.static) run.addArgs(&.{ "--guest", "10.0.2.20" });
-    // MX-16: a second empty disk, so the installer asks for the disk.
-    if (cell.path == .screens) run.addArgs(&.{ "--disks", "2" });
+    // MX-16: a second empty disk, so the installer lists two units.
+    if (cell.path == .screens or cell.path == .custom) run.addArgs(&.{ "--disks", "2" });
     if (cell.path == .options) run.addArgs(&.{ "--usb", "xhci" });
     if (c.serve_install == null) c.serve_install = &b.addInstallArtifact(c.t.serve, .{}).step;
     run.step.dependOn(c.serve_install.?);

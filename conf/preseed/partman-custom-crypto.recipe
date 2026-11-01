@@ -1,0 +1,26 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 George Vasilache <george@zethro.pro>
+# Recipe of the custom partitioning entries when question 4 is yes (03-installer IN-01,
+# IN-18), in partman-auto's recipe format, as conf/preseed/partman.recipe: the EFI system
+# partition or the BIOS boot partition and /boot of IN-01, outside LVM; then one partition for
+# encryption, the rest of the unit, on which the user places / once it is open.
+# tools/partman_custom_test.zig tests it, 16 GiB to 8 TiB.
+
+zethro-custom-crypto ::
+
+# IN-01: EFI system partition, 512 MiB, UEFI only.
+uefi: 538 538 538 free
+	$iflabel{ gpt } $reusemethod{ } method{ efi } format{ } .
+
+# IN-01: BIOS boot partition for GRUB on a GPT disk, BIOS only.
+bios: 1 1 1 free
+	$iflabel{ gpt } $reusemethod{ } method{ biosgrub } .
+
+# IN-01: /boot, 1 GiB, ext4.
+1074 1074 1074 ext4
+	method{ format } format{ }
+	use_filesystem{ } filesystem{ ext4 } mountpoint{ /boot } .
+
+# IN-18: the rest of the unit, one partition for encryption.
+8000 10000 -1 free
+	method{ crypto } .

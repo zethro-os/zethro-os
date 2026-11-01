@@ -49,11 +49,11 @@ const cells = @import("tools/cells.zig");
 const matrix_conf: struct { previous: []const u8 } = @import("conf/matrix.zon");
 
 pub fn build(b: *std.Build) void {
-    // LG-01: binaries target x86-64-v3; A7: ReleaseSafe keeps the safety checks on.
+    // LG-01: the shipped binaries target x86-64-v2; A7: ReleaseSafe keeps the safety checks on.
     const target = b.standardTargetOptions(.{ .default_target = .{
         .cpu_arch = .x86_64,
         .os_tag = .linux,
-        .cpu_model = .{ .explicit = &std.Target.x86.cpu.x86_64_v3 },
+        .cpu_model = .{ .explicit = &std.Target.x86.cpu.x86_64_v2 },
     } });
     const optimize: std.builtin.OptimizeMode = .ReleaseSafe;
     var paths: Paths = .options(b);

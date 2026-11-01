@@ -1,6 +1,6 @@
 # Zethro OS Requirements Specification
 
-Revision 31, 2026-10-31. Location: `docs/REQUIREMENTS.md`.
+Revision 32, 2026-11-01. Location: `docs/REQUIREMENTS.md`.
 
 Zethro OS is a Debian-based system for desktops and servers. It is minimal, secure by
 default, familiar to a mouse user, complete for a developer at first boot, with a
@@ -60,7 +60,7 @@ order it is built is in `docs/execution_plan.md`.
 | D-09 | Pipeline: images are built from a locked package list by `zig build` on a build machine, reproducibly (same inputs, same bytes), boot-tested in QEMU in a matrix, signed, and published with checksums; an apt repository `zethro` holds the Zethro packages; releases follow Debian point releases within one week. | S-09. | S-09 |
 | D-10 | Editions: `desktop` (Xfce, full set) and `server` (no desktop, same tools and baseline). One build, two package lists. | Servers and the Core need the same base without a desktop. | S-10 |
 | D-11 | Releases: 0.1 to 0.9 build the system; 1.0 is the first public release with the website; 2.0 adds the live installer, the Core preinstalled and tuned kernel editions. | Reuses the Zethro release discipline. | S-11 |
-| D-12 | Repository of record on GitHub (organisation `zethro-os`, Team plan, private until 1.0, protected `main`); two identical build hosts, Orbi offshore and Fury at home (described in `docs/PROCESS.md`), continue the same work from the last push; a home mirror receives nightly bundles. | Two locations, one origin, never one copy. | S-09 |
+| D-12 | Repository of record on GitHub (organisation `zethro-os`, Team plan, private until 1.0, protected `main`); two identical build hosts, A away from home and B at home (described in `docs/PROCESS.md`), continue the same work from the last push; a backup host at home receives nightly bundles. | Two locations, one origin, never one copy. | S-09 |
 | D-13 | Name: Zethro OS. Editions are named by purpose, never by a hardware vendor. | Trademark hygiene. | - |
 
 ## 3. Releases
@@ -252,3 +252,4 @@ order it is built is in `docs/execution_plan.md`.
 | 29 | 2026-10-30 | States after D10.1: R-RT-01, R-SEC-10 done. No requirement text changed |
 | 30 | 2026-10-30 | States after D10.2: R-PIPE-06 done by its rehearsal. No requirement text changed |
 | 31 | 2026-10-31 | By decision of the project owner (D10.8): R-DOC-01 names the copyright line after the SPDX line. No requirement changes state |
+| 32 | 2026-11-01 | By decision of the project owner (D10.9): D-12 names the build hosts by role. No requirement changes state |

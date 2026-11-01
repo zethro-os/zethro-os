@@ -46,8 +46,8 @@ kernel project, kept as they are; this document restates what the distribution n
 | D10.9 | 1.0.1 | The documents on the system: `zethro-doc`, a copyright file in every package; the favicon; neutral host names | S | `in progress` |
 | D20.x | 2.0 | Live installer; Core preinstalled; kernel editions | - | `planned` |
 
-Size: S two hours, M one day, L three days of working time (`docs/PROCESS.md` rule 14). The next
-increment is the first row not `accepted`.
+Size: S small, M medium, L large, from the scope (`docs/PROCESS.md` rule 14). The next increment
+is the first row not `accepted`.
 
 ## 2. Working rules
 

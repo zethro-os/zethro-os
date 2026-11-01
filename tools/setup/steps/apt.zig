@@ -7,10 +7,8 @@
 //! lists no longer name are purged. Nothing is removed silently (ST-12): installs run with
 //! `--no-remove`, and a purge runs only when its simulation removes exactly the packages it names.
 //! Without the network, what neither the system nor the pool holds is recorded in
-//! `/var/lib/zethro/pending.list` and the next run tries again (ST-05).
-//!
-//! The `zethro` repository and its key arrive with D07.1 (decision of D02.1); packages this
-//! repository builds are skipped until their increments, as the image builder skips them.
+//! `/var/lib/zethro/pending.list` and the next run tries again (ST-05). A listed `zethro-*`
+//! package the system lacks comes from the zethro source the updater reached (ST-19).
 //!
 //! Invariants: no pool file is given to apt before every file of the lock matched its
 //! SHA-256 (SC-03); package names come from the compiled-in lists or the lock, both
@@ -58,6 +56,20 @@ pub const step_def: step.Step = .{ .name = "apt", .check = check, .apply = apply
 /// without this repository's own packages; then those of the chosen options (PK-06).
 pub fn names(c: *step.Ctx) ![]const []const u8 {
     var out: std.ArrayList([]const u8) = .empty;
+    try listed(c, &out, false);
+    try out.appendSlice(c.arena, try choices.packages(c.arena, try choices.read(c)));
+    return out.items;
+}
+
+/// ST-19: this repository's own packages the lists name, `zethro-*`, in list order.
+pub fn zethroNames(c: *step.Ctx) ![]const []const u8 {
+    var out: std.ArrayList([]const u8) = .empty;
+    try listed(c, &out, true);
+    return out.items;
+}
+
+/// The list entries, Zethro's own (`zethro`) or the others.
+fn listed(c: *step.Ctx, out: *std.ArrayList([]const u8), zethro: bool) !void {
     var files: std.ArrayList([]const u8) = .empty;
     const edition = std.meta.stringToEnum(pkglist.Edition, @tagName(c.edition)).?;
     try files.appendSlice(c.arena, pkglist.listsOf(edition));
@@ -68,11 +80,10 @@ pub fn names(c: *step.Ctx) ![]const []const u8 {
         const list = try pkglist.parse(c.arena, try listText(files.items[i]), &line_no);
         if (list.includes_server) try files.append(c.arena, "server.list");
         for (list.entries) |e| {
-            if (!std.mem.startsWith(u8, e.name, "zethro-")) try out.append(c.arena, e.name);
+            const own = std.mem.startsWith(u8, e.name, "zethro-");
+            if (own == zethro) try out.append(c.arena, e.name);
         }
     }
-    try out.appendSlice(c.arena, try choices.packages(c.arena, try choices.read(c)));
-    return out.items;
 }
 
 /// The lists compiled in (ST-08), by their file names.
@@ -120,6 +131,7 @@ pub fn check(c: *step.Ctx) !bool {
     const want = try names(c);
     const have = try installedPackages(c);
     for (want) |n| if (!have.contains(n)) return false;
+    for (try zethroNames(c)) |n| if (!have.contains(n)) return false;
     const rec = try c.read(record) orelse return false;
     return std.mem.eql(u8, rec, try recordText(c, want));
 }
@@ -145,6 +157,8 @@ pub fn apply(c: *step.Ctx) !void {
         const list = if (online or local.names.contains(n)) &argv else &later;
         try list.append(c.arena, n);
     }
+    // ST-19: a newly listed Zethro package, from the zethro source the updater just reached.
+    for (try zethroNames(c)) |n| if (!have.contains(n)) try argv.append(c.arena, n);
     try argv.appendSlice(c.arena, local.debs);
     if (argv.items.len > fixed) _ = try c.must(argv.items);
     try purge(c, want, &have);
@@ -248,6 +262,7 @@ fn installed(t: *fake.Root, missing: []const []const u8) !void {
         if (std.mem.eql(u8, n, "systemd")) continue;
         try out.writer.print("{s} 1 installed\n", .{n});
     }
+    for (try zethroNames(&t.ctx)) |n| try out.writer.print("{s} 1 installed\n", .{n});
     try out.writer.writeAll("systemd 257.7-1 installed\nifupdown 0.8 installed\n");
     try t.fake.on("dpkg-query", .{ .ok = true, .stdout = out.written(), .stderr = "" });
     try t.fake.on("dpkg --compare-versions 257.7-1 lt 257.13-1~deb13u1", .{
@@ -262,25 +277,6 @@ fn pool(t: *fake.Root) !void {
     try t.write(pool_dir ++ "/pool.lock", lock_text);
     try t.write(pool_dir ++ "/netplan.io_1.1.2-7_amd64.deb", "abc");
     try t.write(pool_dir ++ "/systemd_257.13-1~deb13u1_amd64.deb", "abc");
-}
-
-test "names: the edition's lists and the firmware's boot loader, without zethro-*" {
-    var t = try fake.Root.init();
-    defer t.deinit();
-    t.ctx.firmware = .uefi;
-    const n = try names(&t.ctx);
-    var has_shim = false;
-    var has_fail2ban = false;
-    for (n) |x| {
-        try testing.expect(!std.mem.startsWith(u8, x, "zethro-"));
-        try testing.expect(!std.mem.eql(u8, x, "grub-pc"));
-        has_shim = has_shim or std.mem.eql(u8, x, "shim-signed");
-        has_fail2ban = has_fail2ban or std.mem.eql(u8, x, "fail2ban");
-    }
-    try testing.expect(has_shim and has_fail2ban);
-    t.ctx.edition = .desktop;
-    t.ctx.firmware = .bios;
-    for (try names(&t.ctx)) |x| try testing.expect(!std.mem.eql(u8, x, "fail2ban"));
 }
 
 test "apply installs the missing packages and the newer pool files, offline" {
@@ -317,12 +313,6 @@ test "apply installs the missing packages and the newer pool files, offline" {
         if (installs == null and std.mem.startsWith(u8, c, "apt-get install")) installs = i;
     }
     try testing.expect(given.? < installs.?);
-}
-
-test "selections: sysstat collects (07 HD-12)" {
-    try testing.expectEqualStrings("etc/zethro/debconf-selections", selections.path);
-    const answer = "\nsysstat sysstat/enable boolean true\n";
-    try testing.expect(std.mem.indexOf(u8, selections.body, answer) != null);
 }
 
 test "a pool file that does not match its lock stops the step before apt installs" {
@@ -386,4 +376,8 @@ test "a purge that would also remove a package it does not name stops before it 
     try t.fake.answer("apt-get -s purge", "Purg ifupdown [0.8]\nRemv ifupdown-extra [1]\n");
     try testing.expectError(error.UnexpectedRemoval, apply(&t.ctx));
     try testing.expect(!t.fake.called("apt-get purge -y"));
+}
+
+test {
+    _ = @import("apt_zethro_test.zig");
 }

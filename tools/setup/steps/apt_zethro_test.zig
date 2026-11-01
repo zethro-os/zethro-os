@@ -61,3 +61,28 @@ test "ST-19: every listed Zethro package installed, nothing to do for them" {
     try apt.apply(&t.ctx);
     try testing.expect(!t.fake.called("apt-get install"));
 }
+
+test "selections: sysstat collects (07 HD-12)" {
+    try testing.expectEqualStrings("etc/zethro/debconf-selections", apt.selections.path);
+    const answer = "\nsysstat sysstat/enable boolean true\n";
+    try testing.expect(std.mem.indexOf(u8, apt.selections.body, answer) != null);
+}
+
+test "names: the edition's lists and the firmware's boot loader, without zethro-*" {
+    var t = try fake.Root.init();
+    defer t.deinit();
+    t.ctx.firmware = .uefi;
+    const n = try apt.names(&t.ctx);
+    var has_shim = false;
+    var has_fail2ban = false;
+    for (n) |x| {
+        try testing.expect(!std.mem.startsWith(u8, x, "zethro-"));
+        try testing.expect(!std.mem.eql(u8, x, "grub-pc"));
+        has_shim = has_shim or std.mem.eql(u8, x, "shim-signed");
+        has_fail2ban = has_fail2ban or std.mem.eql(u8, x, "fail2ban");
+    }
+    try testing.expect(has_shim and has_fail2ban);
+    t.ctx.edition = .desktop;
+    t.ctx.firmware = .bios;
+    for (try apt.names(&t.ctx)) |x| try testing.expect(!std.mem.eql(u8, x, "fail2ban"));
+}

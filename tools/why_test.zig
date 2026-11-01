@@ -164,3 +164,38 @@ test "citation: past the copyright line of D10.8 (ZW-01)" {
         "<george@zethro.pro>\n# 03-installer ST-08: stage 2.\n[Unit]\n";
     try testing.expectEqualStrings("03-installer ST-08: stage 2.", why.citation(text).?);
 }
+
+test "chapterNumber: the number a citation begins with (ZW-06)" {
+    try testing.expectEqualStrings("03", why.chapterNumber("03-installer ST-08: stage 2.").?);
+    try testing.expectEqualStrings("06", why.chapterNumber("06 NP-01: DHCPv6 replies.").?);
+    for ([_][]const u8{ "", "3-x", "ST-08", "123-x", "05: x", "ab-cd" }) |c|
+        try testing.expect(why.chapterNumber(c) == null);
+}
+
+test "chapterFile: the installed chapter of a number (ZW-06)" {
+    const names = [_][]const u8{ "02-base.md", "03-installer.md", "03-notes.txt", "13-x.md" };
+    try testing.expectEqualStrings("03-installer.md", why.chapterFile(&names, "03").?);
+    try testing.expectEqualStrings("02-base.md", why.chapterFile(&names, "02").?);
+    try testing.expect(why.chapterFile(&names, "01") == null);
+    try testing.expect(why.chapterFile(&names, "1") == null);
+}
+
+test "definesRule: a table line that begins with the rule (ZW-06)" {
+    const chapter = "## 2\n\n| ID | Rule |\n|---|---|\n| SS-01 | SSH on port 22. |\n" ++
+        "| SS-02 | See SS-01. |\n";
+    try testing.expect(why.definesRule(chapter, "SS-01"));
+    try testing.expect(why.definesRule(chapter, "SS-02"));
+    try testing.expect(!why.definesRule(chapter, "SS-0"));
+    try testing.expect(!why.definesRule("x | SS-03 | y\n", "SS-03"));
+    try testing.expect(!why.definesRule(chapter, ""));
+}
+
+test "writeChapter: the last line of a Zethro answer (ZW-06)" {
+    var w: std.Io.Writer.Allocating = .init(testing.allocator);
+    defer w.deinit();
+    try why.writeChapter(&w.writer, "03-installer.md");
+    try testing.expectEqualStrings(
+        "  chapter /usr/share/doc/zethro/spec/03-installer.md\n",
+        w.written(),
+    );
+}

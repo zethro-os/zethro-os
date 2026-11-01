@@ -137,9 +137,9 @@ fn stagePool(
         .cache_pool = try join(arena, o.cache, "archive/pool"),
         .mirror = pin.mirror,
         .debs = if (o.theme) |t|
-            &.{ o.setup, o.doctor, o.examples, o.keyring, o.update, t }
+            &.{ o.setup, o.doctor, o.examples, o.keyring, o.update, o.docs, t }
         else
-            &.{ o.setup, o.doctor, o.examples, o.keyring, o.update },
+            &.{ o.setup, o.doctor, o.examples, o.keyring, o.update, o.docs },
         .archives = extras,
         .cache_upstream = try join(arena, o.cache, "archive/upstream"),
         .out = try join(arena, stage, "zethro/pool"),

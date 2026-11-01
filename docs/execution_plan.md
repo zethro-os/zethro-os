@@ -1,6 +1,6 @@
 # Zethro OS Execution Plan
 
-Revision 65, 2026-10-31. Location: `docs/execution_plan.md`.
+Revision 66, 2026-11-01. Location: `docs/execution_plan.md`.
 
 The order in which Zethro OS is built and how each piece is checked and accepted. The
 working rules, the secure coding checklist and the test method are those of the Zethro
@@ -42,11 +42,12 @@ kernel project, kept as they are; this document restates what the distribution n
 | D10.5 | 1.0.1 | Wi-Fi migration; stage 2 hardens before the network and finishes every step | S | `accepted` |
 | D10.6 | 1.0.1 | The system names itself: `zethro why`, `os-release`, the boot entry; H1's findings | M | `accepted` |
 | D10.7 | 1.0.1 | The commands: `/usr/bin`, root, manual pages; the updater's two failures; the prompt's git | S | `accepted` |
-| D10.8 | 1.0.1 | Authorship: the copyright line, the manual pages' authors, the addresses; the expert entry's name | S | `review` |
+| D10.8 | 1.0.1 | Authorship: the copyright line, the manual pages' authors, the addresses; the expert entry's name | S | `accepted` |
+| D10.9 | 1.0.1 | The documents on the system: `zethro-doc`, a copyright file in every package; the favicon; neutral host names | S | `review` |
 | D20.x | 2.0 | Live installer; Core preinstalled; kernel editions | - | `planned` |
 
-Size: S two hours, M one day, L three days of working time (`docs/PROCESS.md` rule 14). The next
-increment is the first row not `accepted`.
+Size: S small, M medium, L large, from the scope (`docs/PROCESS.md` rule 14). The next increment
+is the first row not `accepted`.
 
 ## 2. Working rules
 
@@ -557,6 +558,27 @@ owner). Release 1.0.1 replaces the unsigned request of 1.0.0.
 |---|
 | T: the lint over the tree; unit tests; the full matrix |
 
+### D10.9 The documents on the system (1.0.1)
+
+| Field | Content |
+|---|---|
+| Read | 02 PK-16; 05 DV-01, ZW-01; 08 RP-08; `theme/mark/README.md`, `theme/LICENSES` |
+| Files | 02, 05, 08, the plan, `docs/PROCESS.md`, `docs/REQUIREMENTS.md` D-12, 01 sec. 4, `evidence/D10.4.md`; `conf/packages/server.list`; `tools/pkg.zig`, `tools/pkg_doc.zig`, `tools/why.zig`, `tools/why_run.zig`, `tools/image.zig`, `tools/image_build.zig`, `build_pkg.zig`, `build_matrix.zig` and their tests; `theme/render.py` |
+| Closes | - |
+| Security | SC-02, SC-11 |
+
+| # | Task |
+|---|---|
+| 1 | `zethro-doc`, architecture all: the specification in `/usr/share/doc/zethro/spec/`, the guides in `/usr/share/doc/zethro/guides/` (05 DV-06); in the pool, the repository and `server.list`, so both editions install it (02 PK-16). |
+| 2 | `zethro why` names the installed chapter of its answer (05 ZW-06). |
+| 3 | `/usr/share/doc/<name>/copyright` in the machine-readable format in every Zethro package, the theme's with the terms of `theme/LICENSES` (08 RP-09). |
+| 4 | `theme/render.py` writes `favicon.ico` with the three sizes the README names. |
+| 5 | The build hosts by role, without names, places or hardware, in `docs/PROCESS.md`, D-12 and 01 sec. 4; the build user's home in `evidence/D10.4.md` likewise; the sizes of `docs/PROCESS.md` rule 14 and of the plan without hours (decisions of the project owner, `evidence/sweep-1.0.md`). |
+
+| Evidence |
+|---|
+| T: unit tests; the packages' contents; the quick matrix; the full matrix |
+
 ### D20.x Release 2.0
 
 Live image with Calamares (R-INST-06), the Zethro Core preinstalled (R-RT-03), tuned
@@ -646,3 +668,4 @@ own plan exists.
 | 63 | 2026-10-31 | D10.6 in progress, release 1.0.1: the system names itself; H1's findings (decisions of the project owner) |
 | 64 | 2026-10-31 | D10.5 and D10.6 accepted (merged); D10.7 in progress: the commands, the updater's two failures, the prompt's git (decisions of the project owner) |
 | 65 | 2026-10-31 | D10.7 accepted (merged); D10.8 in progress: the copyright line, the manual pages' authors, the addresses, the expert entry's name (decisions of the project owner) |
+| 66 | 2026-11-01 | D10.8 accepted (merged); the shipped binaries on x86-64-v2 (merged); D10.9 in progress: `zethro-doc`, the copyright files, the favicon, neutral host names (decisions of the project owner) |

@@ -82,8 +82,9 @@ pub fn pkgRun(
         run.addArtifactArg(exe);
         tools.dependOn(&run.step);
     }
-    // 05 DV-01: the examples, files of the repository only.
+    // 05 DV-01: the examples, files of the repository only; 05 DV-06: the documents.
     tools.dependOn(&pkgCall(b, tool, "zethro-examples", version, "zig-out/pkg", &.{}).step);
+    tools.dependOn(&pkgCall(b, tool, "zethro-doc", version, "zig-out/pkg", &.{}).step);
     // 04 TH-01: the theme package from the tree of `zig build theme`.
     const tree = &.{ "--tree", "zig-out/theme" };
     const run = pkgCall(b, tool, "zethro-theme", version, "zig-out/pkg", tree);
@@ -110,7 +111,7 @@ pub fn pkgCall(
     run.addArgs(extra);
     run.has_side_effects = true;
     var arch: []const u8 = "amd64";
-    for ([_][]const u8{ "-theme", "-examples", "-keyring" }) |s| {
+    for ([_][]const u8{ "-theme", "-examples", "-keyring", "-doc" }) |s| {
         if (std.mem.endsWith(u8, name, s)) arch = "all";
     }
     run.expectStdOutMatch(b.fmt("pkg: {s}/{s}_{s}_{s}.deb\n", .{ out, name, version, arch }));
@@ -131,6 +132,7 @@ fn testNext(b: *std.Build, p: Pkg, cache: []const u8, url: []const u8) *Step {
         step.dependOn(&run.step);
     }
     step.dependOn(&pkgCall(b, p.tool, "zethro-examples", version, out, &.{}).step);
+    step.dependOn(&pkgCall(b, p.tool, "zethro-doc", version, out, &.{}).step);
     const theme = pkgCall(b, p.tool, "zethro-theme", version, out, &.{ "--tree", "zig-out/theme" });
     theme.step.dependOn(p.skin_step);
     step.dependOn(&theme.step);

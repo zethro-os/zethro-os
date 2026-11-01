@@ -1,6 +1,6 @@
 # 01 Overview
 
-Specification chapter 1. Revision 6, 2026-10-23.
+Specification chapter 1. Revision 7, 2026-11-01.
 
 What Zethro OS is made of, where each question is answered, the error policy, the budgets
 and the conventions every chapter follows.
@@ -58,9 +58,9 @@ edition without the desktop layer.
 | Full QEMU matrix | 3 h | R-PIPE-03 |
 | Lynis hardening index | 80 | R-SEC-06 |
 
-Reference box: a machine of the Orbi class in `docs/PROCESS.md` (i7-14650HX, 32 GB, NVMe). A QEMU
-cell is not the reference box; a budget marked H is measured on hardware. Build machine: Fury
-(`docs/PROCESS.md`); the matrix budget is measured there.
+Reference box: a laptop of the class of build host A in `docs/PROCESS.md`, with NVMe storage. A
+QEMU cell is not the reference box; a budget marked H is measured on hardware. Build machine:
+build host B (`docs/PROCESS.md`); the matrix budget is measured there.
 
 ## 5. Conventions
 
@@ -82,3 +82,4 @@ cell is not the reference box; a budget marked H is measured on hardware. Build 
 | 4 | 2026-10-18 | Repository hygiene. Citations follow the new files |
 | 5 | 2026-10-18 | Idle memory limits of R-BASE-03, by decision of the project owner (D03.1) |
 | 6 | 2026-10-23 | Server disk of R-BASE-03, by decision of the project owner (D04.1) |
+| 7 | 2026-11-01 | Sec. 4: the reference box and the build machine by role, by decision of the project owner (D10.9) |

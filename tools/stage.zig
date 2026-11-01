@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 George Vasilache <george@zethro.pro>
 //! `release check` and `release stage` (08-pipeline RL-04 to RL-06): the tree is the
 //! version's tag and clean; then `zig-out/release/`: the repository's document root, the
 //! images with `SHA256SUMS` and the key's public half, unsigned; `manifest` writes

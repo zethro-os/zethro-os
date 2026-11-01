@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 George Vasilache <george@zethro.pro>
 # 09-testing MX-12: a system of the previous release updates to the current one with its
 # own zethro-update and passes the doctor; the undo waits for a previous release of at
 # least v0.8.0 (MX-12).

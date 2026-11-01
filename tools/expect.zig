@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 George Vasilache <george@zethro.pro>
 //! Expectation files and the log matcher of the QEMU matrix (09-testing sec. 3).
 //!
 //! The format is the Zethro kernel project's (kernel 04-build-test sec. 7.2): `expect`,

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 George Vasilache <george@zethro.pro>
 //! Unit tests of `archive.zig` (08-pipeline RP-02; R-PIPE-04, R-SEC-08), kept apart so each
 //! file stays within STANDARD CS-04.
 

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 George Vasilache <george@zethro.pro>
 //! The package and repository steps of `build.zig` (08-pipeline sec. 3, PB-01, PB-04,
 //! RP-05, RP-06): the Zethro packages, the `zethro-keyring` of the release key and of the
 //! per-build test key, and the repository of each. Options are read in `build.zig` and given

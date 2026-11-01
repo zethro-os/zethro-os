@@ -1,4 +1,5 @@
 -- SPDX-License-Identifier: Apache-2.0
+-- Copyright 2026 George Vasilache <george@zethro.pro>
 -- Zethro colour scheme for Lite XL (05-shell-tools ED-03): the dark colours of
 -- theme/design.zon and the selection and palette of theme/terminal.zon (04-desktop LK-02).
 local style = require "core.style"

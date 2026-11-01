@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 George Vasilache <george@zethro.pro>
 # The menu entry of Lite XL, installed from upstream (05-shell-tools sec. 2; 03-installer
 # ST-13); the icon is the editor icon of the Zethro icon theme (04-desktop TH-01).
 [Desktop Entry]

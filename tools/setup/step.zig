@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 George Vasilache <george@zethro.pro>
 //! The step framework of `zethro-setup` (03-installer sec. 3): the context every step gets,
-//! the command boundary, and managed files (ST-01 to ST-03, ST-09).
-//!
-//! Invariants: every path a step names is relative to `Ctx.root`, so a test runs a step
-//! against a fake root directory (STANDARD ZT-06); commands run by argument vector through
-//! `Sys` and are logged with control bytes escaped (SC-04, SC-05); a managed file reaches
-//! its place only by rename after its consumer accepted it (ST-02, SC-08); nothing secret is
-//! passed to a command or logged (ST-06).
+//! the command boundary, and managed files (ST-01 to ST-03, ST-09). Invariants: every path
+//! a step names is relative to `Ctx.root`, so a test runs a step against a fake root
+//! directory (STANDARD ZT-06); commands run by argument vector through `Sys` and are logged
+//! with control bytes escaped (SC-04, SC-05); a managed file reaches its place only by
+//! rename after its consumer accepted it (ST-02, SC-08); nothing secret is passed to a
+//! command or logged (ST-06).
 
 const std = @import("std");
 const Io = std.Io;

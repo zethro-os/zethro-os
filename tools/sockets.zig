@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 George Vasilache <george@zethro.pro>
 //! The connection log of a cell (09-testing MX-02): the emulator's sockets, from the socket
 //! links of `/proc/<pid>/fd` and the tables of `/proc/net/tcp`, `tcp6`, `udp` and `udp6`, each
 //! written once to the cell's sockets file; a socket whose local address is not loopback, or

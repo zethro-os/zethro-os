@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 George Vasilache <george@zethro.pro>
 //! QEMU matrix runner (09-testing sec. 2 and 3): one run is one cell, one emulator, one
 //! expectation file, one verdict. This file validates the cell; `qemu.zig` builds the
 //! argument vectors and `runner.zig` runs them.

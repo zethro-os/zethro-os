@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 George Vasilache <george@zethro.pro>
 //! `repo` (08-pipeline PB-04, RP-05, RP-06): the `zethro` apt repository and its key.
 //! `repo key --dir D` makes a test key (Ed25519, no passphrase) in a fresh GnuPG home `D`
 //! and exports its public half beside it; `repo pubkey --key-dir D --out F` exports the

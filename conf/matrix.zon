@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 George Vasilache <george@zethro.pro>
 // 09-testing MX-12: the previous release of the matrix's cells "from the previous release",
 // the first tag that carries zethro-update (decision of the project owner, D08.1).
 .{

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 George Vasilache <george@zethro.pro>
 //! The lint's rules for Zig sources (STANDARD checks marked L): the file parses as Zig 0.17
 //! (LG-01), file and function lengths (CS-04), no shell strings (ZT-03), no private names
 //! (CS-02).

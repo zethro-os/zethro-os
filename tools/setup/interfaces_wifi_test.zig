@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 George Vasilache <george@zethro.pro>
 //! Unit tests of the Wi-Fi migration of `interfaces.zig` (06-network NP-06): the stanza as
 //! the installer wrote it on machine H1 of the hardware checklist, and every refusal.
 

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 George Vasilache <george@zethro.pro>
 //! Unit tests of the Wi-Fi part of the step `network` (06-network NP-06): machine H1's
 //! stanza migrated into `/etc/netplan/zethro-wifi.yaml`, mode 0600, the passphrase in no
 //! log; refused without `wpa_supplicant`.

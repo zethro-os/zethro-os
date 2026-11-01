@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 George Vasilache <george@zethro.pro>
 # shellcheck shell=sh
 # Login environment of the server edition (05-shell-tools ED-04, sec. 3 Python); interactive
 # zsh sources it from zethro-10-shell.zsh, as Debian's zsh reads no /etc/profile.

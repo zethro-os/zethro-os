@@ -1,4 +1,5 @@
 <!-- SPDX-License-Identifier: Apache-2.0 -->
+<!-- Copyright 2026 George Vasilache <george@zethro.pro> -->
 <!-- 04-desktop sec. 1 Keyboard (R-DESK-01; LY-01): Super opens the menu, Super+T a terminal,
      Super+L locks. Debian's defaults already give Super+E files, Print a screenshot and
      Ctrl+Alt+arrows the workspaces (V, libxfce4ui-common 4.20.1); xfconf merges this file

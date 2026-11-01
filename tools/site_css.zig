@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 George Vasilache <george@zethro.pro>
 //! The website's stylesheet (08-pipeline WS-07) from the design sheet of 04-desktop sec. 2:
 //! the dark variant, the light one under the reader's preference, the fonts by name.
 //!

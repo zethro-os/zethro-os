@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 George Vasilache <george@zethro.pro>
 //! `zethro-di` (03-installer IN-11): the Zig tool the installer's scripts call, a static
 //! binary that runs in the Debian installer from `/tmp`. Two commands:
 //!

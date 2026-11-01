@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 George Vasilache <george@zethro.pro>
 # 04-desktop TH-03 (STANDARD LG-02 exception): sourced by Debian's /etc/X11/Xsession after
 # 56zethro-xdg. A user without desktop settings gets wallpaper set 1 on every connected
 # output, at the size nearest above the output's width, the largest when none is.

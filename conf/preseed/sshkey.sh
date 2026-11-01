@@ -1,5 +1,6 @@
 #!/bin/sh
 # SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 George Vasilache <george@zethro.pro>
 # Question 6 of 03-installer sec. 2 (IN-09, IN-11; STANDARD LG-02), run by the late command
 # after late.sh: asks zethro/ssh-key until the answer is empty or zethro-di accepts it, then
 # writes the accepted line as the authorized_keys of the user of question 3. A public key is

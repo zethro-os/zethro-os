@@ -1,6 +1,6 @@
 # Zethro OS Execution Plan
 
-Revision 64, 2026-10-31. Location: `docs/execution_plan.md`.
+Revision 65, 2026-10-31. Location: `docs/execution_plan.md`.
 
 The order in which Zethro OS is built and how each piece is checked and accepted. The
 working rules, the secure coding checklist and the test method are those of the Zethro
@@ -41,7 +41,8 @@ kernel project, kept as they are; this document restates what the distribution n
 | D10.3 | 1.0 | Release 1.0 | M | `in progress` |
 | D10.5 | 1.0.1 | Wi-Fi migration; stage 2 hardens before the network and finishes every step | S | `accepted` |
 | D10.6 | 1.0.1 | The system names itself: `zethro why`, `os-release`, the boot entry; H1's findings | M | `accepted` |
-| D10.7 | 1.0.1 | The commands: `/usr/bin`, root, manual pages; the updater's two failures; the prompt's git | S | `review` |
+| D10.7 | 1.0.1 | The commands: `/usr/bin`, root, manual pages; the updater's two failures; the prompt's git | S | `accepted` |
+| D10.8 | 1.0.1 | Authorship: the copyright line, the manual pages' authors, the addresses; the expert entry's name | S | `review` |
 | D20.x | 2.0 | Live installer; Core preinstalled; kernel editions | - | `planned` |
 
 Size: S two hours, M one day, L three days of working time (`docs/PROCESS.md` rule 14). The next
@@ -536,6 +537,26 @@ owner). Release 1.0.1 replaces the unsigned request of 1.0.0.
 |---|
 | T: unit tests; the full matrix |
 
+### D10.8 Authorship (1.0.1)
+
+| Field | Content |
+|---|---|
+| Read | REQUIREMENTS R-DOC-01; 03 sec. 1; 05 DV-03 |
+| Files | REQUIREMENTS, 03, 05, the plan, `NOTICE`, `SECURITY.md`, `CONTRIBUTING.md`, `docs/TRADEMARK.md`, the install and administrator guides; every own source and configuration file's header; `conf/man/`; `tools/lint.zig`, `tools/why.zig`, `tools/point.zig`, `tools/imagefiles.zig` and their tests |
+| Closes | - |
+| Security | - |
+
+| # | Task |
+|---|---|
+| 1 | After the SPDX line, `Copyright 2026 George Vasilache <george@zethro.pro>` in every own source and configuration file; the lint checks both lines (R-DOC-01). |
+| 2 | Each manual page ends with AUTHOR and COPYRIGHT in the GNU form (05 DV-03). |
+| 3 | `george@zethro.pro` in `NOTICE` and the trademark policy; `security@zethro.pro` in `SECURITY.md`; `support_os@zethro.pro` in the install and administrator guides. |
+| 4 | The expert entry's name and what the install guide says of it (03 sec. 1). |
+
+| Evidence |
+|---|
+| T: the lint over the tree; unit tests; the full matrix |
+
 ### D20.x Release 2.0
 
 Live image with Calamares (R-INST-06), the Zethro Core preinstalled (R-RT-03), tuned
@@ -624,3 +645,4 @@ own plan exists.
 | 62 | 2026-10-30 | D10.5 in progress, release 1.0.1: the Wi-Fi migration and the hardening before the network (decision of the project owner; E, machine H1) |
 | 63 | 2026-10-31 | D10.6 in progress, release 1.0.1: the system names itself; H1's findings (decisions of the project owner) |
 | 64 | 2026-10-31 | D10.5 and D10.6 accepted (merged); D10.7 in progress: the commands, the updater's two failures, the prompt's git (decisions of the project owner) |
+| 65 | 2026-10-31 | D10.7 accepted (merged); D10.8 in progress: the copyright line, the manual pages' authors, the addresses, the expert entry's name (decisions of the project owner) |

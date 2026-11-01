@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 George Vasilache <george@zethro.pro>
 //! The pinned base of 02-base sec. 1 as read from `conf/base.zon` (PB-01).
 //!
 //! Every field is checked by allow-list before any tool uses it (STANDARD ZT-04): the suite

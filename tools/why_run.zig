@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 George Vasilache <george@zethro.pro>
 //! The answer of `zethro why` for one argument (05-shell-tools ZW-01 to ZW-04), on the
 //! functions of `why.zig`: true for a Zethro answer, false for `not a Zethro line`.
 

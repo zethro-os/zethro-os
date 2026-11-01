@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 George Vasilache <george@zethro.pro>
 //! `repo-serve ROOT` (09-testing MX-09): the runner's file server for the test repository.
 //! QEMU starts it for each connection the guest opens to 10.0.2.100:80 (`guestfwd`), with
 //! the connection on standard input and output; it answers GET and HEAD of regular files

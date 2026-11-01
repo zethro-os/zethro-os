@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 George Vasilache <george@zethro.pro>
 //! Unit tests of `why.zig` (05-shell-tools ZW-01 to ZW-04): what an argument is, the header
 //! of a managed file, the citation of a packaged file, the changelog's increments, the owner
 //! dpkg names, a package's list line and the ruleset's lines for a port.
@@ -156,4 +157,10 @@ test "shown: the files of ST-18 shown as they are, without a header (ZW-01)" {
     try testing.expectEqualStrings("ST-18", why.shown("/etc/issue").?);
     try testing.expectEqualStrings("ST-18", why.shown("/etc/motd.d/zethro").?);
     try testing.expect(why.shown("/etc/motd") == null);
+}
+
+test "citation: past the copyright line of D10.8 (ZW-01)" {
+    const text = "# SPDX-License-Identifier: Apache-2.0\n# Copyright 2026 George Vasilache " ++
+        "<george@zethro.pro>\n# 03-installer ST-08: stage 2.\n[Unit]\n";
+    try testing.expectEqualStrings("03-installer ST-08: stage 2.", why.citation(text).?);
 }

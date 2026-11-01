@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 George Vasilache <george@zethro.pro>
 //! Step 8 `examples` of 03-installer sec. 3 (05-shell-tools DV-01, R-TOOL-04; ST-13): the
 //! package `zethro-examples` is installed. Step 2 installs it from the pool with the other
 //! files of the lock; without a pool it comes from the configured sources, and when they

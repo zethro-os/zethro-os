@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 George Vasilache <george@zethro.pro>
 //! Test support of `zethro-setup` (STANDARD ZT-06): a fake root directory, a fake command
 //! boundary that records every argument vector and answers from rules, and the captured log.
 //! Imported by test blocks only; nothing here reaches the tool.

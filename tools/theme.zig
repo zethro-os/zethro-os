@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 George Vasilache <george@zethro.pro>
 //! `zig build theme` (04-desktop TH-01): the tree of the package `zethro-theme`, generated
 //! from `theme/design.zon` and `theme/terminal.zon` (compiled in) and the SVG sources under
 //! `theme/`: GTK themes, the icon theme, the mark, the wallpapers, the greeter's settings and

@@ -155,8 +155,8 @@ then `sudo systemctl reload nftables`.
 
 Three options go further than the baseline (R-SEC-10, 07-security HD-04): USBGuard, auditd
 with a baseline rule set, and on the server the strict profile. The expert entry of the boot
-menu, **Install Zethro OS, expert**, asks for them; the usual entries do not, so their
-installs keep their six questions. On an installed system an option is one line in
+menu, **Install Zethro OS, expert (custom partitioning)**, asks for them; the usual entries
+do not, so their installs keep their six questions. On an installed system an option is one line in
 `/etc/zethro/options`, then a run of stage 2:
 
 ```
@@ -327,3 +327,9 @@ back to the Zethro packages it replaced:
 ```
 $ sudo zethro-update --undo
 ```
+
+## Help
+
+Write to `support_os@zethro.pro` with the release (`cat /etc/zethro/release`), the edition
+and the doctor's failing lines (`sudo zethro-doctor`). A weakness goes to
+`security@zethro.pro` instead (`SECURITY.md`).

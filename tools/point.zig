@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 George Vasilache <george@zethro.pro>
 //! The point release of 08-pipeline RL-01 to RL-03, its text work: the netinst Debian's
 //! signed `SHA256SUMS` names, compared with the pin; the index's date and version; the pool
 //! lock from the resolution, and its header; `conf/base.zon` from its template; the version's
@@ -251,6 +252,7 @@ pub fn lock(
 pub fn lockHeader(w: *Io.Writer, b: base.Base, day: []const u8) !void {
     try w.writeAll(
         \\# SPDX-License-Identifier: Apache-2.0
+        \\# Copyright 2026 George Vasilache <george@zethro.pro>
         \\# Pool of 03-installer IN-07 (08-pipeline PB-01), written by `zig build point-release`
         \\# (RL-02): the packages of the edition lists, the boot loader lists and options.list
         \\# that the netinst lacks, with the dependencies they need on a stage-1 system; every
@@ -283,6 +285,7 @@ pub fn baseText(w: *Io.Writer, b: base.Base, n: New) !void {
     const url = try imageUrl(&buf, r);
     try w.writeAll(
         \\// SPDX-License-Identifier: Apache-2.0
+        \\// Copyright 2026 George Vasilache <george@zethro.pro>
         \\// The pinned Debian base (02-base sec. 1; 08-pipeline PB-01), validated by
         \\// tools/base.zig, written by `zig build point-release` (08-pipeline RL-03).
         \\.{

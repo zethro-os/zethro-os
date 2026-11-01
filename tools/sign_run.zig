@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 George Vasilache <george@zethro.pro>
 //! `release request` and `release adopt` (08-pipeline RL-11, RL-12): the signing request
 //! in the handover, and the project owner's two signatures checked and taken in.
 //!

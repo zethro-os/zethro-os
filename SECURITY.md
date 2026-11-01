@@ -16,7 +16,7 @@ as `https://www.debian.org/security/` describes.
 
 ## Reporting a weakness
 
-Write to `zethro.nest@gmail.com` with the release (`/etc/zethro/release`), the edition, what
+Write to `security@zethro.pro` with the release (`/etc/zethro/release`), the edition, what
 you saw and how to see it again. Please give the project time to publish a fix before you
 publish the weakness. Reports in Zethro's own code, its configuration, its installer answers
 and its pipeline are in scope; so is a setting of 07-security that does not hold.

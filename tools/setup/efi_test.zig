@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 George Vasilache <george@zethro.pro>
 //! Unit tests of `efi.zig` (03-installer IN-16, ST-18): `efibootmgr`'s entries and order,
 //! and what stage 2 does to them.
 

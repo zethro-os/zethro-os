@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 George Vasilache <george@zethro.pro>
 # Desktop list, 02-base sec. 2: the server list and the desktop layer (PL-02). Each line cites
 # its group's rule first, PK-17 or PK-18 (PL-01). V: every name is on DVD-1 of Debian 13.0
 # except galculator, which comes from the pool (03-installer IN-07). The look of PK-19 enters

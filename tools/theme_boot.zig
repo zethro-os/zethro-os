@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 George Vasilache <george@zethro.pro>
 //! The boot skins of 04-desktop sec. 2.1, written from the design sheet (ID-02, BT-01 to
 //! BT-03): the installer's banner and GTK 2 theme files, the GRUB theme of the image and of
 //! the installed system, the isolinux menu's settings and background, and the Plymouth

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 George Vasilache <george@zethro.pro>
 //! Unit tests of `imagefiles.zig` (03-installer sec. 1 and 2), kept
 //! apart so each file stays within STANDARD CS-04.
 
@@ -214,7 +215,7 @@ test "grub menu: both editions, expert and rescue; the test entry only in test i
     try testing.expect(has(g, "menuentry 'Install Zethro OS server'"));
     try testing.expect(has(g, "menuentry 'Install Zethro OS desktop'"));
     // 03 sec. 1: the expert entry installs the image's edition with its preseed at priority low.
-    try testing.expect(has(g, "menuentry 'Install Zethro OS, expert'"));
+    try testing.expect(has(g, "menuentry 'Install Zethro OS, expert (custom partitioning)'"));
     try testing.expect(!has(g, "all questions"));
     try testing.expect(has(g, "auto=true priority=low " ++
         "preseed/file=/cdrom/preseed/zethro-server-uefi.cfg " ++

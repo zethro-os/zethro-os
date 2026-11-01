@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 George Vasilache <george@zethro.pro>
 //! The serial console of a matrix cell (09-testing sec. 3), read from the emulator's
 //! standard output through a pipe: the console phase acts on each line as it arrives, and
 //! after it the rest of the console is copied to the cell's raw log until the emulator ends,

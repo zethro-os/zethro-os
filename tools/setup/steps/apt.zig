@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 George Vasilache <george@zethro.pro>
 //! Step 2 `apt` of 03-installer sec. 3 (IN-02, IN-07, ST-05, ST-08; 02-base PK-02, PK-03):
 //! Recommends off and the debconf answers given (07-security HD-12), then the edition's lists and
 //! the running firmware's boot loader list installed, from the pool of IN-07 checked against its

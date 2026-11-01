@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 George Vasilache <george@zethro.pro>
 //! The values of a test image's preseeds (03-installer IN-06), split from `image_build.zig` in
 //! D08.2: the per-build key pair and passphrase, the files only a test image carries, and the
 //! screens preseed of the screenshot cells (09-testing MX-16).

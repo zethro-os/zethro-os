@@ -1,4 +1,5 @@
 <!-- SPDX-License-Identifier: Apache-2.0 -->
+<!-- Copyright 2026 George Vasilache <george@zethro.pro> -->
 <!-- 04-desktop sec. 1 Windows, Workspaces, Keyboard and sec. 4 (R-DESK-01; LY-01): two
      workspaces; minimise, maximise and close at the right; Alt+Tab with previews;
      compositing and vsync on. Merged by xfconf over Debian's defaults (LY-02). -->

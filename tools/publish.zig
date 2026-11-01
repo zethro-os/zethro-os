@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 George Vasilache <george@zethro.pro>
 //! `release publish` (08-pipeline RL-07): the staged document root copied into place below
 //! the repository's document root, each file checked against `MANIFEST` before it lands,
 //! written beside its target and renamed, the pool and the images first, the indexes of

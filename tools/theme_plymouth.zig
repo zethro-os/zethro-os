@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 George Vasilache <george@zethro.pro>
 //! The Plymouth theme of 04-desktop sec. 2.1 and BT-03, written from the design sheet: the
 //! theme file and the script of Plymouth's `script` plugin. Its images are rendered by
 //! `theme.zig` from `theme_boot.zig`.

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 George Vasilache <george@zethro.pro>
 //! The emulator and SSH argument vectors of one matrix cell (09-testing sec. 3), and the
 //! files of its run. Every value in a cell passed `matrix.parseArgs`; the vectors are
 //! started by argument vector, never through a shell (STANDARD ZT-03, SC-05).

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 George Vasilache <george@zethro.pro>
 //! Package lists of 02-base sec. 2 (PK-01, PK-02) in the format of STANDARD PL-01 and PL-02.
 //!
 //! A line is blank, a `#` comment, `include server.list`, or one package:

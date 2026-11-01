@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 George Vasilache <george@zethro.pro>
 # A stage 2 step or a doctor check that fails ends the cell at once.
 forbid FAIL R-
 forbid : FAIL

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 George Vasilache <george@zethro.pro>
 //! Unit tests of `installer.zig` (03-installer IN-09 to IN-11), kept
 //! apart so each file stays within STANDARD CS-04.
 
@@ -365,4 +366,25 @@ test "the security options: a multiselect of substituted choices, no default (IN
     try testing.expect(std.mem.indexOf(u8, script, "write)") != null);
     // Asked at priority low by the expert entry alone, so it is none of the six.
     try testing.expect(sixQuestion("zethro/options") == null);
+}
+
+test "the expert entry leaves partitioning to the user (03 IN-08, D10.8)" {
+    const encrypt = @embedFile("preseed_encrypt");
+    // At priority low: the hook of IN-15 first, then no question 4, no method, the menu open.
+    const order = [_][]const u8{
+        "cp /cdrom/preseed/bootdev.sh /lib/partman/finish.d/30zethro_bootdev\n",
+        "db_get debconf/priority\n",
+        "if [ \"$RET\" = low ]; then\n",
+        "db_fset partman/choose_partition seen false\n",
+        "exit 0\n",
+        "db_input critical zethro/encrypt",
+    };
+    var at: usize = 0;
+    for (order) |want| {
+        const i = std.mem.indexOfPos(u8, encrypt, at, want) orelse {
+            std.debug.print("missing in order: {s}\n", .{want});
+            return error.Missing;
+        };
+        at = i + want.len;
+    }
 }

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 George Vasilache <george@zethro.pro>
 //! Unit tests of `lint_matrix.zig` (09-testing MX-01), kept apart so each file stays within
 //! STANDARD CS-04.
 

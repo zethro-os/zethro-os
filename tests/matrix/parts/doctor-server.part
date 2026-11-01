@@ -1,3 +1,4 @@
 # SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 George Vasilache <george@zethro.pro>
 expect ok   R-DESK-06 not applicable on the server
 expect ok   R-TOOL-01 a new shell opens within the limit of SH-04

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 George Vasilache <george@zethro.pro>
 //! The indexes of the image's package repository with its pool (03-installer IN-07): for
 //! each component the pool uses, the base image's `Packages` with the pool's stanzas after
 //! them, as `Packages` and `Packages.gz`, a component Release where the base has none, and

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 George Vasilache <george@zethro.pro>
 //! The step `options` of 03-installer sec. 3, after `security` (ST-16; R-SEC-10; 07-security
 //! HD-04, HD-15, HD-16): the security options `/etc/zethro/options` names. USBGuard's service
 //! enabled, Debian's package having written its policy from the devices present, and skipped

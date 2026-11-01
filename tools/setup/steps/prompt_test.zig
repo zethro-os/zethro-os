@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 George Vasilache <george@zethro.pro>
 //! Unit tests of the prompt of 05-shell-tools sec. 1 (D10.5): `conf/shell/starship.toml`
 //! on one line, user@host, directory and U+276F in accent; the time in the right prompt
 //! alone; no character outside ASCII but U+276F, written as its escape.

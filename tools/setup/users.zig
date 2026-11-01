@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 George Vasilache <george@zethro.pro>
 //! The administrators of 03-installer ST-10: members of `sudo` with a user ID from 1000, read
 //! from `/etc/group` and `/etc/passwd` below the root, for the shell step and the doctor.
 //!

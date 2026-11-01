@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 George Vasilache <george@zethro.pro>
 //! The text of the files the image builder adds to the base image (03-installer sec. 1 and
 //! 2): the package selection, the preseed of each edition, the boot menus of GRUB (UEFI) and
 //! isolinux (BIOS), the sources file of the installed system, and the pending list.
@@ -216,7 +217,7 @@ pub fn title(w: *Io.Writer, e: Entry) !void {
         .testing => |ed| try w.print("Install Zethro OS {t}, unattended test", .{ed}),
         .screens => |ed| try w.print("Install Zethro OS {t}, screens", .{ed}),
         .install => |ed| try w.print("Install Zethro OS {t}", .{ed}),
-        .expert => try w.writeAll("Install Zethro OS, expert"),
+        .expert => try w.writeAll("Install Zethro OS, expert (custom partitioning)"),
         .rescue => try w.writeAll("Rescue"),
     }
 }

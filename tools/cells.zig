@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 George Vasilache <george@zethro.pro>
 //! The cells of the QEMU matrix (09-testing sec. 2, MX-11 to MX-13): the full matrix of the
 //! nightly run, the quick matrix of `zig build check`, the screenshot and options cells, and
 //! the nine variants of the test images. Plain data, built at compile time, so `build.zig`,

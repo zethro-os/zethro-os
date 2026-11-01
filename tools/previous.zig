@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 George Vasilache <george@zethro.pro>
 //! `previous` (09-testing MX-12): the previous release's test images and packages, built from
 //! its tag. The tag's tree is exported with `git archive` into `<cache>/previous/src` and built
 //! there with its own `zig build image -Dtest=true`, its date the tag's commit date, into

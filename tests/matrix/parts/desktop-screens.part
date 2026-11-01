@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 George Vasilache <george@zethro.pro>
 # 04 sec. 2, LK-06: the screens in the dark default, then the light variant by its one
 # setting, applied to the open settings window without a new login (LK-05).
 ssh terminal

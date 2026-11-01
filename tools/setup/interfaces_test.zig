@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 George Vasilache <george@zethro.pro>
 //! Unit tests of `interfaces.zig` (06-network NP-01, NP-05), kept
 //! apart so each file stays within STANDARD CS-04.
 

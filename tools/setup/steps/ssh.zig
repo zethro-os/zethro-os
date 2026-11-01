@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 George Vasilache <george@zethro.pro>
 //! Step 5 `network`, SSH part, as its own step (06-network sec. 5, R-NET-04, SS-01 to
 //! SS-06; 03-installer ST-09): the server drop-in with the local file included first, the
 //! client drop-in, the RSA host key removed, and the service reloaded; on the server edition

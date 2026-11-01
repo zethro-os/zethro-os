@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 George Vasilache <george@zethro.pro>
 //! The names of 03-installer ST-18, kept by the step `grub` before its `update-grub`:
 //! `/etc/os-release` and `/etc/issue`, each in place of Debian's, which is diverted, and the
 //! login message `/etc/motd.d/zethro`, all with the version of the installed `zethro-setup`.

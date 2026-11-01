@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 George Vasilache <george@zethro.pro>
 //! The release steps of `build.zig` (08-pipeline sec. 6, RL-01 to RL-12): `point-release`,
 //! `release` up to the signing request, `release-adopt`, `publish` and `release-verify`,
 //! each a run of the `release` tool. Options are

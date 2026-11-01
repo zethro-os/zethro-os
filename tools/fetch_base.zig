@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 George Vasilache <george@zethro.pro>
 //! The base image's fetch (08-pipeline PB-05, 03-installer sec. 1): `SHA256SUMS` and its
 //! signature from the image's directory on `cdimage.debian.org`, the signature checked by
 //! gpgv against Debian's CD signing key of the build machine's `debian-role-keys`, then the

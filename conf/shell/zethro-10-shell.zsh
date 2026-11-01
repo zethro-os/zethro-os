@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 George Vasilache <george@zethro.pro>
 # 05-shell-tools sec. 1 History: 100,000 lines, shared between terminals, with timestamps,
 # duplicates dropped.
 HISTFILE=~/.zsh_history

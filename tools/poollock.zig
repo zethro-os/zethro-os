@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 George Vasilache <george@zethro.pro>
 //! The pool lock of 03-installer IN-07 (`conf/packages/pool.lock`): one stanza per package in
 //! the manner of a Debian `Packages` index, fields `Package`, `Version`, `Filename`, `Size`
 //! and `SHA256`, and `Edition` on an entry only one edition's resolution needs, stanzas

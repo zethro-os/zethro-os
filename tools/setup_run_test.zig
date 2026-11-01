@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 George Vasilache <george@zethro.pro>
 //! Unit tests of the run of `setup.zig` (03-installer ST-17): a failed step reported and the
 //! rest run, the run failing with the list; a failed `check` stopping it.
 

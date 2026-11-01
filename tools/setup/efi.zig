@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 George Vasilache <george@zethro.pro>
 //! The UEFI boot entry of 03-installer IN-16 and ST-18: `efibootmgr`'s entries and order
 //! read, and the plan that gives a system an entry `Zethro OS` first in `BootOrder` with the
 //! entries labelled `debian` gone. Read by the step `grub` and by the doctor.

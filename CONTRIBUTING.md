@@ -11,8 +11,10 @@
 
 Commits: `area: summary`, imperative, at most 50 characters; body says why and cites
 requirement IDs. Never commit build output, keys or secrets. Every own code and
-configuration file starts with `SPDX-License-Identifier: Apache-2.0` (R-DOC-01). Debian
-packages keep their own licenses and are never modified in this repository.
+configuration file starts with `SPDX-License-Identifier: Apache-2.0`, then
+`Copyright 2026 George Vasilache <george@zethro.pro>`, each in the file's comment syntax
+(R-DOC-01); `zig build lint` checks both. Debian packages keep their own licenses and are
+never modified in this repository.
 
 ## Licence and sign-off
 

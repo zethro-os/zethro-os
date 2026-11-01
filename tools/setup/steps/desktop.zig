@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 George Vasilache <george@zethro.pro>
 //! Step 7 `desktop` of 03-installer sec. 3, layout part (04-desktop sec. 1 and 1.1,
 //! R-DESK-01; ST-11): the Xfce defaults under `/etc/xdg/zethro/xfce4/`, the session fragment
 //! that puts that directory first in `XDG_CONFIG_DIRS`, the one that sets the wallpaper of a new

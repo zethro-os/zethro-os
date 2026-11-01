@@ -1,0 +1,146 @@
+# Zethro OS 1.0 release notes
+
+Release 1.0.1, the first published release of Zethro OS 1.0.
+
+## What Zethro OS is
+
+Zethro OS is an operating system for desktops and servers, built on Debian 13 ("trixie").
+Debian stays underneath, unchanged: its kernel, its packages, its daily security updates.
+Zethro OS adds a finished system on top: a desktop with its own look, a modern shell, the
+tools a developer needs from the first boot, and security settings that are on before the
+first login. Everything Zethro adds is free software under the Apache License 2.0, and every
+Debian package keeps its own licence.
+
+It comes in two editions, each an installer image:
+
+| Edition | For |
+|---|---|
+| **Desktop** | A personal computer: the Xfce desktop with the Zethro theme, a web browser, files, an editor, an image viewer, a document reader |
+| **Server** | A machine you reach over the network: no desktop, SSH by key, the firewall closed but for SSH |
+
+Both run on 64-bit x86 computers, with UEFI (Secure Boot included) or a classic BIOS.
+
+## What is in 1.0
+
+**Installation in two stages.** Debian's own installer asks six questions: language and
+place, keyboard, your user, whether to encrypt the disk, which disk (when there are several)
+and, optionally, an SSH key. Everything else is answered for you. On the first boot the
+Zethro setup finishes the system, then the login appears. The disk is encrypted by default.
+
+**The desktop.** Xfce with the Zethro dark theme, icons, fonts, wallpaper, a themed boot and
+login screen, and a layout that a mouse user finds familiar.
+
+**The shell and the developer set.** zsh with suggestions, highlighting and a one-line
+prompt that shows the user, the computer, the folder and the git branch; GCC, Python, Zig,
+git, several editors, Midnight Commander, and the full set of network tools, the classic
+ones included. Sample programs in C, Python and Zig build and run out of the box.
+
+**Security from the first boot.** A closed firewall, SSH by key with modern algorithms and no
+root login, AppArmor, hardened kernel and login settings, daily unattended security updates,
+and repeated failed logins blocked. Optional at install, in the expert entry: USBGuard,
+auditd with a baseline rule set and, on the server, a strict profile that turns SSH off and
+lets nothing out but the updates.
+
+**Updates and undo.** `sudo zethro-update` moves a system to the current release after
+checking the Zethro repository's signature, and `sudo zethro-update --undo` goes back to the
+Zethro packages it replaced. A new Debian point release is followed by a Zethro release
+within a week.
+
+**A system that explains itself.** `zethro-doctor` checks the system against what Zethro OS
+promises and prints one line per check; `zethro why <file, package or port>` answers where a
+part of the system comes from, as any user. Each command has a manual page (`man zethro`).
+
+**Ready for the Zethro Core.** The server provides what the Zethro Core, the project's
+runtime, needs: cgroups v2, Landlock, seccomp, user namespaces, nftables, the eBPF tool and
+AppArmor, all checked by the doctor.
+
+## From 1.0.0 to 1.0.1
+
+1.0.0 was prepared and tagged but not published; installing it on real hardware found the
+problems below, and 1.0.1 fixes them. If you never saw 1.0.0, read this section as what
+1.0.1 adds.
+
+- **Installing over Wi-Fi works.** A computer installed over a WPA network keeps its
+  network after the first boot; before, the setup stopped at the network.
+- **Hardening never waits on the network.** The firewall and the hardening are in place
+  before the network is set up, and a step that fails no longer stops the steps after it;
+  the setup reports what failed at the end and tries again at the next boot.
+- **The system names itself.** It reports itself as "Zethro OS 1.0.1 (Debian 13)" to
+  programs, at the console and at login, and in the boot menu; on UEFI its boot entry is
+  "Zethro OS" and comes first, so the computer starts it rather than another system on the
+  disk. Debian's codename stays, so Debian's tools and updates keep working.
+- **`zethro why`** is new; so are the manual pages and `--help` for every Zethro command.
+  `zethro-doctor` and `zethro` are now on every user's path, and the commands that need
+  root say how to run them.
+- **Updates say why they stopped.** When the Zethro repository cannot be reached,
+  `zethro-update` says so and exits with status 4, so you can simply try again later; when
+  its signature does not hold, it says that instead, exits with status 1, and installs
+  nothing.
+- **Custom partitioning.** The boot menu entry "Install Zethro OS, expert (custom
+  partitioning)" leaves the disk to you: guided or manual, encrypted or not.
+- **fastfetch** shows the Zethro mark next to the system's details.
+- **Authorship.** Every Zethro file names its author and licence.
+
+## Known limitations
+
+- **The processor.** Zethro's own programs need a 64-bit x86 processor with the x86-64-v3
+  instruction set (AVX2 among them), found in most processors made since about 2015. The
+  installer runs one of them too, so an older processor cannot install Zethro OS.
+- **Memory and disk.** The editions are tested with 2 GiB of memory for the server and 8 GiB
+  for the desktop; an installed server uses under 2.5 GiB of disk, a desktop under 6 GiB.
+  The installer uses the whole disk unless you choose custom partitioning.
+- **Wi-Fi during installation** is carried over for WPA and WPA2 with a passphrase. An open
+  or WEP network is not carried over: the setup reports the network step as failed, the
+  rest of the system is still installed and hardened, and the network can be set up
+  afterwards (administrator guide, "Network").
+- **Custom partitioning** is new in this release and is not covered by the automated
+  installation tests, which install unattended; the guided installs are.
+- **Language.** Debian's installer speaks your language; Zethro's own questions and
+  messages are in English.
+- **No live image yet.** A live desktop with a graphical installer, the Zethro Core
+  preinstalled and tuned kernels are planned for release 2.0.
+- **One download location.** The images and the package repository are served from
+  `https://repo.zethro.pro/`; there is no mirror for 1.0.
+
+## Verifying a download
+
+Each release publishes, next to its two images, `SHA256SUMS` (the checksums), its signature
+`SHA256SUMS.sig`, and the release key `zethro-archive-keyring.pgp`. For 1.0.1 they are in
+`https://repo.zethro.pro/images/1.0.1/`.
+
+First check that the key is Zethro's. Its fingerprint is:
+
+```
+2E86 F711 F756 5CB0 0606  2096 8986 AD05 4C01 3545
+```
+
+```
+$ gpg --show-keys zethro-archive-keyring.pgp
+```
+
+must print that fingerprint, without the spaces. Then check the signature, then the image:
+
+```
+$ gpgv --keyring ./zethro-archive-keyring.pgp SHA256SUMS.sig SHA256SUMS
+$ sha256sum --check --ignore-missing SHA256SUMS
+```
+
+The first must say `Good signature from "Zethro Release <release@zethro.pro>"`, the second
+`OK` for the image you downloaded. An installed system checks every Zethro package against
+the same key before it installs it.
+
+## Reporting a problem
+
+- **Help and bugs:** write to `support_os@zethro.pro` with the release (`cat
+  /etc/zethro/release`), the edition, what you did and what you saw; the failing lines of
+  `sudo zethro-doctor` help most.
+- **A security weakness:** write to `security@zethro.pro` instead, and please give the
+  project time to publish a fix before you publish the weakness (`SECURITY.md`).
+- **A weakness in a Debian package** is Debian's: report it to Debian's security team.
+
+## Licence and names
+
+Zethro OS's own files are under the Apache License 2.0 (`LICENSE`, `NOTICE`); the artwork
+has its own terms (`theme/LICENSES`). The names Zethro, Zethro OS and Zethro Core and the
+marks belong to George Vasilache and are not covered by the licence; `docs/TRADEMARK.md`
+says how they may be used.

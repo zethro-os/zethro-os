@@ -29,6 +29,7 @@ fn path(c: *step.Ctx, w: *Io.Writer, p: []const u8) !bool {
     if (rule) |r| {
         const version, const incr = try why.packageFacts(c, "zethro-setup");
         try why.writeManaged(w, p, r, version, incr);
+        if (try chapter(c, null, r)) |name| try why.writeChapter(w, name);
         return true;
     }
     const out = try c.run(&.{ "dpkg-query", "-S", p });
@@ -41,14 +42,43 @@ fn path(c: *step.Ctx, w: *Io.Writer, p: []const u8) !bool {
         return false;
     }
     const version, const incr = try why.packageFacts(c, pkg);
+    const cite = if (text) |x| why.citation(x) else null;
     try why.writePackaged(w, .{
         .path = p,
-        .citation = if (text) |x| why.citation(x) else null,
+        .citation = cite,
         .package = pkg,
         .version = version,
         .increments = incr,
     });
+    const number = if (cite) |x| why.chapterNumber(x) else null;
+    if (try chapter(c, number, null)) |name| try why.writeChapter(w, name);
     return true;
+}
+
+/// ZW-06: the installed chapter of a citation's number or of a rule; none when the chapters
+/// are not installed.
+fn chapter(c: *step.Ctx, number: ?[]const u8, rule: ?[]const u8) !?[]const u8 {
+    var dir = c.root.openDir(c.io, why.chapters_dir, .{ .iterate = true }) catch return null;
+    defer dir.close(c.io);
+    var names: std.ArrayList([]const u8) = .empty;
+    var it = dir.iterate();
+    while (try it.next(c.io)) |e| {
+        if (e.kind == .file) try names.append(c.arena, try c.arena.dupe(u8, e.name));
+    }
+    std.mem.sort([]const u8, names.items, {}, lessThan);
+    if (number) |n| return why.chapterFile(names.items, n);
+    const id = rule orelse return null;
+    for (names.items) |name| {
+        if (why.chapterFile(names.items, name[0..@min(2, name.len)]) == null) continue;
+        const rel = try std.fmt.allocPrint(c.arena, "{s}/{s}", .{ why.chapters_dir, name });
+        const text = try c.read(rel) orelse continue;
+        if (why.definesRule(text, id)) return name;
+    }
+    return null;
+}
+
+fn lessThan(_: void, a: []const u8, b: []const u8) bool {
+    return std.mem.lessThan(u8, a, b);
 }
 
 fn package(c: *step.Ctx, w: *Io.Writer, name: []const u8) !bool {

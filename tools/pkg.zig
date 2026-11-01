@@ -20,6 +20,7 @@ const pkglist = @import("pkglist.zig");
 const keyring = @import("keyring.zig");
 const epoch = @import("epoch.zig");
 const pkg_changelog = @import("pkg_changelog.zig");
+const pkg_doc = @import("pkg_doc.zig");
 
 /// RP-08: the package changelog from `conf/releases.zon` (`pkg_changelog.zig`).
 pub const Release = pkg_changelog.Release;
@@ -42,6 +43,7 @@ pub const Package = enum {
     @"zethro-examples",
     @"zethro-keyring",
     @"zethro-update",
+    @"zethro-doc",
 };
 
 /// A file of the repository and where the package installs it, with its mode.
@@ -59,6 +61,8 @@ pub const Spec = struct {
     section: []const u8 = "admin",
     /// Symbolic links, `{path, target}`.
     links: []const [2][]const u8 = &.{},
+    /// 05 DV-06: the documents of `pkg_doc.doc_dirs`.
+    docs: bool = false,
 };
 
 /// 05 DV-03: a manual page of `conf/man/`, to its section's directory.
@@ -75,6 +79,18 @@ const setup_files = [_]File{ .{
 }, man("zethro-setup.8") };
 const doctor_files = [_]File{ man("zethro.1"), man("zethro-doctor.1") };
 const update_files = [_]File{man("zethro-update.8")};
+
+/// 05 DV-06: the documents, no binary and no dependency.
+const doc_spec: Spec = .{
+    .files = &.{},
+    .enabled = &.{},
+    .depends = "",
+    .description = "Zethro OS documents\n The specification and the guides of Zethro OS, in " ++
+        "/usr/share/doc/zethro (05-shell-tools DV-06).",
+    .arch = "all",
+    .section = "doc",
+    .docs = true,
+};
 
 /// D10.7: the doctor, which users run, in `/usr/bin`; the others in `/usr/sbin`.
 pub fn exeDir(p: Package) []const u8 {
@@ -128,6 +144,7 @@ pub fn spec(p: Package) Spec {
             .description = "Zethro OS updater\n Moves a system to the current release of the " ++
                 "zethro repository, and undoes it (08-pipeline sec. 4).",
         },
+        .@"zethro-doc" => doc_spec,
         .@"zethro-keyring" => .{
             .files = &.{},
             .enabled = &.{},
@@ -214,17 +231,18 @@ pub fn parseArgs(argv: []const []const u8) args.Error!Options {
 /// The `DEBIAN/control` of the package.
 pub fn control(w: *Io.Writer, p: Package, version: []const u8) Io.Writer.Error!void {
     const s = spec(p);
+    // 05 DV-06: the documents depend on nothing.
+    const dep: [2][]const u8 = if (s.depends.len == 0) .{ "", "" } else .{ "Depends: ", "\n" };
     try w.print(
         \\Package: {t}
         \\Version: {s}
         \\Architecture: {s}
         \\Maintainer: Zethro OS <zethro.nest@gmail.com>
-        \\Depends: {s}
-        \\Section: {s}
+        \\{s}{s}{s}Section: {s}
         \\Priority: optional
         \\Description: {s}
         \\
-    , .{ p, version, s.arch, s.depends, s.section, s.description });
+    , .{ p, version, s.arch, dep[0], s.depends, dep[1], s.section, s.description });
 }
 
 /// `<name>_<version>_<arch>.deb`, allocated in `arena`.
@@ -250,6 +268,7 @@ fn build(gpa: std.mem.Allocator, arena: std.mem.Allocator, io: Io, o: Options) !
     }
     if (o.tree) |t| try copyTree(arena, io, cwd, t, root);
     for (s.files) |f| try copy(io, src, f.from, root, f.to, f.mode);
+    if (s.docs) _ = try pkg_doc.copyDocs(arena, io, src, root);
     if (o.key) |k| {
         // RP-02: the public key and the source naming it, a conffile.
         try copy(io, cwd, k, root, keyring.key_path, 0o644);
@@ -263,7 +282,7 @@ fn build(gpa: std.mem.Allocator, arena: std.mem.Allocator, io: Io, o: Options) !
         try root.createDirPath(io, std.fs.path.dirname(l[0]).?);
         try root.symLink(io, l[1], l[0], .{});
     }
-    try writeChangelog(arena, io, root, o);
+    try pkg_doc.writeDocDir(arena, io, root, o);
     for (s.enabled) |unit| {
         // ST-08: enabled by the package itself, no maintainer script.
         try root.createDirPath(io, unit_dir ++ "/multi-user.target.wants");
@@ -291,18 +310,6 @@ fn build(gpa: std.mem.Allocator, arena: std.mem.Allocator, io: Io, o: Options) !
     return deb;
 }
 
-/// RP-08: `/usr/share/doc/<name>/changelog`, dated with the commit date.
-fn writeChangelog(arena: std.mem.Allocator, io: Io, root: Io.Dir, o: Options) !void {
-    const releases = try parseReleases(arena, @embedFile("conf_releases"));
-    const secs = if (o.epoch) |e| std.fmt.parseInt(i64, e, 10) catch 0 else 0;
-    var text: Io.Writer.Allocating = .init(arena);
-    try changelog(&text.writer, o.name, o.version, releases, secs);
-    const dir = try std.fmt.allocPrint(arena, "usr/share/doc/{t}", .{o.name});
-    try root.createDirPath(io, dir);
-    const path = try std.fmt.allocPrint(arena, "{s}/changelog", .{dir});
-    try place(io, root, path, text.written(), 0o644);
-}
-
 fn controlText(arena: std.mem.Allocator, o: Options) ![]const u8 {
     var text: Io.Writer.Allocating = .init(arena);
     try control(&text.writer, o.name, o.version);
@@ -310,7 +317,13 @@ fn controlText(arena: std.mem.Allocator, o: Options) ![]const u8 {
 }
 
 /// Writes `data` at `path` below `root` with `mode`, set explicitly, not by the umask.
-fn place(io: Io, root: Io.Dir, path: []const u8, data: []const u8, mode: std.posix.mode_t) !void {
+pub fn place(
+    io: Io,
+    root: Io.Dir,
+    path: []const u8,
+    data: []const u8,
+    mode: std.posix.mode_t,
+) !void {
     try root.writeFile(io, .{ .sub_path = path, .data = data });
     const f = try root.openFile(io, path, .{});
     defer f.close(io);
@@ -379,4 +392,5 @@ pub fn main(init: std.process.Init) !u8 {
 
 test {
     _ = @import("pkg_test.zig");
+    _ = @import("pkg_doc.zig");
 }

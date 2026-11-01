@@ -91,6 +91,8 @@ pub fn imageRun(c: *Ctx, e: cells.Edition, variant: ?cells.Image) *Step {
         "--skin",    skin_dir,
     });
     run.addArgs(&.{ "--examples", pkgs.deb(b, p, "zethro-examples", "all") });
+    // 05 DV-06: the documents on both editions.
+    run.addArgs(&.{ "--docs", pkgs.deb(b, p, "zethro-doc", "all") });
     // MX-13: the test image's variant.
     if (variant) |v| run.addArgs(&.{
         "--encrypt", if (v.encrypted) "yes" else "no",

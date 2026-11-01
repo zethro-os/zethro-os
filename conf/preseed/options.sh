@@ -2,8 +2,8 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 George Vasilache <george@zethro.pro>
 # The security options of R-SEC-10 (03-installer IN-14; STANDARD LG-02). `ask <edition>`, by
-# partman/early_command: zethro/options at priority low, for the expert entry alone, strict on
-# the server alone; the chosen packages added to pkgsel/include. `write`, by the late command:
+# partman/early_command: no entry asks zethro/options (D10.10); a preseeded answer, strict on
+# the server alone, adds the chosen packages to pkgsel/include. `write`, by the late command:
 # each chosen name as a fixed line of /target/etc/zethro/options, nothing of the answer copied.
 # Not `set -u`: the debconf shell library reads variables it may not have set.
 set -e
@@ -24,8 +24,6 @@ case "${1:-}" in
 		fi
 		db_subst zethro/options CHOICES "$choices"
 		db_subst zethro/options DESCRIPTIONS "$descriptions"
-		db_input low zethro/options || true
-		db_go || true
 		db_get zethro/options
 		packages= # 02-base PK-06: each named as its option
 		for name in usbguard auditd; do

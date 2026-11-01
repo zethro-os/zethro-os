@@ -93,7 +93,7 @@ pub fn run(
 }
 
 /// What the stage tree and the skin add to the base image.
-fn mapsOf(arena: std.mem.Allocator, stage: []const u8, o: image.Options) ![10]image.Map {
+fn mapsOf(arena: std.mem.Allocator, stage: []const u8, o: image.Options) ![11]image.Map {
     const skin_initrd = "/install.amd/gtk/zethro-skin.cpio";
     return .{
         .{ .from = try join(arena, stage, "preseed"), .to = "/preseed" },
@@ -103,6 +103,8 @@ fn mapsOf(arena: std.mem.Allocator, stage: []const u8, o: image.Options) ![10]im
         .{ .from = try join(arena, stage, "dists"), .to = "/dists/trixie" },
         .{ .from = try join(arena, stage, "grub.cfg"), .to = "/boot/grub/grub.cfg" },
         .{ .from = try join(arena, stage, "isolinux.cfg"), .to = "/isolinux/isolinux.cfg" },
+        // 03-installer IN-20: the image's label over the base image's.
+        .{ .from = try join(arena, stage, "disk-info"), .to = "/.disk/info" },
         // 03-installer IN-12, 04-desktop BT-01: the skin initrd and the boot menus' skins.
         .{ .from = try join(arena, stage, "zethro-skin.cpio"), .to = skin_initrd },
         .{ .from = try join(arena, o.skin, "grub"), .to = "/boot/grub/zethro" },
@@ -185,12 +187,13 @@ fn writePreseeds(
             .{ edition, sel.install.len, sel.pending.len },
         );
         // IN-06: a test image's own edition also has the test preseed and, for the
-        // screenshot cells, the screens preseed (09-testing MX-16).
+        // screenshot and custom cells, the screens and custom screens preseeds (MX-16).
         const Variant = struct { tv: ?imagefiles.Test, suffix: []const u8 };
         const variants: []const Variant = if (test_values) |tv| if (edition == o.edition) &.{
             .{ .tv = null, .suffix = "" },
             .{ .tv = tv, .suffix = "-test" },
             .{ .tv = try test_vals.screensValues(arena, io, root, tv), .suffix = "-screens" },
+            .{ .tv = try customValues(arena, io, root, tv), .suffix = "-custom-screens" },
         } else &.{.{ .tv = null, .suffix = "" }} else &.{.{ .tv = null, .suffix = "" }};
         for (variants) |v| for ([_][]const u8{ "uefi", "bios" }, boot) |fw, pkgs| {
             const tv = v.tv;
@@ -255,9 +258,41 @@ fn loadLists(
 /// IN-05, IN-08, IN-09, IN-14, IN-15, IN-16: the scripts of the preseed's commands, the
 /// partman hook and the Zethro questions.
 const preseed_scripts = [_][]const u8{
-    "late.sh",    "encrypt.sh", "bootdev.sh",       "sshkey.sh",
-    "options.sh", "efiboot.sh", "zethro.templates",
+    "late.sh",    "encrypt.sh",       "disk.sh",         "passphrase.sh", "sshkey.sh",
+    "custom.sh",  "cryptboot.sh",     "prepare.sh",      "bootdev.sh",    "options.sh",
+    "efiboot.sh", "zethro.templates", "title.templates",
 };
+
+/// MX-16: the custom cells' preseed, the screens one with question 4 yes.
+fn customValues(
+    arena: std.mem.Allocator,
+    io: Io,
+    root: Io.Dir,
+    tv: imagefiles.Test,
+) !imagefiles.Test {
+    var v = try test_vals.screensValues(arena, io, root, tv);
+    v.custom = true;
+    return v;
+}
+
+/// IN-01, IN-18: each recipe for each firmware, parsed before it enters the image.
+fn writeRecipes(arena: std.mem.Allocator, io: Io, root: Io.Dir, stage: []const u8) !void {
+    const recipes = [_][2][]const u8{
+        .{ "", "partman.recipe" },
+        .{ "-custom-plain", "partman-custom-plain.recipe" },
+        .{ "-custom-crypto", "partman-custom-crypto.recipe" },
+    };
+    for (recipes) |rc| {
+        const from = try std.fmt.allocPrint(arena, "conf/preseed/{s}", .{rc[1]});
+        const source = try root.readFileAlloc(io, from, arena, .limited(max_conf));
+        for ([_]partman.Firmware{ .uefi, .bios }) |firmware| {
+            const text = try partman.filter(arena, source, firmware);
+            _ = try partman.parse(arena, text);
+            const to = "{s}/preseed/partman-{t}{s}.recipe";
+            try put(io, try std.fmt.allocPrint(arena, to, .{ stage, firmware, rc[0] }), text);
+        }
+    }
+}
 
 /// Boot menus, partition recipes, `late.sh`, the sources file and the pending list.
 fn writeFixed(
@@ -274,21 +309,7 @@ fn writeFixed(
         .testing = o.variant == .testing,
         .version = o.version,
     };
-    const recipe = try root.readFileAlloc(
-        io,
-        "conf/preseed/partman.recipe",
-        arena,
-        .limited(max_conf),
-    );
-    for ([_]partman.Firmware{ .uefi, .bios }) |firmware| {
-        const text = try partman.filter(arena, recipe, firmware);
-        _ = try partman.parse(arena, text);
-        try put(
-            io,
-            try std.fmt.allocPrint(arena, "{s}/preseed/partman-{t}.recipe", .{ stage, firmware }),
-            text,
-        );
-    }
+    try writeRecipes(arena, io, root, stage);
     for (preseed_scripts) |f| {
         const from = try std.fmt.allocPrint(arena, "conf/preseed/{s}", .{f});
         const data = try root.readFileAlloc(io, from, arena, .limited(max_conf));
@@ -314,6 +335,9 @@ fn writeFixed(
     text.clearRetainingCapacity();
     try identity.osRelease(&text.writer, try debVersion(o.setup));
     try put(io, try join(arena, stage, "zethro/os-release"), text.written());
+    text.clearRetainingCapacity();
+    try imagefiles.diskInfo(&text.writer, try debVersion(o.setup), o.edition);
+    try put(io, try join(arena, stage, "disk-info"), text.written());
 }
 
 /// The version of `<name>_<version>_<arch>.deb`.

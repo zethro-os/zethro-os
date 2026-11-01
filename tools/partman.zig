@@ -4,7 +4,7 @@
 //! firmware, parsed, and sized the way partman-auto sizes it, so the layout can be tested
 //! against the disks it must accept without running the installer.
 //!
-//! Source format: partman's expert recipe, plus `#` comment lines and a `uefi:` or `bios:`
+//! Source format: partman-auto's recipe format, plus `#` comment lines and a `uefi:` or `bios:`
 //! prefix on the first line of an entry that belongs to one firmware only. The filtered text
 //! is what the image carries for `partman-auto/expert_recipe_file`.
 //!

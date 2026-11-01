@@ -2,7 +2,8 @@
 
 Zethro OS installs in two stages (03-installer): Debian's installer with the Zethro answers,
 then `zethro-setup` on the first boot. Boot the image and choose **Install Zethro OS
-desktop** or **Install Zethro OS server**; stage 1 needs no network.
+desktop** or **Install Zethro OS server**; stage 1 needs no network. The menu has two more
+entries, the same installs with custom partitioning (below), and nothing else.
 
 ## The six questions
 
@@ -12,13 +13,14 @@ desktop** or **Install Zethro OS server**; stage 1 needs no network.
 | 2 | Keyboard | From the language by default |
 | 3 | User | Full name, user name, password twice; the user administers the system with `sudo`, root stays locked |
 | 4 | Encrypt the disk | Yes by default; the passphrase is asked after question 5 and at every boot |
-| 5 | Disk | The whole disk is used: GPT, `/boot`, LVM with `/` and 2 GiB of swap |
+| 5 | Drive | Each drive with its model, bus and size; the whole drive is used: GPT, `/boot`, LVM with `/` and 2 GiB of swap |
 | 6 | SSH public key | Optional: paste one line, such as the content of `~/.ssh/id_ed25519.pub`; leave it empty to skip |
 
-Question 5 appears on a computer with more than one disk. It offers the disks in the
-installer's order and preselects the first, which is not always the largest: check the size
-shown before going on. The boot loader goes on the disk chosen there, so no question follows
-(03-installer IN-08, IN-15).
+Question 5 lists every drive but the stick or disc you install from, such as
+`nvme0n1: Samsung SSD 980 1TB, NVMe, 1000.2 GB`, and preselects the first, which is not
+always the largest: check the model and the size before going on. The boot loader goes on
+the drive chosen there, so no question follows. Nothing is written until the last question,
+the SSH key, is answered (03-installer IN-15, IN-17, IN-21).
 
 Without a key, SSH accepts the password until the first key is in `~/.ssh/authorized_keys`;
 from then on, keys only (06-network SS-02).
@@ -38,15 +40,24 @@ $ sudo shred -n 1 -v /dev/sdX     # a rotating disk
 `/dev/sdX` is the whole disk, not a partition; check the name with `lsblk` first, since
 both commands destroy everything on it.
 
-## The expert entry
+## Custom partitioning
 
-**Install Zethro OS, expert (custom partitioning)** is where custom partitioning lives. It
-installs the image's edition with the same answers, but leaves the disk to you: Debian's
-partitioner offers its guided methods, with or without encryption, and `Manual`, where you
-set every partition, file system and mount point yourself. It also asks every other question
-the answers leave open, at Debian's lowest priority, and the security options: USBGuard,
-auditd with a baseline rule set and, on the server, the strict profile, which turns SSH off
-(R-SEC-10). Each option can also be added later; see the administrator guide.
+**Install Zethro OS desktop (custom partitioning)** and **Install Zethro OS server (custom
+partitioning)** install exactly as the plain entries, with one difference: question 5 is
+replaced by the partitioner, opened once. It proposes, on the first drive, the EFI system
+partition (or on BIOS the boot partition for GRUB) and `/boot`, and leaves `/` to you: with
+question 4 no, the rest of the drive is free space; with yes, it is one partition for
+encryption. Place `/` on the free space, or choose `Configure encrypted volumes`, give the
+passphrase and place `/` on the encrypted volume; any drive may hold it. An encrypted `/`
+needs `/boot` outside it, so the partitioner refuses to encrypt while no partition is
+mounted on `/boot`, and says why (03-installer IN-18).
+
+## Speech synthesis
+
+The menu lists the four entries alone. To install with speech, select an entry and press
+`e` (UEFI) or Tab (BIOS), add `speakup.synth=soft` to the line that starts with `linux` or to
+the command line, and boot it with Ctrl+X or Enter; the installer then reads its screens
+aloud (03-installer IN-19).
 
 ## Help
 

@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 George Vasilache <george@zethro.pro>
 # Matrix cell (09-testing MX-17): UEFI, server, 8 GiB, 4 CPUs, plain, DHCP, the security
-# options of the expert entry answered in the test preseed (03-installer IN-14). The strict
+# options answered in the test preseed (03-installer IN-14). The strict
 # profile turns SSH off, so the cell reads the console alone: stage 2, then the doctor's lines
 # from the test image's zethro-test-doctor.service (IN-06), then the login prompt.
 timeout 3600

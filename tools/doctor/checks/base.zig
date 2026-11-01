@@ -66,6 +66,27 @@ test "packages: all listed installed, then one missing" {
     try testing.expect(f.count(.fail) > 0);
 }
 
+test "packages: a listed Zethro package missing fails; a pending one warns (D10.11)" {
+    var t = try fake.Root.init();
+    defer t.deinit();
+    var out: std.Io.Writer.Allocating = .init(t.ctx.arena);
+    for (try apt.names(&t.ctx)) |n| try out.writer.print("{s} 1 installed\n", .{n});
+    for (try apt.zethroNames(&t.ctx)) |n| {
+        if (!std.mem.eql(u8, n, "zethro-doc")) try out.writer.print("{s} 1 installed\n", .{n});
+    }
+    try t.fake.answer("dpkg-query", out.written());
+    var r = report(t);
+    try packages(&t.ctx, &r);
+    try testing.expectEqual(@as(usize, 1), r.count(.fail));
+    try testing.expect(r.has(.fail, "zethro-doc is listed and not installed"));
+    // 03 ST-05: what stage 2 left for a run with the network, one warning each.
+    try t.write(apt.pending, "nmap\nzethro-doc\n");
+    var w = report(t);
+    try packages(&t.ctx, &w);
+    try testing.expectEqual(@as(usize, 2), w.count(.warn));
+    try testing.expect(w.has(.warn, "pending: nmap"));
+}
+
 test "stage: edition and stage files valid, SSH active; a bad edition fails" {
     var t = try fake.Root.init();
     defer t.deinit();

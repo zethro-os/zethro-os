@@ -1,6 +1,6 @@
 # Zethro OS Execution Plan
 
-Revision 66, 2026-11-01. Location: `docs/execution_plan.md`.
+Revision 67, 2026-11-02. Location: `docs/execution_plan.md`.
 
 The order in which Zethro OS is built and how each piece is checked and accepted. The
 working rules, the secure coding checklist and the test method are those of the Zethro
@@ -43,7 +43,9 @@ kernel project, kept as they are; this document restates what the distribution n
 | D10.6 | 1.0.1 | The system names itself: `zethro why`, `os-release`, the boot entry; H1's findings | M | `accepted` |
 | D10.7 | 1.0.1 | The commands: `/usr/bin`, root, manual pages; the updater's two failures; the prompt's git | S | `accepted` |
 | D10.8 | 1.0.1 | Authorship: the copyright line, the manual pages' authors, the addresses; the expert entry's name | S | `accepted` |
-| D10.9 | 1.0.1 | The documents on the system: `zethro-doc`, a copyright file in every package; the favicon; neutral host names | S | `review` |
+| D10.9 | 1.0.1 | The documents on the system: `zethro-doc`, a copyright file in every package; the favicon; neutral host names | S | `accepted` |
+| D10.10 | 1.0.2 | Installer entries: the disk question with model, bus and size; the expert entry's partition menu; the titles; the disk label | M | `in progress` |
+| D10.11 | 1.0.2 | The doctor reports pending packages | S | `planned` |
 | D20.x | 2.0 | Live installer; Core preinstalled; kernel editions | - | `planned` |
 
 Size: S small, M medium, L large, from the scope (`docs/PROCESS.md` rule 14). The next increment
@@ -579,6 +581,37 @@ owner). Release 1.0.1 replaces the unsigned request of 1.0.0.
 |---|
 | T: unit tests; the packages' contents; the quick matrix; the full matrix |
 
+### D10.10 Installer entries (1.0.2)
+
+From the hardware test of 1.0.1 (decisions of the project owner, 2026-11-02).
+
+| Field | Content |
+|---|---|
+| Read | 03 sec. 1, sec. 2, IN-01, IN-06, IN-08, IN-10, IN-11, IN-14; 09 MX-11, MX-13, MX-16 |
+| Files | 03, 09, the plan, `docs/PROCESS.md` sec. 5, the install guide; `conf/preseed/` (`encrypt.sh`, `options.sh`, `expert.sh`, `title.templates`, `zethro.templates`, `test.cfg`, the expert recipes); `tools/installer.zig`, `tools/imagefiles.zig`, `tools/image_build.zig`, `tools/image_test_values.zig`, `tools/partman.zig`, `tools/cells.zig`, `tests/matrix/` and their tests |
+| Closes | - |
+| Security | SC-01, SC-02 |
+
+| # | Task |
+|---|---|
+| 1 | Question 5 Zethro's: every storage unit with its model, bus and size, the installation medium left out, one whole unit; no other partitioning question in the default entries (03 IN-17). |
+| 2 | The expert entry: the six questions, then partman's menu once with the EFI system partition and `/boot` proposed and `/` the user's, encrypted or not; an encrypted volume without `/boot` refused before the passphrase; nothing else of Debian's expert install (03 IN-18). |
+| 3 | `Zethro OS` in the installer's main menu title; speech synthesis on the boot menus' shortcut (03 IN-19). |
+| 4 | `/.disk/info` reads `Zethro OS <version> <edition> amd64` (03 IN-20). |
+| 5 | The quick matrix with both entries, the disk question and the partition menu saved (09 MX-16). |
+| 6 | `docs/PROCESS.md` sec. 5: the public address may appear, the personal one never. |
+
+| Evidence |
+|---|
+| T: unit tests; the quick matrix with its screens; the full matrix. H: both entries on the hardware checklist |
+
+### D10.11 The doctor reports pending packages (1.0.2)
+
+After 1.0.1 (decision of the project owner, 2026-11-02; numbered D10.10 when ordered,
+renumbered when the installer entries took D10.10). The doctor reports the packages the
+`apt` step left pending (03 ST-05), as `evidence/D10.9.md` sec. 4 found on the updated
+cells. Specified when it begins.
+
 ### D20.x Release 2.0
 
 Live image with Calamares (R-INST-06), the Zethro Core preinstalled (R-RT-03), tuned
@@ -669,3 +702,4 @@ own plan exists.
 | 64 | 2026-10-31 | D10.5 and D10.6 accepted (merged); D10.7 in progress: the commands, the updater's two failures, the prompt's git (decisions of the project owner) |
 | 65 | 2026-10-31 | D10.7 accepted (merged); D10.8 in progress: the copyright line, the manual pages' authors, the addresses, the expert entry's name (decisions of the project owner) |
 | 66 | 2026-11-01 | D10.8 accepted (merged); the shipped binaries on x86-64-v2 (merged); D10.9 in progress: `zethro-doc`, the copyright files, the favicon, neutral host names (decisions of the project owner) |
+| 67 | 2026-11-02 | D10.9 accepted (merged); release 1.0.1 signed, publication waits for the repository's address (`evidence/release-1.0.1.md`); D10.10 in progress, the installer entries; D10.11 planned, the doctor's pending packages (decisions of the project owner) |

@@ -1,6 +1,6 @@
 # Process
 
-Revision 6, 2026-11-01.
+Revision 7, 2026-11-02.
 
 How an increment of Zethro OS is built and delivered, for the builder, whoever that is. The
 repository is the only memory of the project: what is not written here, in the plan or in
@@ -72,7 +72,7 @@ exists on one host that is not on GitHub or in a bundle by the end of the day.
 | Address | Use |
 |---|---|
 | `zethro.nest@gmail.com` | The public identity: commit author, GitHub organisation, licence contact, website |
-| `george@zethro.pro` | Internal: notifications, service sign-ups, alerts; never on a commit or a public page |
+| `george@zethro.pro` | The project owner's public address: it may appear in files, on public pages and in notices, such as `NOTICE` and the manual pages. The project owner's personal address never appears in a file, a commit or a page |
 
 Commits are authored `Geo <zethro.nest@gmail.com>`; the trailer follows rule 15.
 
@@ -95,3 +95,4 @@ Commits are authored `Geo <zethro.nest@gmail.com>`; the trailer follows rule 15.
 | 4 | 2026-10-18 | Documents review round 2 (`evidence/docs-review-2.md`). Rule 15 extended; rule 14 in working time; the party doing the work is the builder |
 | 5 | 2026-10-18 | Written for a human reader, with the builder as the working party; history consolidated. |
 | 6 | 2026-11-01 | The machines by role, without names, places or hardware; rule 14 sizes without hours; the internal address `george@zethro.pro` (decisions of the project owner, D10.9) |
+| 7 | 2026-11-02 | Sec. 5: the public address may appear, the personal one never (decision of the project owner, D10.10) |

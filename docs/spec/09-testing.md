@@ -220,7 +220,7 @@ From D10.12 (decision of the project owner; E, the test host: 21 s, since R-TOOL
 examples at every run): `zethro-doctor` without an argument takes under 3 seconds on
 hardware; R-TOOL-04 builds and runs the examples only with `zethro-doctor --full`, and
 otherwise reports `skip R-TOOL-04 not run: give --full`. The matrix's doctor command is
-`zethro-doctor --full` (MX-05); `zethro-update` runs it without.
+`zethro-doctor --full`, as the cells run it (`tools/remote.zig`); `zethro-update` runs it without.
 From D10.11 (decision of the project owner): R-BASE-02 also checks the packages `zethro-*`
 the lists name, each installed (03-installer ST-19), and reports each name of
 `/var/lib/zethro/pending.list`, the packages stage 2 left for a run with the network (03

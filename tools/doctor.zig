@@ -295,6 +295,9 @@ test "mode: no argument runs the checks; the internal listing mode; anything els
     try testing.expect(mode(&.{ "--list-managed-ruleset", "x" }) == null);
     // 05 DV-03: --help, as any user.
     try testing.expectEqual(Mode.help, mode(&.{"--help"}).?);
+    // 09 sec. 5, D10.12: the examples are built with --full alone.
+    try testing.expectEqual(Mode.full, mode(&.{"--full"}).?);
+    try testing.expect(mode(&.{ "--full", "--help" }) == null);
 }
 
 test "notRoot: a root-only command says how to run it (05 DV-03)" {

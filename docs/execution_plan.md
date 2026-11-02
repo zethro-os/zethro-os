@@ -47,6 +47,7 @@ kernel project, kept as they are; this document restates what the distribution n
 | D10.10 | 1.0.2 | Installer entries: four entries; the disk question with model, bus and size; the custom partitioning entries; the titles; the disk label | M | `accepted` |
 | D10.11 | 1.0.2 | The doctor reports pending packages; a newly listed Zethro package installed | S | `review` |
 | D10.12 | 1.0.2 | The test host's findings: the boot order, the first boot's greeter and console, the doctor's time and memory, the panel, `Go Back` | L | `review` |
+| D10.13 | 1.0.2 | `zethro-verify`: a dependency-free verifier of a release in `zethro-keyring`, run by `release-verify` | S | `in progress` |
 | D20.x | 2.0 | Live installer; Core preinstalled; kernel editions | - | `planned` |
 
 Size: S small, M medium, L large, from the scope (`docs/PROCESS.md` rule 14). The next increment
@@ -663,6 +664,31 @@ first internal disk (decisions of the project owner, 2026-11-02; overnight mode)
 |---|
 | T: unit tests; the quick matrix; the full matrix. H: the checklist's H-14 to H-25 on the test host |
 
+### D10.13 zethro-verify (1.0.2)
+
+Stacked on D10.12 (decision of the project owner, 2026-11-02). The project owner wrote
+`tools/verify/main.zig`, a verifier of `SHA256SUMS`, its detached signature and `InRelease`
+against the pinned release key, built and tested on Zig 0.17; this increment wires it in.
+
+| Field | Content |
+|---|---|
+| Read | 05 DV-03; 08 sec. 3, RP-02, RP-04, RL-08, RL-09 |
+| Files | 05, 08, the plan, `site/download.md`; `tools/verify/` (split for CS-04, lint findings only, and the binary key of the decision below), `tools/pkg.zig`, `verify.zig`, `release.zig`, `sign_test.zig`, `image_pool.zig`, `build.zig`, `build_pkg.zig`, `build_matrix.zig`, `build_release.zig`; `conf/man/zethro-verify.1`, `conf/preseed/late.sh` (the keyring is `amd64`) |
+| Closes | - |
+| Security | SC-01, SC-03, SC-07 |
+
+| # | Task |
+|---|---|
+| 1 | The verifier in `zethro-keyring` as `/usr/bin/zethro-verify`, the package now `amd64`, with `zethro-verify(1)` (08 RP-10). |
+| 2 | The lint findings of the file cleared and nothing else changed but the key's binary form (decision of the project owner). |
+| 3 | Tests from the file's test block, and fixtures signed with the rehearsal key, never the release key. |
+| 4 | `release-verify` runs it on each image with the downloaded key and the pin of `conf/repo.zon` (08 RL-08). |
+| 5 | The download page names it in place of `gpgv`. |
+
+| Evidence |
+|---|
+| T: unit tests; the quick matrix |
+
 ### D20.x Release 2.0
 
 Live image with Calamares (R-INST-06), the Zethro Core preinstalled (R-RT-03), tuned
@@ -756,3 +782,4 @@ own plan exists.
 | 67 | 2026-11-02 | D10.9 accepted (merged); release 1.0.1 signed, publication waits for the repository's address (`evidence/release-1.0.1.md`); D10.10 in progress, the installer entries; D10.11 planned, the doctor's pending packages (decisions of the project owner) |
 | 68 | 2026-11-02 | D10.10 accepted (merged); D10.11 in progress, overnight mode, D10.12 to follow it (decisions of the project owner) |
 | 69 | 2026-11-02 | D10.11 in review; D10.12 in progress, size L, stacked on D10.11, overnight mode (decision of the project owner) |
+| 70 | 2026-11-02 | D10.13 in progress, `zethro-verify` in `zethro-keyring`, stacked on D10.12 (decision of the project owner) |

@@ -47,7 +47,7 @@ kernel project, kept as they are; this document restates what the distribution n
 | D10.10 | 1.0.2 | Installer entries: four entries; the disk question with model, bus and size; the custom partitioning entries; the titles; the disk label | M | `accepted` |
 | D10.11 | 1.0.2 | The doctor reports pending packages; a newly listed Zethro package installed | S | `review` |
 | D10.12 | 1.0.2 | The test host's findings: the boot order, the first boot's greeter and console, the doctor's time and memory, the panel, `Go Back` | L | `review` |
-| D10.13 | 1.0.2 | `zethro-verify`: a dependency-free verifier of a release in `zethro-keyring`, run by `release-verify` | S | `in progress` |
+| D10.13 | 1.0.2 | `zethro-verify`: a dependency-free verifier of a release in `zethro-keyring`, run by `release-verify` | S | `review` |
 | D20.x | 2.0 | Live installer; Core preinstalled; kernel editions | - | `planned` |
 
 Size: S small, M medium, L large, from the scope (`docs/PROCESS.md` rule 14). The next increment
@@ -782,4 +782,4 @@ own plan exists.
 | 67 | 2026-11-02 | D10.9 accepted (merged); release 1.0.1 signed, publication waits for the repository's address (`evidence/release-1.0.1.md`); D10.10 in progress, the installer entries; D10.11 planned, the doctor's pending packages (decisions of the project owner) |
 | 68 | 2026-11-02 | D10.10 accepted (merged); D10.11 in progress, overnight mode, D10.12 to follow it (decisions of the project owner) |
 | 69 | 2026-11-02 | D10.11 in review; D10.12 in progress, size L, stacked on D10.11, overnight mode (decision of the project owner) |
-| 70 | 2026-11-02 | D10.13 in progress, `zethro-verify` in `zethro-keyring`, stacked on D10.12 (decision of the project owner) |
+| 70 | 2026-11-02 | D10.13 in review: `zethro-verify` in `zethro-keyring`, stacked on D10.12 (decision of the project owner); the full matrix to run before the merge (`evidence/D10.13.md`) |

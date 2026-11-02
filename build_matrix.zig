@@ -243,6 +243,8 @@ fn previous(c: *Ctx, cache: []const u8) *Step {
     run.addArtifactArg(c.t.repo);
     // D10.15: the tree at its test version, which an update from the tag's release installs.
     run.addArgs(&.{ "--tree", c.pkg.version, "--next", "zig-out/test-next" });
+    // The tag's build pins the published release key; its public half, given to the matrix.
+    if (c.paths.release_key) |k| run.addArgs(&.{ "--release-key", k });
     run.step.dependOn(testRepo(c, cache).repo);
     run.has_side_effects = true;
     run.expectStdOutMatch(b.fmt("previous: {s}/previous\n", .{cache}));

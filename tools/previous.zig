@@ -102,9 +102,9 @@ pub fn buildArgv(
     tag: []const u8,
     cache: []const u8,
     key: []const u8,
+    release_key: ?[]const u8,
 ) ![]const []const u8 {
-    // From 1.0 the release key is optional and a test image never uses it (08 RL-04); a
-    // build that pins the real key would refuse a per-build one.
+    // From 1.0 the build wants the published public key, the one its pin names (08 RL-04).
     const major = std.mem.indexOfScalar(u8, tag, '.').?;
     if (!std.mem.eql(u8, tag[1..major], "0")) return arena.dupe([]const u8, &.{
         zig,
@@ -112,6 +112,8 @@ pub fn buildArgv(
         "image",
         "-Dtest=true",
         try std.fmt.allocPrint(arena, "-Dcache={s}", .{cache}),
+        try std.fmt.allocPrint(arena, "-Drelease-key={s}", .{release_key orelse
+            return error.NoReleaseKey}),
     });
     return arena.dupe([]const u8, &.{
         zig,
@@ -178,7 +180,7 @@ fn copyNext(c: Ctx, tree: []const u8, next: []const u8, out: []const u8) !void {
     }
 }
 
-const Opt = enum { root, tag, cache, zig, repo, tree, next };
+const Opt = enum { root, tag, cache, zig, repo, tree, next, @"release-key" };
 
 fn build(c: Ctx, env_in: *const std.process.Environ.Map, argv: []const []const u8) !void {
     const raw = try args.pairs(Opt, argv);
@@ -190,6 +192,7 @@ fn build(c: Ctx, env_in: *const std.process.Environ.Map, argv: []const []const u
     const repo_tool = try args.path(try args.need(raw.get(.repo)));
     const tree = try args.need(raw.get(.tree));
     const next = try args.path(try args.need(raw.get(.next)));
+    const release_key = if (raw.get(.@"release-key")) |k| try args.path(k) else null;
     const cwd = Io.Dir.cwd();
     const prev = try c.path(cache, "previous");
     const src = try c.path(prev, "src");
@@ -216,7 +219,7 @@ fn build(c: Ctx, env_in: *const std.process.Environ.Map, argv: []const []const u
     try env.put("SOURCE_DATE_EPOCH", std.mem.trim(u8, date, " \n"));
     try c.w.print("previous: building {s} in {s}\n", .{ tag, src });
     try c.w.flush();
-    _ = try c.run(try buildArgv(c.arena, zig, tag, prev, key), src, &env);
+    _ = try c.run(try buildArgv(c.arena, zig, tag, prev, key, release_key), src, &env);
     // The packages of the previous repository (MX-12).
     const out = try c.path(prev, "debs");
     try cwd.deleteTree(c.io, out);
@@ -250,7 +253,7 @@ pub fn main(init: std.process.Init) !u8 {
     const c: Ctx = .{ .gpa = init.gpa, .arena = arena, .io = init.io, .w = w };
     build(c, init.environ_map, argv[1..]) catch |err| {
         try w.print("previous: failed: {t}\nusage: previous --root DIR --tag vX.Y.Z --cache DIR " ++
-            "--zig ZIG --repo REPO-TOOL --tree VERSION --next DIR\n", .{err});
+            "--zig ZIG --repo REPO-TOOL --tree VERSION --next DIR [--release-key FILE]\n", .{err});
         try w.flush();
         return 1;
     };

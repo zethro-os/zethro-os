@@ -97,6 +97,7 @@ test "manual pages: one per command, in the package that ships it (05 DV-03)" {
         .{ .@"zethro-doctor", "usr/share/man/man1/zethro-doctor.1" },
         .{ .@"zethro-setup", "usr/share/man/man8/zethro-setup.8" },
         .{ .@"zethro-update", "usr/share/man/man8/zethro-update.8" },
+        .{ .@"zethro-verify", "usr/share/man/man1/zethro-verify.1" },
     };
     for (want) |w| {
         const found = for (spec(w[0]).files) |f| {
@@ -234,6 +235,26 @@ test "the keyring: its public key and the address, no binary, architecture all (
     defer a.deinit();
     const name = try debName(a.allocator(), .@"zethro-keyring", "0.7.0");
     try testing.expectEqualStrings("zethro-keyring_0.7.0_all.deb", name);
+}
+
+test "zethro-verify: its own package, a binary in /usr/bin and a page, no dependency (RP-10)" {
+    const o = try parseArgs(&.{
+        "--name", "zethro-verify", "--root", ".",                         "--version", "1.0.2",
+        "--out",  "zig-out/pkg",   "--exe",  "zig-out/bin/zethro-verify",
+    });
+    try testing.expectEqualStrings("zig-out/bin/zethro-verify", o.exe.?);
+    try testing.expectEqualStrings("usr/bin", mod.exeDir(.@"zethro-verify"));
+    try testing.expectEqualStrings("amd64", spec(.@"zethro-verify").arch);
+    try testing.expectError(error.BadValue, parseArgs(&.{
+        "--name", "zethro-verify", "--root", ".", "--version", "1.0.2", "--out", "zig-out/pkg",
+    }));
+    var out: Io.Writer.Allocating = .init(testing.allocator);
+    defer out.deinit();
+    try control(&out.writer, .@"zethro-verify", "1.0.2");
+    try testing.expect(std.mem.indexOf(u8, out.written(), "Architecture: amd64\n") != null);
+    try testing.expect(std.mem.indexOf(u8, out.written(), "Depends:") == null);
+    // The keyring is as it was: no binary, architecture all (RP-02).
+    try testing.expectEqualStrings("all", spec(.@"zethro-keyring").arch);
 }
 
 test "the keyring's source is a conffile, so a local change survives an upgrade" {

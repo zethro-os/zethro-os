@@ -58,8 +58,8 @@ test "nothing written before the last question: 4, 5, the passphrase, 6 (03 IN-2
     const encrypt = @embedFile("preseed_encrypt");
     try inOrder(encrypt, &.{
         "db_input critical zethro/encrypt",
-        "sh /cdrom/preseed/disk.sh \"$custom\"\n",
-        "sh /cdrom/preseed/passphrase.sh\n",
+        "sh /cdrom/preseed/disk.sh \"$custom\"",
+        "sh /cdrom/preseed/passphrase.sh",
         "sh /cdrom/preseed/sshkey.sh ask\n",
         "db_set partman-auto/method \"$method\"\n",
     });
@@ -131,4 +131,21 @@ test "the main menu's title names Zethro OS (03 IN-19)" {
     const title = "\nDescription: Zethro OS installer main menu\n";
     try testing.expect(std.mem.indexOf(u8, t, title) != null);
     try testing.expect(std.mem.indexOf(u8, t, "Debian") == null);
+}
+
+test "Go Back in Zethro's questions returns to the question before (03 IN-22)" {
+    const encrypt = @embedFile("preseed_encrypt");
+    // 30 back, 31 asked nothing, 0 answered; the walk goes back on 30 and over a skipped step.
+    try inOrder(encrypt, &.{ "run \"$i\" || rc=$?", "30) dir=-1", "31)", "0) dir=1" });
+    try testing.expect(std.mem.indexOf(u8, encrypt, "exit 10") == null);
+    // Each script that asks leaves with 30 when the person went back, not on to partman.
+    for ([_][]const u8{
+        @embedFile("preseed_disk"),
+        @embedFile("preseed_passphrase"),
+        @embedFile("preseed_sshkey"),
+    }) |script| try testing.expect(std.mem.indexOf(u8, script, "exit 30") != null);
+    // A step that asked nothing says so, so the walk can pass over it going back.
+    const disk = @embedFile("preseed_disk");
+    try inOrder(disk, &.{ "if [ \"${1:-}\" = true ]; then", "exit 31" });
+    try inOrder(encrypt, &.{ "3)", "return 31" });
 }

@@ -75,7 +75,7 @@ pub fn imageRun(c: *Ctx, e: cells.Edition, variant: ?cells.Image) *Step {
     const keyring = if (variant != null)
         pkgs.testKeyringDeb(b, p)
     else
-        pkgs.deb(b, p, "zethro-keyring", "amd64");
+        pkgs.deb(b, p, "zethro-keyring", "all");
     run.addArgs(&.{
         "--base",    base_iso,
         "--sha256",  c.base_sha256,
@@ -246,16 +246,15 @@ fn previous(c: *Ctx, cache: []const u8) *Step {
     // The current keyring with the previous release's test key: the key stays (PB-04).
     const key = b.fmt("{s}/previous/test-signing-key/{s}", .{ cache, pkgs.public_name });
     const out = "zig-out/previous-pkg";
-    const key_args = &.{ "--key", key, "--url", c.url, "--exe" };
+    const key_args = &.{ "--key", key, "--url", c.url };
     const keyring = pkgs.pkgCall(b, c.t.pkg, "zethro-keyring", c.pkg.version, out, key_args);
-    keyring.addArtifactArg(c.pkg.verify.?);
     keyring.step.dependOn(&run.step);
     const repo = pkgs.repoBuild(
         b,
         c.t.repo,
         c.pkg,
         b.fmt("{s}/previous/test-signing-key", .{cache}),
-        b.fmt("zig-out/previous-pkg/zethro-keyring_{s}_amd64.deb", .{c.pkg.version}),
+        b.fmt("zig-out/previous-pkg/zethro-keyring_{s}_all.deb", .{c.pkg.version}),
         "zig-out/previous-repo",
     );
     repo.addArgs(&.{ "--extra-dir", b.fmt("{s}/previous/debs", .{cache}) });

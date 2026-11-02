@@ -207,22 +207,19 @@ test "debName follows Debian's file naming" {
     );
 }
 
-test "the keyring: its key, the address and the verifier, architecture amd64 (RP-02, RP-10)" {
+test "the keyring: its public key and the address, no binary, architecture all (RP-02)" {
     const key = "zig-out/keyring/zethro-archive-keyring.pgp";
     const url = "https://repo.zethro.invalid/";
     const k = [_][]const u8{
-        "--name", "zethro-keyring",            "--root", ".", "--version", "0.7.0",
-        "--out",  "zig-out/pkg",               "--key",  key, "--url",     url,
-        "--exe",  "zig-out/bin/zethro-verify",
+        "--name", "zethro-keyring", "--root", ".", "--version", "0.7.0", "--out", "zig-out/pkg",
+        "--key",  key,              "--url",  url,
     };
     const o = try parseArgs(&k);
     try testing.expectEqualStrings("zig-out/keyring/zethro-archive-keyring.pgp", o.key.?);
     try testing.expectEqualStrings("https://repo.zethro.invalid/", o.url.?);
-    try testing.expectEqualStrings("zig-out/bin/zethro-verify", o.exe.?);
-    // The key and the address both or neither, the binary always, the key only for the keyring.
-    try testing.expectError(error.MissingOption, parseArgs(k[0..10] ++ k[12..14]));
-    try testing.expectError(error.MissingOption, parseArgs(k[0..8] ++ k[10..14]));
-    try testing.expectError(error.BadValue, parseArgs(k[0..12]));
+    // Both or neither, and only for the keyring.
+    try testing.expectError(error.MissingOption, parseArgs(k[0..10]));
+    try testing.expectError(error.MissingOption, parseArgs(k[0..8] ++ k[10..12]));
     var bad_url = k;
     bad_url[11] = "https://repo.zethro.invalid";
     try testing.expectError(error.BadValue, parseArgs(&bad_url));
@@ -231,25 +228,12 @@ test "the keyring: its key, the address and the verifier, architecture amd64 (RP
     var out: Io.Writer.Allocating = .init(testing.allocator);
     defer out.deinit();
     try control(&out.writer, .@"zethro-keyring", "0.7.0");
-    try testing.expect(std.mem.indexOf(u8, out.written(), "Architecture: amd64\n") != null);
+    try testing.expect(std.mem.indexOf(u8, out.written(), "Architecture: all\n") != null);
     try testing.expect(std.mem.indexOf(u8, out.written(), "Package: zethro-keyring\n") != null);
     var a: std.heap.ArenaAllocator = .init(testing.allocator);
     defer a.deinit();
     const name = try debName(a.allocator(), .@"zethro-keyring", "0.7.0");
-    try testing.expectEqualStrings("zethro-keyring_0.7.0_amd64.deb", name);
-}
-
-test "the verifier: in /usr/bin, with its manual page (RP-10, 05 DV-03)" {
-    try testing.expectEqualStrings("usr/bin", mod.exeDir(.@"zethro-keyring"));
-    // The binary is named for the command, not for the package that carries it.
-    try testing.expectEqualStrings("zethro-verify", mod.exeName(.@"zethro-keyring"));
-    try testing.expectEqualStrings("zethro-update", mod.exeName(.@"zethro-update"));
-    const to = "usr/share/man/man1/zethro-verify.1";
-    const found = for (spec(.@"zethro-keyring").files) |f| {
-        if (std.mem.eql(u8, f.to, to)) break f.mode == 0o644 and
-            std.mem.eql(u8, f.from, "conf/man/zethro-verify.1");
-    } else false;
-    try testing.expect(found);
+    try testing.expectEqualStrings("zethro-keyring_0.7.0_all.deb", name);
 }
 
 test "the keyring's source is a conffile, so a local change survives an upgrade" {

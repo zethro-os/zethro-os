@@ -83,7 +83,6 @@ const setup_files = [_]File{
 };
 const doctor_files = [_]File{ man("zethro.1"), man("zethro-doctor.1") };
 const update_files = [_]File{man("zethro-update.8")};
-const keyring_files = [_]File{man("zethro-verify.1")}; // 08 RP-10, 05 DV-03
 
 /// 05 DV-06: the documents, no binary and no dependency.
 const doc_spec: Spec = .{
@@ -97,13 +96,9 @@ const doc_spec: Spec = .{
     .docs = true,
 };
 
-/// D10.7, D10.13: what users run, the doctor and `zethro-verify` (RP-10), in `/usr/bin`.
+/// D10.7: the doctor, which users run, in `/usr/bin`; the others in `/usr/sbin`.
 pub fn exeDir(p: Package) []const u8 {
-    return if (p == .@"zethro-doctor" or p == .@"zethro-keyring") "usr/bin" else "usr/sbin";
-}
-
-pub fn exeName(p: Package) []const u8 {
-    return if (p == .@"zethro-keyring") "zethro-verify" else @tagName(p);
+    return if (p == .@"zethro-doctor") "usr/bin" else "usr/sbin";
 }
 
 pub fn spec(p: Package) Spec {
@@ -155,11 +150,12 @@ pub fn spec(p: Package) Spec {
         },
         .@"zethro-doc" => doc_spec,
         .@"zethro-keyring" => .{
-            .files = &keyring_files,
+            .files = &.{},
             .enabled = &.{},
             .depends = "apt",
             .description = "Zethro OS repository key\n The public key of the zethro apt " ++
-                "repository, its source (08-pipeline RP-02) and zethro-verify (RP-10).",
+                "repository and its source (08-pipeline RP-02).",
+            .arch = "all",
         },
     };
 }
@@ -213,7 +209,7 @@ pub fn parseArgs(argv: []const []const u8) args.Error!Options {
     // A binary for the tools, a tree for the theme, neither for the examples.
     const wants_tree = name == .@"zethro-theme";
     const wants_exe = switch (name) {
-        .@"zethro-setup", .@"zethro-doctor", .@"zethro-update", .@"zethro-keyring" => true,
+        .@"zethro-setup", .@"zethro-doctor", .@"zethro-update" => true,
         else => false,
     };
     if (wants_tree != (raw.get(.tree) != null)) return error.MissingOption;
@@ -269,11 +265,9 @@ fn build(gpa: std.mem.Allocator, arena: std.mem.Allocator, io: Io, o: Options) !
     var src = try cwd.openDir(io, o.root, .{});
     defer src.close(io);
     try root.createDirPath(io, "DEBIAN");
-    var ctl: Io.Writer.Allocating = .init(arena);
-    try control(&ctl.writer, o.name, o.version);
-    try place(io, root, "DEBIAN/control", ctl.written(), 0o644);
+    try place(io, root, "DEBIAN/control", try controlText(arena, o), 0o644);
     if (o.exe) |exe| {
-        const to = try std.fmt.allocPrint(arena, "{s}/{s}", .{ exeDir(o.name), exeName(o.name) });
+        const to = try std.fmt.allocPrint(arena, "{s}/{t}", .{ exeDir(o.name), o.name });
         try copy(io, cwd, exe, root, to, 0o755);
     }
     if (o.tree) |t| try copyTree(arena, io, cwd, t, root);
@@ -318,6 +312,12 @@ fn build(gpa: std.mem.Allocator, arena: std.mem.Allocator, io: Io, o: Options) !
     if (!res.term.success()) return error.DpkgDebFailed;
     try Io.Dir.rename(cwd, part, cwd, deb, io);
     return deb;
+}
+
+fn controlText(arena: std.mem.Allocator, o: Options) ![]const u8 {
+    var text: Io.Writer.Allocating = .init(arena);
+    try control(&text.writer, o.name, o.version);
+    return text.written();
 }
 
 /// Writes `data` at `path` below `root` with `mode`, set explicitly, not by the umask.

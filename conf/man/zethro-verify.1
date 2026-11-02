@@ -22,6 +22,8 @@ zethro-verify \- verify a Zethro OS release with the release key
 .br
 .RB [ \-\-fingerprint
 .IR HEX ]
+.br
+.B zethro-verify \-\-help
 .SH DESCRIPTION
 .B zethro-verify
 checks a release with the release key and nothing else; it needs neither
@@ -62,10 +64,10 @@ a clear-signed
 .BI \-\-fingerprint " HEX"
 pin another key, for the test key of a rehearsal. Without it the release key's fingerprint
 is pinned.
-.PP
-There is no
-.BR \-\-help :
-an option the command does not know prints its usage and exits with 4.
+.TP
+.B \-\-help
+prints the usage and exits with 0. An option the command does not know prints the usage on
+standard error and exits with 4.
 .SH EXIT STATUS
 0 when everything verified; 1 when the signature is invalid; 2 when a digest differs or a
 named file is not in the sums; 3 when the key is not the pinned one; 4 on malformed input or

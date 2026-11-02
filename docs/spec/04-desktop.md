@@ -1,6 +1,6 @@
 # 04 Desktop and look
 
-Specification chapter 4. Revision 13, 2026-10-29. Depends on: 01-overview, 02-base, 09-testing.
+Specification chapter 4. Revision 14, 2026-11-02. Depends on: 01-overview, 02-base, 09-testing.
 
 Xfce 4.20 (D-02), themed as Zethro (D-03). The goal: a mouse user is at home in one minute,
 and the screen looks like it was designed this decade.
@@ -28,6 +28,7 @@ and the screen looks like it was designed this decade.
 | LY-04 | LightDM: `/etc/lightdm/lightdm.conf.d/50-zethro.conf` shows the user list, so the greeter offers the user card (Debian's `01_debian.conf` hides it), and names the `xfce` session. |
 | LY-05 | The top bar: the workspace switcher with names at the left (it shows both workspaces; Xfce has no switcher that hides itself while one is in use); the motto in the centre as the fixed text of a clock plugin; sound and battery plugins at the right. The bottom panel: Whisker menu, window buttons (icons only, grouped), the tray and the clock. The network applet is a tray icon, so wired and wireless show in the bottom tray: a screen has one tray (V, the X system tray protocol gives the selection to one owner). |
 | LY-06 | D03.1 sets the layout: sizes, positions, plugins, keys, workspaces, the login and session defaults. Colours, translucency, fonts, corners, shadows, the greeter's look, the Zethro mark in the menu and the motto from `design.zon` arrive with the theme (D03.2). |
+| LY-07 | Blueman's applet and its mechanism are not part of the session at login (decision of the project owner, D10.12 item 6; E, the test host: the applet and the mechanism held memory with no Bluetooth device in use). `/etc/xdg/zethro/autostart/blueman.desktop`, a managed file of the step `desktop` (rule LY-07) ahead of Debian's `/etc/xdg/autostart/blueman.desktop` in `XDG_CONFIG_DIRS` (LY-02), carries `Hidden=true`, so the session does not start the applet; the package `blueman` stays in the list, and Bluetooth is set from its manager in the settings, which starts the mechanism on demand through D-Bus and the applet no sooner than the person starts it. |
 
 ## 2. Design sheet
 
@@ -120,7 +121,7 @@ spiral is drawn once, large and at 16 percent opacity, in the upper right.
 | Images, documents | Ristretto, Atril |
 | Archives | File Roller |
 | Calculator | Galculator |
-| Settings | Xfce settings manager; Network Manager applet; Blueman; printers |
+| Settings | Xfce settings manager; Network Manager applet; Blueman's manager, its applet not started at login (LY-07); printers |
 | Screenshots | xfce4-screenshooter |
 
 No office suite, no media player, no mail client in the image: the user installs them with
@@ -149,3 +150,4 @@ on; vsync on; no animation longer than 150 ms.
 | 11 | 2026-10-23 | The wordmark on the installer's banner; BT-04, its font from the pool; BT-02 and ID-03 to D08.1 (decisions of the project owner on D06.1) |
 | 12 | 2026-10-29 | BT-02, GNU Unifont, the font Secure Boot allows, loaded by name; ID-03, the screenshot cells (D08.2) |
 | 13 | 2026-10-29 | BT-02 confirmed; ID-03, the desktop's screenshot cell (D10 decisions) |
+| 14 | 2026-11-02 | Sec. 3: Blueman's applet not started at login, LY-07 (D10.12 item 6, decision of the project owner) |

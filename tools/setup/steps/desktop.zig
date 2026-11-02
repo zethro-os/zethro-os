@@ -170,6 +170,16 @@ test "panel: no generic monitor, no managed file for one (07 sec. 3, D10.12 item
     for (files) |m| try testing.expect(!has(m.path, "genmon"));
 }
 
+test "LY-07: Blueman's applet hidden from the autostart, ahead of Debian's entry" {
+    try testing.expectEqualStrings("etc/xdg/zethro/autostart/blueman.desktop", blueman.path);
+    try testing.expectEqualStrings("LY-07", blueman.rule);
+    try testing.expect(has(blueman.body, "[Desktop Entry]\n"));
+    try testing.expect(has(blueman.body, "\nHidden=true\n"));
+    var found = false;
+    for (files) |m| found = found or std.mem.eql(u8, m.path, blueman.path);
+    try testing.expect(found);
+}
+
 test "xfwm4: two workspaces, buttons at the right, previews, compositing and vsync" {
     for ([_][]const u8{
         "<property name=\"workspace_count\" type=\"int\" value=\"2\"/>",

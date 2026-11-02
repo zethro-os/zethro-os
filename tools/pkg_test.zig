@@ -259,3 +259,21 @@ test "the setup unit: before the greeter, one plain line on the screen while it 
     try testing.expect(pre < std.mem.indexOf(u8, u, "ExecStart=/usr").?);
     try testing.expect(has("StandardOutput=journal+console\n"));
 }
+
+test "the setup package ships the greeter's end script, 0755 (04 LY-10)" {
+    var found = false;
+    for (spec(.@"zethro-setup").files) |f| {
+        if (!std.mem.eql(u8, f.to, "usr/lib/zethro/greeter-end")) continue;
+        found = true;
+        try testing.expectEqualStrings("conf/lightdm/greeter-end.sh", f.from);
+        try testing.expectEqual(@as(std.posix.mode_t, 0o755), f.mode);
+    }
+    try testing.expect(found);
+    const t = @embedFile("conf_greeter_end");
+    try testing.expect(std.mem.startsWith(u8, t, "#!/bin/sh\n"));
+    try testing.expect(std.mem.indexOf(u8, t, "loginctl terminate-user lightdm") != null);
+    // The login is never held: the work is a background job, and the script returns at once.
+    try testing.expect(std.mem.indexOf(u8, t, "sleep 5") != null);
+    try testing.expect(std.mem.indexOf(u8, t, ") >/dev/null 2>&1 &\n") != null);
+    try testing.expect(std.mem.endsWith(u8, t, "exit 0\n"));
+}

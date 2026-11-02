@@ -255,10 +255,13 @@ test "lightdm: the user list shown and the Xfce session, in the seat section" {
             try testing.expectEqualStrings("false", value);
         } else if (std.mem.eql(u8, key, "user-session")) {
             try testing.expectEqualStrings("xfce", value);
+        } else if (std.mem.eql(u8, key, "session-setup-script")) {
+            // LY-10: the greeter's own session ended once the user's is up.
+            try testing.expectEqualStrings("/usr/lib/zethro/greeter-end", value);
         } else return error.UnknownKey;
         seen += 1;
     }
-    try testing.expectEqual(@as(usize, 2), seen);
+    try testing.expectEqual(@as(usize, 3), seen);
 }
 
 test "the session fragment puts /etc/xdg/zethro first, once, and tells D-Bus" {

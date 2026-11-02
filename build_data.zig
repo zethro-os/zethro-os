@@ -73,6 +73,7 @@ pub const files = [_][2][]const u8{
     .{ "conf_needrestart", "conf/unattended-upgrades/50-zethro-needrestart.conf" },
     .{ "conf_xfce_panel", "conf/xfce/panel-default.xml" },
     .{ "conf_setup_unit", "conf/systemd/zethro-setup.service" },
+    .{ "conf_greeter_end", "conf/lightdm/greeter-end.sh" },
     .{ "conf_xfce_blueman", "conf/xfce/blueman-autostart.desktop" },
     .{ "conf_xfce_xfwm4", "conf/xfce/xfwm4.xml" },
     .{ "conf_xfce_shortcuts", "conf/xfce/xfce4-keyboard-shortcuts.xml" },

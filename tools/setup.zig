@@ -324,3 +324,14 @@ test "a step that does not settle, or fails, is reported; the run fails without 
         "zethro-setup: three: FAIL Broken\nzethro-setup: failed: three\n", out.written());
     try testing.expect(try t.ctx.read(marker) == null);
 }
+
+test "ST-21: a run that applied a step syncs, a run that changed nothing does not" {
+    var t = try fake.Root.init();
+    defer t.deinit();
+    var out: Io.Writer.Allocating = .init(testing.allocator);
+    defer out.deinit();
+    try finish(&t.ctx, .{ .applied = 0 }, &out.writer);
+    try testing.expect(!t.fake.called("sync"));
+    try finish(&t.ctx, .{ .applied = 2 }, &out.writer);
+    try testing.expect(t.fake.called("sync"));
+}

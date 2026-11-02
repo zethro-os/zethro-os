@@ -108,3 +108,22 @@ test "linksCover: the site links each verified file and nothing else below the i
     };
     try testing.expect(!verify.linksCover(&extra, &verified));
 }
+
+test "verifierArgv: the key, the sums, the signature, the pin and the image (RL-08, RP-10)" {
+    const got = verify.verifierArgv(
+        "/v/zethro-verify",
+        "k.pgp",
+        "SHA256SUMS",
+        "SHA256SUMS.sig",
+        pin,
+        "i.iso",
+    );
+    const want = [_][]const u8{
+        "/v/zethro-verify", "--key",         "k.pgp", "--sums", "SHA256SUMS", "--sig",
+        "SHA256SUMS.sig",   "--fingerprint", pin,     "i.iso",
+    };
+    try testing.expectEqual(want.len, got.len);
+    for (want, got) |w, g| try testing.expectEqualStrings(w, g);
+}
+
+const pin = "2E86F711F7565CB0060620968986AD054C013545";

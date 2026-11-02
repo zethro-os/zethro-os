@@ -23,18 +23,18 @@ test "debs: the release's packages of zig-out/pkg but its keyring, and the test 
     var a: std.heap.ArenaAllocator = .init(testing.allocator);
     defer a.deinit();
     const pkg = [_][]const u8{
-        "zethro-setup_0.7.0_amd64.deb",  "zethro-keyring_0.7.0_all.deb",
+        "zethro-setup_0.7.0_amd64.deb",  "zethro-keyring_0.7.0_amd64.deb",
         "zethro-theme_0.7.0_all.deb",    "zethro-setup_0.6.0_amd64.deb",
         "zethro-update_0.7.0_amd64.deb", "zethro-doctor",
     };
     const test_pkg = [_][]const u8{
-        "zethro-keyring_0.7.0_all.deb",
+        "zethro-keyring_0.7.0_amd64.deb",
         "zethro-keyring_0.6.0_all.deb",
     };
     const got = try previous.debs(a.allocator(), "0.7.0", &pkg, &test_pkg);
     const want = [_][]const u8{
         "pkg/zethro-setup_0.7.0_amd64.deb",  "pkg/zethro-theme_0.7.0_all.deb",
-        "pkg/zethro-update_0.7.0_amd64.deb", "test-pkg/zethro-keyring_0.7.0_all.deb",
+        "pkg/zethro-update_0.7.0_amd64.deb", "test-pkg/zethro-keyring_0.7.0_amd64.deb",
     };
     try testing.expectEqual(want.len, got.len);
     for (want, got) |w, g| try testing.expectEqualStrings(w, g);

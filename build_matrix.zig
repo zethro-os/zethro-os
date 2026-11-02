@@ -9,6 +9,7 @@ const std = @import("std");
 const Step = std.Build.Step;
 const pkgs = @import("build_pkg.zig");
 const cells = @import("tools/cells.zig");
+const previous_mod = @import("tools/previous.zig");
 const Pkg = pkgs.Pkg;
 
 /// The options of `build.zig` this file needs, read there.
@@ -132,23 +133,42 @@ fn testImage(c: *Ctx, cell: cells.Cell) *Step {
     unreachable;
 }
 
+const CellFiles = struct { iso: []const u8, keys: []const u8 };
+
+/// MX-12: a cell of the previous release takes that release's image and key.
+fn cellFiles(c: *Ctx, cell: cells.Cell) CellFiles {
+    const b = c.b;
+    const cache = c.paths.cache.?;
+    const prev = cell.path == .previous;
+    const dir = if (prev) b.fmt("{s}/previous", .{cache}) else cache;
+    // MX-13: from 0.8 the previous release's test images are per variant, as the fresh ones.
+    const variants = prev and previous_mod.hasVariants(c.previous_tag);
+    const iso = if (variants)
+        b.fmt("{s}/zethro-os-{s}-{t}-amd64-test-{s}.iso", .{
+            dir, previousVersion(c), cell.edition, cell.variant(),
+        })
+    else if (prev)
+        b.fmt("{s}/zethro-os-{s}-{t}-amd64-test.iso", .{ dir, previousVersion(c), cell.edition })
+    else
+        b.fmt("{s}/{s}", .{ cache, isoName(c, cell.edition, imageOf(cell)) });
+    const keys = if (variants)
+        b.fmt("{s}/test-key-{t}-{s}", .{ dir, cell.edition, cell.variant() })
+    else if (prev)
+        b.fmt("{s}/test-key-{t}", .{ dir, cell.edition })
+    else
+        b.fmt("{s}/test-key-{t}-{s}", .{ cache, cell.edition, cell.variant() });
+    return .{ .iso = iso, .keys = keys };
+}
+
 /// One cell's run: its image, key, passphrase and address, its repository and file server.
 fn cellRun(c: *Ctx, cell: cells.Cell, index: usize, out: []const u8, repo: []const u8) *Step.Run {
     const b = c.b;
     const cache = c.paths.cache.?;
     var buf: [cells.max_name]u8 = undefined;
     const name = b.dupe(cell.name(&buf));
-    // MX-12: a cell of the previous release takes that release's image and key.
-    const prev = cell.path == .previous;
-    const dir = if (prev) b.fmt("{s}/previous", .{cache}) else cache;
-    const iso = if (prev)
-        b.fmt("{s}/zethro-os-{s}-{t}-amd64-test.iso", .{ dir, previousVersion(c), cell.edition })
-    else
-        b.fmt("{s}/{s}", .{ cache, isoName(c, cell.edition, imageOf(cell)) });
-    const keys = if (prev)
-        b.fmt("{s}/test-key-{t}", .{ dir, cell.edition })
-    else
-        b.fmt("{s}/test-key-{t}-{s}", .{ cache, cell.edition, cell.variant() });
+    const files = cellFiles(c, cell);
+    const iso = files.iso;
+    const keys = files.keys;
     const timeout: []const u8 = switch (cell.path) {
         .fresh => if (cell.edition == .desktop) "2400" else "1500",
         .previous, .update => "2400",

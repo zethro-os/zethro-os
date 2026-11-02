@@ -121,3 +121,10 @@ test "the build of v1.0.1 takes the published public key, and fails without it (
     const none = previous.buildArgv(a.allocator(), zig, "v1.0.1", "/c/previous", key, null);
     try testing.expectError(error.NoReleaseKey, none);
 }
+
+test "hasVariants: the test images carry their variant from 0.8 (MX-13, D10.15)" {
+    try testing.expect(!previous.hasVariants("v0.7.0"));
+    try testing.expect(previous.hasVariants("v0.8.0"));
+    try testing.expect(previous.hasVariants("v1.0.1"));
+    try testing.expect(previous.hasVariants("v10.0.0"));
+}

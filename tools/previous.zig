@@ -26,6 +26,15 @@ pub fn validTag(tag: []const u8) bool {
     return n == 3;
 }
 
+/// MX-13: from 0.8 a tag's test images are one per variant, `-test-<variant>`, and not one `-test`.
+pub fn hasVariants(tag: []const u8) bool {
+    var parts = std.mem.splitScalar(u8, tag[1..], '.');
+    const major = parts.next() orelse return false;
+    const minor = parts.next() orelse return false;
+    if (!std.mem.eql(u8, major, "0")) return true;
+    return (std.fmt.parseInt(u32, minor, 10) catch 0) >= 8;
+}
+
 pub fn versionOf(tag: []const u8) []const u8 {
     return tag[1..];
 }

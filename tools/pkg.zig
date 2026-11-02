@@ -1,12 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 George Vasilache <george@zethro.pro>
 //! `zig build pkg` (08-pipeline sec. 1 and 3, RP-01): the Debian packages of the Zethro tools,
-//! `zethro-setup` with its unit (03-installer ST-08), `zethro-doctor` (09-testing sec. 5) and
-//! `zethro-theme`, the tree of `tools/theme.zig` (04-desktop TH-01), and `zethro-keyring`,
-//! the repository's public key and source (08-pipeline RP-02), each by `dpkg-deb` from a tree
-//! written under the output
-//! directory. The setup unit is enabled by a link in `multi-user.target.wants` inside the
-//! package, so no package has a maintainer script (07-security sec. 5).
+//! `zethro-setup` with its unit (03-installer ST-08), `zethro-doctor` (09-testing sec. 5),
+//! `zethro-theme` (04-desktop TH-01) and `zethro-keyring` (08-pipeline RP-02), each by
+//! `dpkg-deb` from a tree written under the output directory. The setup unit is enabled by a
+//! link in `multi-user.target.wants` inside the package, so no package has a maintainer
+//! script (07-security sec. 5).
 //!
 //! Invariants: the package name is one of the table's, the version passes the Debian version
 //! grammar and every path the allow-list of `args.zig` (SC-02); `dpkg-deb` runs by argument
@@ -72,11 +71,16 @@ fn man(comptime page: []const u8) File {
 }
 
 /// The files of the tool packages, at module level so their slices outlive `spec`.
-const setup_files = [_]File{ .{
-    .from = "conf/systemd/zethro-setup.service",
-    .to = unit_dir ++ "/zethro-setup.service",
-    .mode = 0o644,
-}, man("zethro-setup.8") };
+const setup_files = [_]File{
+    .{
+        .from = "conf/systemd/zethro-setup.service",
+        .to = unit_dir ++ "/zethro-setup.service",
+        .mode = 0o644,
+    },
+    // 04-desktop LY-10: LightDM's session-setup-script, which the desktop's config names.
+    .{ .from = "conf/lightdm/greeter-end.sh", .to = "usr/lib/zethro/greeter-end", .mode = 0o755 },
+    man("zethro-setup.8"),
+};
 const doctor_files = [_]File{ man("zethro.1"), man("zethro-doctor.1") };
 const update_files = [_]File{man("zethro-update.8")};
 

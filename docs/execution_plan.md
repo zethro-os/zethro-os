@@ -46,7 +46,7 @@ kernel project, kept as they are; this document restates what the distribution n
 | D10.9 | 1.0.1 | The documents on the system: `zethro-doc`, a copyright file in every package; the favicon; neutral host names | S | `accepted` |
 | D10.10 | 1.0.2 | Installer entries: four entries; the disk question with model, bus and size; the custom partitioning entries; the titles; the disk label | M | `accepted` |
 | D10.11 | 1.0.2 | The doctor reports pending packages; a newly listed Zethro package installed | S | `review` |
-| D10.12 | 1.0.2 | The test host's findings: the boot order, the first boot's greeter and console, the doctor's time and memory, the panel, `Go Back` | L | `in progress` |
+| D10.12 | 1.0.2 | The test host's findings: the boot order, the first boot's greeter and console, the doctor's time and memory, the panel, `Go Back` | L | `review` |
 | D20.x | 2.0 | Live installer; Core preinstalled; kernel editions | - | `planned` |
 
 Size: S small, M medium, L large, from the scope (`docs/PROCESS.md` rule 14). The next increment

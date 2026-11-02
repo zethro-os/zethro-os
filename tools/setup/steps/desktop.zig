@@ -171,6 +171,12 @@ test "panel: a top bar of 28 px and a bottom panel of 40 px, plugins as 04 sec. 
     try testing.expect(has(p, "<property name=\"grouping\" type=\"uint\" value=\"1\"/>"));
 }
 
+test "panel: no generic monitor, no managed file for one (07 sec. 3, D10.12 item 10)" {
+    try testing.expect(!has(panel.body, "genmon"));
+    try testing.expect(!has(panel.body, "<value type=\"int\" value=\"12\"/>"));
+    for (files) |m| try testing.expect(!has(m.path, "genmon"));
+}
+
 test "xfwm4: two workspaces, buttons at the right, previews, compositing and vsync" {
     for ([_][]const u8{
         "<property name=\"workspace_count\" type=\"int\" value=\"2\"/>",

@@ -1,6 +1,6 @@
 # 07 Security
 
-Specification chapter 7. Revision 16, 2026-11-02. Depends on: 01-overview, 02-base, 06-network.
+Specification chapter 7. Revision 17, 2026-11-02. Depends on: 01-overview, 02-base, 06-network.
 
 Principles, from FreeBSD's practice and the hardening guides of the security-oriented
 distributions: ship closed and open deliberately; one place for each setting; every setting
@@ -54,10 +54,12 @@ daily;
 automatic removal of unused dependencies; `needrestart` in list mode; a reboot notice in the
 desktop panel and in the shell login message when a kernel update waits, never a forced reboot
 (R-SEC-03). The shell login message compares the running kernel with the newest one in
-`/boot`; the desktop panel's notice comes with D05.1 (decision of the project owner, D03.1): a
-generic monitor of `xfce4-genmon-plugin` in the top bar runs `zethro-doctor --reboot-notice`, which
-prints the same sentence under the same test and nothing otherwise, so the bar stays empty until a
-reboot is due.
+`/boot`. The desktop panel's notice, a generic monitor in the top bar that ran
+`zethro-doctor --reboot-notice` (D05.1; decision of the project owner, D03.1), is removed from
+D10.12 (item 10, decision of the project owner; E, the test host: the item showed `XXX`): the
+panel carries no such item and the notice stays in the shell login message and in
+`zethro-doctor --reboot-notice`, which prints the same sentence under the same test and nothing
+otherwise.
 
 ## 4. Hardening settings
 
@@ -161,3 +163,4 @@ configuration generator and Zig tool. The classes that occur here:
 | 14 | 2026-10-28 | HD-12: the sysstat answer also in the product preseed, for stage 1 (D07.1) |
 | 15 | 2026-10-29 | Sec. 2: the chain `ssh`, the strict file's include; HD-04, the options of R-SEC-10; HD-15, the audit baseline; HD-16, the strict profile (D10 decisions, D10.1) |
 | 16 | 2026-11-02 | HD-04: the options preseeded at install or chosen later; no install asks them (D10.10, decision of the project owner) |
+| 17 | 2026-11-02 | Sec. 3: the panel's reboot notice removed (D10.12 item 10, decision of the project owner) |

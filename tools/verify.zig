@@ -2,7 +2,8 @@
 // Copyright 2026 George Vasilache <george@zethro.pro>
 //! `release verify` (08-pipeline RL-08): a published release as a user sees it. The sums,
 //! their signature and the key from `<address>images/<release>/`, the signature checked with
-//! gpgv against that key; the published `zethro-verify` against the sums (D10.14), then each image against the sums and by that copy (RP-10); the
+//! gpgv against that key; the published `zethro-verify` against the sums (D10.14), then each
+//! image against the sums and by that copy (RP-10); the
 //! repository by apt with that key, and its keyring package at the release's version.
 //!
 //! Invariants: the address passes `addressOk` before it reaches curl or apt (SC-01); an image
@@ -187,7 +188,8 @@ pub fn checkVerifier(c: Ctx, path: []const u8, hex: []const u8) !void {
     var want: [32]u8 = undefined;
     _ = try std.fmt.hexToBytes(&want, hex);
     if (!try sha256.matches(c.gpa, c.io, Io.Dir.cwd(), path, want)) {
-        try c.w.print("release-verify: {s} does not match SHA256SUMS\n", .{std.fs.path.basename(path)});
+        const name = std.fs.path.basename(path);
+        try c.w.print("release-verify: {s} does not match SHA256SUMS\n", .{name});
         return error.VerifierChecksum;
     }
 }

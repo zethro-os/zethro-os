@@ -20,7 +20,8 @@ and use it on the image. An installed system has it already in the `zethro-verif
 $ gpgv --keyring ./zethro-archive-keyring.pgp SHA256SUMS.sig SHA256SUMS
 $ sha256sum --ignore-missing -c SHA256SUMS
 $ chmod +x zethro-verify-VERSION-amd64
-$ ./zethro-verify-VERSION-amd64 --key zethro-archive-keyring.pgp --sums SHA256SUMS --sig SHA256SUMS.sig IMAGE.iso
+$ ./zethro-verify-VERSION-amd64 --key zethro-archive-keyring.pgp \
+    --sums SHA256SUMS --sig SHA256SUMS.sig IMAGE.iso
 ```
 
 `ok` on both lines and exit status 0 mean the image is the one Zethro signed; anything else,

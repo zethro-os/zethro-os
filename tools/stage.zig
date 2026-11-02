@@ -168,7 +168,8 @@ pub fn checkStagedVerifier(c: Ctx, out: []const u8, version: []const u8) !void {
     var buf: [64]u8 = undefined;
     const name = try verifierName(&buf, version);
     var dbuf: [64]u8 = undefined;
-    const rel = try std.fmt.allocPrint(c.arena, "{s}/repo/{s}", .{ out, try imagesDir(&dbuf, version) });
+    const images = try imagesDir(&dbuf, version);
+    const rel = try std.fmt.allocPrint(c.arena, "{s}/repo/{s}", .{ out, images });
     var dir = try Io.Dir.cwd().openDir(c.io, rel, .{});
     defer dir.close(c.io);
     const text = try dir.readFileAlloc(c.io, "SHA256SUMS", c.arena, .limited(1 << 16));
@@ -199,7 +200,8 @@ pub fn manifest(c: Ctx, out: []const u8) !void {
     try write(c, dir, "MANIFEST", try digests(c, root));
 }
 
-/// `release stage --version X.Y.Z --key FILE --repo DIR --server ISO --desktop ISO --verifier EXE --out DIR`.
+/// `release stage --version X.Y.Z --key FILE --repo DIR --server ISO --desktop ISO
+/// --verifier EXE --out DIR`.
 pub fn command(c: Ctx, argv: []const []const u8) !void {
     const raw = try args.pairs(enum { version, key, repo, server, desktop, verifier, out }, argv);
     const version = try args.need(raw.get(.version));

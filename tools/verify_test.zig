@@ -52,10 +52,12 @@ test "images: the two product images and the verifier of SHA256SUMS, names by al
         hex("bb") ++ "  zethro-os-1.0-server-amd64.iso\n";
     const bad = [_][]const u8{
         two,
-        hex("cc") ++ "  zethro-verify-1.0.2-amd64\n" ++ hex("aa") ++ "  zethro-os-1.0-desktop-amd64.iso\n",
+        hex("cc") ++ "  zethro-verify-1.0.2-amd64\n" ++
+            hex("aa") ++ "  zethro-os-1.0-desktop-amd64.iso\n",
         two ++ hex("cc") ++ "  zethro-verify-1.0.1-amd64\n",
         two ++ hex("cc") ++ "  ../zethro-verify-1.0.2-amd64\n",
-        two ++ hex("cc") ++ "  zethro-verify-1.0.2-amd64\n" ++ hex("dd") ++ "  zethro-verify-1.0.2-amd64\n",
+        two ++ hex("cc") ++ "  zethro-verify-1.0.2-amd64\n" ++
+            hex("dd") ++ "  zethro-verify-1.0.2-amd64\n",
         hex("aa") ++ "  ../x.iso\n" ++ hex("bb") ++ "  zethro-os-1.0-server-amd64.iso\n" ++
             hex("cc") ++ "  zethro-verify-1.0.2-amd64\n",
         hex("aa") ++ "  zethro-os-1.0-laptop-amd64.iso\n" ++
@@ -70,7 +72,8 @@ test "published verifier: a wrong checksum is refused, the right one accepted (D
     defer a.deinit();
     var tmp = testing.tmpDir(.{});
     defer tmp.cleanup();
-    try tmp.dir.writeFile(testing.io, .{ .sub_path = "zethro-verify-1.0.2-amd64", .data = "binary\n" });
+    const bin = "zethro-verify-1.0.2-amd64";
+    try tmp.dir.writeFile(testing.io, .{ .sub_path = bin, .data = "binary\n" });
     const path = try std.fmt.allocPrint(
         a.allocator(),
         ".zig-cache/tmp/{s}/zethro-verify-1.0.2-amd64",
@@ -128,7 +131,9 @@ test "siteLinks: the site's links below the release's images, as files verified 
 }
 
 test "linksCover: the site links each verified file and nothing else below the images" {
-    const verified = [_][]const u8{ "SHA256SUMS", "SHA256SUMS.sig", "k.pgp", "a.iso", "b.iso", "v" };
+    const verified = [_][]const u8{
+        "SHA256SUMS", "SHA256SUMS.sig", "k.pgp", "a.iso", "b.iso", "v",
+    };
     try testing.expect(verify.linksCover(&verified, &verified));
     try testing.expect(!verify.linksCover(verified[0..4], &verified));
     const extra = [_][]const u8{

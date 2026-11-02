@@ -328,7 +328,13 @@ const Paths = struct {
     /// PB-05: the fetch of the base image into the cache, when -Dbase is not given.
     base_step: ?*std.Build.Step = null,
     fn forMatrix(p: Paths) bm.Paths {
-        return .{ .base = p.base, .cache = p.cache, .run = p.run, .base_step = p.base_step };
+        return .{
+            .base = p.base,
+            .cache = p.cache,
+            .run = p.run,
+            .release_key = p.release_key,
+            .base_step = p.base_step,
+        };
     }
     fn options(b: *std.Build) Paths {
         return .{

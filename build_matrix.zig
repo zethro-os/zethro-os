@@ -16,6 +16,7 @@ pub const Paths = struct {
     base: ?[]const u8,
     cache: ?[]const u8,
     run: ?[]const u8,
+    release_key: ?[]const u8 = null,
     base_step: ?*Step = null,
 };
 

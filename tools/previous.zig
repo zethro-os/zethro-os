@@ -205,7 +205,6 @@ fn build(c: Ctx, env_in: *const std.process.Environ.Map, argv: []const []const u
     try cwd.deleteFile(c.io, tar);
     // 08-pipeline PB-01: the tag's commit date, since the export has no history.
     const date = try c.run(&.{ "git", "-C", root, "log", "-1", "--format=%ct", tag }, null, null);
-    // The base image, the pool and the upstream archives of the cache, shared.
     for ([_][]const u8{ "fetch", "archive" }) |shared| {
         const link = try c.path(prev, shared);
         cwd.deleteFile(c.io, link) catch {};

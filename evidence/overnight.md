@@ -29,3 +29,4 @@ mode, decision of the project owner, 2026-10-29): the time, the increment, its s
 | 2026-11-01 01:00 | D10.8 | The copyright line in 320 files and the lint, the manual pages' AUTHOR and COPYRIGHT, the addresses, the advanced entry with custom partitioning; full 34 of 34 at the second run; in review; stopped for the merge and the tag v1.0.1 |
 | 2026-11-02 04:00 | D10.11 | The step apt installs a newly listed Zethro package and the doctor warns on pending ones; quick 82 of 82, full 36 of 36 at `0b16805`; in review |
 | 2026-11-02 04:00 | D10.12 | The thirteen findings of the test host: boot order, greeter after stage 2, quiet console, greeter session, Blueman, desktop memory on hardware, doctor under 3 s, PATH, panel, Go Back; quick 82 of 82, full 36 of 36 at `27ea15f`; the checklist H-14 to H-25 for the test host; in review |
+| 2026-11-02 23:15 | D10.15 | full matrix 36/36 from a fresh clone; evidence written |

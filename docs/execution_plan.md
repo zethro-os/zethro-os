@@ -1,6 +1,6 @@
 # Zethro OS Execution Plan
 
-Revision 67, 2026-11-02. Location: `docs/execution_plan.md`.
+Revision 68, 2026-11-02. Location: `docs/execution_plan.md`.
 
 The order in which Zethro OS is built and how each piece is checked and accepted. The
 working rules, the secure coding checklist and the test method are those of the Zethro
@@ -44,8 +44,8 @@ kernel project, kept as they are; this document restates what the distribution n
 | D10.7 | 1.0.1 | The commands: `/usr/bin`, root, manual pages; the updater's two failures; the prompt's git | S | `accepted` |
 | D10.8 | 1.0.1 | Authorship: the copyright line, the manual pages' authors, the addresses; the custom partitioning entry's name | S | `accepted` |
 | D10.9 | 1.0.1 | The documents on the system: `zethro-doc`, a copyright file in every package; the favicon; neutral host names | S | `accepted` |
-| D10.10 | 1.0.2 | Installer entries: four entries; the disk question with model, bus and size; the custom partitioning entries; the titles; the disk label | M | `review` |
-| D10.11 | 1.0.2 | The doctor reports pending packages | S | `planned` |
+| D10.10 | 1.0.2 | Installer entries: four entries; the disk question with model, bus and size; the custom partitioning entries; the titles; the disk label | M | `accepted` |
+| D10.11 | 1.0.2 | The doctor reports pending packages; a newly listed Zethro package installed | S | `review` |
 | D20.x | 2.0 | Live installer; Core preinstalled; kernel editions | - | `planned` |
 
 Size: S small, M medium, L large, from the scope (`docs/PROCESS.md` rule 14). The next increment
@@ -611,9 +611,24 @@ From the hardware test of 1.0.1 (decisions of the project owner, 2026-11-02).
 ### D10.11 The doctor reports pending packages (1.0.2)
 
 After 1.0.1 (decision of the project owner, 2026-11-02; numbered D10.10 when ordered,
-renumbered when the installer entries took D10.10). The doctor reports the packages the
-`apt` step left pending (03 ST-05), as `evidence/D10.9.md` sec. 4 found on the updated
-cells. Specified when it begins.
+renumbered when the installer entries took D10.10).
+
+| Field | Content |
+|---|---|
+| Read | 03 ST-05, ST-12, ST-19; 09 sec. 5; `evidence/D10.9.md` sec. 4 |
+| Files | 03, 09, the plan, `evidence/D10.9.md`; `tools/setup/steps/apt.zig`, `tools/doctor/checks/base.zig` and their tests |
+| Closes | - |
+| Security | SC-05 |
+
+| # | Task |
+|---|---|
+| 1 | The `apt` step installs a listed `zethro-*` package the system lacks, from the `zethro` source (03 ST-19). |
+| 2 | The doctor checks the listed Zethro packages and reports each pending package (09 sec. 5). |
+| 3 | `evidence/D10.9.md` sec. 4: the cause corrected. |
+
+| Evidence |
+|---|
+| T: unit tests; the quick matrix; the full matrix, the updated cells with `zethro-doc` |
 
 ### D20.x Release 2.0
 
@@ -706,3 +721,4 @@ own plan exists.
 | 65 | 2026-10-31 | D10.7 accepted (merged); D10.8 in progress: the copyright line, the manual pages' authors, the addresses, the custom partitioning entry's name (decisions of the project owner) |
 | 66 | 2026-11-01 | D10.8 accepted (merged); the shipped binaries on x86-64-v2 (merged); D10.9 in progress: `zethro-doc`, the copyright files, the favicon, neutral host names (decisions of the project owner) |
 | 67 | 2026-11-02 | D10.9 accepted (merged); release 1.0.1 signed, publication waits for the repository's address (`evidence/release-1.0.1.md`); D10.10 in progress, the installer entries; D10.11 planned, the doctor's pending packages (decisions of the project owner) |
+| 68 | 2026-11-02 | D10.10 accepted (merged); D10.11 in progress, overnight mode, D10.12 to follow it (decisions of the project owner) |

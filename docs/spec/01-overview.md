@@ -1,6 +1,6 @@
 # 01 Overview
 
-Specification chapter 1. Revision 7, 2026-11-01.
+Specification chapter 1. Revision 8, 2026-11-02.
 
 What Zethro OS is made of, where each question is answered, the error policy, the budgets
 and the conventions every chapter follows.
@@ -51,6 +51,7 @@ edition without the desktop layer.
 |---|---|---|
 | Server edition on disk, idle memory | 2560 MiB, 384 MiB | R-BASE-03 |
 | Desktop edition on disk, idle memory | 6 GiB, 800 MiB | R-BASE-03 |
+| Desktop edition idle memory on hardware | 1300 MiB (measured 1267 MiB, D10.12) | R-BASE-03 |
 | Boot to login, reference box | 20 s | R-BASE-04 |
 | Stage 1 installation, reference box | 15 min | R-INST-07 |
 | Stage 2 (`zethro-setup`), reference box, mirror on the local network | 10 min | R-INST-07 |
@@ -83,3 +84,4 @@ build host B (`docs/PROCESS.md`); the matrix budget is measured there.
 | 5 | 2026-10-18 | Idle memory limits of R-BASE-03, by decision of the project owner (D03.1) |
 | 6 | 2026-10-23 | Server disk of R-BASE-03, by decision of the project owner (D04.1) |
 | 7 | 2026-11-01 | Sec. 4: the reference box and the build machine by role, by decision of the project owner (D10.9) |
+| 8 | 2026-11-02 | Sec. 4: the desktop's idle memory on hardware, 1300 MiB, measured 1267 MiB (D10.12 item 7, decision of the project owner) |

@@ -1,6 +1,6 @@
 # 09 Testing
 
-Specification chapter 9. Revision 43, 2026-11-02. Depends on: 01-overview, 03-installer,
+Specification chapter 9. Revision 44, 2026-11-02. Depends on: 01-overview, 03-installer,
 08-pipeline.
 
 ## 1. Kinds of test
@@ -216,6 +216,13 @@ D10.6 (decision of the project owner): R-INST-02 checks `/etc/os-release` as 03-
 IN-16 writes it, `ID=zethro`, `ID_LIKE=debian`, `VERSION_ID` the version of
 the installed `zethro-setup`, `VERSION_CODENAME=trixie`, and on UEFI that the first entry of
 `BootOrder` (`efibootmgr`), the one the next boot takes, is labelled `Zethro OS`;
+From D10.12 (decision of the project owner; E, the test host: the desktop used 1267 MiB with
+Xorg on a discrete card): on a machine whose `MemTotal` is above the desktop's smallest cell the
+doctor no longer skips the memory but judges it against the hardware figure, 1300 MiB:
+`ok R-BASE-03 memory in use <n> MiB, within 1300 MiB (hardware)` or `FAIL ... over 1300 MiB
+(hardware)`; the server above its cell is still reported as skipped with its figure, since no
+server figure was measured on hardware. The hardware checklist H1 measures the figure again at
+each release (`evidence/D10.12.md`).
 From D10.12 (decision of the project owner; E, the test host: 21 s, since R-TOOL-04 built the
 examples at every run): `zethro-doctor` without an argument takes under 3 seconds on
 hardware; R-TOOL-04 builds and runs the examples only with `zethro-doctor --full`, and
@@ -293,3 +300,4 @@ verified by the screenshot cells (04 ID-03). R-INST-01 is verified by the matrix
 | 41 | 2026-11-02 | Sec. 2: the quick matrix takes the four entries, two screenshot cells and two custom cells; MX-11 the path `custom`; MX-13 four test images in the quick matrix; MX-16 the custom cells; MX-17 the options question preseeded alone (D10.10, decisions of the project owner) |
 | 42 | 2026-11-02 | Sec. 5: R-BASE-02 the listed Zethro packages and the pending ones (D10.11, decision of the project owner) |
 | 43 | 2026-11-02 | Sec. 5: the doctor under 3 s, R-TOOL-04 behind `--full`, the matrix running it with it (D10.12 item 8, decision of the project owner) |
+| 44 | 2026-11-02 | Sec. 5: the desktop's memory judged on hardware against 1300 MiB (D10.12 item 7, decision of the project owner) |

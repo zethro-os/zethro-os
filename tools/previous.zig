@@ -103,7 +103,8 @@ pub fn buildArgv(
     cache: []const u8,
     key: []const u8,
 ) ![]const []const u8 {
-    // From 1.0 the build takes the key's public half (08 RL-04), before it the directory.
+    // From 1.0 the release key is optional and a test image never uses it (08 RL-04); a
+    // build that pins the real key would refuse a per-build one.
     const major = std.mem.indexOfScalar(u8, tag, '.').?;
     if (!std.mem.eql(u8, tag[1..major], "0")) return arena.dupe([]const u8, &.{
         zig,
@@ -111,7 +112,6 @@ pub fn buildArgv(
         "image",
         "-Dtest=true",
         try std.fmt.allocPrint(arena, "-Dcache={s}", .{cache}),
-        try std.fmt.allocPrint(arena, "-Drelease-key={s}/zethro-archive-keyring.pgp", .{key}),
     });
     return arena.dupe([]const u8, &.{
         zig,

@@ -110,15 +110,12 @@ test "nextDebs: the tree's packages at the test version but its keyring (MX-12, 
     try testing.expectEqualStrings("zethro-doc_1.0.1+t1_all.deb", got[1]);
 }
 
-test "the build of v1.0.1 takes the key's public half as -Drelease-key (D10.15)" {
+test "the build of v1.0.1 gives no release key, its test images need none (D10.15)" {
     var a: std.heap.ArenaAllocator = .init(testing.allocator);
     defer a.deinit();
     const key = "/c/previous/release-key";
     const zig = "/opt/zig/zig";
     const argv = try previous.buildArgv(a.allocator(), zig, "v1.0.1", "/c/previous", key);
-    try testing.expectEqual(@as(usize, 6), argv.len);
-    try testing.expectEqualStrings(
-        "-Drelease-key=/c/previous/release-key/zethro-archive-keyring.pgp",
-        argv[5],
-    );
+    try testing.expectEqual(@as(usize, 5), argv.len);
+    for (argv) |arg| try testing.expect(std.mem.indexOf(u8, arg, "key") == null);
 }

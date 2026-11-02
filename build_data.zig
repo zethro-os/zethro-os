@@ -75,7 +75,6 @@ pub const files = [_][2][]const u8{
     .{ "conf_xfce_xfwm4", "conf/xfce/xfwm4.xml" },
     .{ "conf_xfce_shortcuts", "conf/xfce/xfce4-keyboard-shortcuts.xml" },
     .{ "conf_xfce_desktop", "conf/xfce/xfce4-desktop.xml" },
-    .{ "conf_xfce_genmon", "conf/xfce/genmon-12.conf" },
     .{ "conf_sysctl_kernel", "conf/sysctl.d/50-zethro-kernel.conf" },
     .{ "conf_sysctl_net", "conf/sysctl.d/50-zethro-net.conf" },
     .{ "conf_modprobe_blacklist", "conf/modprobe.d/zethro-blacklist.conf" },

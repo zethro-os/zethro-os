@@ -1,6 +1,6 @@
 # 05 Shell and developer tools
 
-Specification chapter 5. Revision 15, 2026-11-01. Depends on: 01-overview, 02-base.
+Specification chapter 5. Revision 16, 2026-11-02. Depends on: 01-overview, 02-base.
 
 ## 1. Shell
 
@@ -56,7 +56,7 @@ bash stays for scripts and is the `/bin/sh` of Debian (dash) untouched.
 
 | # | Rule |
 |---|---|
-| DV-01 | `/usr/share/zethro/examples` holds `hello.c`, `hello.py`, `hello.zig` and a `Makefile`, each with a comment that explains how it is built; `zethro-doctor` builds and runs all three (R-TOOL-04) in a private temporary directory under `/var/tmp`, as `/tmp` is `noexec` (07 sec. 4), which it removes afterwards (07-security sec. 5). The package `zethro-examples` installs them (PK-16). |
+| DV-01 | `/usr/share/zethro/examples` holds `hello.c`, `hello.py`, `hello.zig` and a `Makefile`, each with a comment that explains how it is built; `zethro-doctor --full` builds and runs all three (R-TOOL-04; without `--full` the check is skipped, D10.12) in a private temporary directory under `/var/tmp`, as `/tmp` is `noexec` (07 sec. 4), which it removes afterwards (07-security sec. 5). The package `zethro-examples` installs them (PK-16). |
 | DV-02 | No language runtime beyond Python and the C library is preinstalled; Node, Java, Go and Rust are one apt line each, listed in the user guide. |
 | DV-03 | Manual pages are installed for everything listed; `man` and `--help` are verified by the doctor (R-TOOL-05). The upstream extras ship no manual page (V, D04.1: none in the Zig, Lite XL or Starship archive); for them the doctor verifies the version option alone: `zig version`, `starship --version`. Lite XL, a graphical editor, has neither: any option opens the editor (V, 2.1.8), so R-TOOL-05, which binds command-line tools, does not reach it. The manual pages of GCC and GDB come from `gcc-doc` and `gdb-doc` (02-base PK-15 (5)). | From D10.7 (decision of the project owner) each Zethro command has its manual page, in the package that ships it: `zethro(1)` and `zethro-doctor(1)` in `zethro-doctor`, `zethro-setup(8)`, `zethro-update(8)`; each answers `--help` with its usage, exit 0, as any user; the doctor checks the four with Debian's commands. The commands that need root, `zethro-doctor` without arguments, `zethro-setup` and `zethro-update`, say so when run without it, `<command>: run it as root: sudo <command>`, exit 3 (decision of the project owner, D10.7). From D10.8 (decision of the project owner) each page ends, in the GNU form, with `AUTHOR`, `Written by George Vasilache <george@zethro.pro>.`, then `COPYRIGHT`, `Copyright 2026 George Vasilache. Apache License 2.0.`; the lint checks the two sections and their order.
 | DV-04 | `/etc/gitconfig`, the system file of git, holds `init.defaultBranch main`, `pull.rebase true` and `color.ui auto`; the git package ships no `/etc/gitconfig` (V, git 2.47.2-0.2), so the file is Zethro's, not an edit. |
@@ -99,3 +99,4 @@ user's path (decision of the project owner, D10.7).
 | 13 | 2026-10-31 | Prompt: the git branch and state again; ZW: both commands in `/usr/bin`; DV-03: a manual page and `--help` for each Zethro command, the root-only commands say so (D10.7, decisions of the project owner) |
 | 14 | 2026-10-31 | DV-03: the manual pages end with AUTHOR and COPYRIGHT (D10.8, decision of the project owner) |
 | 15 | 2026-11-01 | DV-06: the documents in `/usr/share/doc/zethro`; ZW-06: `zethro why` names the installed chapter (D10.9, decisions of the project owner) |
+| 16 | 2026-11-02 | DV-01: the examples built by `zethro-doctor --full` alone (D10.12 item 8, decision of the project owner) |

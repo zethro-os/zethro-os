@@ -1,6 +1,6 @@
 # 09 Testing
 
-Specification chapter 9. Revision 42, 2026-11-02. Depends on: 01-overview, 03-installer,
+Specification chapter 9. Revision 43, 2026-11-02. Depends on: 01-overview, 03-installer,
 08-pipeline.
 
 ## 1. Kinds of test
@@ -216,6 +216,11 @@ D10.6 (decision of the project owner): R-INST-02 checks `/etc/os-release` as 03-
 IN-16 writes it, `ID=zethro`, `ID_LIKE=debian`, `VERSION_ID` the version of
 the installed `zethro-setup`, `VERSION_CODENAME=trixie`, and on UEFI that the first entry of
 `BootOrder` (`efibootmgr`), the one the next boot takes, is labelled `Zethro OS`;
+From D10.12 (decision of the project owner; E, the test host: 21 s, since R-TOOL-04 built the
+examples at every run): `zethro-doctor` without an argument takes under 3 seconds on
+hardware; R-TOOL-04 builds and runs the examples only with `zethro-doctor --full`, and
+otherwise reports `skip R-TOOL-04 not run: give --full`. The matrix's doctor command is
+`zethro-doctor --full` (MX-05); `zethro-update` runs it without.
 From D10.11 (decision of the project owner): R-BASE-02 also checks the packages `zethro-*`
 the lists name, each installed (03-installer ST-19), and reports each name of
 `/var/lib/zethro/pending.list`, the packages stage 2 left for a run with the network (03
@@ -287,3 +292,4 @@ verified by the screenshot cells (04 ID-03). R-INST-01 is verified by the matrix
 | 40 | 2026-10-31 | Sec. 5: the doctor in `/usr/bin`; R-TOOL-05 the Zethro commands (D10.7) |
 | 41 | 2026-11-02 | Sec. 2: the quick matrix takes the four entries, two screenshot cells and two custom cells; MX-11 the path `custom`; MX-13 four test images in the quick matrix; MX-16 the custom cells; MX-17 the options question preseeded alone (D10.10, decisions of the project owner) |
 | 42 | 2026-11-02 | Sec. 5: R-BASE-02 the listed Zethro packages and the pending ones (D10.11, decision of the project owner) |
+| 43 | 2026-11-02 | Sec. 5: the doctor under 3 s, R-TOOL-04 behind `--full`, the matrix running it with it (D10.12 item 8, decision of the project owner) |

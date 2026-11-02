@@ -12,4 +12,4 @@ include update-previous
 include doctor-previous
 allow skip R-BASE-03 memory in use
 include forbids
-include reboot-encrypted
+include reboot-upgraded

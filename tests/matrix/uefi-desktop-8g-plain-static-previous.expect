@@ -11,4 +11,4 @@ include desktop-session
 include update-previous
 include doctor-previous
 include forbids
-include reboot-plain
+include reboot-upgraded-plain

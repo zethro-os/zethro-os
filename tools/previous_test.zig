@@ -84,7 +84,7 @@ test "the Debian packages this tree's lock adds over the previous one's, by file
     try testing.expectError(error.BadLock, previous.newDebs(a.allocator(), bad, old));
 }
 
-test "debs: none of the release's own when the tree has its version, the guest holds them (D10.15)" {
+test "debs: none of the release's own when the tree has its version (D10.15)" {
     var a: std.heap.ArenaAllocator = .init(testing.allocator);
     defer a.deinit();
     const pkg = [_][]const u8{ "zethro-setup_1.0.1_amd64.deb", "zethro-theme_1.0.1_all.deb" };

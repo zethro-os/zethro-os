@@ -735,10 +735,10 @@ is checked with the tool the release ships, and the release signature covers tha
 
 ### D10.15 Upgrade from 1.0.1 (1.0.2)
 
-Branched from `main`. The cells "from the previous release" install the 1.0.1 test images, built from
-the tag `v1.0.1`, and upgrade them to the current tree through a loopback repository, the one
-the runner's file server already serves; the owner's answers, the local files and the firewall
-are checked unchanged.
+Branched from `main`. The cells "from the previous release" install the 1.0.1 test images,
+built from the tag `v1.0.1`, and upgrade them to the current tree through a loopback repository,
+the one the runner's file server already serves; the owner's answers, the local files and the
+firewall are checked unchanged.
 
 | Field | Content |
 |---|---|

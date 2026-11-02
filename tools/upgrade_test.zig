@@ -79,7 +79,8 @@ test "the upgrade cell saves the owner's files before the update and verifies th
     try testing.expect(save < update and update < verify);
     try testing.expect(std.mem.indexOf(u8, text[verify..], "expect keep: ") != null);
     // The update is from the previous release to the tree at the test version (MX-12).
-    try testing.expect(std.mem.indexOf(u8, text, "expect zethro-update: release @VERSION@\n") != null);
+    const release = "expect zethro-update: release @VERSION@\n";
+    try testing.expect(std.mem.indexOf(u8, text, release) != null);
     try testing.expect(std.mem.indexOf(u8, text, "expect release @VERSION@+t1\n") != null);
     // A failed check ends the cell (the built-in forbids stay).
     try testing.expect(std.mem.indexOf(u8, text, "forbid FAIL R-\n") != null);

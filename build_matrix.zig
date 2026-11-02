@@ -241,6 +241,9 @@ fn previous(c: *Ctx, cache: []const u8) *Step {
     run.addArgs(&.{ "--root", pkgs.root(b), "--tag", c.previous_tag, "--cache", cache });
     run.addArgs(&.{ "--zig", b.graph.zig_exe, "--repo" });
     run.addArtifactArg(c.t.repo);
+    // D10.15: the tree at its test version, which an update from the tag's release installs.
+    run.addArgs(&.{ "--tree", c.pkg.version, "--next", "zig-out/test-next" });
+    run.step.dependOn(testRepo(c, cache).repo);
     run.has_side_effects = true;
     run.expectStdOutMatch(b.fmt("previous: {s}/previous\n", .{cache}));
     // MX-12: the packages the lists added come from the pool a test image's build fetched.
@@ -251,6 +254,19 @@ fn previous(c: *Ctx, cache: []const u8) *Step {
     const key_args = &.{ "--key", key, "--url", c.url };
     const keyring = pkgs.pkgCall(b, c.t.pkg, "zethro-keyring", c.pkg.version, out, key_args);
     keyring.step.dependOn(&run.step);
+    // D10.15: the keyring at the test version too, of the previous release's key, beside the
+    // tree's packages at that version in the previous repository's extra directory.
+    const next_version = b.fmt("{s}+t1", .{c.pkg.version});
+    const next_dir = b.fmt("{s}/previous/debs", .{cache});
+    const keyring_next = pkgs.pkgCall(
+        b,
+        c.t.pkg,
+        "zethro-keyring",
+        next_version,
+        next_dir,
+        key_args,
+    );
+    keyring_next.step.dependOn(&run.step);
     const repo = pkgs.repoBuild(
         b,
         c.t.repo,
@@ -261,6 +277,7 @@ fn previous(c: *Ctx, cache: []const u8) *Step {
     );
     repo.addArgs(&.{ "--extra-dir", b.fmt("{s}/previous/debs", .{cache}) });
     repo.step.dependOn(&keyring.step);
+    repo.step.dependOn(&keyring_next.step);
     return &repo.step;
 }
 

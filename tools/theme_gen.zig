@@ -331,6 +331,16 @@ test "gtkCss: the base theme, the tokens, the card; the same bytes twice" {
     try testing.expect(has(light, "@define-color theme_bg_color #F5F3FA;"));
 }
 
+test "gtkCss: the menu button's accent ring on hover (04 LY-11)" {
+    const dark = try render(gtkCss, .{ sheet, sheet.variants.dark });
+    defer testing.allocator.free(dark);
+    const ring = "#whiskermenu-button:hover { box-shadow: inset 0 0 0 2px ";
+    try testing.expect(has(dark, ring ++ "#7B5CD6; }"));
+    const light = try render(gtkCss, .{ sheet, sheet.variants.light });
+    defer testing.allocator.free(light);
+    try testing.expect(has(light, ring ++ "#5B3FBF; }"));
+}
+
 test "xsettings: the dark theme, the icon theme, Inter and JetBrains Mono, Adwaita 24" {
     const x = try render(xsettings, .{sheet});
     defer testing.allocator.free(x);

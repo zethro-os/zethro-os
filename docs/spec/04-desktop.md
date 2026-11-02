@@ -1,6 +1,6 @@
 # 04 Desktop and look
 
-Specification chapter 4. Revision 16, 2026-11-02. Depends on: 01-overview, 02-base, 09-testing.
+Specification chapter 4. Revision 17, 2026-11-02. Depends on: 01-overview, 02-base, 09-testing.
 
 Xfce 4.20 (D-02), themed as Zethro (D-03). The goal: a mouse user is at home in one minute,
 and the screen looks like it was designed this decade.
@@ -32,6 +32,7 @@ and the screen looks like it was designed this decade.
 | LY-08 | The greeter does not start before stage 2 has finished (decision of the project owner, D10.12 item 3; E, the test host: a first login came while stage 2 still ran, before `/etc/xdg/zethro` existed, and xfconfd saved Debian's defaults into the home, which shadowed Zethro's layout from then on). `zethro-setup.service` stays before `display-manager.service` and `systemd-user-sessions.service` (03-installer ST-08), and the `apt` step lets no package start `lightdm` while it runs (03 ST-20). While it runs the screen shows one plain line, `Setting up Zethro OS, please wait`, by `plymouth display-message` before the tool starts, taken away when it ends; the Plymouth theme's message function draws it (BT-03). |
 | LY-09 | The step `desktop` also seeds `/etc/skel/.config/xfce4/` with the files of LY-01, the panel as `xfconf/xfce-perchannel-xml/xfce4-panel.xml` and the others under their own names, so a home created at any moment, by `adduser` or by the installer's user step, starts with Zethro's layout and not Debian's (LY-03: the user's own settings, once saved, win). |
 | LY-10 | The greeter's own session ends once the user's session is up (decision of the project owner, D10.12 item 5; E, the test host: the user `lightdm` kept its logind session, its user manager and its processes, 86 MiB, for as long as the desktop ran). `/etc/lightdm/lightdm.conf.d/50-zethro.conf` (LY-04) names `session-setup-script=/usr/lib/zethro/greeter-end`, a script of the package `zethro-setup`, which LightDM runs as root when the user has authenticated and before the session starts; it starts a background job that waits 5 seconds, so the hand-over is over, then ends the sessions of the user `lightdm` with `loginctl terminate-user lightdm`, and returns at once, so the login is never held. The script takes no argument and no input from the session (SC-01). |
+| LY-11 | The Whisker menu's button, the left of the bottom panel, shows the Zethro OS mark, 24 px, and no title, in place of Xfce's logo (decision of the project owner, D10.12 item 12): `/etc/xdg/zethro/xfce4/panel/whiskermenu-7.rc`, a managed file of the step `desktop` (rule LY-11), names `button-icon=/usr/share/zethro/theme/mark/zethro-mark-24.png`, the dark set of the package `zethro-theme` (BT-04, TH-01), with the icon shown and the title hidden. On hover the button carries a ring in the accent colour: the GTK theme's CSS (sec. 2.1) holds a rule for the button of the menu, `#whiskermenu-button:hover`, an inset ring of 2 px in the accent colour; whether Whisker names its button so is H, on the first hardware check. |
 
 ## 2. Design sheet
 
@@ -156,3 +157,4 @@ on; vsync on; no animation longer than 150 ms.
 | 14 | 2026-11-02 | Sec. 3: Blueman's applet not started at login, LY-07 (D10.12 item 6, decision of the project owner) |
 | 15 | 2026-11-02 | LY-08: the greeter after stage 2 with a progress line; LY-09: `/etc/skel` seeded (D10.12 item 3, decisions of the project owner) |
 | 16 | 2026-11-02 | LY-10: the greeter's session ended once the user's is up (D10.12 item 5, decision of the project owner) |
+| 17 | 2026-11-02 | LY-11: the menu button shows the Zethro OS mark with an accent ring on hover (D10.12 item 12, decision of the project owner) |

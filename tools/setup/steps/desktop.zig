@@ -217,6 +217,19 @@ test "LY-09: /etc/skel seeded with the layout, the panel as its channel file" {
     }
 }
 
+test "LY-11: the menu button shows the Zethro mark, 24 px, the title hidden" {
+    try testing.expectEqualStrings("etc/xdg/zethro/xfce4/panel/whiskermenu-7.rc", whisker.path);
+    try testing.expectEqualStrings("LY-11", whisker.rule);
+    const icon = "button-icon=/usr/share/zethro/theme/mark/zethro-mark-24.png\n";
+    try testing.expect(has(whisker.body, icon));
+    try testing.expect(has(whisker.body, "button-icon-visible=true\n"));
+    try testing.expect(has(whisker.body, "button-title-visible=false\n"));
+    try testing.expect(has(whisker.body, "[General]\n"));
+    var found = false;
+    for (files) |m| found = found or std.mem.eql(u8, m.path, whisker.path);
+    try testing.expect(found);
+}
+
 test "xfwm4: two workspaces, buttons at the right, previews, compositing and vsync" {
     for ([_][]const u8{
         "<property name=\"workspace_count\" type=\"int\" value=\"2\"/>",

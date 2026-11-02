@@ -1,6 +1,6 @@
 # 05 Shell and developer tools
 
-Specification chapter 5. Revision 16, 2026-11-02. Depends on: 01-overview, 02-base.
+Specification chapter 5. Revision 17, 2026-11-02. Depends on: 01-overview, 02-base.
 
 ## 1. Shell
 
@@ -41,7 +41,7 @@ bash stays for scripts and is the `/bin/sh` of Debian (dash) untouched.
 | ED-01 | nano: `/etc/skel/.nanorc` sets line numbers and the mouse and leaves soft wrap off. nano reads the user's `~/.nanorc` after `/etc/nanorc` (V, `nano(1)` 8.4); Debian's `/etc/nanorc` already includes the syntax files `/usr/share/nano/*.nanorc` (V, nano 8.4-1), whose colours are the terminal's, so the syntax colours follow LK-02 of 04-desktop without a file of their own. |
 | ED-02 | micro: `/etc/skel/.config/micro/settings.json` selects the colour scheme `zethro`, `/etc/skel/.config/micro/colorschemes/zethro.micro`, which names only the 16 terminal colours, so it follows LK-02. micro reads only the user's `~/.config/micro` (V, upstream `runtime/help/colors.md`); its settings file is JSON5 and takes the header as a `//` comment (V, `internal/config/settings.go` of 2.0.14, the version of Debian 13). |
 | ED-03 | Lite XL: the scheme `data/colors/zethro.lua` takes the colours of `theme/design.zon` (dark) and `theme/terminal.zon`; the plugin `data/plugins/zethro.lua` selects it for every user (02-base UP-06). The code font is JetBrains Mono already: Lite XL ships it in `data/fonts/` and loads it by default (V, `data/core/style.lua` of 2.1.8). |
-| ED-04 | `/etc/profile.d/zethro.sh` sets `EDITOR` (micro on the server edition, `lite-xl` on the desktop) and `PIP_REQUIRE_VIRTUALENV=true`. Debian's zsh reads no `/etc/profile` (V, `/etc/zsh/zprofile` of zsh-common 5.9-8 holds comments only), so `zethro-10-shell.zsh` sources the file for interactive zsh. |
+| ED-04 | `/etc/profile.d/zethro.sh` sets `EDITOR` (micro on the server edition, `lite-xl` on the desktop) and `PIP_REQUIRE_VIRTUALENV=true`. Debian's zsh reads no `/etc/profile` (V, `/etc/zsh/zprofile` of zsh-common 5.9-8 holds comments only), so `zethro-10-shell.zsh` sources the file for interactive zsh. From D10.12 it also puts `/usr/sbin` and `/sbin` at the end of `PATH` once, on both editions, so `swapon`, `ip` and the like run by name as a user, as a user can run them to read (E, the test host: `swapon` not found as a user; decision of the project owner, D10.12 item 9). |
 
 ## 3. Developer set
 
@@ -99,4 +99,5 @@ user's path (decision of the project owner, D10.7).
 | 13 | 2026-10-31 | Prompt: the git branch and state again; ZW: both commands in `/usr/bin`; DV-03: a manual page and `--help` for each Zethro command, the root-only commands say so (D10.7, decisions of the project owner) |
 | 14 | 2026-10-31 | DV-03: the manual pages end with AUTHOR and COPYRIGHT (D10.8, decision of the project owner) |
 | 15 | 2026-11-01 | DV-06: the documents in `/usr/share/doc/zethro`; ZW-06: `zethro why` names the installed chapter (D10.9, decisions of the project owner) |
+| 17 | 2026-11-02 | ED-04: `/usr/sbin` and `/sbin` in the user's `PATH` (D10.12 item 9, decision of the project owner) |
 | 16 | 2026-11-02 | DV-01: the examples built by `zethro-doctor --full` alone (D10.12 item 8, decision of the project owner) |

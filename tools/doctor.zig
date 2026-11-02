@@ -34,12 +34,14 @@ const sec_step = @import("setup/steps/security.zig");
 
 /// What a run does: the checks, or, inside the empty network namespace the firewall check
 /// starts it in, load the managed ruleset and list it (07-security FW-03).
-pub const Mode = enum { checks, list_managed_ruleset, reboot_notice, help };
+pub const Mode = enum { checks, full, list_managed_ruleset, reboot_notice, help };
 
-const usage = "usage: zethro-doctor [--reboot-notice | --help]\n";
+const usage = "usage: zethro-doctor [--full | --reboot-notice | --help]\n";
 
 pub fn mode(args: []const []const u8) ?Mode {
     if (args.len == 0) return .checks;
+    // 09 sec. 5, D10.12: the checks that build the examples too.
+    if (args.len == 1 and std.mem.eql(u8, args[0], "--full")) return .full;
     if (args.len == 1 and std.mem.eql(u8, args[0], "--list-managed-ruleset"))
         return .list_managed_ruleset;
     // 07-security sec. 3: the top bar's reboot notice, for any user.
@@ -187,6 +189,7 @@ pub fn main(init: std.process.Init) !u8 {
         .firmware = if (efi) .uefi else .bios,
         .upstream = try upstream.parse(init.gpa, arena, @embedFile("conf_upstream")),
     };
+    c.full = run_mode == .full;
     if (run_mode == .list_managed_ruleset) return listManagedRuleset(&c, out);
     const edition = try c.read("etc/zethro/edition") orelse "";
     const name = std.mem.trimEnd(u8, edition, "\n");

@@ -83,6 +83,8 @@ pub fn zig(c: *step.Ctx, r: *Report) !void {
 /// R-TOOL-04, DV-01: `make run` on a private copy of the examples prints the three greetings.
 pub fn examples(c: *step.Ctx, r: *Report) !void {
     const id = "R-TOOL-04";
+    // D10.12: the build takes seconds on hardware, so only `zethro-doctor --full` runs it.
+    if (!c.full) return r.add(.skip, id, "not run: give --full", .{});
     // /tmp is noexec (07 sec. 4); the examples run from /var/tmp (05 DV-01).
     const made = try c.must(&.{ "mktemp", "-d", "/var/tmp/zethro-doctor.XXXXXXXX" });
     const dir = std.mem.trimEnd(u8, made.stdout, "\n");

@@ -12,7 +12,9 @@ const expect = @import("expect.zig");
 pub fn command(check: expect.Check) []const []const u8 {
     return switch (check) {
         // 09-testing sec. 5: stage 2 again, then the doctor, both through the test entry.
-        .doctor => &.{ "sudo", "-n", sbin_setup, "&&", "sudo", "-n", "/usr/sbin/zethro-doctor" },
+        .doctor => &.{
+            "sudo", "-n", sbin_setup, "&&", "sudo", "-n", "/usr/sbin/zethro-doctor", "--full",
+        },
         .stage => &stage_files,
         // IN-06: the one command the test sudoers entry allows; every word is fixed.
         .setup => &(stage_files ++ .{ "&&", "sudo", "-n", sbin_setup }),

@@ -110,8 +110,21 @@ fn sysctl(c: *step.Ctx, r: *Report, body: []const u8) !void {
         const key = std.mem.trim(u8, line[0..eq], " ");
         const want = std.mem.trim(u8, line[eq + 1 ..], " ");
         const out = try c.run(&.{ "sysctl", "-n", key });
-        if (!out.ok or !std.mem.eql(u8, std.mem.trimEnd(u8, out.stdout, "\n"), want))
+        if (!out.ok or !sameWords(out.stdout, want))
             try r.add(.fail, "R-SEC-04", "{s} is not {s}", .{ key, want });
+    }
+}
+
+/// The fields of `a` and `b` equal, whatever separates them: `sysctl -n` prints the fields of
+/// `kernel.printk` tab-separated (E, D10.12), the file writes spaces.
+fn sameWords(a: []const u8, b: []const u8) bool {
+    var x = std.mem.tokenizeAny(u8, a, " \t\n");
+    var y = std.mem.tokenizeAny(u8, b, " \t\n");
+    while (true) {
+        const p = x.next();
+        const q = y.next();
+        if (p == null or q == null) return p == null and q == null;
+        if (!std.mem.eql(u8, p.?, q.?)) return false;
     }
 }
 

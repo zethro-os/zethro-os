@@ -234,4 +234,5 @@ pub fn port(index: usize) u16 {
 
 test {
     _ = @import("cells_test.zig");
+    _ = @import("upgrade_test.zig");
 }

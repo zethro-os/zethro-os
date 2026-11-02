@@ -197,6 +197,20 @@ test "command: the update, the undo and the versions of the update cell (09-test
     try testing.expect(std.mem.indexOf(u8, versions[0], "/etc/zethro/release") != null);
 }
 
+test "command: keepsave and keepverify, the owner's files before and after an upgrade (MX-19)" {
+    const save = command(.keepsave);
+    const verify = command(.keepverify);
+    try testing.expectEqual(@as(usize, 1), save.len);
+    try testing.expectEqual(@as(usize, 1), verify.len);
+    // Nothing through sudo: only what the test user reads.
+    try testing.expect(std.mem.indexOf(u8, save[0], "sudo") == null);
+    try testing.expect(std.mem.indexOf(u8, verify[0], "sudo") == null);
+    for ([_][]const u8{ "/etc/hostname", "/etc/zethro/local", "/etc/nftables.d", "sha256sum" }) |f|
+        try testing.expect(std.mem.indexOf(u8, save[0], f) != null);
+    try testing.expect(std.mem.indexOf(u8, verify[0], "sha256sum -c") != null);
+    try testing.expect(std.mem.indexOf(u8, verify[0], "keep: ") != null);
+}
+
 test "command: the repository check, apt-get update of the zethro source, then the policy" {
     // 09-testing MX-09: the arguments the test sudoers entry names, word for word.
     const want = [_][]const u8{

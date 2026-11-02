@@ -290,3 +290,10 @@ test "withVersion: @VERSION@ stands for the release (09-testing sec. 3, 08 RL-10
     );
     try testing.expectError(error.BadVersion, mod.withVersion(testing.allocator, "x", ""));
 }
+
+test "parse reads the checks keepsave and keepverify (09-testing MX-19)" {
+    const u = try parseOk("end login:\nssh keepsave\nssh update\nssh keepverify\nexpect keep: \n");
+    defer u.deinit(testing.allocator);
+    try testing.expectEqual(Check.keepsave, u.phases[0].ssh.check);
+    try testing.expectEqual(Check.keepverify, u.phases[2].ssh.check);
+}

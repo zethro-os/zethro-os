@@ -99,7 +99,7 @@ test "the drop-in: 3 s, the theme in /boot, quiet splash; Debian's file untouche
         std.mem.indexOf(u8, b, "GRUB_THEME=/" ++ theme_target ++ "/theme.txt\n") != null,
     );
     try testing.expect(
-        std.mem.indexOf(u8, b, "GRUB_CMDLINE_LINUX_DEFAULT=\"quiet splash\"\n") != null,
+        std.mem.indexOf(u8, b, "GRUB_CMDLINE_LINUX_DEFAULT=\"quiet splash loglevel=3\"\n") != null,
     );
     try testing.expectEqualStrings("etc/default/grub.d/zethro.cfg", dropin.path);
 }

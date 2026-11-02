@@ -14,7 +14,7 @@ const cells = @import("tools/cells.zig");
 pub const Ctx = struct {
     b: *std.Build,
     release: *Step.Compile,
-    /// RP-10: `zethro-verify`, run on each image by `release-verify`.
+    /// RP-10: `zethro-verify`, published beside the images (D10.14).
     verifier: *Step.Compile,
     site: *Step.Compile,
     repo_tool: *Step.Compile,
@@ -96,6 +96,8 @@ fn release(c: Ctx, mc: *bm.Ctx) void {
         );
         stage.step.dependOn(bm.imageRun(&rc, e, null));
     }
+    stage.addArg("--verifier");
+    stage.addArtifactArg(c.verifier);
     stage.addArgs(&.{ "--out", "zig-out/release" });
     stage.expectStdOutMatch("release: ");
     stage.has_side_effects = true;
@@ -161,11 +163,10 @@ fn verifyStep(c: Ctx) void {
     const step = b.step("release-verify", "The published release as a user sees it (RL-08)");
     const url = c.verify_url orelse return failed(b, step, "release-verify: give -Durl=<address>");
     const run = tool(c, &.{
-        "verify",               "--url",                  url,      "--version",  c.full_version,
-        "--work",               "zig-out/release-verify", "--user", user(b),      "--site",
-        "zig-out/release/site", "--pin",                  c.pin,    "--verifier",
+        "verify",               "--url",                  url,      "--version", c.full_version,
+        "--work",               "zig-out/release-verify", "--user", user(b),     "--site",
+        "zig-out/release/site", "--pin",                  c.pin,
     }, "release-verify: ");
-    run.addArtifactArg(c.verifier);
     step.dependOn(&run.step);
 }
 

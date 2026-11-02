@@ -1,6 +1,6 @@
 # Zethro OS Execution Plan
 
-Revision 69, 2026-11-02. Location: `docs/execution_plan.md`.
+Revision 71, 2026-11-02. Location: `docs/execution_plan.md`.
 
 The order in which Zethro OS is built and how each piece is checked and accepted. The
 working rules, the secure coding checklist and the test method are those of the Zethro
@@ -48,6 +48,7 @@ kernel project, kept as they are; this document restates what the distribution n
 | D10.11 | 1.0.2 | The doctor reports pending packages; a newly listed Zethro package installed | S | `review` |
 | D10.12 | 1.0.2 | The test host's findings: the boot order, the first boot's greeter and console, the doctor's time and memory, the panel, `Go Back` | L | `review` |
 | D10.13 | 1.0.2 | `zethro-verify`: a dependency-free verifier of a release, a package of its own, run by `release-verify` | S | `review` |
+| D10.14 | 1.0.2 | The verifier published beside the images, covered by the release signature | S | `in progress` |
 | D20.x | 2.0 | Live installer; Core preinstalled; kernel editions | - | `planned` |
 
 Size: S small, M medium, L large, from the scope (`docs/PROCESS.md` rule 14). The next increment
@@ -708,6 +709,29 @@ architecture `all` with no binary; the verifier answers `--help`; no published b
 |---|
 | T: unit tests; the quick matrix; the full matrix |
 
+### D10.14 The verifier published beside the images (1.0.2)
+
+Stacked on D10.13, branched from `main` (decision of the project owner, 2026-11-02). A download
+is checked with the tool the release ships, and the release signature covers that tool.
+
+| Field | Content |
+|---|---|
+| Read | 08 RP-10, RL-05, RL-08, RL-12, WS-02; 05 DV-03 |
+| Files | 08, the plan, `site/download.md`, `conf/man/zethro-verify.1`; `tools/stage.zig`, `verify.zig`, `sign_run.zig`, `site.zig`, `release.zig` and their tests; `build.zig`, `build_release.zig` |
+| Closes | - |
+| Security | SC-01, SC-03, SC-07 |
+
+| # | Task |
+|---|---|
+| 1 | `zig build release` copies the static `zethro-verify` for amd64 into `images/<release>/` as `zethro-verify-<release>-amd64` and lists it in `SHA256SUMS` (08 RL-05). |
+| 2 | `release-adopt` checks the staged binary against the signed sums, `release-verify` fetches it like an image, checks its checksum, and runs that copy on the images with the pin of `conf/repo.zon` (08 RL-08, RL-12). |
+| 3 | The download page and `zethro-verify(1)` say the binary is published beside the images and how to check it with `gpgv` first. |
+| 4 | Tests: the release layout lists the binary, `SHA256SUMS` contains it, `release-verify` refuses a wrong checksum. |
+
+| Evidence |
+|---|
+| T: unit tests; the quick matrix; the full matrix from a fresh clone |
+
 ### D20.x Release 2.0
 
 Live image with Calamares (R-INST-06), the Zethro Core preinstalled (R-RT-03), tuned
@@ -802,3 +826,4 @@ own plan exists.
 | 68 | 2026-11-02 | D10.10 accepted (merged); D10.11 in progress, overnight mode, D10.12 to follow it (decisions of the project owner) |
 | 69 | 2026-11-02 | D10.11 in review; D10.12 in progress, size L, stacked on D10.11, overnight mode (decision of the project owner) |
 | 70 | 2026-11-02 | D10.12 merged, its eight decisions recorded; D10.13 in review: `zethro-verify`, a package of its own, with `--help`, on both editions (decisions of the project owner); the full matrix on the branch (`evidence/D10.13.md`) |
+| 71 | 2026-11-02 | D10.14 opened: the verifier published beside the images and covered by the release signature |

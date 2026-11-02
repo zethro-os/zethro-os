@@ -55,8 +55,19 @@ pub const blueman: step.Managed = .{
     .body = step.body(@embedFile("conf_xfce_blueman")),
 };
 
+/// LY-09: the layout also in `/etc/skel`, so a home made at any moment starts with it.
+const skel = "etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml/";
+fn seed(comptime name: []const u8, comptime file: []const u8) step.Managed {
+    return .{ .path = skel ++ name, .rule = "LY-09", .body = step.body(file), .comment = .xml };
+}
+const skel_panel = seed("xfce4-panel.xml", @embedFile("conf_xfce_panel"));
+const skel_xfwm4 = seed("xfwm4.xml", @embedFile("conf_xfce_xfwm4"));
+const skel_shortcuts = seed("xfce4-keyboard-shortcuts.xml", @embedFile("conf_xfce_shortcuts"));
+const skel_desktop = seed("xfce4-desktop.xml", @embedFile("conf_xfce_desktop"));
+
 pub const files = [_]step.Managed{
-    panel, xfwm4, shortcuts, desktop, xsession, wallpaper, lightdm, blueman,
+    panel,      xfwm4,      shortcuts,      desktop,      xsession, wallpaper, lightdm, blueman,
+    skel_panel, skel_xfwm4, skel_shortcuts, skel_desktop,
 };
 
 fn xml(comptime path: []const u8, comptime file: []const u8) step.Managed {
@@ -188,7 +199,6 @@ test "LY-07: Blueman's applet hidden from the autostart, ahead of Debian's entry
 }
 
 test "LY-09: /etc/skel seeded with the layout, the panel as its channel file" {
-    const skel = "etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml/";
     const want = [_]struct { []const u8, []const u8 }{
         .{ skel ++ "xfce4-panel.xml", panel.body },
         .{ skel ++ "xfwm4.xml", xfwm4.body },

@@ -174,6 +174,8 @@ fn adopt(c: Ctx, o: AdoptOpts) !void {
     }
     const sums = try c.path(o.stage, try sumsRel(c, o.version));
     try verified(c, o, home, "SHA256SUMS.sig", &.{ try c.path(o.work, "SHA256SUMS.sig"), sums });
+    // D10.14: the published verifier is one more file of the signed sums.
+    try stage.checkStagedVerifier(c, o.stage, o.version);
     try Io.Dir.copyFile(work, "InRelease", st, "repo/dists/zethro/InRelease", c.io, .{});
     const sig = try std.fmt.allocPrint(c.arena, "{s}.sig", .{try sumsRel(c, o.version)});
     try Io.Dir.copyFile(work, "SHA256SUMS.sig", st, sig, c.io, .{});

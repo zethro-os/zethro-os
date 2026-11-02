@@ -84,8 +84,8 @@ test "doneLine: the release's last line names the key (RL-06)" {
 fn staged(a: std.mem.Allocator, tmp: *testing.TmpDir) !struct { names: []const []const u8, sums: []const u8 } {
     const io = testing.io;
     const files = [_][2][]const u8{
-        .{ "in/server.iso", "server\n" },
-        .{ "in/desktop.iso", "desktop\n" },
+        .{ "in/zethro-os-1.0.2-server-amd64.iso", "server\n" },
+        .{ "in/zethro-os-1.0.2-desktop-amd64.iso", "desktop\n" },
         .{ "in/key.pgp", "key\n" },
         .{ "in/zethro-verify", "binary\n" },
         .{ "in/repo/pool/x.deb", "deb\n" },
@@ -101,8 +101,8 @@ fn staged(a: std.mem.Allocator, tmp: *testing.TmpDir) !struct { names: []const [
         "--version",  "1.0.2",
         "--key",      try std.fmt.allocPrint(a, "{s}/in/key.pgp", .{root}),
         "--repo",     try std.fmt.allocPrint(a, "{s}/in/repo", .{root}),
-        "--server",   try std.fmt.allocPrint(a, "{s}/in/server.iso", .{root}),
-        "--desktop",  try std.fmt.allocPrint(a, "{s}/in/desktop.iso", .{root}),
+        "--server",   try std.fmt.allocPrint(a, "{s}/in/zethro-os-1.0.2-server-amd64.iso", .{root}),
+        "--desktop",  try std.fmt.allocPrint(a, "{s}/in/zethro-os-1.0.2-desktop-amd64.iso", .{root}),
         "--verifier", try std.fmt.allocPrint(a, "{s}/in/zethro-verify", .{root}),
         "--out",      try std.fmt.allocPrint(a, "{s}/out", .{root}),
     });

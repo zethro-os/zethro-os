@@ -203,6 +203,9 @@ fn downloads(c: *Ctx) !void {
     try w.writer.writeAll(", with the release key ");
     const key = try std.fmt.allocPrint(c.arena, "{s}zethro-archive-keyring.pgp", .{base});
     try link(&w.writer, c, key, "zethro-archive-keyring.pgp");
+    try w.writer.writeAll(" and the verifier ");
+    const vname = try std.fmt.allocPrint(c.arena, "zethro-verify-{s}-amd64", .{dir});
+    try link(&w.writer, c, try std.fmt.allocPrint(c.arena, "{s}{s}", .{ base, vname }), vname);
     try w.writer.writeAll(".</p>\n");
     try md.render(&w.writer, try c.read("site/download.md"), c.host);
     try c.page("download.html", "Download", w.written());

@@ -48,8 +48,15 @@ pub const lightdm: step.Managed = .{
     .body = step.body(@embedFile("conf_lightdm")),
 };
 
+/// LY-07: Debian's autostart entry of Blueman's applet hidden, ahead of it in XDG_CONFIG_DIRS.
+pub const blueman: step.Managed = .{
+    .path = "etc/xdg/zethro/autostart/blueman.desktop",
+    .rule = "LY-07",
+    .body = step.body(@embedFile("conf_xfce_blueman")),
+};
+
 pub const files = [_]step.Managed{
-    panel, xfwm4, shortcuts, desktop, xsession, wallpaper, lightdm,
+    panel, xfwm4, shortcuts, desktop, xsession, wallpaper, lightdm, blueman,
 };
 
 fn xml(comptime path: []const u8, comptime file: []const u8) step.Managed {

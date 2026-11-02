@@ -97,9 +97,13 @@ const doc_spec: Spec = .{
     .docs = true,
 };
 
-/// D10.7, D10.13: the doctor and the verifier, which users run, in `/usr/bin`.
+/// D10.7, D10.13: what users run, the doctor and `zethro-verify` (RP-10), in `/usr/bin`.
 pub fn exeDir(p: Package) []const u8 {
     return if (p == .@"zethro-doctor" or p == .@"zethro-keyring") "usr/bin" else "usr/sbin";
+}
+
+pub fn exeName(p: Package) []const u8 {
+    return if (p == .@"zethro-keyring") "zethro-verify" else @tagName(p);
 }
 
 pub fn spec(p: Package) Spec {
@@ -265,9 +269,11 @@ fn build(gpa: std.mem.Allocator, arena: std.mem.Allocator, io: Io, o: Options) !
     var src = try cwd.openDir(io, o.root, .{});
     defer src.close(io);
     try root.createDirPath(io, "DEBIAN");
-    try place(io, root, "DEBIAN/control", try controlText(arena, o), 0o644);
+    var ctl: Io.Writer.Allocating = .init(arena);
+    try control(&ctl.writer, o.name, o.version);
+    try place(io, root, "DEBIAN/control", ctl.written(), 0o644);
     if (o.exe) |exe| {
-        const to = try std.fmt.allocPrint(arena, "{s}/{t}", .{ exeDir(o.name), o.name });
+        const to = try std.fmt.allocPrint(arena, "{s}/{s}", .{ exeDir(o.name), exeName(o.name) });
         try copy(io, cwd, exe, root, to, 0o755);
     }
     if (o.tree) |t| try copyTree(arena, io, cwd, t, root);
@@ -312,12 +318,6 @@ fn build(gpa: std.mem.Allocator, arena: std.mem.Allocator, io: Io, o: Options) !
     if (!res.term.success()) return error.DpkgDebFailed;
     try Io.Dir.rename(cwd, part, cwd, deb, io);
     return deb;
-}
-
-fn controlText(arena: std.mem.Allocator, o: Options) ![]const u8 {
-    var text: Io.Writer.Allocating = .init(arena);
-    try control(&text.writer, o.name, o.version);
-    return text.written();
 }
 
 /// Writes `data` at `path` below `root` with `mode`, set explicitly, not by the umask.

@@ -241,6 +241,9 @@ test "the keyring: its key, the address and the verifier, architecture amd64 (RP
 
 test "the verifier: in /usr/bin, with its manual page (RP-10, 05 DV-03)" {
     try testing.expectEqualStrings("usr/bin", mod.exeDir(.@"zethro-keyring"));
+    // The binary is named for the command, not for the package that carries it.
+    try testing.expectEqualStrings("zethro-verify", mod.exeName(.@"zethro-keyring"));
+    try testing.expectEqualStrings("zethro-update", mod.exeName(.@"zethro-update"));
     const to = "usr/share/man/man1/zethro-verify.1";
     const found = for (spec(.@"zethro-keyring").files) |f| {
         if (std.mem.eql(u8, f.to, to)) break f.mode == 0o644 and

@@ -1,6 +1,6 @@
 # Zethro OS Execution Plan
 
-Revision 68, 2026-11-02. Location: `docs/execution_plan.md`.
+Revision 69, 2026-11-02. Location: `docs/execution_plan.md`.
 
 The order in which Zethro OS is built and how each piece is checked and accepted. The
 working rules, the secure coding checklist and the test method are those of the Zethro
@@ -45,7 +45,8 @@ kernel project, kept as they are; this document restates what the distribution n
 | D10.8 | 1.0.1 | Authorship: the copyright line, the manual pages' authors, the addresses; the custom partitioning entry's name | S | `accepted` |
 | D10.9 | 1.0.1 | The documents on the system: `zethro-doc`, a copyright file in every package; the favicon; neutral host names | S | `accepted` |
 | D10.10 | 1.0.2 | Installer entries: four entries; the disk question with model, bus and size; the custom partitioning entries; the titles; the disk label | M | `accepted` |
-| D10.11 | 1.0.2 | The doctor reports pending packages; a newly listed Zethro package installed | S | `in progress` |
+| D10.11 | 1.0.2 | The doctor reports pending packages; a newly listed Zethro package installed | S | `review` |
+| D10.12 | 1.0.2 | The test host's findings: the boot order, the first boot's greeter and console, the doctor's time and memory, the panel, `Go Back` | L | `in progress` |
 | D20.x | 2.0 | Live installer; Core preinstalled; kernel editions | - | `planned` |
 
 Size: S small, M medium, L large, from the scope (`docs/PROCESS.md` rule 14). The next increment
@@ -630,6 +631,38 @@ renumbered when the installer entries took D10.10).
 |---|
 | T: unit tests; the quick matrix; the full matrix, the updated cells with `zethro-doc` |
 
+### D10.12 The test host's findings (1.0.2)
+
+From the desktop install on the test host, a laptop with a second operating system on its
+first internal disk (decisions of the project owner, 2026-11-02; overnight mode).
+
+| Field | Content |
+|---|---|
+| Read | 03 ST-17, ST-18, IN-17 to IN-23; 04 LY-02, LY-04 to LY-11; 05 ED-04, DV-01; 07 sec. 2 to 4; 09 sec. 4, sec. 5, MX-18 |
+| Files | 03, 04, 05, 07, 09, 01, REQUIREMENTS, the plan, `tests/hardware.md`; `tools/setup/efi.zig`, `steps/apt.zig`, `steps/desktop.zig`, `steps/boot.zig`, `steps/hardening.zig`, `steps/editors.zig`, `tools/doctor.zig`, `doctor/checks/resources.zig`, `doctor/checks/tools.zig`, `tools/theme_gen.zig`, `tools/pkg.zig`, `tools/imagefiles.zig`, `tools/remote.zig`; `conf/preseed/` (`questions.sh`, `lastnote.sh`, `encrypt.sh`, `disk.sh`, `passphrase.sh`, `sshkey.sh`, `zethro.templates`), `conf/systemd/zethro-setup.service`, `conf/lightdm/`, `conf/xfce/`, `conf/grub/`, `conf/sysctl.d/`, `conf/shell/`, `tests/matrix/` and their tests |
+| Closes | - |
+| Security | SC-01, SC-05 |
+
+| # | Task |
+|---|---|
+| 1 | The boot order built from the entries that exist, Zethro first; a failed step leaving the later ones to run (03 ST-18, ST-17). |
+| 2 | The boot order checked after a real reboot in every UEFI fresh cell; the installer's last screen naming the firmware when the drive is not the first (09 MX-18; 03 IN-23). |
+| 3 | The greeter after stage 2 with a progress line on the screen; no greeter started by apt; `/etc/skel` seeded (04 LY-08, LY-09; 03 ST-20). |
+| 4 | The console quiet, the firewall's drops in the journal alone (07 HD-17). |
+| 5 | The greeter's session ended once the user's is up (04 LY-10). |
+| 6 | Blueman's applet out of the session (04 LY-07). |
+| 7 | The desktop's idle memory on hardware, 1300 MiB, measured 1267, judged by the doctor (R-BASE-03). |
+| 8 | The doctor under 3 seconds, the examples behind `--full` (09 sec. 5). |
+| 9 | `/usr/sbin` in the user's `PATH` (05 ED-04). |
+| 10 | The panel's reboot notice item removed (07 sec. 3). |
+| 11 | The hardware checklist's H-14 to H-25, the expected kernel warnings among them (`tests/hardware.md`). |
+| 12 | The menu button with the Zethro mark and an accent ring on hover (04 LY-11). |
+| 13 | `Go Back` in Zethro's questions returning to the question before (03 IN-22). |
+
+| Evidence |
+|---|
+| T: unit tests; the quick matrix; the full matrix. H: the checklist's H-14 to H-25 on the test host |
+
 ### D20.x Release 2.0
 
 Live image with Calamares (R-INST-06), the Zethro Core preinstalled (R-RT-03), tuned
@@ -722,3 +755,4 @@ own plan exists.
 | 66 | 2026-11-01 | D10.8 accepted (merged); the shipped binaries on x86-64-v2 (merged); D10.9 in progress: `zethro-doc`, the copyright files, the favicon, neutral host names (decisions of the project owner) |
 | 67 | 2026-11-02 | D10.9 accepted (merged); release 1.0.1 signed, publication waits for the repository's address (`evidence/release-1.0.1.md`); D10.10 in progress, the installer entries; D10.11 planned, the doctor's pending packages (decisions of the project owner) |
 | 68 | 2026-11-02 | D10.10 accepted (merged); D10.11 in progress, overnight mode, D10.12 to follow it (decisions of the project owner) |
+| 69 | 2026-11-02 | D10.11 in review; D10.12 in progress, size L, stacked on D10.11, overnight mode (decision of the project owner) |

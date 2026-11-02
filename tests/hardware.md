@@ -24,6 +24,18 @@ and the machine's model.
 | H-11 | `sudo zethro-update` from the previous release, then the doctor | R-PIPE-05 |
 | H-12 | The reference box boots to login in under 20 seconds, no service waiting for the network | R-BASE-04 |
 | H-13 | The image installs and boots in VirtualBox, UEFI and BIOS | R-BASE-05 |
+| H-14 | On a machine with another operating system on its first internal disk: after the install `efibootmgr` lists `Zethro OS` first, with no ghost entry, and again after two reboots; when the install drive is not the first, the installer's last screen names the firmware's boot order | R-INST-02, 03 ST-18, IN-23 |
+| H-15 | The first boot: the greeter does not appear before stage 2 ends, one plain line on the screen meanwhile; the first login has Zethro's panels and shortcuts; a user added with `adduser` after it has them too | 04 LY-08, LY-09 |
+| H-16 | No kernel or firewall line on the console during the first boot, a boot, or a firewall drop; `journalctl -k` holds the drops, at most 5 a minute | 07 HD-17 |
+| H-17 | After login `loginctl list-sessions` shows no session of the user `lightdm` within 10 seconds, and `free -m` is about 86 MiB lower than with it | 04 LY-10 |
+| H-18 | Bluetooth finds a device from the settings with the applet not started: `blueman-manager` opens, `pgrep blueman-applet` finds nothing at login | R-DESK-04, 04 LY-07 |
+| H-19 | The desktop's idle memory 60 seconds after login, measured with the doctor, on each machine: the figure is written in the results; the doctor's line `within 1300 MiB (hardware)` | R-BASE-03 |
+| H-20 | `time sudo zethro-doctor` under 3 seconds; `sudo zethro-doctor --full` builds the examples | 09 sec. 5 |
+| H-21 | As a user, `swapon --show` and `ip -br a` run by name | 05 ED-04 |
+| H-22 | The top bar has no `XXX` item; the menu button shows the Zethro OS mark at 24 px and, on hover, an accent ring (the button's widget name `whiskermenu-button` is to be confirmed) | 04 LY-11 |
+| H-23 | `Go Back` at questions 4, 5, the passphrase and 6 returns to the question before; at question 4 it asks it again; `Go Back` in Debian's own questions and the menu it leads to are written down | 03 IN-22 |
+| H-24 | The kernel's warnings at boot are listed as expected when they name the firmware (ACPI, DMI, BIOS tables) or the Wi-Fi driver and its firmware, and none names a Zethro file or service | D10.12 item 11 |
+| H-25 | The custom partitioning entries: the encryption answer no (the rest of the drive free), yes with `Configure encrypted volumes` and `/` placed by hand, and the refusal with `/boot` deleted, before the passphrase; each drive's model, bus and size on the disk question, the stick left out; speech by `speakup.synth=soft`; the main menu's title | 03 IN-17, IN-18, IN-19 |
 
 ## Results
 

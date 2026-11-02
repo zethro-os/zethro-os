@@ -1,6 +1,6 @@
 # 09 Testing
 
-Specification chapter 9. Revision 45, 2026-11-02. Depends on: 01-overview, 03-installer,
+Specification chapter 9. Revision 46, 2026-11-02. Depends on: 01-overview, 03-installer,
 08-pipeline.
 
 ## 1. Kinds of test
@@ -163,6 +163,11 @@ the previous release. Also per release: the reference box boots to login in unde
 (R-BASE-04), and the image installs in VirtualBox (R-BASE-05; decision of the project owner,
 D08.1). Results in `tests/hardware.md` with the machine models; the project owner runs the
 checklist (decision of the project owner, D08.1).
+From D10.12 the checklist also holds H-14 to H-25, from the findings of the test host: the
+boot order, the first boot's greeter, the console, the greeter's session, Bluetooth, the
+idle memory, the doctor's time, the user's `PATH`, the panel, `Go Back`, the kernel's
+expected warnings and the custom partitioning entries (decision of the project owner,
+D10.12).
 
 ## 5. `zethro-doctor`
 
@@ -303,3 +308,4 @@ verified by the screenshot cells (04 ID-03). R-INST-01 is verified by the matrix
 | 43 | 2026-11-02 | Sec. 5: the doctor under 3 s, R-TOOL-04 behind `--full`, the matrix running it with it (D10.12 item 8, decision of the project owner) |
 | 44 | 2026-11-02 | Sec. 5: the desktop's memory judged on hardware against 1300 MiB (D10.12 item 7, decision of the project owner) |
 | 45 | 2026-11-02 | MX-18: the boot order checked after a real reboot, every UEFI fresh cell (D10.12 item 2, decision of the project owner) |
+| 46 | 2026-11-02 | Sec. 4: the checklist's items H-14 to H-25 (D10.12 item 11, decision of the project owner) |

@@ -260,7 +260,7 @@ fn loadLists(
 const preseed_scripts = [_][]const u8{
     "late.sh",    "encrypt.sh",       "disk.sh",         "passphrase.sh", "sshkey.sh",
     "custom.sh",  "cryptboot.sh",     "prepare.sh",      "bootdev.sh",    "options.sh",
-    "efiboot.sh", "zethro.templates", "title.templates", "questions.sh",
+    "efiboot.sh", "zethro.templates", "title.templates", "questions.sh",  "lastnote.sh",
 };
 
 /// MX-16: the custom cells' preseed, the screens one with question 4 yes.

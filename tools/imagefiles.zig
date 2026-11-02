@@ -116,7 +116,8 @@ pub fn preseed(
     if (test_values) |t| try testAnswers(w, t);
     try w.print(
         "d-i preseed/late_command string sh /cdrom/preseed/late.sh {t}" ++
-            " && sh /cdrom/preseed/sshkey.sh write && sh /cdrom/preseed/options.sh write",
+            " && sh /cdrom/preseed/sshkey.sh write && sh /cdrom/preseed/options.sh write" ++
+            " && sh /cdrom/preseed/lastnote.sh",
         .{edition},
     );
     if (test_values) |t| {

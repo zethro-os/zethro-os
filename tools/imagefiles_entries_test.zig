@@ -95,3 +95,9 @@ test "the late command ends with the note of the firmware's boot order (03 IN-23
     try testing.expect(late < note);
     try testing.expect(std.mem.indexOf(u8, p, "options.sh write").? < note);
 }
+
+test "pending list: one name per line" {
+    const p = try render(mod.pendingList, .{&[_][]const u8{ "nmap", "tmux" }});
+    defer testing.allocator.free(p);
+    try testing.expect(std.mem.endsWith(u8, p, "nmap\ntmux\n"));
+}

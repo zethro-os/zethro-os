@@ -18,3 +18,4 @@ include repo
 include lynis
 include forbids
 include reboot-plain
+include reboot-efi

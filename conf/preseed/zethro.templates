@@ -57,3 +57,10 @@ Description: Security options:
  off and lets nothing out but the updates, name lookups and the time.
  .
  Each can be added later: one line in /etc/zethro/options, then zethro-setup.
+
+Template: zethro/firmware-order
+Type: note
+Description: Check the boot order of this computer
+ Zethro OS is installed on a drive that is not the first in this computer. If the
+ computer does not start Zethro OS, open the firmware setup utility and put Zethro OS
+ first in the boot order.

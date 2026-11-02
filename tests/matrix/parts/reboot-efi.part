@@ -1,0 +1,6 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 George Vasilache <george@zethro.pro>
+# 09-testing MX-18, D10.12: after the real reboot of the cell, on UEFI, the doctor again: the
+# entry Zethro OS is first in BootOrder of the booted system (03-installer ST-18).
+ssh doctor
+expect ok   R-INST-02 UEFI: the entry Zethro OS first in BootOrder

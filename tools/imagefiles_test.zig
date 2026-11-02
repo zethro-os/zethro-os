@@ -85,7 +85,8 @@ test "preseed: shared part, package include, late command with question 6; no te
     // IN-09: question 6 follows late.sh in the product's own late command; IN-14: the
     // options file after it.
     try testing.expect(has(p, "d-i preseed/late_command string sh /cdrom/preseed/late.sh server" ++
-        " && sh /cdrom/preseed/sshkey.sh write && sh /cdrom/preseed/options.sh write\n"));
+        " && sh /cdrom/preseed/sshkey.sh write && sh /cdrom/preseed/options.sh write" ++
+        " && sh /cdrom/preseed/lastnote.sh\n"));
     try testing.expect(!has(p, "zethro/options"));
     try testing.expect(!has(p, "zethro/encrypt"));
     try testing.expect(!has(p, "zethro-di questions"));
@@ -121,7 +122,8 @@ test "preseed of an encrypted test image: question 4 with its passphrase, questi
     try testing.expect(has(p, "d-i zethro/ssh-key string " ++ test_key ++ "\n"));
     try testing.expect(!has(p, "test_key.pub"));
     try testing.expect(has(p, "late_command string sh /cdrom/preseed/late.sh server" ++
-        " && sh /cdrom/preseed/sshkey.sh write && sh /cdrom/preseed/options.sh write && "));
+        " && sh /cdrom/preseed/sshkey.sh write && sh /cdrom/preseed/options.sh write" ++
+        " && sh /cdrom/preseed/lastnote.sh && "));
     // IN-14: only the options variant answers the options question.
     try testing.expect(!has(p, "zethro/options"));
     try testing.expect(!has(p, "zethro-test-doctor"));
@@ -378,12 +380,6 @@ test "sources name the live mirror and the security origin" {
         has(s, "URIs: https://security.debian.org/debian-security\nSuites: trixie-security\n"),
     );
     try testing.expect(has(s, "Signed-By: /usr/share/keyrings/debian-archive-keyring.gpg\n"));
-}
-
-test "pending list: one name per line" {
-    const p = try render(pendingList, .{&[_][]const u8{ "nmap", "tmux" }});
-    defer testing.allocator.free(p);
-    try testing.expect(std.mem.endsWith(u8, p, "nmap\ntmux\n"));
 }
 
 test "the product preseed answers the package questions of stage 1 (03-installer IN-13)" {

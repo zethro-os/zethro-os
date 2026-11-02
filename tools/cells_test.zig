@@ -171,3 +171,23 @@ test "MX-07: a cell claims its guest's memory, its edition's disk limit and 1024
     for (cells.nightly) |c| most = @max(most, cells.claimMib(c));
     try testing.expect(4 * most <= 62 * 1024);
 }
+
+test "MX-18: every UEFI fresh cell runs the doctor after its real reboot" {
+    var buf: [cells.max_name]u8 = undefined;
+    var n: usize = 0;
+    for (cells.full) |c| {
+        if (c.firmware != .uefi or c.path != .fresh) continue;
+        const path = try std.fmt.allocPrint(testing.allocator, "tests/matrix/{s}.expect", .{
+            c.name(&buf),
+        });
+        defer testing.allocator.free(path);
+        const limit: std.Io.Limit = .limited(1 << 20);
+        const text = try std.Io.Dir.cwd().readFileAlloc(testing.io, path, testing.allocator, limit);
+        defer testing.allocator.free(text);
+        const reboot = std.mem.lastIndexOf(u8, text, "include reboot-").?;
+        const efi = std.mem.indexOf(u8, text[reboot..], "include reboot-efi\n");
+        try testing.expect(efi != null);
+        n += 1;
+    }
+    try testing.expectEqual(@as(usize, 12), n);
+}

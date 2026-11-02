@@ -154,3 +154,19 @@ test "Go Back in Zethro's questions returns to the question before (03 IN-22)" {
     try inOrder(disk, &.{ "if [ \"${1:-}\" = true ]; then", "exit 31" });
     try inOrder(walk, &.{ "3)", "return 31" });
 }
+
+test "the last screen names the firmware's boot order when the drive is not the first (03 IN-23)" {
+    const templates = @embedFile("zethro_templates");
+    const at = std.mem.indexOf(u8, templates, "Template: zethro/firmware-order\n").?;
+    const end = std.mem.indexOfPos(u8, templates, at, "\n\n") orelse templates.len;
+    const stanza = templates[at..end];
+    try testing.expect(std.mem.indexOf(u8, stanza, "\nType: note\n") != null);
+    try testing.expect(std.mem.indexOf(u8, stanza, "firmware setup utility") != null);
+    const note = @embedFile("preseed_lastnote");
+    try inOrder(note, &.{
+        "/proc/mounts",
+        "/tmp/zethro-di disks",
+        "[ \"$first\" != \"$disk\" ] || exit 0",
+        "db_input critical zethro/firmware-order",
+    });
+}

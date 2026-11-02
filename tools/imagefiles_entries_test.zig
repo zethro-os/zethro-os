@@ -86,3 +86,12 @@ test "diskInfo: Zethro OS, the version, the edition, amd64 (03 IN-20)" {
     defer testing.allocator.free(d);
     try testing.expectEqualStrings("Zethro OS 1.0.2 desktop amd64", d);
 }
+
+test "the late command ends with the note of the firmware's boot order (03 IN-23)" {
+    const p = try render(mod.preseed, .{ "# common\n", .server, "uefi", none, none, null });
+    defer testing.allocator.free(p);
+    const late = std.mem.indexOf(u8, p, "sh /cdrom/preseed/late.sh").?;
+    const note = std.mem.indexOf(u8, p, " && sh /cdrom/preseed/lastnote.sh").?;
+    try testing.expect(late < note);
+    try testing.expect(std.mem.indexOf(u8, p, "options.sh write").? < note);
+}

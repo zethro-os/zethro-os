@@ -241,3 +241,21 @@ test "the keyring's source is a conffile, so a local change survives an upgrade"
     try testing.expectEqualStrings(want, mod.conffiles(.@"zethro-keyring"));
     try testing.expectEqualStrings("", mod.conffiles(.@"zethro-setup"));
 }
+
+test "the setup unit: before the greeter, one plain line on the screen while it runs (04 LY-08)" {
+    const u = @embedFile("conf_setup_unit");
+    const has = struct {
+        fn f(part: []const u8) bool {
+            return std.mem.indexOf(u8, u, part) != null;
+        }
+    }.f;
+    try testing.expect(has("Before=systemd-user-sessions.service display-manager.service\n"));
+    const pm = "/usr/bin/plymouth display-message --text=";
+    try testing.expect(has("ExecStartPre=-" ++ pm ++ "\"Setting up Zethro OS, please wait\"\n"));
+    try testing.expect(has("ExecStopPost=-" ++ pm ++ "\"\"\n"));
+    try testing.expect(has("ExecStart=/usr/sbin/zethro-setup\n"));
+    // The line comes before the tool, and what it prints still reaches the console.
+    const pre = std.mem.indexOf(u8, u, "ExecStartPre").?;
+    try testing.expect(pre < std.mem.indexOf(u8, u, "ExecStart=/usr").?);
+    try testing.expect(has("StandardOutput=journal+console\n"));
+}

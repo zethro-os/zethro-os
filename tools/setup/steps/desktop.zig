@@ -187,6 +187,26 @@ test "LY-07: Blueman's applet hidden from the autostart, ahead of Debian's entry
     try testing.expect(found);
 }
 
+test "LY-09: /etc/skel seeded with the layout, the panel as its channel file" {
+    const skel = "etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml/";
+    const want = [_]struct { []const u8, []const u8 }{
+        .{ skel ++ "xfce4-panel.xml", panel.body },
+        .{ skel ++ "xfwm4.xml", xfwm4.body },
+        .{ skel ++ "xfce4-keyboard-shortcuts.xml", shortcuts.body },
+        .{ skel ++ "xfce4-desktop.xml", desktop.body },
+    };
+    for (want) |w| {
+        var found = false;
+        for (files) |m| {
+            if (!std.mem.eql(u8, m.path, w[0])) continue;
+            found = true;
+            try testing.expectEqualStrings("LY-09", m.rule);
+            try testing.expectEqualStrings(w[1], m.body);
+        }
+        try testing.expect(found);
+    }
+}
+
 test "xfwm4: two workspaces, buttons at the right, previews, compositing and vsync" {
     for ([_][]const u8{
         "<property name=\"workspace_count\" type=\"int\" value=\"2\"/>",

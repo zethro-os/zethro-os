@@ -55,6 +55,13 @@ pub const blueman: step.Managed = .{
     .body = step.body(@embedFile("conf_xfce_blueman")),
 };
 
+/// LY-11: the menu button's mark; a rc file of the panel's plugin, found through XDG_CONFIG_DIRS.
+pub const whisker: step.Managed = .{
+    .path = "etc/xdg/zethro/xfce4/panel/whiskermenu-7.rc",
+    .rule = "LY-11",
+    .body = step.body(@embedFile("conf_xfce_whisker")),
+};
+
 /// LY-09: the layout also in `/etc/skel`, so a home made at any moment starts with it.
 const skel = "etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml/";
 fn seed(comptime name: []const u8, comptime file: []const u8) step.Managed {
@@ -67,7 +74,7 @@ const skel_desktop = seed("xfce4-desktop.xml", @embedFile("conf_xfce_desktop"));
 
 pub const files = [_]step.Managed{
     panel,      xfwm4,      shortcuts,      desktop,      xsession, wallpaper, lightdm, blueman,
-    skel_panel, skel_xfwm4, skel_shortcuts, skel_desktop,
+    skel_panel, skel_xfwm4, skel_shortcuts, skel_desktop, whisker,
 };
 
 fn xml(comptime path: []const u8, comptime file: []const u8) step.Managed {

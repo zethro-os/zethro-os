@@ -1,0 +1,90 @@
+.\" SPDX-License-Identifier: Apache-2.0
+.\" Copyright 2026 George Vasilache <george@zethro.pro>
+.\" 08-pipeline RP-10, 05-shell-tools DV-03: the manual page of zethro-verify.
+.TH ZETHRO-VERIFY 1 "2026-11-02" "Zethro OS" "Zethro OS"
+.SH NAME
+zethro-verify \- verify a Zethro OS release with the release key
+.SH SYNOPSIS
+.B zethro-verify
+.B \-\-key
+.I KEY
+.B \-\-sums
+.I SHA256SUMS
+.B \-\-sig
+.I SHA256SUMS.sig
+.RI [ FILE ...]
+.br
+.B zethro-verify
+.B \-\-key
+.I KEY
+.B \-\-inrelease
+.I InRelease
+.br
+.RB [ \-\-fingerprint
+.IR HEX ]
+.br
+.B zethro-verify \-\-help
+.SH DESCRIPTION
+.B zethro-verify
+checks a release with the release key and nothing else; it needs neither
+.BR gpg (1)
+nor
+.BR sha256sum (1).
+It accepts the key only when its fingerprint is the pinned one, then checks the signature,
+and then the files.
+.PP
+With
+.BR \-\-sums
+and
+.BR \-\-sig
+it verifies the detached signature of the sums file, then each
+.I FILE
+named, or every file the sums list when none is named, against its SHA-256 digest. The files
+are read relative to the current directory. With
+.B \-\-inrelease
+it verifies a clear-signed
+.IR InRelease .
+It prints one line per file, \fBok\fR \fINAME\fR or \fBFAIL\fR \fINAME\fR and the reason.
+.TP
+.BI \-\-key " KEY"
+the release key, ASCII armored or binary, as published in
+.IR zethro\-archive\-keyring.pgp .
+.TP
+.BI \-\-sums " FILE"
+the sums file,
+.IR SHA256SUMS .
+.TP
+.BI \-\-sig " FILE"
+its detached signature, ASCII armored.
+.TP
+.BI \-\-inrelease " FILE"
+a clear-signed
+.IR InRelease .
+.TP
+.BI \-\-fingerprint " HEX"
+pin another key, for the test key of a rehearsal. Without it the release key's fingerprint
+is pinned.
+.TP
+.B \-\-help
+prints the usage and exits with 0. An option the command does not know prints the usage on
+standard error and exits with 4.
+.SH EXIT STATUS
+0 when everything verified; 1 when the signature is invalid; 2 when a digest differs or a
+named file is not in the sums; 3 when the key is not the pinned one; 4 on malformed input or
+a usage error; 5 when a file is not found.
+.SH EXAMPLES
+.nf
+$ zethro\-verify \-\-key zethro\-archive\-keyring.pgp \e
+    \-\-sums SHA256SUMS \-\-sig SHA256SUMS.sig zethro\-1.0.2\-server.iso
+.fi
+.SH FILES
+.TP
+.I /usr/share/keyrings/zethro\-archive\-keyring.pgp
+the release key of an installed system.
+.SH SEE ALSO
+.BR zethro\-update (8),
+.BR zethro (1)
+.SH AUTHOR
+Written by George Vasilache <george@zethro.pro>.
+.SH COPYRIGHT
+Copyright 2026 George Vasilache. Apache License 2.0.

@@ -20,6 +20,11 @@ const keyring = @import("keyring.zig");
 const epoch = @import("epoch.zig");
 const pkg_changelog = @import("pkg_changelog.zig");
 const pkg_doc = @import("pkg_doc.zig");
+const files = @import("pkg_files.zig");
+
+pub const File = files.File;
+pub const Spec = files.Spec;
+const unit_dir = files.unit_dir;
 
 /// RP-08: the package changelog from `conf/releases.zon` (`pkg_changelog.zig`).
 pub const Release = pkg_changelog.Release;
@@ -43,75 +48,25 @@ pub const Package = enum {
     @"zethro-keyring",
     @"zethro-update",
     @"zethro-doc",
+    @"zethro-verify",
 };
 
-/// A file of the repository and where the package installs it, with its mode.
-pub const File = struct { from: []const u8, to: []const u8, mode: std.posix.mode_t };
-
-/// What a package holds besides its binary in `usr/sbin`, its dependencies and description.
-pub const Spec = struct {
-    files: []const File,
-    /// Units enabled by a link the package ships (ST-08).
-    enabled: []const []const u8,
-    depends: []const u8,
-    description: []const u8,
-    /// `all` for a package without a binary (the theme).
-    arch: []const u8 = "amd64",
-    section: []const u8 = "admin",
-    /// Symbolic links, `{path, target}`.
-    links: []const [2][]const u8 = &.{},
-    /// 05 DV-06: the documents of `pkg_doc.doc_dirs`.
-    docs: bool = false,
-};
-
-/// 05 DV-03: a manual page of `conf/man/`, to its section's directory.
-fn man(comptime page: []const u8) File {
-    const to = "usr/share/man/man" ++ page[page.len - 1 ..] ++ "/" ++ page;
-    return .{ .from = "conf/man/" ++ page, .to = to, .mode = 0o644 };
-}
-
-/// The files of the tool packages, at module level so their slices outlive `spec`.
-const setup_files = [_]File{
-    .{
-        .from = "conf/systemd/zethro-setup.service",
-        .to = unit_dir ++ "/zethro-setup.service",
-        .mode = 0o644,
-    },
-    // 04-desktop LY-10: LightDM's session-setup-script, which the desktop's config names.
-    .{ .from = "conf/lightdm/greeter-end.sh", .to = "usr/lib/zethro/greeter-end", .mode = 0o755 },
-    man("zethro-setup.8"),
-};
-const doctor_files = [_]File{ man("zethro.1"), man("zethro-doctor.1") };
-const update_files = [_]File{man("zethro-update.8")};
-
-/// 05 DV-06: the documents, no binary and no dependency.
-const doc_spec: Spec = .{
-    .files = &.{},
-    .enabled = &.{},
-    .depends = "",
-    .description = "Zethro OS documents\n The specification and the guides of Zethro OS, in " ++
-        "/usr/share/doc/zethro (05-shell-tools DV-06).",
-    .arch = "all",
-    .section = "doc",
-    .docs = true,
-};
-
-/// D10.7: the doctor, which users run, in `/usr/bin`; the others in `/usr/sbin`.
+/// D10.7, D10.13: what users run, the doctor and the verifier, in `/usr/bin`.
 pub fn exeDir(p: Package) []const u8 {
-    return if (p == .@"zethro-doctor") "usr/bin" else "usr/sbin";
+    return if (p == .@"zethro-doctor" or p == .@"zethro-verify") "usr/bin" else "usr/sbin";
 }
 
 pub fn spec(p: Package) Spec {
     return switch (p) {
         .@"zethro-setup" => .{
-            .files = &setup_files,
+            .files = &files.setup_files,
             .enabled = &.{"zethro-setup.service"},
             .depends = "apt, dpkg",
             .description = "Zethro OS stage 2\n Turns a Debian 13 system into Zethro OS " ++
                 "(03-installer sec. 3).",
         },
         .@"zethro-doctor" => .{
-            .files = &doctor_files,
+            .files = &files.doctor_files,
             .enabled = &.{},
             // 05 ZW-01, D10.7: `zethro` answered by the doctor; the old path for old updaters.
             .links = &.{
@@ -133,7 +88,7 @@ pub fn spec(p: Package) Spec {
             .section = "x11",
         },
         .@"zethro-examples" => .{
-            .files = &examples,
+            .files = &files.examples,
             .enabled = &.{},
             .depends = "make, gcc, python3",
             .description = "Zethro OS examples\n A C program, a Python script and a Zig program " ++
@@ -142,13 +97,14 @@ pub fn spec(p: Package) Spec {
             .section = "devel",
         },
         .@"zethro-update" => .{
-            .files = &update_files,
+            .files = &files.update_files,
             .enabled = &.{},
             .depends = "apt, zethro-setup, zethro-doctor, zethro-keyring",
             .description = "Zethro OS updater\n Moves a system to the current release of the " ++
                 "zethro repository, and undoes it (08-pipeline sec. 4).",
         },
-        .@"zethro-doc" => doc_spec,
+        .@"zethro-doc" => files.doc_spec,
+        .@"zethro-verify" => files.verify_spec,
         .@"zethro-keyring" => .{
             .files = &.{},
             .enabled = &.{},
@@ -164,20 +120,6 @@ pub fn spec(p: Package) Spec {
 pub fn conffiles(p: Package) []const u8 {
     return if (p == .@"zethro-keyring") "/" ++ keyring.sources_path ++ "\n" else "";
 }
-
-const unit_dir = "usr/lib/systemd/system";
-
-/// 05-shell-tools DV-01: the four files of `examples/`.
-const examples = blk: {
-    const names = [_][]const u8{ "hello.c", "hello.py", "hello.zig", "Makefile" };
-    var out: [names.len]File = undefined;
-    for (names, 0..) |n, i| out[i] = .{
-        .from = "examples/" ++ n,
-        .to = "usr/share/zethro/examples/" ++ n,
-        .mode = 0o644,
-    };
-    break :blk out;
-};
 
 pub const Options = struct {
     name: Package,
@@ -209,7 +151,7 @@ pub fn parseArgs(argv: []const []const u8) args.Error!Options {
     // A binary for the tools, a tree for the theme, neither for the examples.
     const wants_tree = name == .@"zethro-theme";
     const wants_exe = switch (name) {
-        .@"zethro-setup", .@"zethro-doctor", .@"zethro-update" => true,
+        .@"zethro-setup", .@"zethro-doctor", .@"zethro-update", .@"zethro-verify" => true,
         else => false,
     };
     if (wants_tree != (raw.get(.tree) != null)) return error.MissingOption;

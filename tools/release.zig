@@ -22,7 +22,8 @@ const usage =
     \\                       --fingerprint FPR
     \\       release adopt --stage DIR --signed DIR --version X.Y.Z --fingerprint FPR --work DIR
     \\       release publish --from DIR --to DIR
-    \\       release verify --url URL --version X.Y.Z --work DIR --user NAME [--site DIR]
+    \\       release verify --url URL --version X.Y.Z --work DIR --user NAME --verifier EXE
+    \\                      --pin FPR [--site DIR]
     \\
 ;
 

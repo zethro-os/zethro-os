@@ -93,6 +93,8 @@ pub fn imageRun(c: *Ctx, e: cells.Edition, variant: ?cells.Image) *Step {
     run.addArgs(&.{ "--examples", pkgs.deb(b, p, "zethro-examples", "all") });
     // 05 DV-06: the documents on both editions.
     run.addArgs(&.{ "--docs", pkgs.deb(b, p, "zethro-doc", "all") });
+    // 08 RP-10: the verifier on both editions.
+    run.addArgs(&.{ "--verify", pkgs.deb(b, p, "zethro-verify", "amd64") });
     // MX-13: the test image's variant.
     if (variant) |v| run.addArgs(&.{
         "--encrypt", if (v.encrypted) "yes" else "no",

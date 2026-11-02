@@ -43,6 +43,8 @@ pub const Options = struct {
     update: []const u8,
     /// The `zethro-doc` package for the pool (05-shell-tools DV-06).
     docs: []const u8,
+    /// The `zethro-verify` package for the pool (08-pipeline RP-10).
+    verify: []const u8,
     /// The installer skin of `zig build theme` (04-desktop BT-01, 03-installer IN-12).
     skin: []const u8,
     /// The installer's tool `zethro-di` (03-installer IN-11).
@@ -74,6 +76,7 @@ const Opt = enum {
     keyring,
     update,
     docs,
+    verify,
     encrypt,
     network,
     options,
@@ -86,7 +89,7 @@ const usage =
     \\usage: image --base ISO --sha256 HEX --cache DIR --edition server|desktop
     \\             --version MAJOR.MINOR --variant product|test --root DIR --setup DEB
     \\             --doctor DEB --examples DEB --keyring DEB --update DEB --skin DIR --di FILE
-    \\             --docs DEB
+    \\             --docs DEB --verify DEB
     \\             [--theme DEB (desktop)] [--options yes|no (server test image)]
     \\
 ;
@@ -134,6 +137,7 @@ pub fn parseArgs(argv: []const []const u8) ArgError!Options {
         .keyring = try args.path(try args.need(raw.get(.keyring))),
         .update = try args.path(try args.need(raw.get(.update))),
         .docs = try args.path(try args.need(raw.get(.docs))),
+        .verify = try args.path(try args.need(raw.get(.verify))),
         .encrypt = encrypt,
         .static = static,
         .options = options,

@@ -71,9 +71,9 @@ pub fn build(b: *std.Build) void {
     const update = shipped(b, tools_step, "zethro-update", "update", target, optimize);
     const theme = themeRun(b, optimize, paths.cache);
     const pkg_tool = addTool(b, "pkg", target, optimize);
-    var pkg = pkgs.pkgRun(b, pkg_tool, setup, doctor, update, theme, manifest.version);
+    const verify = shipped(b, tools_step, "zethro-verify", "verify/main", target, optimize);
+    var pkg = pkgs.pkgRun(b, pkg_tool, setup, doctor, update, verify, theme, manifest.version);
     pkg.di = shipped(b, tools_step, "zethro-di", "installer", target, optimize);
-    pkg.verify = shipped(b, tools_step, "zethro-verify", "verify/main", target, optimize);
     // 08-pipeline PB-04, RP-02 to RP-06: the keyrings, the repositories, the file server.
     const repo_tool = addTool(b, "repo", tool_target, optimize);
     pkgs.keyrings(b, &pkg, .{ pkg_tool, repo_tool }, paths.cache, paths.release_key, repo_conf);
@@ -120,7 +120,7 @@ fn releaseSteps(
     br.steps(.{
         .b = b,
         .release = addTool(b, "release", t[0], t[1]),
-        .verifier = mc.pkg.verify.?,
+        .verifier = mc.pkg.verify,
         .site = site,
         .repo_tool = repo_tool,
         .full_version = manifest.version,

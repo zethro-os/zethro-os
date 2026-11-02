@@ -21,7 +21,9 @@ pub const Pkg = struct {
     version: []const u8,
     /// The `pkg` tool and the binaries it packs, for the test version of RP-07.
     tool: *Step.Compile,
-    exes: [3]*Step.Compile,
+    exes: [4]*Step.Compile,
+    /// 08-pipeline RP-10: `zethro-verify`, also run by `release-verify`.
+    verify: *Step.Compile,
     /// RP-02: the keyring of the release key (with -Drelease-key) and of the test key.
     release_keyring: ?*Step = null,
     test_keyring: ?*Step = null,
@@ -63,6 +65,7 @@ pub fn pkgRun(
     setup: *Step.Compile,
     doctor: *Step.Compile,
     update: *Step.Compile,
+    verify: *Step.Compile,
     theme: *Step,
     version: []const u8,
 ) Pkg {
@@ -75,7 +78,8 @@ pub fn pkgRun(
         .skin_step = theme,
         .version = version,
         .tool = tool,
-        .exes = .{ setup, doctor, update },
+        .exes = .{ setup, doctor, update, verify },
+        .verify = verify,
     };
     for (p.exes) |exe| {
         const run = pkgCall(b, tool, exe.name, version, "zig-out/pkg", &.{"--exe"});

@@ -106,8 +106,9 @@ pub fn examples(c: *step.Ctx, r: *Report) !void {
 
 /// 05 DV-03: the Zethro commands, each with its manual page and `--help`.
 pub const zethro_commands = [_]Tool{
-    .{ .name = "zethro" },       .{ .name = "zethro-doctor" },
-    .{ .name = "zethro-setup" }, .{ .name = "zethro-update" },
+    .{ .name = "zethro" },        .{ .name = "zethro-doctor" },
+    .{ .name = "zethro-setup" },  .{ .name = "zethro-update" },
+    .{ .name = "zethro-verify" },
 };
 
 pub fn manuals(c: *step.Ctx, r: *Report) !void {

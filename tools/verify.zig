@@ -207,7 +207,7 @@ fn checkRepo(c: Ctx, o: Opts, key: []const u8) !void {
     const dl = try c.path(o.work, "dl");
     try Io.Dir.cwd().createDirPath(c.io, dl);
     _ = try c.runIn(dl, try aptGet(c, opts, &.{ "-q", "download", "zethro-keyring" }));
-    const name = try std.fmt.allocPrint(c.arena, "zethro-keyring_{s}_amd64.deb", .{o.version});
+    const name = try std.fmt.allocPrint(c.arena, "zethro-keyring_{s}_all.deb", .{o.version});
     _ = Io.Dir.cwd().statFile(c.io, try c.path(dl, name), .{}) catch
         return error.KeyringVersion;
 }

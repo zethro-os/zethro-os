@@ -41,6 +41,8 @@ fn parseArgs(alloc: std.mem.Allocator, it: *std.process.Args.Iterator) Args {
             a.inrelease = it.next() orelse load.usage();
         } else if (std.mem.eql(u8, arg, "--fingerprint")) {
             a.fingerprint = it.next() orelse load.usage();
+        } else if (std.mem.eql(u8, arg, "--help")) {
+            load.help();
         } else if (std.mem.startsWith(u8, arg, "--")) {
             load.usage();
         } else a.files.append(alloc, arg) catch base.errExit(.malformed, "out of memory", .{});

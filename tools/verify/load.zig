@@ -52,9 +52,18 @@ pub fn loadSigFromArmor(
         base.errExit(.malformed, "{s}: bad signature packet", .{what});
 }
 
+const USAGE = "usage: zethro-verify --key FILE --sums SHA256SUMS --sig SHA256SUMS.sig " ++
+    "[FILE...]\n       zethro-verify --key FILE --inrelease InRelease\n" ++
+    "       [--fingerprint HEX] pins another key, for test keys";
+
 pub fn usage() noreturn {
-    base.errExit(.malformed, "usage: zethro-verify --key FILE --sums SHA256SUMS " ++
-        "--sig SHA256SUMS.sig [FILE...]\n" ++
-        "       zethro-verify --key FILE --inrelease InRelease\n" ++
-        "       [--fingerprint HEX] pins another key, for test keys", .{});
+    base.errExit(.malformed, USAGE, .{});
+}
+
+/// `--help`: the usage on standard output, exit 0 (05-shell-tools DV-03).
+pub fn help() noreturn {
+    var buf: [512]u8 = undefined;
+    var w = std.Io.File.stdout().writer(base.g_io, &buf);
+    w.interface.writeAll(USAGE ++ "\n") catch {};
+    base.exitWith(&w.interface, .ok);
 }

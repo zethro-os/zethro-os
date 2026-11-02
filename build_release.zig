@@ -14,6 +14,8 @@ const cells = @import("tools/cells.zig");
 pub const Ctx = struct {
     b: *std.Build,
     release: *Step.Compile,
+    /// RP-10: `zethro-verify`, run on each image by `release-verify`.
+    verifier: *Step.Compile,
     site: *Step.Compile,
     repo_tool: *Step.Compile,
     /// The version of `build.zig.zon`, `X.Y.Z`; the tag is `v` and it (RL-04).
@@ -158,11 +160,13 @@ fn verifyStep(c: Ctx) void {
     const b = c.b;
     const step = b.step("release-verify", "The published release as a user sees it (RL-08)");
     const url = c.verify_url orelse return failed(b, step, "release-verify: give -Durl=<address>");
-    step.dependOn(&tool(c, &.{
-        "verify",               "--url",                  url,      "--version", c.full_version,
-        "--work",               "zig-out/release-verify", "--user", user(b),     "--site",
-        "zig-out/release/site",
-    }, "release-verify: ").step);
+    const run = tool(c, &.{
+        "verify",               "--url",                  url,      "--version",  c.full_version,
+        "--work",               "zig-out/release-verify", "--user", user(b),      "--site",
+        "zig-out/release/site", "--pin",                  c.pin,    "--verifier",
+    }, "release-verify: ");
+    run.addArtifactArg(c.verifier);
+    step.dependOn(&run.step);
 }
 
 pub fn steps(c: Ctx, mc: *bm.Ctx) void {

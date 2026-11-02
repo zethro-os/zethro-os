@@ -2,12 +2,13 @@
 // Copyright 2026 George Vasilache <george@zethro.pro>
 //! `release verify` (08-pipeline RL-08): a published release as a user sees it. The sums,
 //! their signature and the key from `<address>images/<release>/`, the signature checked with
-//! gpgv against that key; each image against the sums; the repository by apt with that key,
-//! and its keyring package at the release's version.
+//! gpgv against that key; each image against the sums and by `zethro-verify` (RP-10); the
+//! repository by apt with that key, and its keyring package at the release's version.
 //!
 //! Invariants: the address passes `addressOk` before it reaches curl or apt (SC-01); an image
 //! name of the sums passes `images` before it becomes a path; curl, gpgv and apt-get by
-//! argument vector (ZT-03); writes stay below the work directory (SC-11).
+//! argument vector (ZT-03); the pin passes `sign.validFingerprint` first; writes stay below
+//! the work directory (SC-11).
 
 const std = @import("std");
 const Io = std.Io;
@@ -16,6 +17,7 @@ const keyring = @import("keyring.zig");
 const sha256 = @import("sha256.zig");
 const fetch = @import("fetch_base.zig");
 const point_run = @import("point_run.zig");
+const sign = @import("sign.zig");
 const stage = @import("stage.zig");
 
 const Ctx = point_run.Ctx;
@@ -39,6 +41,21 @@ pub fn curlArgv(url: []const u8, out: []const u8) [12][]const u8 {
     return .{
         "curl",       "-fsS", "--proto", "=http", "--globoff", "--noproxy", "127.0.0.1",
         "--max-time", "3600", "-o",      out,     url,
+    };
+}
+
+/// RP-10: `zethro-verify` on one image in the current directory, with the published key and
+/// the pin of `conf/repo.zon`, which for a rehearsal is the test key's.
+pub fn verifierArgv(
+    verifier: []const u8,
+    key: []const u8,
+    sums: []const u8,
+    sig: []const u8,
+    pin: []const u8,
+    image: []const u8,
+) [10][]const u8 {
+    return .{
+        verifier, "--key", key, "--sums", sums, "--sig", sig, "--fingerprint", pin, image,
     };
 }
 
@@ -133,6 +150,9 @@ const Opts = struct {
     version: []const u8,
     work: []const u8,
     user: []const u8,
+    /// `zethro-verify` and the key's fingerprint it is told to pin (RP-10).
+    verifier: []const u8,
+    pin: []const u8,
     /// The staged site, whose download links must name the files verified.
     site: ?[]const u8,
 };
@@ -150,14 +170,19 @@ fn checkSite(c: Ctx, site: []const u8, dir: []const u8, imgs: []const Image) !vo
 }
 
 /// Each image fetched and checked against the signed sums, then removed.
-fn checkImages(c: Ctx, o: Opts, dir: []const u8, imgs: []const Image) !void {
+fn checkImages(c: Ctx, o: Opts, dir: []const u8, imgs: []const Image, key: []const u8) !void {
     const cwd = Io.Dir.cwd();
+    const sums = try c.path(o.work, "SHA256SUMS");
+    const sig = try c.path(o.work, "SHA256SUMS.sig");
     for (imgs) |img| {
         const p = try c.path(o.work, img.name);
         try get(c, try std.fmt.allocPrint(c.arena, "{s}{s}", .{ dir, img.name }), p);
         var want: [32]u8 = undefined;
         _ = try std.fmt.hexToBytes(&want, img.hex);
         if (!try sha256.matches(c.gpa, c.io, cwd, p, want)) return error.ImageChecksum;
+        const argv = verifierArgv(o.verifier, key, sums, sig, o.pin, img.name);
+        _ = try c.runIn(o.work, &argv);
+        try c.w.print("release-verify: zethro-verify accepts {s}\n", .{img.name});
         try cwd.deleteFile(c.io, p);
         try c.w.print("release-verify: {s} matches SHA256SUMS\n", .{img.name});
     }
@@ -182,7 +207,7 @@ fn checkRepo(c: Ctx, o: Opts, key: []const u8) !void {
     const dl = try c.path(o.work, "dl");
     try Io.Dir.cwd().createDirPath(c.io, dl);
     _ = try c.runIn(dl, try aptGet(c, opts, &.{ "-q", "download", "zethro-keyring" }));
-    const name = try std.fmt.allocPrint(c.arena, "zethro-keyring_{s}_all.deb", .{o.version});
+    const name = try std.fmt.allocPrint(c.arena, "zethro-keyring_{s}_amd64.deb", .{o.version});
     _ = Io.Dir.cwd().statFile(c.io, try c.path(dl, name), .{}) catch
         return error.KeyringVersion;
 }
@@ -194,6 +219,8 @@ fn verifyRelease(c: Ctx, given: Opts) !void {
     // apt reads absolute paths alone (E, D10.2).
     var o = given;
     o.work = try cwd.realPathFileAlloc(c.io, given.work, c.arena);
+    // The verifier runs in the work directory, so its path must not depend on ours.
+    o.verifier = try cwd.realPathFileAlloc(c.io, given.verifier, c.arena);
     var dbuf: [64]u8 = undefined;
     const images_dir = try stage.imagesDir(&dbuf, o.version);
     const dir = try std.fmt.allocPrint(c.arena, "{s}{s}/", .{ o.url, images_dir });
@@ -207,15 +234,21 @@ fn verifyRelease(c: Ctx, given: Opts) !void {
     _ = try c.run(&.{ "gpgv", "--keyring", key, sig, sums });
     const imgs = try images(c.arena, try cwd.readFileAlloc(c.io, sums, c.arena, .limited(1 << 16)));
     if (o.site) |site| try checkSite(c, site, dir, imgs);
-    try checkImages(c, o, dir, imgs);
+    try checkImages(c, o, dir, imgs, key);
     try checkRepo(c, o, key);
     const done = "release-verify: {s} release {s}: signature, images and repository verified\n";
     try c.w.print(done, .{ o.url, o.version });
 }
 
-/// `release verify --url URL --version X.Y.Z --work DIR --user NAME [--site DIR]`.
+fn pinOf(pin: []const u8) ![]const u8 {
+    if (!sign.validFingerprint(pin)) return error.BadFingerprint;
+    return pin;
+}
+
+/// `release verify --url URL --version X.Y.Z --work DIR --user NAME --verifier EXE --pin FPR
+/// [--site DIR]`.
 pub fn command(c: Ctx, argv: []const []const u8) !void {
-    const raw = try args.pairs(enum { url, version, work, user, site }, argv);
+    const raw = try args.pairs(enum { url, version, work, user, site, verifier, pin }, argv);
     const url = try args.need(raw.get(.url));
     if (!addressOk(url)) return error.BadAddress;
     const version = try args.need(raw.get(.version));
@@ -225,6 +258,8 @@ pub fn command(c: Ctx, argv: []const []const u8) !void {
         .version = version,
         .work = try args.path(try args.need(raw.get(.work))),
         .user = try args.user(try args.need(raw.get(.user))),
+        .verifier = try args.path(try args.need(raw.get(.verifier))),
+        .pin = try pinOf(try args.need(raw.get(.pin))),
         .site = if (raw.get(.site)) |p| try args.path(p) else null,
     });
 }

@@ -33,10 +33,12 @@ mkdir -p /target/var/lib/zethro
 cp -r /cdrom/zethro/pool /target/var/lib/zethro/
 (cd /target/var/lib/zethro/pool && sha256sum -c SHA256SUMS)
 # 08-pipeline RP-02: the zethro source and its key, first: zethro-update depends on it.
-for deb in /target/var/lib/zethro/pool/zethro-keyring_*_all.deb; do
+# It holds zethro-verify since D10.13, so it is architecture amd64.
+for deb in /target/var/lib/zethro/pool/zethro-keyring_*_amd64.deb; do
 	in-target dpkg -i "/var/lib/zethro/pool/${deb##*/}"
 done
 for deb in /target/var/lib/zethro/pool/zethro-*_amd64.deb; do
+	case ${deb##*/} in zethro-keyring_*) continue ;; esac
 	in-target dpkg -i "/var/lib/zethro/pool/${deb##*/}"
 done
 

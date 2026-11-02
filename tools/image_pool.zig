@@ -198,7 +198,7 @@ pub fn zethroEntry(
     const cut = std.mem.indexOfScalar(u8, name, '_') orelse return error.BadZethroPackage;
     const package = name[0..cut];
     const which = std.meta.stringToEnum(pkg.Package, package) orelse return error.BadZethroPackage;
-    // The theme, the examples and the keyring have no binary: architecture all.
+    // The theme and the examples have no binary: architecture all.
     const all = std.mem.eql(u8, pkg.spec(which).arch, "all");
     const suffix = if (all) "_all.deb" else "_amd64.deb";
     if (!std.mem.endsWith(u8, name, suffix)) return error.BadZethroPackage;
@@ -281,8 +281,8 @@ test "zethroEntry reads the package and version from the file name" {
     const x = try tmp.dir.realPathFileAlloc(testing.io, ex, a.allocator());
     const xe = try zethroEntry(testing.allocator, a.allocator(), testing.io, x);
     try testing.expectEqualStrings("pool/main/z/zethro-examples/" ++ ex, xe.filename);
-    // The keyring: architecture all (08-pipeline RP-02).
-    const kr = "zethro-keyring_0.7.0_all.deb";
+    // The keyring: architecture amd64, it holds the verifier (08-pipeline RP-10).
+    const kr = "zethro-keyring_0.7.0_amd64.deb";
     try tmp.dir.writeFile(testing.io, .{ .sub_path = kr, .data = "abc" });
     const k = try tmp.dir.realPathFileAlloc(testing.io, kr, a.allocator());
     const ke = try zethroEntry(testing.allocator, a.allocator(), testing.io, k);

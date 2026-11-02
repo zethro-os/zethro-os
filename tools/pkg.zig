@@ -83,6 +83,7 @@ const setup_files = [_]File{
 };
 const doctor_files = [_]File{ man("zethro.1"), man("zethro-doctor.1") };
 const update_files = [_]File{man("zethro-update.8")};
+const keyring_files = [_]File{man("zethro-verify.1")}; // 08 RP-10, 05 DV-03
 
 /// 05 DV-06: the documents, no binary and no dependency.
 const doc_spec: Spec = .{
@@ -96,9 +97,9 @@ const doc_spec: Spec = .{
     .docs = true,
 };
 
-/// D10.7: the doctor, which users run, in `/usr/bin`; the others in `/usr/sbin`.
+/// D10.7, D10.13: the doctor and the verifier, which users run, in `/usr/bin`.
 pub fn exeDir(p: Package) []const u8 {
-    return if (p == .@"zethro-doctor") "usr/bin" else "usr/sbin";
+    return if (p == .@"zethro-doctor" or p == .@"zethro-keyring") "usr/bin" else "usr/sbin";
 }
 
 pub fn spec(p: Package) Spec {
@@ -150,12 +151,11 @@ pub fn spec(p: Package) Spec {
         },
         .@"zethro-doc" => doc_spec,
         .@"zethro-keyring" => .{
-            .files = &.{},
+            .files = &keyring_files,
             .enabled = &.{},
             .depends = "apt",
             .description = "Zethro OS repository key\n The public key of the zethro apt " ++
-                "repository and its source (08-pipeline RP-02).",
-            .arch = "all",
+                "repository, its source (08-pipeline RP-02) and zethro-verify (RP-10).",
         },
     };
 }
@@ -209,7 +209,7 @@ pub fn parseArgs(argv: []const []const u8) args.Error!Options {
     // A binary for the tools, a tree for the theme, neither for the examples.
     const wants_tree = name == .@"zethro-theme";
     const wants_exe = switch (name) {
-        .@"zethro-setup", .@"zethro-doctor", .@"zethro-update" => true,
+        .@"zethro-setup", .@"zethro-doctor", .@"zethro-update", .@"zethro-keyring" => true,
         else => false,
     };
     if (wants_tree != (raw.get(.tree) != null)) return error.MissingOption;

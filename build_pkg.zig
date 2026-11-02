@@ -18,6 +18,8 @@ pub const Pkg = struct {
     skin_step: *Step,
     /// The installer's tool `zethro-di` (03-installer IN-11), set after `pkgRun`.
     di: ?*Step.Compile = null,
+    /// The verifier `zethro-verify` of the keyring package (08-pipeline RP-10), set likewise.
+    verify: ?*Step.Compile = null,
     version: []const u8,
     /// The `pkg` tool and the binaries it packs, for the test version of RP-07.
     tool: *Step.Compile,
@@ -53,7 +55,7 @@ pub fn deb(b: *std.Build, p: Pkg, name: []const u8, arch: []const u8) []const u8
 
 /// The keyring of the test key, apart from the release one.
 pub fn testKeyringDeb(b: *std.Build, p: Pkg) []const u8 {
-    return b.fmt("zig-out/test-pkg/zethro-keyring_{s}_all.deb", .{p.version});
+    return b.fmt("zig-out/test-pkg/zethro-keyring_{s}_amd64.deb", .{p.version});
 }
 
 /// `zig build pkg`: the Zethro packages at the manifest version, under `zig-out/pkg`.
@@ -111,7 +113,7 @@ pub fn pkgCall(
     run.addArgs(extra);
     run.has_side_effects = true;
     var arch: []const u8 = "amd64";
-    for ([_][]const u8{ "-theme", "-examples", "-keyring", "-doc" }) |s| {
+    for ([_][]const u8{ "-theme", "-examples", "-doc" }) |s| {
         if (std.mem.endsWith(u8, name, s)) arch = "all";
     }
     run.expectStdOutMatch(b.fmt("pkg: {s}/{s}_{s}_{s}.deb\n", .{ out, name, version, arch }));
@@ -137,8 +139,9 @@ fn testNext(b: *std.Build, p: Pkg, cache: []const u8, url: []const u8) *Step {
     theme.step.dependOn(p.skin_step);
     step.dependOn(&theme.step);
     const public = b.fmt("{s}/{s}/{s}", .{ cache, test_key, public_name });
-    const key_args = &.{ "--key", public, "--url", url };
+    const key_args = &.{ "--key", public, "--url", url, "--exe" };
     const keyring = pkgCall(b, p.tool, "zethro-keyring", version, out, key_args);
+    keyring.addArtifactArg(p.verify.?);
     keyring.step.dependOn(p.test_keyring.?);
     step.dependOn(&keyring.step);
     return step;
@@ -179,8 +182,9 @@ pub fn keyrings(
             "--work", work,    "--out", public,
         };
         const import_run = repoCall(b, repo_tool, argv, "repo: release key ");
-        const extra = &.{ "--key", public, "--url", conf.url };
+        const extra = &.{ "--key", public, "--url", conf.url, "--exe" };
         const run = pkgCall(b, pkg_tool, "zethro-keyring", p.version, "zig-out/pkg", extra);
+        run.addArtifactArg(p.verify.?);
         run.step.dependOn(&import_run.step);
         p.step.dependOn(&run.step);
         p.release_keyring = &run.step;
@@ -189,8 +193,9 @@ pub fn keyrings(
         const dir = b.fmt("{s}/{s}", .{ c, test_key });
         const key_run = repoCall(b, repo_tool, &.{ "key", "--dir", dir }, "repo: key ");
         const public = b.fmt("{s}/{s}", .{ dir, public_name });
-        const extra = &.{ "--key", public, "--url", conf.url };
+        const extra = &.{ "--key", public, "--url", conf.url, "--exe" };
         const run = pkgCall(b, pkg_tool, "zethro-keyring", p.version, "zig-out/test-pkg", extra);
+        run.addArtifactArg(p.verify.?);
         run.step.dependOn(&key_run.step);
         p.test_keyring = &run.step;
     }
@@ -221,7 +226,7 @@ pub fn repoBuild(
 pub fn releaseRepo(b: *std.Build, tool: *Step.Compile, p: Pkg, release_key: ?[]const u8) *Step {
     if (release_key == null)
         return &b.addFail("repo not built: give -Drelease-key=<public key> (PB-04)").step;
-    const run = repoBuild(b, tool, p, null, deb(b, p, "zethro-keyring", "all"), "zig-out/repo");
+    const run = repoBuild(b, tool, p, null, deb(b, p, "zethro-keyring", "amd64"), "zig-out/repo");
     run.step.dependOn(p.release_keyring.?);
     return &run.step;
 }

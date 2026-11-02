@@ -34,7 +34,7 @@ const version = manifest.version[0..std.mem.lastIndexOfScalar(u8, manifest.versi
 /// with the root that imports them.
 const test_roots = [_][]const u8{
     "lint",      "matrix", "image", "setup",  "pkg",      "doctor", "coverage", "theme",
-    "installer", "repo",   "serve", "update", "previous", "site",   "release",
+    "installer", "repo",   "serve", "update", "previous", "site",   "release",  "verify/main",
 };
 
 const Edition = data.Edition;
@@ -65,16 +65,15 @@ pub fn build(b: *std.Build) void {
     const image = addTool(b, "image", tool_target, optimize);
     if (paths.base == null) if (paths.cache) |c| fetchBase(b, image, &paths, c);
     const tools_step = b.step("tools", "The Zethro tools");
-    // 03-installer ST-08, 09-testing sec. 5, IN-11: setup and doctor with their packages
-    // (08-pipeline sec. 3), the installer's tool on the image.
+    // 03 ST-08, IN-11, 09 sec. 5, 08 sec. 3 and RP-10: the tools, with their packages.
     const setup = shipped(b, tools_step, "zethro-setup", "setup", target, optimize);
     const doctor = shipped(b, tools_step, "zethro-doctor", "doctor", target, optimize);
     const update = shipped(b, tools_step, "zethro-update", "update", target, optimize);
-    const di = shipped(b, tools_step, "zethro-di", "installer", target, optimize);
     const theme = themeRun(b, optimize, paths.cache);
     const pkg_tool = addTool(b, "pkg", target, optimize);
     var pkg = pkgs.pkgRun(b, pkg_tool, setup, doctor, update, theme, manifest.version);
-    pkg.di = di;
+    pkg.di = shipped(b, tools_step, "zethro-di", "installer", target, optimize);
+    pkg.verify = shipped(b, tools_step, "zethro-verify", "verify/main", target, optimize);
     // 08-pipeline PB-04, RP-02 to RP-06: the keyrings, the repositories, the file server.
     const repo_tool = addTool(b, "repo", tool_target, optimize);
     pkgs.keyrings(b, &pkg, .{ pkg_tool, repo_tool }, paths.cache, paths.release_key, repo_conf);
@@ -121,6 +120,7 @@ fn releaseSteps(
     br.steps(.{
         .b = b,
         .release = addTool(b, "release", t[0], t[1]),
+        .verifier = mc.pkg.verify.?,
         .site = site,
         .repo_tool = repo_tool,
         .full_version = manifest.version,

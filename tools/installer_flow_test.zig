@@ -55,12 +55,15 @@ test "question 5: the units of zethro-di, one whole unit for partman-auto (03 IN
 }
 
 test "nothing written before the last question: 4, 5, the passphrase, 6 (03 IN-21)" {
-    const encrypt = @embedFile("preseed_encrypt");
-    try inOrder(encrypt, &.{
+    // questions.sh walks the four steps; encrypt.sh sets the method only after the walk.
+    try inOrder(@embedFile("preseed_questions"), &.{
         "db_input critical zethro/encrypt",
         "sh /cdrom/preseed/disk.sh \"$custom\"",
         "sh /cdrom/preseed/passphrase.sh",
-        "sh /cdrom/preseed/sshkey.sh ask\n",
+        "sh /cdrom/preseed/sshkey.sh ask",
+    });
+    try inOrder(@embedFile("preseed_encrypt"), &.{
+        "sh /cdrom/preseed/questions.sh \"$custom\"\n",
         "db_set partman-auto/method \"$method\"\n",
     });
     const pass = @embedFile("preseed_passphrase");
@@ -87,8 +90,7 @@ test "the custom partitioning entries: partman's menu in place of question 5 (03
     try inOrder(encrypt, &.{
         "cp /cdrom/preseed/bootdev.sh /lib/partman/finish.d/30zethro_bootdev\n",
         "*\" zethro/custom=true \"*) custom=true ;;",
-        "db_input critical zethro/encrypt",
-        "sh /cdrom/preseed/sshkey.sh ask",
+        "sh /cdrom/preseed/questions.sh \"$custom\"\n",
         "if [ \"$custom\" = true ]; then\n",
         "sh /cdrom/preseed/custom.sh \"$encrypt\"\n",
     });
@@ -134,10 +136,13 @@ test "the main menu's title names Zethro OS (03 IN-19)" {
 }
 
 test "Go Back in Zethro's questions returns to the question before (03 IN-22)" {
-    const encrypt = @embedFile("preseed_encrypt");
+    const walk = @embedFile("preseed_questions");
     // 30 back, 31 asked nothing, 0 answered; the walk goes back on 30 and over a skipped step.
-    try inOrder(encrypt, &.{ "run \"$i\" || rc=$?", "30) dir=-1", "31)", "0) dir=1" });
-    try testing.expect(std.mem.indexOf(u8, encrypt, "exit 10") == null);
+    try inOrder(walk, &.{ "run \"$i\" || rc=$?", "30) dir=-1", "31)", "0) dir=1" });
+    try testing.expect(std.mem.indexOf(u8, walk, "exit 10") == null);
+    // After Go Back a step's questions are asked again, though answered before.
+    const redo = "[ \"$dir\" = 1 ] || again \"$i\"";
+    try inOrder(walk, &.{ "again()", "db_fset \"$n\" seen false", redo });
     // Each script that asks leaves with 30 when the person went back, not on to partman.
     for ([_][]const u8{
         @embedFile("preseed_disk"),
@@ -147,5 +152,5 @@ test "Go Back in Zethro's questions returns to the question before (03 IN-22)" {
     // A step that asked nothing says so, so the walk can pass over it going back.
     const disk = @embedFile("preseed_disk");
     try inOrder(disk, &.{ "if [ \"${1:-}\" = true ]; then", "exit 31" });
-    try inOrder(encrypt, &.{ "3)", "return 31" });
+    try inOrder(walk, &.{ "3)", "return 31" });
 }

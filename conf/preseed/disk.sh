@@ -5,7 +5,8 @@
 # zethro-di, the medium left out, asked as zethro/disk until the answer is a listed unit (a
 # preseeded one too, IN-06), set as partman-auto/disk, the whole unit. With `true`, the
 # custom partitioning entries (IN-18), no question: the first unit, for the proposal. No unit:
-# zethro/no-disk, and partman stops.
+# zethro/no-disk, and partman stops. Leaves with 30 on `Go Back`, 31 without a question
+# (IN-22).
 # Not `set -u`: the debconf shell library reads variables it may not have set.
 set -e
 # shellcheck source=/dev/null # the installer's debconf library, not on the build machine
@@ -20,13 +21,15 @@ descs=$(printf '%s\n' "$out" | sed -n 2p)
 first=${codes%%,*}
 if [ "${1:-}" = true ]; then
 	db_set partman-auto/disk "$first"
-	exit 0
+	exit 31
 fi
 db_subst zethro/disk CHOICES "$codes"
 db_subst zethro/disk DESCRIPTIONS "$descs"
 while :; do
 	db_input critical zethro/disk || true
-	db_go || true
+	rc=0
+	db_go || rc=$?
+	[ "$rc" -ne 30 ] || exit 30
 	db_get zethro/disk
 	disk=$RET
 	case ", $codes, " in

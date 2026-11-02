@@ -33,6 +33,7 @@ pub const files = [_][2][]const u8{
     .{ "preseed_bootdev", "conf/preseed/bootdev.sh" },
     .{ "preseed_custom", "conf/preseed/custom.sh" },
     .{ "preseed_disk", "conf/preseed/disk.sh" },
+    .{ "preseed_questions", "conf/preseed/questions.sh" },
     .{ "preseed_passphrase", "conf/preseed/passphrase.sh" },
     .{ "preseed_cryptboot", "conf/preseed/cryptboot.sh" },
     .{ "preseed_prepare", "conf/preseed/prepare.sh" },

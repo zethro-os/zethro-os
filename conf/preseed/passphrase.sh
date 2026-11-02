@@ -1,10 +1,10 @@
 #!/bin/sh
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 George Vasilache <george@zethro.pro>
-# The passphrase of question 4 (03-installer IN-21; STANDARD LG-02), run by encrypt.sh after
-# question 5 in the plain entries: asked and checked as partman-crypto asks and checks it
-# (blockdev-keygen of partman-crypto 134), then left answered and seen, so partman-crypto
-# takes it without asking. Never echoed or logged (ST-06).
+# The passphrase of question 4 (03-installer IN-21, IN-22; STANDARD LG-02), run by
+# questions.sh after question 5 in the plain entries: asked and checked as partman-crypto
+# does (blockdev-keygen of partman-crypto 134), then left answered and seen, so partman-crypto
+# takes it without asking; 30 on `Go Back`. Never echoed or logged (ST-06).
 # Not `set -u`: the debconf shell library reads variables it may not have set.
 set -e
 # shellcheck source=/dev/null # the installer's debconf library, not on the build machine
@@ -15,7 +15,9 @@ db_subst partman-crypto/weak_passphrase MINIMUM 8
 while :; do
 	db_input critical partman-crypto/passphrase || true
 	db_input critical partman-crypto/passphrase-again || true
-	db_go || true
+	rc=0
+	db_go || rc=$?
+	[ "$rc" -ne 30 ] || exit 30
 	db_get partman-crypto/passphrase
 	pass=$RET
 	db_get partman-crypto/passphrase-again

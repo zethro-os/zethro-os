@@ -30,6 +30,8 @@ pub fn command(check: expect.Check) []const []const u8 {
         .update => &.{ "sudo", "-n", "/usr/sbin/zethro-update" },
         .undo => &.{ "sudo", "-n", "/usr/sbin/zethro-update", "--undo" },
         .versions => &.{versions_list},
+        .keepsave => &.{keep_save},
+        .keepverify => &.{keep_verify},
         // 09-testing MX-09: the arguments the test sudoers entry names, word for word.
         .repo => &.{
             "sudo",                                                        "-n",
@@ -98,6 +100,24 @@ const versions_list = "dpkg-query -W -f '${db:Status-Abbrev} ${Package} ${Versio
     "'zethro-*' | " ++
     "awk '$1 == \"ii\" { print $1, $2, $3, \"installed\" }' && " ++
     "echo \"release $(cat /etc/zethro/release 2>/dev/null || echo none)\"";
+
+/// 09-testing MX-19: the paths whose content the owner set or the firewall holds: the answers of
+/// the install (host name, the options, the test user's key), every file under the local
+/// directory and the firewall's files; those that exist, sorted.
+const keep_paths = "{ for f in /etc/hostname /etc/zethro/options $HOME/.ssh/authorized_keys " ++
+    "/etc/nftables.conf; do [ -f \"$f\" ] && echo \"$f\"; done; " ++
+    "find /etc/zethro/local /etc/nftables.d -type f 2>/dev/null; } | sort";
+
+/// MX-19: the paths and their SHA-256 digests into the test user's home, no sudo.
+const keep_save = keep_paths ++ " > $HOME/keep.list && " ++
+    "xargs sha256sum < $HOME/keep.list > $HOME/keep.sha && " ++
+    "[ -s $HOME/keep.sha ] && echo \"keep: saved $(wc -l < $HOME/keep.sha) files\"";
+
+/// MX-19: the same paths, so a file added or removed shows, and their digests, so a file changed
+/// does; an empty list fails.
+const keep_verify = keep_paths ++ " | diff - $HOME/keep.list && " ++
+    "sha256sum -c --quiet $HOME/keep.sha && [ -s $HOME/keep.sha ] && " ++
+    "echo \"keep: unchanged $(wc -l < $HOME/keep.sha) files\"";
 
 const stage_files = [_][]const u8{ "cat", "/etc/zethro/edition", "/etc/zethro/stage" };
 const sbin_setup = "/usr/sbin/zethro-setup";

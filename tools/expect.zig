@@ -69,6 +69,10 @@ pub const Check = enum {
     update,
     undo,
     versions,
+    /// 09-testing MX-19: the owner's files and the firewall's, saved before an upgrade and
+    /// verified after it.
+    keepsave,
+    keepverify,
 };
 
 /// One step after the console phase: a command over SSH with its expectations, or a

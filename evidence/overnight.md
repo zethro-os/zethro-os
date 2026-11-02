@@ -27,3 +27,4 @@ mode, decision of the project owner, 2026-10-29): the time, the increment, its s
 | 2026-10-31 06:30 | D10.5, D10.6 | D10.5 full 34 of 34, in review; D10.6 the system names itself, full 34 of 34 at `1462b26`, in review; version 1.0.1; stopped for the merge and the tag v1.0.1 |
 | 2026-10-31 14:00 | D10.6, D10.7 | H1's probe read, keymap, memory and boot time settled; D10.7 the commands, the updater's two failures, the prompt's git, full 34 of 34 at `d1c8d79`, in review; stopped for the merge and the tag v1.0.1 |
 | 2026-11-01 01:00 | D10.8 | The copyright line in 320 files and the lint, the manual pages' AUTHOR and COPYRIGHT, the addresses, the advanced entry with custom partitioning; full 34 of 34 at the second run; in review; stopped for the merge and the tag v1.0.1 |
+| 2026-11-02 04:00 | D10.11 | The step apt installs a newly listed Zethro package and the doctor warns on pending ones; quick 82 of 82, full 36 of 36 at `0b16805`; in review |

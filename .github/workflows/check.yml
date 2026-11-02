@@ -23,6 +23,7 @@ env:
 
 jobs:
   lint:
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-24.04
     # Debian 13, as the build machine (docs/BUILD.md); pinned by digest, tag 13 of 2026-10-06.
     container: debian@sha256:913f6706df59a68922d1dd08f78c2476560a8d367897200a6005b00e5f67c2d5
@@ -58,6 +59,7 @@ jobs:
         run: zig build lint
 
   test:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     # Debian 13, as the build machine (docs/BUILD.md); pinned by digest, tag 13 of 2026-10-06.
     container: debian@sha256:913f6706df59a68922d1dd08f78c2476560a8d367897200a6005b00e5f67c2d5

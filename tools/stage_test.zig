@@ -79,3 +79,98 @@ test "doneLine: the release's last line names the key (RL-06)" {
         try stage.doneLine(&buf, "0.9.1", "0123456789ABCDEF0123456789ABCDEF01234567"),
     );
 }
+
+/// A release of fake files staged below `tmp`; the names in `images/1.0.2/` and the sums.
+fn staged(a: std.mem.Allocator, tmp: *testing.TmpDir) !struct { names: []const []const u8, sums: []const u8 } {
+    const io = testing.io;
+    const files = [_][2][]const u8{
+        .{ "in/server.iso", "server\n" },
+        .{ "in/desktop.iso", "desktop\n" },
+        .{ "in/key.pgp", "key\n" },
+        .{ "in/zethro-verify", "binary\n" },
+        .{ "in/repo/pool/x.deb", "deb\n" },
+    };
+    for (files) |f| {
+        try tmp.dir.createDirPath(io, std.fs.path.dirname(f[0]).?);
+        try tmp.dir.writeFile(io, .{ .sub_path = f[0], .data = f[1] });
+    }
+    const root = try std.fmt.allocPrint(a, ".zig-cache/tmp/{s}", .{tmp.sub_path});
+    var out: std.Io.Writer.Allocating = .init(a);
+    const c: stage.Ctx = .{ .gpa = testing.allocator, .arena = a, .io = io, .w = &out.writer };
+    try stage.command(c, &.{
+        "--version",  "1.0.2",
+        "--key",      try std.fmt.allocPrint(a, "{s}/in/key.pgp", .{root}),
+        "--repo",     try std.fmt.allocPrint(a, "{s}/in/repo", .{root}),
+        "--server",   try std.fmt.allocPrint(a, "{s}/in/server.iso", .{root}),
+        "--desktop",  try std.fmt.allocPrint(a, "{s}/in/desktop.iso", .{root}),
+        "--verifier", try std.fmt.allocPrint(a, "{s}/in/zethro-verify", .{root}),
+        "--out",      try std.fmt.allocPrint(a, "{s}/out", .{root}),
+    });
+    var dir = try tmp.dir.openDir(io, "out/repo/images/1.0.2", .{ .iterate = true });
+    defer dir.close(io);
+    var names: std.ArrayList([]const u8) = .empty;
+    var it = dir.iterate();
+    while (try it.next(io)) |e| try names.append(a, try a.dupe(u8, e.name));
+    std.mem.sort([]const u8, names.items, {}, struct {
+        fn lt(_: void, x: []const u8, y: []const u8) bool {
+            return std.mem.order(u8, x, y) == .lt;
+        }
+    }.lt);
+    return .{
+        .names = names.items,
+        .sums = try dir.readFileAlloc(io, "SHA256SUMS", a, .limited(1 << 16)),
+    };
+}
+
+test "verifierName: the program carries the release's full version (D10.14, RL-05)" {
+    var buf: [64]u8 = undefined;
+    try testing.expectEqualStrings("zethro-verify-1.0.2-amd64", try stage.verifierName(&buf, "1.0.2"));
+}
+
+test "stage: images/<release>/ lists the verifier beside the images and the key (D10.14, RL-05)" {
+    var arena: std.heap.ArenaAllocator = .init(testing.allocator);
+    defer arena.deinit();
+    var tmp = testing.tmpDir(.{});
+    defer tmp.cleanup();
+    const got = try staged(arena.allocator(), &tmp);
+    const want = [_][]const u8{
+        "SHA256SUMS",
+        "zethro-archive-keyring.pgp",
+        "zethro-os-1.0.2-desktop-amd64.iso",
+        "zethro-os-1.0.2-server-amd64.iso",
+        "zethro-verify-1.0.2-amd64",
+    };
+    try testing.expectEqual(want.len, got.names.len);
+    for (want, got.names) |w, n| try testing.expectEqualStrings(w, n);
+}
+
+test "stage: SHA256SUMS holds the verifier with its digest, and only the three (D10.14, RL-05)" {
+    var arena: std.heap.ArenaAllocator = .init(testing.allocator);
+    defer arena.deinit();
+    var tmp = testing.tmpDir(.{});
+    defer tmp.cleanup();
+    const got = try staged(arena.allocator(), &tmp);
+    var d: [32]u8 = undefined;
+    std.crypto.hash.sha2.Sha256.hash("binary\n", &d, .{});
+    const line = try std.fmt.allocPrint(arena.allocator(), "{x}  zethro-verify-1.0.2-amd64\n", .{&d});
+    try testing.expect(std.mem.indexOf(u8, got.sums, line) != null);
+    try testing.expectEqual(@as(usize, 3), std.mem.count(u8, got.sums, "\n"));
+}
+
+test "checkStagedVerifier: release-adopt refuses a staged verifier that differs from the sums (D10.14, RL-12)" {
+    var arena: std.heap.ArenaAllocator = .init(testing.allocator);
+    defer arena.deinit();
+    var tmp = testing.tmpDir(.{});
+    defer tmp.cleanup();
+    const a = arena.allocator();
+    _ = try staged(a, &tmp);
+    const out = try std.fmt.allocPrint(a, ".zig-cache/tmp/{s}/out", .{tmp.sub_path});
+    var text: std.Io.Writer.Allocating = .init(a);
+    const c: stage.Ctx = .{ .gpa = testing.allocator, .arena = a, .io = testing.io, .w = &text.writer };
+    try stage.checkStagedVerifier(c, out, "1.0.2");
+    try tmp.dir.writeFile(testing.io, .{
+        .sub_path = "out/repo/images/1.0.2/zethro-verify-1.0.2-amd64",
+        .data = "changed\n",
+    });
+    try testing.expectError(error.VerifierChecksum, stage.checkStagedVerifier(c, out, "1.0.2"));
+}

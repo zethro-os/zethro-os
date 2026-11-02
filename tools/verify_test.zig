@@ -38,24 +38,57 @@ test "curlArgv: HTTPS only for an HTTPS address, plain HTTP without redirects on
     for (l) |a| try testing.expect(!std.mem.eql(u8, a, "-L") and !std.mem.eql(u8, a, "-fsSL"));
 }
 
-test "images: the two product images of SHA256SUMS, names by allow-list" {
+test "images: the two product images and the verifier of SHA256SUMS, names by allow-list" {
     var a: std.heap.ArenaAllocator = .init(testing.allocator);
     defer a.deinit();
     const text = hex("aa") ++ "  zethro-os-1.0-desktop-amd64.iso\n" ++
+        hex("bb") ++ "  zethro-os-1.0-server-amd64.iso\n" ++
+        hex("cc") ++ "  zethro-verify-1.0.2-amd64\n";
+    const got = try verify.images(a.allocator(), text, "1.0.2");
+    try testing.expectEqual(@as(usize, 2), got.images.len);
+    try testing.expectEqualStrings("zethro-os-1.0-server-amd64.iso", got.images[1].name);
+    try testing.expectEqualStrings("zethro-verify-1.0.2-amd64", got.verifier.name);
+    const two = hex("aa") ++ "  zethro-os-1.0-desktop-amd64.iso\n" ++
         hex("bb") ++ "  zethro-os-1.0-server-amd64.iso\n";
-    const got = try verify.images(a.allocator(), text);
-    try testing.expectEqual(@as(usize, 2), got.len);
-    try testing.expectEqualStrings("zethro-os-1.0-server-amd64.iso", got[1].name);
     const bad = [_][]const u8{
-        hex("aa") ++ "  zethro-os-1.0-desktop-amd64.iso\n",
-        hex("aa") ++ "  ../x.iso\n" ++ hex("bb") ++ "  zethro-os-1.0-server-amd64.iso\n",
-        hex(
-            "aa",
-        ) ++ "  zethro-os-1.0-laptop-amd64.iso\n" ++ hex(
-            "bb",
-        ) ++ "  zethro-os-1.0-server-amd64.iso\n",
+        two,
+        hex("cc") ++ "  zethro-verify-1.0.2-amd64\n" ++ hex("aa") ++ "  zethro-os-1.0-desktop-amd64.iso\n",
+        two ++ hex("cc") ++ "  zethro-verify-1.0.1-amd64\n",
+        two ++ hex("cc") ++ "  ../zethro-verify-1.0.2-amd64\n",
+        two ++ hex("cc") ++ "  zethro-verify-1.0.2-amd64\n" ++ hex("dd") ++ "  zethro-verify-1.0.2-amd64\n",
+        hex("aa") ++ "  ../x.iso\n" ++ hex("bb") ++ "  zethro-os-1.0-server-amd64.iso\n" ++
+            hex("cc") ++ "  zethro-verify-1.0.2-amd64\n",
+        hex("aa") ++ "  zethro-os-1.0-laptop-amd64.iso\n" ++
+            hex("bb") ++ "  zethro-os-1.0-server-amd64.iso\n" ++
+            hex("cc") ++ "  zethro-verify-1.0.2-amd64\n",
     };
-    for (bad) |b| try testing.expectError(error.BadSums, verify.images(a.allocator(), b));
+    for (bad) |b| try testing.expectError(error.BadSums, verify.images(a.allocator(), b, "1.0.2"));
+}
+
+test "published verifier: a wrong checksum is refused, the right one accepted (D10.14, RL-08)" {
+    var a: std.heap.ArenaAllocator = .init(testing.allocator);
+    defer a.deinit();
+    var tmp = testing.tmpDir(.{});
+    defer tmp.cleanup();
+    try tmp.dir.writeFile(testing.io, .{ .sub_path = "zethro-verify-1.0.2-amd64", .data = "binary\n" });
+    const path = try std.fmt.allocPrint(
+        a.allocator(),
+        ".zig-cache/tmp/{s}/zethro-verify-1.0.2-amd64",
+        .{tmp.sub_path},
+    );
+    var out: std.Io.Writer.Allocating = .init(a.allocator());
+    const c: verify.Ctx = .{
+        .gpa = testing.allocator,
+        .arena = a.allocator(),
+        .io = testing.io,
+        .w = &out.writer,
+    };
+    var d: [32]u8 = undefined;
+    std.crypto.hash.sha2.Sha256.hash("binary\n", &d, .{});
+    const right = try std.fmt.allocPrint(a.allocator(), "{x}", .{&d});
+    try verify.checkVerifier(c, path, right);
+    try testing.expectError(error.VerifierChecksum, verify.checkVerifier(c, path, hex("00")));
+    try testing.expect(std.mem.indexOf(u8, out.written(), "does not match SHA256SUMS") != null);
 }
 
 test "sources: the zethro source of RP-02 at the address, with the fetched key" {
@@ -95,7 +128,7 @@ test "siteLinks: the site's links below the release's images, as files verified 
 }
 
 test "linksCover: the site links each verified file and nothing else below the images" {
-    const verified = [_][]const u8{ "SHA256SUMS", "SHA256SUMS.sig", "k.pgp", "a.iso", "b.iso" };
+    const verified = [_][]const u8{ "SHA256SUMS", "SHA256SUMS.sig", "k.pgp", "a.iso", "b.iso", "v" };
     try testing.expect(verify.linksCover(&verified, &verified));
     try testing.expect(!verify.linksCover(verified[0..4], &verified));
     const extra = [_][]const u8{

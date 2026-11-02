@@ -99,9 +99,20 @@ pub fn nextDebs(
 pub fn buildArgv(
     arena: std.mem.Allocator,
     zig: []const u8,
+    tag: []const u8,
     cache: []const u8,
     key: []const u8,
 ) ![]const []const u8 {
+    // From 1.0 the build takes the key's public half (08 RL-04), before it the directory.
+    const major = std.mem.indexOfScalar(u8, tag, '.').?;
+    if (!std.mem.eql(u8, tag[1..major], "0")) return arena.dupe([]const u8, &.{
+        zig,
+        "build",
+        "image",
+        "-Dtest=true",
+        try std.fmt.allocPrint(arena, "-Dcache={s}", .{cache}),
+        try std.fmt.allocPrint(arena, "-Drelease-key={s}/zethro-archive-keyring.pgp", .{key}),
+    });
     return arena.dupe([]const u8, &.{
         zig,
         "build",
@@ -205,7 +216,7 @@ fn build(c: Ctx, env_in: *const std.process.Environ.Map, argv: []const []const u
     try env.put("SOURCE_DATE_EPOCH", std.mem.trim(u8, date, " \n"));
     try c.w.print("previous: building {s} in {s}\n", .{ tag, src });
     try c.w.flush();
-    _ = try c.run(try buildArgv(c.arena, zig, prev, key), src, &env);
+    _ = try c.run(try buildArgv(c.arena, zig, tag, prev, key), src, &env);
     // The packages of the previous repository (MX-12).
     const out = try c.path(prev, "debs");
     try cwd.deleteTree(c.io, out);

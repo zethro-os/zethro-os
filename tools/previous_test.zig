@@ -44,7 +44,8 @@ test "the build of the tag: its own image step, test images, its cache, a key of
     var a: std.heap.ArenaAllocator = .init(testing.allocator);
     defer a.deinit();
     const key = "/c/previous/release-key";
-    const argv = try previous.buildArgv(a.allocator(), "/opt/zig/zig", "/c/previous", key);
+    const zig = "/opt/zig/zig";
+    const argv = try previous.buildArgv(a.allocator(), zig, "v0.7.0", "/c/previous", key);
     const want = [_][]const u8{
         "/opt/zig/zig", "build",               "image",
         "-Dtest=true",  "-Dcache=/c/previous", "-Dsigning-key=/c/previous/release-key",
@@ -107,4 +108,17 @@ test "nextDebs: the tree's packages at the test version but its keyring (MX-12, 
     try testing.expectEqual(@as(usize, 2), got.len);
     try testing.expectEqualStrings("zethro-setup_1.0.1+t1_amd64.deb", got[0]);
     try testing.expectEqualStrings("zethro-doc_1.0.1+t1_all.deb", got[1]);
+}
+
+test "the build of v1.0.1 takes the key's public half as -Drelease-key (D10.15)" {
+    var a: std.heap.ArenaAllocator = .init(testing.allocator);
+    defer a.deinit();
+    const key = "/c/previous/release-key";
+    const zig = "/opt/zig/zig";
+    const argv = try previous.buildArgv(a.allocator(), zig, "v1.0.1", "/c/previous", key);
+    try testing.expectEqual(@as(usize, 6), argv.len);
+    try testing.expectEqualStrings(
+        "-Drelease-key=/c/previous/release-key/zethro-archive-keyring.pgp",
+        argv[5],
+    );
 }

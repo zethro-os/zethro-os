@@ -96,6 +96,8 @@ fn runOne(c: *step.Ctx, s: step.Step) !bool {
 /// The last report line and the marker of a run that passed.
 pub fn finish(c: *step.Ctx, s: Summary, out: *Io.Writer) !void {
     try step.writeAtomic(c, marker, "", 0o644, null);
+    // ST-21: what the steps wrote on disk, for a reset or a power loss right after the run.
+    if (s.applied > 0) _ = try c.must(&.{"sync"});
     if (s.applied == 0) {
         try out.writeAll("zethro-setup: no change\n");
     } else try out.print(

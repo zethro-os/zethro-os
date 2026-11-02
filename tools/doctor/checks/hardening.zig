@@ -235,6 +235,20 @@ fn hardened(t: *fake.Root) !void {
     try t.fake.answer("systemctl is-enabled sysstat-collect.timer", "enabled\n");
 }
 
+test "R-SEC-04: a sysctl of several fields is read back tab-separated (HD-17)" {
+    var t = try fake.Root.init();
+    defer t.deinit();
+    try hardened(t);
+    try t.fake.answer("sysctl -n kernel.printk", "3\t4\t1\t3\n");
+    var r = report(t);
+    try settings(&t.ctx, &r);
+    try testing.expectEqual(@as(usize, 0), r.count(.fail));
+    try t.fake.answer("sysctl -n kernel.printk", "7\t4\t1\t7\n");
+    var f = report(t);
+    try settings(&t.ctx, &f);
+    try testing.expect(f.has(.fail, "kernel.printk is not 3 4 1 3"));
+}
+
 test "R-SEC-04: every setting read back; Secure Boot on UEFI" {
     var t = try fake.Root.init();
     defer t.deinit();

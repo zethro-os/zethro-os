@@ -1,6 +1,6 @@
 # 04 Desktop and look
 
-Specification chapter 4. Revision 13, 2026-10-29. Depends on: 01-overview, 02-base, 09-testing.
+Specification chapter 4. Revision 17, 2026-11-02. Depends on: 01-overview, 02-base, 09-testing.
 
 Xfce 4.20 (D-02), themed as Zethro (D-03). The goal: a mouse user is at home in one minute,
 and the screen looks like it was designed this decade.
@@ -28,6 +28,11 @@ and the screen looks like it was designed this decade.
 | LY-04 | LightDM: `/etc/lightdm/lightdm.conf.d/50-zethro.conf` shows the user list, so the greeter offers the user card (Debian's `01_debian.conf` hides it), and names the `xfce` session. |
 | LY-05 | The top bar: the workspace switcher with names at the left (it shows both workspaces; Xfce has no switcher that hides itself while one is in use); the motto in the centre as the fixed text of a clock plugin; sound and battery plugins at the right. The bottom panel: Whisker menu, window buttons (icons only, grouped), the tray and the clock. The network applet is a tray icon, so wired and wireless show in the bottom tray: a screen has one tray (V, the X system tray protocol gives the selection to one owner). |
 | LY-06 | D03.1 sets the layout: sizes, positions, plugins, keys, workspaces, the login and session defaults. Colours, translucency, fonts, corners, shadows, the greeter's look, the Zethro mark in the menu and the motto from `design.zon` arrive with the theme (D03.2). |
+| LY-07 | Blueman's applet and its mechanism are not part of the session at login (decision of the project owner, D10.12 item 6; E, the test host: the applet and the mechanism held memory with no Bluetooth device in use). `/etc/xdg/zethro/autostart/blueman.desktop`, a managed file of the step `desktop` (rule LY-07) ahead of Debian's `/etc/xdg/autostart/blueman.desktop` in `XDG_CONFIG_DIRS` (LY-02), carries `Hidden=true`, so the session does not start the applet; the package `blueman` stays in the list, and Bluetooth is set from its manager in the settings, which starts the mechanism on demand through D-Bus and the applet no sooner than the person starts it. |
+| LY-08 | The greeter does not start before stage 2 has finished (decision of the project owner, D10.12 item 3; E, the test host: a first login came while stage 2 still ran, before `/etc/xdg/zethro` existed, and xfconfd saved Debian's defaults into the home, which shadowed Zethro's layout from then on). `zethro-setup.service` stays before `display-manager.service` and `systemd-user-sessions.service` (03-installer ST-08), and the `apt` step lets no package start `lightdm` while it runs (03 ST-20). While it runs the screen shows one plain line, `Setting up Zethro OS, please wait`, by `plymouth display-message` before the tool starts, taken away when it ends; the Plymouth theme's message function draws it (BT-03). |
+| LY-09 | The step `desktop` also seeds `/etc/skel/.config/xfce4/` with the files of LY-01, the panel as `xfconf/xfce-perchannel-xml/xfce4-panel.xml` and the others under their own names, so a home created at any moment, by `adduser` or by the installer's user step, starts with Zethro's layout and not Debian's (LY-03: the user's own settings, once saved, win). |
+| LY-10 | The greeter's own session ends once the user's session is up (decision of the project owner, D10.12 item 5; E, the test host: the user `lightdm` kept its logind session, its user manager and its processes, 86 MiB, for as long as the desktop ran). `/etc/lightdm/lightdm.conf.d/50-zethro.conf` (LY-04) names `session-setup-script=/usr/lib/zethro/greeter-end`, a script of the package `zethro-setup`, which LightDM runs as root when the user has authenticated and before the session starts; it starts a background job that waits 5 seconds, so the hand-over is over, then ends the sessions of the user `lightdm` with `loginctl terminate-user lightdm`, and returns at once, so the login is never held. The script takes no argument and no input from the session (SC-01). |
+| LY-11 | The Whisker menu's button, the left of the bottom panel, shows the Zethro OS mark, 24 px, and no title, in place of Xfce's logo (decision of the project owner, D10.12 item 12): `/etc/xdg/zethro/xfce4/panel/whiskermenu-7.rc`, a managed file of the step `desktop` (rule LY-11), names `button-icon=/usr/share/zethro/theme/mark/zethro-mark-24.png`, the dark set of the package `zethro-theme` (BT-04, TH-01), with the icon shown and the title hidden. On hover the button carries a ring in the accent colour: the GTK theme's CSS (sec. 2.1) holds a rule for the button of the menu, `#whiskermenu-button:hover`, an inset ring of 2 px in the accent colour; whether Whisker names its button so is H, on the first hardware check. |
 
 ## 2. Design sheet
 
@@ -120,7 +125,7 @@ spiral is drawn once, large and at 16 percent opacity, in the upper right.
 | Images, documents | Ristretto, Atril |
 | Archives | File Roller |
 | Calculator | Galculator |
-| Settings | Xfce settings manager; Network Manager applet; Blueman; printers |
+| Settings | Xfce settings manager; Network Manager applet; Blueman's manager, its applet not started at login (LY-07); printers |
 | Screenshots | xfce4-screenshooter |
 
 No office suite, no media player, no mail client in the image: the user installs them with
@@ -149,3 +154,7 @@ on; vsync on; no animation longer than 150 ms.
 | 11 | 2026-10-23 | The wordmark on the installer's banner; BT-04, its font from the pool; BT-02 and ID-03 to D08.1 (decisions of the project owner on D06.1) |
 | 12 | 2026-10-29 | BT-02, GNU Unifont, the font Secure Boot allows, loaded by name; ID-03, the screenshot cells (D08.2) |
 | 13 | 2026-10-29 | BT-02 confirmed; ID-03, the desktop's screenshot cell (D10 decisions) |
+| 14 | 2026-11-02 | Sec. 3: Blueman's applet not started at login, LY-07 (D10.12 item 6, decision of the project owner) |
+| 15 | 2026-11-02 | LY-08: the greeter after stage 2 with a progress line; LY-09: `/etc/skel` seeded (D10.12 item 3, decisions of the project owner) |
+| 16 | 2026-11-02 | LY-10: the greeter's session ended once the user's is up (D10.12 item 5, decision of the project owner) |
+| 17 | 2026-11-02 | LY-11: the menu button shows the Zethro OS mark with an accent ring on hover (D10.12 item 12, decision of the project owner) |

@@ -12,7 +12,9 @@ const expect = @import("expect.zig");
 pub fn command(check: expect.Check) []const []const u8 {
     return switch (check) {
         // 09-testing sec. 5: stage 2 again, then the doctor, both through the test entry.
-        .doctor => &.{ "sudo", "-n", sbin_setup, "&&", "sudo", "-n", "/usr/sbin/zethro-doctor" },
+        .doctor => &.{
+            "sudo", "-n", sbin_setup, "&&", "sudo", "-n", "/usr/sbin/zethro-doctor", "--full",
+        },
         .stage => &stage_files,
         // IN-06: the one command the test sudoers entry allows; every word is fixed.
         .setup => &(stage_files ++ .{ "&&", "sudo", "-n", sbin_setup }),
@@ -165,8 +167,10 @@ test "accepted: the IDs of the list, refused when one is not a Lynis test ID" {
 
 test "command: fixed commands per check" {
     // 09-testing sec. 5: stage 2 again, then the doctor, both as root through the test entry.
+    // D10.12: with --full, which builds the examples (R-TOOL-04).
     const doctor = [_][]const u8{
-        "sudo", "-n", "/usr/sbin/zethro-setup", "&&", "sudo", "-n", "/usr/sbin/zethro-doctor",
+        "sudo",   "-n", "/usr/sbin/zethro-setup", "&&", "sudo", "-n", "/usr/sbin/zethro-doctor",
+        "--full",
     };
     try testing.expectEqualSlices([]const u8, &doctor, command(.doctor));
     const stage = command(.stage);

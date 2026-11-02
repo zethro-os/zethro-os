@@ -100,6 +100,34 @@ test "ST-18: on UEFI, an updated system gets the entry Zethro OS, debian removed
     try testing.expect(try grub.check(&t.ctx));
 }
 
+test "ST-18: ghosts of BootOrder are not given to efibootmgr -o (D10.12 item 1)" {
+    var t = try fake.Root.init();
+    defer t.deinit();
+    t.ctx.firmware = .uefi;
+    try t.fake.answer("dpkg-query -W", "1.0.1");
+    try t.fake.answer("dpkg-divert --listpackage", "zethro-setup\n");
+    try t.fake.answer("efibootmgr", "BootOrder: 2002,0001,2004,0004\nBoot0001* UiApp\tFv\n" ++
+        "Boot0004* Zethro OS\tHD(1)\n");
+    try grub.apply(&t.ctx);
+    try testing.expect(t.fake.called("efibootmgr -q -o 0004,0001"));
+    for (t.fake.calls.items) |c| {
+        try testing.expect(std.mem.indexOf(u8, c, "2002") == null);
+        try testing.expect(std.mem.indexOf(u8, c, "2004") == null);
+    }
+}
+
+test "ST-18: a refused efibootmgr fails the step grub alone, as an error to the run (ST-17)" {
+    var t = try fake.Root.init();
+    defer t.deinit();
+    t.ctx.firmware = .uefi;
+    try t.fake.answer("dpkg-query -W", "1.0.1");
+    try t.fake.answer("dpkg-divert --listpackage", "zethro-setup\n");
+    try t.fake.answer("efibootmgr", "BootOrder: 0001,0004\nBoot0001* UiApp\tFv\n" ++
+        "Boot0004* Zethro OS\tHD(1)\n");
+    try t.fake.refuse("efibootmgr -q -o", "efibootmgr: entry not found");
+    try testing.expectError(error.CommandFailed, grub.apply(&t.ctx));
+}
+
 test "ST-18: on BIOS, no boot entry" {
     var t = try fake.Root.init();
     defer t.deinit();

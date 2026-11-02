@@ -1,12 +1,10 @@
 #!/bin/sh
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 George Vasilache <george@zethro.pro>
-# Question 6 of 03-installer sec. 2 (IN-09, IN-11, IN-21; STANDARD LG-02). `ask`, run by
-# encrypt.sh before anything is written: asks zethro/ssh-key until the answer is empty or
-# zethro-di accepts it, and keeps the accepted line in the installer's /tmp. `write`, run by
-# the late command after late.sh: that line as the authorized_keys of the user of question 3.
-# A public key is no secret; the answer is never echoed all the same (ST-06).
-# Not `set -u`: the debconf shell library reads variables it may not have set.
+# Question 6 (03-installer IN-09, IN-11, IN-21, IN-22; STANDARD LG-02). `ask`, by questions.sh
+# before anything is written: asks zethro/ssh-key until empty or zethro-di accepts it, keeps
+# the line in /tmp; 30 on `Go Back`. `write`, by the late command: that line as the user's
+# authorized_keys. Never echoed (ST-06). Not `set -u`: the debconf library reads variables.
 set -e
 # shellcheck source=/dev/null # the installer's debconf library, not on the build machine
 . /usr/share/debconf/confmodule
@@ -21,7 +19,9 @@ case "${1:-}" in
 		rm -f "$key"
 		while :; do
 			db_input critical zethro/ssh-key || true
-			db_go || true
+			rc=0
+			db_go || rc=$?
+			[ "$rc" -ne 30 ] || exit 30
 			db_get zethro/ssh-key
 			[ -n "$RET" ] || exit 0
 			if printf '%s\n' "$RET" | /tmp/zethro-di sshkey >"$key"; then

@@ -1,6 +1,6 @@
 # 09 Testing
 
-Specification chapter 9. Revision 42, 2026-11-02. Depends on: 01-overview, 03-installer,
+Specification chapter 9. Revision 46, 2026-11-02. Depends on: 01-overview, 03-installer,
 08-pipeline.
 
 ## 1. Kinds of test
@@ -66,6 +66,7 @@ partitioning entries; the nightly run takes the custom cells too: 36 cells a nig
 | MX-15 | `zig build matrix -Dcache=<dir>` builds the nine test images, the previous release's two, the test and previous repositories, and runs the 30 cells, then the screenshot cells of MX-16 and the options cell of MX-17, three at a time (MX-07); each writes `zig-out/matrix/<cell>.result` and goes on whatever the others do. Then it writes `zig-out/matrix/report.md`: the commit, the date, one line per cell, `ok` or `FAIL`, its name, its seconds and its first failure, and the totals; and fails when a cell failed. `conf/host/zethro-matrix.service` and `zethro-matrix.timer` run it nightly on the build host, which the project owner enables (`docs/guides/admin.md`; decision of the project owner, D08.1). |
 | MX-16 | A screenshot cell (04-desktop ID-03) installs nothing to the end: it boots the plain DHCP test image of its edition, the server's on each firmware and from D10.1 the desktop's on UEFI, chooses its entry 1, `screens`, the graphical installer with the installer skin (03-installer IN-06, IN-12), whose preseed answers every question but the language with its location and the disk, with a second empty disk on the run tmpfs (`--disks 2`, MX-03) so that the installer asks for the disk, and drives it with `sendkey` after `sleep`, since the graphical installer writes nothing to the serial line (E, D08.2: typed through the six questions, keys pressed while a screen loads were lost). On UEFI it saves the image's boot menu, which a test image's GRUB draws on the screen with the image's theme as well as on the serial line (03-installer IN-06), under Secure Boot (04 BT-02), then presses `down` and `ret`; on BIOS it types `entry1` at isolinux's `boot:` prompt (03-installer IN-06). It saves the screens of the language, the disk and the progress, then ends; from D10.1 the disk follows the location at once, since the product preseed answers the guided method on several disks (03-installer IN-08), so the screen after the location is the disk's, and a person sees that no seventh question came (decision of the project owner, D10); its screens are compared with the previous release's by a person at each release, as those of 04 LK-06 (builder decision, D08.2, owner to confirm). From D10.10 the screen of the disk is that of question 5, Zethro's, which lists the units with model, bus and size under its one line (03-installer IN-17), and a custom cell, `<firmware>-<edition>-<memory>-plain-dhcp-custom`, boots the same image with two disks, chooses its entry 2, `custom screens` (03-installer IN-06, IN-18), saves the language, then, question 4 answered yes by its preseed, partman's menu with the proposal of IN-18 (`partitioner`), and ends; a person checks the screens as those of the screenshot cells. The custom cells are the server's on UEFI at 2 GiB and the desktop's on UEFI at 8 GiB (decision of the project owner, D10.10). |
 | MX-17 | The options cell `uefi-server-8g-plain-dhcp-options` (R-SEC-10, R-RT-01) installs the ninth test image of MX-13, whose test preseed answers the question of 03-installer IN-14 with `usbguard`, `auditd` and `strict`, through the same unattended test entry as the other cells. Its machine has a USB controller, QEMU's `qemu-xhci`, so USBGuard has a bus to guard and its daemon runs (03 ST-16; E, D10.1 run 4: on the q35 machine without one the daemon could not start). The strict profile turns SSH off, so the cell has no SSH phase: it reads stage 2 on the console, the step `options` applied, then the doctor's lines, which the image's `zethro-test-doctor.service` writes to the console after stage 2 (IN-06): R-SEC-10 for each option, R-RT-01, and no `FAIL`; then the login prompt. At 8 GiB, so R-BASE-03 does not judge the memory of packages the default install does not carry (builder decision, D10.1, owner to confirm). The desktop's options, USBGuard and auditd alone, run the same code and have no cell of their own. |
+| MX-18 | The boot order after a real reboot (R-INST-02, 03-installer ST-18; decision of the project owner, D10.12 item 2; E, the test host: the firmware rewrote `BootOrder` at each boot, and the entry first at the end of stage 2 was not first at the next boot). Every UEFI fresh cell, after the reboot of its part `reboot-plain` or `reboot-encrypted`, includes the part `reboot-efi`: `ssh doctor` again, which reads `efibootmgr` on the booted system, and `expect ok   R-INST-02 UEFI: the entry Zethro OS first in BootOrder`. The skips of R-BASE-03 the cell's first doctor run allows (the memory not judged at 8 GiB, no session yet on a desktop that has just rebooted) are allowed again. QEMU's firmware keeps `BootOrder`, so the cell proves that the order stage 2 made survives a boot and that the doctor sees it, not the behaviour of another firmware, which the hardware checklist H1 checks on the machines that rewrite it (`evidence/D10.12.md`). |
 
 Known gaps, by decision of the project owner in D01.2: the quick matrix is UEFI server and
 BIOS server, plain disk, DHCP, fresh. Encrypted cells enter with D06.1, which verifies the
@@ -162,6 +163,11 @@ the previous release. Also per release: the reference box boots to login in unde
 (R-BASE-04), and the image installs in VirtualBox (R-BASE-05; decision of the project owner,
 D08.1). Results in `tests/hardware.md` with the machine models; the project owner runs the
 checklist (decision of the project owner, D08.1).
+From D10.12 the checklist also holds H-14 to H-25, from the findings of the test host: the
+boot order, the first boot's greeter, the console, the greeter's session, Bluetooth, the
+idle memory, the doctor's time, the user's `PATH`, the panel, `Go Back`, the kernel's
+expected warnings and the custom partitioning entries (decision of the project owner,
+D10.12).
 
 ## 5. `zethro-doctor`
 
@@ -216,6 +222,18 @@ D10.6 (decision of the project owner): R-INST-02 checks `/etc/os-release` as 03-
 IN-16 writes it, `ID=zethro`, `ID_LIKE=debian`, `VERSION_ID` the version of
 the installed `zethro-setup`, `VERSION_CODENAME=trixie`, and on UEFI that the first entry of
 `BootOrder` (`efibootmgr`), the one the next boot takes, is labelled `Zethro OS`;
+From D10.12 (decision of the project owner; E, the test host: the desktop used 1267 MiB with
+Xorg on a discrete card): on a machine whose `MemTotal` is above the desktop's smallest cell the
+doctor no longer skips the memory but judges it against the hardware figure, 1300 MiB:
+`ok R-BASE-03 memory in use <n> MiB, within 1300 MiB (hardware)` or `FAIL ... over 1300 MiB
+(hardware)`; the server above its cell is still reported as skipped with its figure, since no
+server figure was measured on hardware. The hardware checklist H1 measures the figure again at
+each release (`evidence/D10.12.md`).
+From D10.12 (decision of the project owner; E, the test host: 21 s, since R-TOOL-04 built the
+examples at every run): `zethro-doctor` without an argument takes under 3 seconds on
+hardware; R-TOOL-04 builds and runs the examples only with `zethro-doctor --full`, and
+otherwise reports `skip R-TOOL-04 not run: give --full`. The matrix's doctor command is
+`zethro-doctor --full`, as the cells run it (`tools/remote.zig`); `zethro-update` runs it without.
 From D10.11 (decision of the project owner): R-BASE-02 also checks the packages `zethro-*`
 the lists name, each installed (03-installer ST-19), and reports each name of
 `/var/lib/zethro/pending.list`, the packages stage 2 left for a run with the network (03
@@ -287,3 +305,7 @@ verified by the screenshot cells (04 ID-03). R-INST-01 is verified by the matrix
 | 40 | 2026-10-31 | Sec. 5: the doctor in `/usr/bin`; R-TOOL-05 the Zethro commands (D10.7) |
 | 41 | 2026-11-02 | Sec. 2: the quick matrix takes the four entries, two screenshot cells and two custom cells; MX-11 the path `custom`; MX-13 four test images in the quick matrix; MX-16 the custom cells; MX-17 the options question preseeded alone (D10.10, decisions of the project owner) |
 | 42 | 2026-11-02 | Sec. 5: R-BASE-02 the listed Zethro packages and the pending ones (D10.11, decision of the project owner) |
+| 43 | 2026-11-02 | Sec. 5: the doctor under 3 s, R-TOOL-04 behind `--full`, the matrix running it with it (D10.12 item 8, decision of the project owner) |
+| 44 | 2026-11-02 | Sec. 5: the desktop's memory judged on hardware against 1300 MiB (D10.12 item 7, decision of the project owner) |
+| 45 | 2026-11-02 | MX-18: the boot order checked after a real reboot, every UEFI fresh cell (D10.12 item 2, decision of the project owner) |
+| 46 | 2026-11-02 | Sec. 4: the checklist's items H-14 to H-25 (D10.12 item 11, decision of the project owner) |

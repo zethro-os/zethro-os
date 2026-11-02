@@ -178,6 +178,8 @@ test "sysctl files: every key of 07 sec. 4 with its value, every line a key or a
         .{ "fs.protected_symlinks", "1" },     .{ "fs.protected_fifos", "2" },
         .{ "fs.protected_regular", "2" },      .{ "fs.suid_dumpable", "0" },
         .{ "kernel.randomize_va_space", "2" },
+        // HD-17, D10.12: only errors reach the console.
+        .{ "kernel.printk", "3 4 1 3" },
     };
     for (want) |w| try testing.expectEqualStrings(w[1], sysctlValue(kernel.body, w[0]).?);
     const nets = [_][2][]const u8{

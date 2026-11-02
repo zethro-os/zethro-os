@@ -48,15 +48,33 @@ pub const lightdm: step.Managed = .{
     .body = step.body(@embedFile("conf_lightdm")),
 };
 
-/// 07-security sec. 3: the reboot notice of the top bar, plugin 12 of `panel`.
-pub const genmon: step.Managed = .{
-    .path = "etc/xdg/zethro/xfce4/panel/genmon-12.rc",
-    .rule = "R-SEC-03",
-    .body = step.body(@embedFile("conf_xfce_genmon")),
+/// LY-07: Debian's autostart entry of Blueman's applet hidden, ahead of it in XDG_CONFIG_DIRS.
+pub const blueman: step.Managed = .{
+    .path = "etc/xdg/zethro/autostart/blueman.desktop",
+    .rule = "LY-07",
+    .body = step.body(@embedFile("conf_xfce_blueman")),
 };
 
+/// LY-11: the menu button's mark; a rc file of the panel's plugin, found through XDG_CONFIG_DIRS.
+pub const whisker: step.Managed = .{
+    .path = "etc/xdg/zethro/xfce4/panel/whiskermenu-7.rc",
+    .rule = "LY-11",
+    .body = step.body(@embedFile("conf_xfce_whisker")),
+};
+
+/// LY-09: the layout also in `/etc/skel`, so a home made at any moment starts with it.
+const skel = "etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml/";
+fn seed(comptime name: []const u8, comptime file: []const u8) step.Managed {
+    return .{ .path = skel ++ name, .rule = "LY-09", .body = step.body(file), .comment = .xml };
+}
+const skel_panel = seed("xfce4-panel.xml", @embedFile("conf_xfce_panel"));
+const skel_xfwm4 = seed("xfwm4.xml", @embedFile("conf_xfce_xfwm4"));
+const skel_shortcuts = seed("xfce4-keyboard-shortcuts.xml", @embedFile("conf_xfce_shortcuts"));
+const skel_desktop = seed("xfce4-desktop.xml", @embedFile("conf_xfce_desktop"));
+
 pub const files = [_]step.Managed{
-    panel, xfwm4, shortcuts, desktop, xsession, wallpaper, lightdm, genmon,
+    panel,      xfwm4,      shortcuts,      desktop,      xsession, wallpaper, lightdm, blueman,
+    skel_panel, skel_xfwm4, skel_shortcuts, skel_desktop, whisker,
 };
 
 fn xml(comptime path: []const u8, comptime file: []const u8) step.Managed {
@@ -171,6 +189,54 @@ test "panel: a top bar of 28 px and a bottom panel of 40 px, plugins as 04 sec. 
     try testing.expect(has(p, "<property name=\"grouping\" type=\"uint\" value=\"1\"/>"));
 }
 
+test "panel: no generic monitor, no managed file for one (07 sec. 3, D10.12 item 10)" {
+    try testing.expect(!has(panel.body, "genmon"));
+    try testing.expect(!has(panel.body, "<value type=\"int\" value=\"12\"/>"));
+    for (files) |m| try testing.expect(!has(m.path, "genmon"));
+}
+
+test "LY-07: Blueman's applet hidden from the autostart, ahead of Debian's entry" {
+    try testing.expectEqualStrings("etc/xdg/zethro/autostart/blueman.desktop", blueman.path);
+    try testing.expectEqualStrings("LY-07", blueman.rule);
+    try testing.expect(has(blueman.body, "[Desktop Entry]\n"));
+    try testing.expect(has(blueman.body, "\nHidden=true\n"));
+    var found = false;
+    for (files) |m| found = found or std.mem.eql(u8, m.path, blueman.path);
+    try testing.expect(found);
+}
+
+test "LY-09: /etc/skel seeded with the layout, the panel as its channel file" {
+    const want = [_]struct { []const u8, []const u8 }{
+        .{ skel ++ "xfce4-panel.xml", panel.body },
+        .{ skel ++ "xfwm4.xml", xfwm4.body },
+        .{ skel ++ "xfce4-keyboard-shortcuts.xml", shortcuts.body },
+        .{ skel ++ "xfce4-desktop.xml", desktop.body },
+    };
+    for (want) |w| {
+        var found = false;
+        for (files) |m| {
+            if (!std.mem.eql(u8, m.path, w[0])) continue;
+            found = true;
+            try testing.expectEqualStrings("LY-09", m.rule);
+            try testing.expectEqualStrings(w[1], m.body);
+        }
+        try testing.expect(found);
+    }
+}
+
+test "LY-11: the menu button shows the Zethro mark, 24 px, the title hidden" {
+    try testing.expectEqualStrings("etc/xdg/zethro/xfce4/panel/whiskermenu-7.rc", whisker.path);
+    try testing.expectEqualStrings("LY-11", whisker.rule);
+    const icon = "button-icon=/usr/share/zethro/theme/mark/zethro-mark-24.png\n";
+    try testing.expect(has(whisker.body, icon));
+    try testing.expect(has(whisker.body, "button-icon-visible=true\n"));
+    try testing.expect(has(whisker.body, "button-title-visible=false\n"));
+    try testing.expect(has(whisker.body, "[General]\n"));
+    var found = false;
+    for (files) |m| found = found or std.mem.eql(u8, m.path, whisker.path);
+    try testing.expect(found);
+}
+
 test "xfwm4: two workspaces, buttons at the right, previews, compositing and vsync" {
     for ([_][]const u8{
         "<property name=\"workspace_count\" type=\"int\" value=\"2\"/>",
@@ -209,10 +275,13 @@ test "lightdm: the user list shown and the Xfce session, in the seat section" {
             try testing.expectEqualStrings("false", value);
         } else if (std.mem.eql(u8, key, "user-session")) {
             try testing.expectEqualStrings("xfce", value);
+        } else if (std.mem.eql(u8, key, "session-setup-script")) {
+            // LY-10: the greeter's own session ended once the user's is up.
+            try testing.expectEqualStrings("/usr/lib/zethro/greeter-end", value);
         } else return error.UnknownKey;
         seen += 1;
     }
-    try testing.expectEqual(@as(usize, 2), seen);
+    try testing.expectEqual(@as(usize, 3), seen);
 }
 
 test "the session fragment puts /etc/xdg/zethro first, once, and tells D-Bus" {

@@ -83,6 +83,8 @@ pub fn zig(c: *step.Ctx, r: *Report) !void {
 /// R-TOOL-04, DV-01: `make run` on a private copy of the examples prints the three greetings.
 pub fn examples(c: *step.Ctx, r: *Report) !void {
     const id = "R-TOOL-04";
+    // D10.12: the build takes seconds on hardware, so only `zethro-doctor --full` runs it.
+    if (!c.full) return r.add(.skip, id, "not run: give --full", .{});
     // /tmp is noexec (07 sec. 4); the examples run from /var/tmp (05 DV-01).
     const made = try c.must(&.{ "mktemp", "-d", "/var/tmp/zethro-doctor.XXXXXXXX" });
     const dir = std.mem.trimEnd(u8, made.stdout, "\n");
@@ -200,9 +202,21 @@ test "a missing tool, a changed setting, another Zig, a missing manual: each fai
     try testing.expectEqual(@as(usize, 0), r.count(.ok));
 }
 
+test "R-TOOL-04: without --full nothing is built, the line says how (D10.12)" {
+    var t = try fake.Root.init();
+    defer t.deinit();
+    var r = report(t);
+    try examples(&t.ctx, &r);
+    try testing.expectEqual(@as(usize, 1), r.count(.skip));
+    try testing.expectEqual(@as(usize, 0), r.count(.fail));
+    try testing.expect(r.has(.skip, "not run: give --full"));
+    try testing.expectEqual(@as(usize, 0), t.fake.calls.items.len);
+}
+
 test "R-TOOL-04: built in a private directory, removed afterwards" {
     var t = try fake.Root.init();
     defer t.deinit();
+    t.ctx.full = true;
     try t.fake.answer("mktemp -d", "/var/tmp/zethro-doctor.AbCd1234\n");
     try t.fake.answer("env ", "Hello from C\nHello from Python\nHello from Zig\n");
     var r = report(t);
@@ -218,6 +232,7 @@ test "R-TOOL-04: built in a private directory, removed afterwards" {
 test "R-TOOL-04: a failed build fails, and the directory is still removed" {
     var t = try fake.Root.init();
     defer t.deinit();
+    t.ctx.full = true;
     try t.fake.answer("mktemp -d", "/var/tmp/zethro-doctor.AbCd1234\n");
     try t.fake.refuse("env ", "cc: not found");
     var r = report(t);

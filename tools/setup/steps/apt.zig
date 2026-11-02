@@ -136,7 +136,22 @@ pub fn check(c: *step.Ctx) !bool {
     return std.mem.eql(u8, rec, try recordText(c, want));
 }
 
+/// ST-20: while apt installs, no maintainer script starts the greeter before stage 2 ends.
+pub const policy_path = "usr/sbin/policy-rc.d";
+pub const policy_text = "#!/bin/sh\n# Written by zethro-setup, rule ST-20, for its apt step.\n" ++
+    "case \"$1\" in\n\tlightdm | display-manager) exit 101 ;;\nesac\nexit 0\n";
+
+/// Writes the guard unless a policy file is there; true when it did, and then the caller
+/// removes it.
+fn guard(c: *step.Ctx) !bool {
+    if (try c.read(policy_path) != null) return false;
+    try step.writeAtomic(c, policy_path, policy_text, 0o755, null);
+    return true;
+}
+
 pub fn apply(c: *step.Ctx) !void {
+    const armed = try guard(c);
+    defer if (armed) c.root.deleteFile(c.io, policy_path) catch {};
     if (!try step.current(c, recommends)) try step.install(c, recommends);
     if (!try step.current(c, selections)) try step.install(c, selections);
     _ = try c.must(&.{ "debconf-set-selections", try c.abs(selections.path) });

@@ -86,3 +86,36 @@ test "names: the edition's lists and the firmware's boot loader, without zethro-
     t.ctx.firmware = .bios;
     for (try apt.names(&t.ctx)) |x| try testing.expect(!std.mem.eql(u8, x, "fail2ban"));
 }
+
+test "ST-20: no greeter started while apt installs; the guard gone afterwards" {
+    var t = try fake.Root.init();
+    defer t.deinit();
+    try t.fake.answer("dpkg-query", "curl 1 installed\n");
+    try t.fake.on("apt-get update", .{ .ok = true, .stdout = "", .stderr = "" });
+    try apt.apply(&t.ctx);
+    try testing.expect(try t.ctx.read(apt.policy_path) == null);
+    const g = apt.policy_text;
+    try testing.expect(std.mem.startsWith(u8, g, "#!/bin/sh\n"));
+    try testing.expect(std.mem.indexOf(u8, g, "lightdm | display-manager) exit 101 ;;") != null);
+    try testing.expect(std.mem.endsWith(u8, g, "exit 0\n"));
+}
+
+test "ST-20: a policy file already there is left as it is, and the guard is not written" {
+    var t = try fake.Root.init();
+    defer t.deinit();
+    try t.write(apt.policy_path, "#!/bin/sh\nexit 101\n");
+    try t.fake.answer("dpkg-query", "curl 1 installed\n");
+    try t.fake.on("apt-get update", .{ .ok = true, .stdout = "", .stderr = "" });
+    try apt.apply(&t.ctx);
+    try testing.expectEqualStrings("#!/bin/sh\nexit 101\n", (try t.ctx.read(apt.policy_path)).?);
+}
+
+test "ST-20: the guard is removed also when apt fails" {
+    var t = try fake.Root.init();
+    defer t.deinit();
+    try t.fake.answer("dpkg-query", "curl 1 installed\n");
+    try t.fake.on("apt-get update", .{ .ok = true, .stdout = "", .stderr = "" });
+    try t.fake.refuse("apt-get install", "E: broken");
+    try testing.expectError(error.CommandFailed, apt.apply(&t.ctx));
+    try testing.expect(try t.ctx.read(apt.policy_path) == null);
+}

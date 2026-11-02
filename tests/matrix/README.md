@@ -7,7 +7,7 @@ The cells of 09-testing sec. 2, one expectation file each, run by `tools/matrix.
 | Command | Does |
 |---|---|
 | `zig build check -Dcache=<dir> [-Dbase=<base image>]` | Lint, unit tests, the test images of the quick cells and the quick matrix |
-| `zig build matrix -Dcache=<dir>` | The full matrix, then `zig-out/matrix/report.md`; fails when a cell failed (09-testing MX-15) |
+| `zig build matrix -Dcache=<dir> -Drelease-key=<public key>` | The full matrix (the key is the published one, which the previous release's build pins, 09-testing MX-12), then `zig-out/matrix/report.md`; fails when a cell failed (09-testing MX-15) |
 | `zig build matrix-list` | The full matrix's cells, one per line (MX-01) |
 | `zig-out/bin/matrix --cell ... ` | One cell by hand, after `zig build`, which installs the current runner; the options are those `build_matrix.zig` passes. V, D03.1: a runner left in `zig-out/bin` from before D02.1 lacks `restrict=on`, and its cell reaches the network |
 

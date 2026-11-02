@@ -1,0 +1,7 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 George Vasilache <george@zethro.pro>
+# 09-testing MX-12: the doctor after the update of a cell from the previous release.
+ssh doctor
+expect zethro-setup: no change
+expect ok   R-PIPE-04 zethro-keyring @VERSION@
+expect zethro-doctor:

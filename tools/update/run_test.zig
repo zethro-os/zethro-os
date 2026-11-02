@@ -246,3 +246,24 @@ test "update: unreachable is 4, not verified is 1, each named, nothing installed
 test "mode: --help (05 DV-03)" {
     try testing.expectEqual(run.Mode.help, run.mode(&.{"--help"}).?);
 }
+
+test "update and undo: sync after the release file, before done (ZU-08)" {
+    var t = try fake.Root.init();
+    defer t.deinit();
+    try system(t);
+    const code, const out = try go(t, .update);
+    try testing.expectEqual(@as(u8, 0), code);
+    try testing.expect(t.fake.called("sync"));
+    try testing.expect(std.mem.endsWith(u8, out, "zethro-update: done, release 0.7.0+t1\n"));
+    // The undo ends the same way.
+    try t.write("var/lib/zethro/update/previous", "zethro-setup 0.7.0\n");
+    try t.fake.answer("dpkg-query -W -f ${Version} zethro-setup", "0.7.0");
+    const before = t.fake.calls.items.len;
+    const code2, _ = try go(t, .undo);
+    try testing.expectEqual(@as(u8, 0), code2);
+    var synced = false;
+    for (t.fake.calls.items[before..]) |c| {
+        if (std.mem.startsWith(u8, c, "sync")) synced = true;
+    }
+    try testing.expect(synced);
+}

@@ -1,6 +1,6 @@
 # Zethro OS Execution Plan
 
-Revision 71, 2026-11-02. Location: `docs/execution_plan.md`.
+Revision 72, 2026-11-02. Location: `docs/execution_plan.md`.
 
 The order in which Zethro OS is built and how each piece is checked and accepted. The
 working rules, the secure coding checklist and the test method are those of the Zethro
@@ -49,6 +49,7 @@ kernel project, kept as they are; this document restates what the distribution n
 | D10.12 | 1.0.2 | The test host's findings: the boot order, the first boot's greeter and console, the doctor's time and memory, the panel, `Go Back` | L | `review` |
 | D10.13 | 1.0.2 | `zethro-verify`: a dependency-free verifier of a release, a package of its own, run by `release-verify` | S | `review` |
 | D10.14 | 1.0.2 | The verifier published beside the images, covered by the release signature | S | `in progress` |
+| D10.15 | 1.0.2 | apt upgrade from a real 1.0.1 to the current tree, proven in the matrix | S | `in progress` |
 | D20.x | 2.0 | Live installer; Core preinstalled; kernel editions | - | `planned` |
 
 Size: S small, M medium, L large, from the scope (`docs/PROCESS.md` rule 14). The next increment
@@ -732,6 +733,32 @@ is checked with the tool the release ships, and the release signature covers tha
 |---|
 | T: unit tests; the quick matrix; the full matrix from a fresh clone |
 
+### D10.15 Upgrade from 1.0.1 (1.0.2)
+
+Branched from `main`. The cells "from the previous release" install the 1.0.1 test images,
+built from the tag `v1.0.1`, and upgrade them to the current tree through a loopback repository,
+the one the runner's file server already serves; the owner's answers, the local files and the
+firewall are checked unchanged.
+
+| Field | Content |
+|---|---|
+| Read | 09 MX-10, MX-12, MX-18; 03 ST-03; 07 FW-01; 08 ZU-01 to ZU-07 |
+| Files | 09, the plan; `conf/matrix.zon`; `tests/matrix/`; `tools/remote.zig`, `expect.zig`, `previous.zig`, `upgrade_test.zig`; `build_matrix.zig` |
+| Closes | - |
+| Security | SC-01, SC-04 |
+
+| # | Task |
+|---|---|
+| 1 | `conf/matrix.zon` names `v1.0.1`; the six cells of the previous release install its test images (09 MX-12). |
+| 2 | The previous repository holds the tree's packages at the test version `<version>+t1`, with a keyring of the previous release's test key, since the tree's version is the tag's (09 MX-12). |
+| 3 | After the upgrade the cell runs the doctor, whose expected lines are the fresh install's (09 MX-18). |
+| 4 | Checks `keep save` before and `keep verify` after: the answers of the install, `/etc/zethro/local`, the firewall files and the doctor's firewall line, unchanged (09 MX-18). |
+| 5 | Tests: the expectation file of `uefi-server-2g-encrypted-dhcp-previous`; a unit test that its doctor lines equal the fresh cell's. |
+
+| Evidence |
+|---|
+| T: unit tests; the quick matrix; the full matrix from a fresh clone |
+
 ### D20.x Release 2.0
 
 Live image with Calamares (R-INST-06), the Zethro Core preinstalled (R-RT-03), tuned
@@ -827,3 +854,4 @@ own plan exists.
 | 69 | 2026-11-02 | D10.11 in review; D10.12 in progress, size L, stacked on D10.11, overnight mode (decision of the project owner) |
 | 70 | 2026-11-02 | D10.12 merged, its eight decisions recorded; D10.13 in review: `zethro-verify`, a package of its own, with `--help`, on both editions (decisions of the project owner); the full matrix on the branch (`evidence/D10.13.md`) |
 | 71 | 2026-11-02 | D10.14 opened: the verifier published beside the images and covered by the release signature |
+| 72 | 2026-11-02 | D10.15 opened: the upgrade from a real 1.0.1 in the matrix |

@@ -193,6 +193,8 @@ fn finish(c: *step.Ctx, w: *Io.Writer, entry: []const Change) !u8 {
     if (!pkglist.validVersion(version)) return error.BadQuery;
     const line = try std.fmt.allocPrint(c.arena, "{s}\n", .{version});
     try step.writeAtomic(c, release_path, line, 0o644, null);
+    // ZU-08: the upgraded files on disk before `done`, for a reset or a power loss after it.
+    _ = try c.must(&.{"sync"});
     if (!doctor.ok) return fail(w, "the doctor reports failures", .{});
     for (entry) |x| try say(w, "{s} {s} -> {s}", .{ x.name, x.old, x.new });
     try say(w, "done, release {s}", .{version});

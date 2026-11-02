@@ -9,6 +9,7 @@ const std = @import("std");
 const Step = std.Build.Step;
 const pkgs = @import("build_pkg.zig");
 const cells = @import("tools/cells.zig");
+const previous_mod = @import("tools/previous.zig");
 const Pkg = pkgs.Pkg;
 
 /// The options of `build.zig` this file needs, read there.
@@ -16,6 +17,7 @@ pub const Paths = struct {
     base: ?[]const u8,
     cache: ?[]const u8,
     run: ?[]const u8,
+    release_key: ?[]const u8 = null,
     base_step: ?*Step = null,
 };
 
@@ -131,23 +133,42 @@ fn testImage(c: *Ctx, cell: cells.Cell) *Step {
     unreachable;
 }
 
+const CellFiles = struct { iso: []const u8, keys: []const u8 };
+
+/// MX-12: a cell of the previous release takes that release's image and key.
+fn cellFiles(c: *Ctx, cell: cells.Cell) CellFiles {
+    const b = c.b;
+    const cache = c.paths.cache.?;
+    const prev = cell.path == .previous;
+    const dir = if (prev) b.fmt("{s}/previous", .{cache}) else cache;
+    // MX-13: from 0.8 the previous release's test images are per variant, as the fresh ones.
+    const variants = prev and previous_mod.hasVariants(c.previous_tag);
+    const iso = if (variants)
+        b.fmt("{s}/zethro-os-{s}-{t}-amd64-test-{s}.iso", .{
+            dir, previousVersion(c), cell.edition, cell.variant(),
+        })
+    else if (prev)
+        b.fmt("{s}/zethro-os-{s}-{t}-amd64-test.iso", .{ dir, previousVersion(c), cell.edition })
+    else
+        b.fmt("{s}/{s}", .{ cache, isoName(c, cell.edition, imageOf(cell)) });
+    const keys = if (variants)
+        b.fmt("{s}/test-key-{t}-{s}", .{ dir, cell.edition, cell.variant() })
+    else if (prev)
+        b.fmt("{s}/test-key-{t}", .{ dir, cell.edition })
+    else
+        b.fmt("{s}/test-key-{t}-{s}", .{ cache, cell.edition, cell.variant() });
+    return .{ .iso = iso, .keys = keys };
+}
+
 /// One cell's run: its image, key, passphrase and address, its repository and file server.
 fn cellRun(c: *Ctx, cell: cells.Cell, index: usize, out: []const u8, repo: []const u8) *Step.Run {
     const b = c.b;
     const cache = c.paths.cache.?;
     var buf: [cells.max_name]u8 = undefined;
     const name = b.dupe(cell.name(&buf));
-    // MX-12: a cell of the previous release takes that release's image and key.
-    const prev = cell.path == .previous;
-    const dir = if (prev) b.fmt("{s}/previous", .{cache}) else cache;
-    const iso = if (prev)
-        b.fmt("{s}/zethro-os-{s}-{t}-amd64-test.iso", .{ dir, previousVersion(c), cell.edition })
-    else
-        b.fmt("{s}/{s}", .{ cache, isoName(c, cell.edition, imageOf(cell)) });
-    const keys = if (prev)
-        b.fmt("{s}/test-key-{t}", .{ dir, cell.edition })
-    else
-        b.fmt("{s}/test-key-{t}-{s}", .{ cache, cell.edition, cell.variant() });
+    const files = cellFiles(c, cell);
+    const iso = files.iso;
+    const keys = files.keys;
     const timeout: []const u8 = switch (cell.path) {
         .fresh => if (cell.edition == .desktop) "2400" else "1500",
         .previous, .update => "2400",
@@ -241,6 +262,11 @@ fn previous(c: *Ctx, cache: []const u8) *Step {
     run.addArgs(&.{ "--root", pkgs.root(b), "--tag", c.previous_tag, "--cache", cache });
     run.addArgs(&.{ "--zig", b.graph.zig_exe, "--repo" });
     run.addArtifactArg(c.t.repo);
+    // D10.15: the tree at its test version, which an update from the tag's release installs.
+    run.addArgs(&.{ "--tree", c.pkg.version, "--next", "zig-out/test-next" });
+    // The tag's build pins the published release key; its public half, given to the matrix.
+    if (c.paths.release_key) |k| run.addArgs(&.{ "--release-key", k });
+    run.step.dependOn(testRepo(c, cache).repo);
     run.has_side_effects = true;
     run.expectStdOutMatch(b.fmt("previous: {s}/previous\n", .{cache}));
     // MX-12: the packages the lists added come from the pool a test image's build fetched.
@@ -251,6 +277,19 @@ fn previous(c: *Ctx, cache: []const u8) *Step {
     const key_args = &.{ "--key", key, "--url", c.url };
     const keyring = pkgs.pkgCall(b, c.t.pkg, "zethro-keyring", c.pkg.version, out, key_args);
     keyring.step.dependOn(&run.step);
+    // D10.15: the keyring at the test version too, of the previous release's key, beside the
+    // tree's packages at that version in the previous repository's extra directory.
+    const next_version = b.fmt("{s}+t1", .{c.pkg.version});
+    const next_dir = b.fmt("{s}/previous/debs", .{cache});
+    const keyring_next = pkgs.pkgCall(
+        b,
+        c.t.pkg,
+        "zethro-keyring",
+        next_version,
+        next_dir,
+        key_args,
+    );
+    keyring_next.step.dependOn(&run.step);
     const repo = pkgs.repoBuild(
         b,
         c.t.repo,
@@ -261,6 +300,7 @@ fn previous(c: *Ctx, cache: []const u8) *Step {
     );
     repo.addArgs(&.{ "--extra-dir", b.fmt("{s}/previous/debs", .{cache}) });
     repo.step.dependOn(&keyring.step);
+    repo.step.dependOn(&keyring_next.step);
     return &repo.step;
 }
 

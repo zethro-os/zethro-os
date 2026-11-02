@@ -1,6 +1,6 @@
 # 08 Pipeline, packages, updates, website
 
-Specification chapter 8. Revision 20, 2026-11-01. Depends on: 01-overview, 02-base, 03-installer.
+Specification chapter 8. Revision 23, 2026-11-02. Depends on: 01-overview, 02-base, 03-installer.
 
 `zig build` drives everything (D-08, D-09). The build machine is Debian 13 with Zig 0.17.0,
 QEMU (`qemu-system-x86`, `qemu-utils`, `ovmf`) and the Debian tools the builder calls:
@@ -94,6 +94,7 @@ Undo (R-PIPE-05): the previous Zethro package versions and upstream versions sta
 | ZU-05 | The upgrade: `apt-get full-upgrade -y` keeping changed configuration files (`--force-confold`); then `zethro-setup`, whose `apt` step purges the packages the lists dropped (PK-04) and whose `upstream` step installs the extras next to the old and switches their links (UP-03); then `zethro-doctor`, which, its parent process being `zethro-update`, reports its idle figures of R-BASE-03 as not measured, since right after apt the system is not idle (09-testing sec. 5; E, D08.1: memory in use rose with each apt run, 291, 338 then 400 MiB on a 2 GiB server; builder decision, D08.1, owner to confirm); then `/etc/zethro/release`, the version of the installed `zethro-setup`; then `zethro-update: done, release <version>`. A failed apt command shows its error lines, `zethro-update: apt: <line>`, escaped (SC-04). |
 | ZU-06 | The undo: each package of `previous` installed at its recorded version from the repository, which holds every release (RP-03), `apt-get install -y --allow-downgrades <package>=<version>`; then `zethro-setup`, which switches the extras' links back to the versions still on disk (UP-03); the doctor, as in ZU-05; the release file; `previous` removed. Without `previous` the undo reports `zethro-update: nothing to undo` and exits 0. |
 | ZU-07 | Without `/etc/zethro/release`, the current release is the version of the installed `zethro-setup` (decision of the project owner, D07.2). |
+| ZU-08 | Before `done`, after the release file, `zethro-update` runs `sync`, for the update and for the undo, so that a power loss or reset right after `done` leaves the upgraded files whole (E, D10.15: a reset a few seconds after the update left `/etc/zethro/release` a temporary file and Zig, reinstalled by the update, crashing; builder decision, owner to confirm). |
 
 ## 5. Website
 
@@ -169,3 +170,5 @@ does the rest (R-PIPE-06). `docs/RELEASING.md` is the procedure.
 | 20 | 2026-11-01 | RP-09: the copyright file of every Zethro package (D10.9, decision of the project owner) |
 | 21 | 2026-11-02 | RP-10: `zethro-verify`, a package of its own on both editions; RL-08 runs it (D10.13, decisions of the project owner) |
 | 22 | 2026-11-02 | RL-05, RL-08, RL-12, WS-02: `zethro-verify` published beside the images, in `SHA256SUMS`, run from the release by `release-verify` (D10.14) |
+
+| 23 | 2026-11-02 | ZU-08: `zethro-update` syncs before `done` (D10.15, builder decision) |

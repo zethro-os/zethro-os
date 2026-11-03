@@ -161,16 +161,19 @@ test "drop-in: Debian's ExecStart and ExecReload cleared, both load the Zethro r
     try testing.expect(cleared[0] and cleared[1] and set[0] and set[1]);
 }
 
-test "unattended-upgrades: the security origin alone, daily, unused dependencies, no reboot" {
-    const u = unattended.body;
-    try testing.expect(has(u, "#clear Unattended-Upgrade::Origins-Pattern;"));
-    const origin = "origin=Debian,codename=${distro_codename}-security,label=Debian-Security";
-    try testing.expect(has(u, origin));
-    try testing.expect(has(u, "Unattended-Upgrade::Remove-Unused-Dependencies \"true\";"));
-    try testing.expect(has(u, "Unattended-Upgrade::Automatic-Reboot \"false\";"));
-    try testing.expect(has(u, "APT::Periodic::Update-Package-Lists \"1\";"));
-    try testing.expect(has(u, "APT::Periodic::Unattended-Upgrade \"1\";"));
+test "UP-01: unattended-upgrades is on neither list; needrestart lists; the old file goes" {
+    try testing.expect(!has(@embedFile("list_server"), "unattended-upgrades"));
+    try testing.expect(!has(@embedFile("list_desktop"), "unattended-upgrades"));
     try testing.expect(has(needrestart.body, "$nrconf{restart} = 'l';"));
+    var t = try fake.Root.init();
+    defer t.deinit();
+    try t.write(obsolete_unattended, "APT::Periodic::Unattended-Upgrade \"1\";\n");
+    try t.write("etc/group", "proc:x:996:\n");
+    try testing.expect(!try check(&t.ctx));
+    try removeObsolete(&t.ctx);
+    try testing.expect(try t.ctx.read(obsolete_unattended) == null);
+    // Nothing to remove the second time.
+    try removeObsolete(&t.ctx);
 }
 
 /// The state the hardening part finds once done: the proc group, the PAM lines, the masks.

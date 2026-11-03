@@ -103,20 +103,36 @@ test "firewall: loaded equals the file, no ufw or firewalld; a difference fails"
     try testing.expectEqual(@as(usize, 1), d.count(.fail));
 }
 
-test "updates: the managed files and the timer; a disabled timer fails" {
+/// A system whose only updater is zethro-update (07 sec. 3, UP-01).
+fn oneUpdater(t: *fake.Root) !void {
+    try step.install(&t.ctx, sec_step.needrestart);
+    try t.write("usr/bin/zethro-update", "x");
+    try t.fake.refuse("dpkg-query", "no packages found");
+    try t.fake.answer("systemctl is-enabled ", "masked\n");
+}
+
+test "updates: zethro-update the only updater; unattended-upgrades or a timer fails (UP-01)" {
     var t = try fake.Root.init();
     defer t.deinit();
-    try step.install(&t.ctx, sec_step.unattended);
-    try step.install(&t.ctx, sec_step.needrestart);
-    try t.fake.answer("systemctl is-enabled apt-daily-upgrade.timer", "enabled\n");
+    try oneUpdater(t);
     var r = report(t);
     try updates(&t.ctx, &r);
     try testing.expectEqual(@as(usize, 0), r.count(.fail));
-    const disabled: step.Output = .{ .ok = false, .stdout = "disabled\n", .stderr = "" };
-    try t.fake.on("systemctl is-enabled apt-daily-upgrade.timer", disabled);
+    try testing.expectEqual(@as(usize, 1), r.count(.ok));
+    try t.fake.answer("dpkg-query -W -f=${db:Status-Status} unattended-upgrades", "installed");
+    var u = report(t);
+    try updates(&t.ctx, &u);
+    try testing.expect(u.has(.fail, "unattended-upgrades is installed"));
+    try t.fake.refuse("dpkg-query", "no packages found");
+    try t.fake.answer("systemctl is-enabled apt-daily-upgrade.timer", "enabled\n");
     var f = report(t);
     try updates(&t.ctx, &f);
-    try testing.expectEqual(@as(usize, 1), f.count(.fail));
+    try testing.expect(f.has(.fail, "apt-daily-upgrade.timer is not masked"));
+    try t.fake.answer("systemctl is-enabled apt-daily-upgrade.timer", "masked\n");
+    try t.ctx.root.deleteFile(t.ctx.io, "usr/bin/zethro-update");
+    var g = report(t);
+    try updates(&t.ctx, &g);
+    try testing.expect(g.has(.fail, "zethro-update is missing"));
 }
 
 const ss_ok =

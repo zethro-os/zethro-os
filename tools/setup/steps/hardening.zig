@@ -300,3 +300,28 @@ test "an fstab findmnt rejects stays as it was" {
     const root = "UUID=1 / ext4 errors=remount-ro 0 1\n";
     try testing.expectEqualStrings(root, (try t.ctx.read(mounts.fstab)).?);
 }
+
+test "HD-18: apt's two timers are masked on both editions; the updater is zethro-update alone" {
+    for ([_][]const u8{ "apt-daily.timer", "apt-daily-upgrade.timer" }) |u| {
+        var n: usize = 0;
+        for (masked_both) |m| n += @intFromBool(std.mem.eql(u8, m, u));
+        try testing.expectEqual(@as(usize, 1), n);
+    }
+}
+
+test "LY-07: Blueman's mechanism is disabled at boot on the desktop, left to its bus activation" {
+    var t = try fake.Root.init();
+    defer t.deinit();
+    t.ctx.edition = .desktop;
+    try testing.expectEqualStrings("blueman-mechanism.service", disabled[0]);
+    try t.fake.answer("systemctl is-enabled blueman-mechanism.service", "enabled\n");
+    try testing.expect(!try bluemanDisabled(&t.ctx));
+    try disableBlueman(&t.ctx);
+    try testing.expect(t.fake.called("systemctl disable blueman-mechanism.service"));
+    try testing.expect(!t.fake.called("systemctl mask blueman"));
+    try t.fake.answer("systemctl is-enabled blueman-mechanism.service", "disabled\n");
+    try testing.expect(try bluemanDisabled(&t.ctx));
+    // The server has no Blueman: nothing to disable.
+    t.ctx.edition = .server;
+    try testing.expect(try bluemanDisabled(&t.ctx));
+}

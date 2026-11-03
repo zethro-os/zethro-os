@@ -246,6 +246,7 @@ fn hardened(t: *fake.Root) !void {
     try t.write(hardening.sysstat_default, "ENABLED=\"true\"\n");
     try t.fake.answer("systemctl is-active acct.service", "active\n");
     try t.fake.answer("systemctl is-enabled sysstat-collect.timer", "enabled\n");
+    try t.fake.answer("systemctl list-unit-files --state=enabled", "ssh.service enabled enabled\n");
 }
 
 test "R-SEC-04: a sysctl of several fields is read back tab-separated (HD-17)" {
@@ -286,6 +287,29 @@ test "R-SEC-04: a sysctl value, a module, a mount option, a mask, accounting eac
     var r = report(t);
     try settings(&t.ctx, &r);
     try testing.expectEqual(@as(usize, 7), r.count(.fail));
+}
+
+test "R-SEC-04: no Blueman unit enabled at boot; the mechanism disabled, not masked (LY-07)" {
+    var t = try fake.Root.init();
+    defer t.deinit();
+    try hardened(t);
+    t.ctx.edition = .desktop;
+    try t.fake.answer("systemctl is-enabled blueman-mechanism.service", "disabled\n");
+    var r = report(t);
+    try settings(&t.ctx, &r);
+    try testing.expectEqual(@as(usize, 0), r.count(.fail));
+    const listed = "bluetooth.service enabled enabled\nblueman-mechanism.service enabled enabled\n";
+    try t.fake.answer("systemctl list-unit-files --state=enabled", listed);
+    try t.fake.answer("systemctl is-enabled blueman-mechanism.service", "enabled\n");
+    var f = report(t);
+    try settings(&t.ctx, &f);
+    try testing.expect(f.has(.fail, "blueman-mechanism.service is enabled at boot"));
+    // Masked would refuse the bus activation the person's Bluetooth settings rely on.
+    try t.fake.answer("systemctl list-unit-files --state=enabled", "ssh.service enabled enabled\n");
+    try t.fake.answer("systemctl is-enabled blueman-mechanism.service", "masked\n");
+    var m = report(t);
+    try settings(&t.ctx, &m);
+    try testing.expect(m.has(.fail, "blueman-mechanism.service is not disabled"));
 }
 
 test "R-SEC-04: sysstat's timer disabled, as the guide relaxes it, fails" {

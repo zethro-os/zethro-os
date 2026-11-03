@@ -153,3 +153,13 @@ test "a missing package theme is an error, not a silent skip" {
     try step.install(&t.ctx, dropin);
     try testing.expectError(error.ThemeMissing, check(&t.ctx));
 }
+
+test "HD-17: the installer writes the command line the drop-in names, so the first boot is quiet" {
+    const line = "GRUB_CMDLINE_LINUX_DEFAULT=\"quiet splash loglevel=3\"";
+    try testing.expect(std.mem.indexOf(u8, dropin.body, line ++ "\n") != null);
+    const late = @embedFile("preseed_late");
+    const write = std.mem.indexOf(u8, late, "'" ++ line ++ "'").?;
+    const file = std.mem.indexOf(u8, late, "/target/etc/default/grub.d/zethro-cmdline.cfg").?;
+    const update = std.mem.indexOf(u8, late, "in-target update-grub").?;
+    try testing.expect(file < update and write < update);
+}

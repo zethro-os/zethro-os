@@ -224,17 +224,41 @@ test "LY-09: /etc/skel seeded with the layout, the panel as its channel file" {
     }
 }
 
-test "LY-11: the menu button shows the Zethro mark, 24 px, the title hidden" {
+test "LY-11: the menu button shows the icon zethro-menu by name, no title" {
     try testing.expectEqualStrings("etc/xdg/zethro/xfce4/panel/whiskermenu-7.rc", whisker.path);
     try testing.expectEqualStrings("LY-11", whisker.rule);
-    const icon = "button-icon=/usr/share/zethro/theme/mark/zethro-mark-24.png\n";
-    try testing.expect(has(whisker.body, icon));
+    try testing.expect(has(whisker.body, "button-icon=zethro-menu\n"));
+    try testing.expect(!has(whisker.body, "/usr/share/zethro/theme/mark"));
     try testing.expect(has(whisker.body, "button-icon-visible=true\n"));
     try testing.expect(has(whisker.body, "button-title-visible=false\n"));
     try testing.expect(has(whisker.body, "[General]\n"));
     var found = false;
     for (files) |m| found = found or std.mem.eql(u8, m.path, whisker.path);
     try testing.expect(found);
+}
+
+test "LY-11: the icon zethro-menu is in hicolor at seven sizes and scalable, in the files" {
+    const sizes = [_][]const u8{ "16", "22", "24", "32", "48", "64", "128" };
+    var a: std.heap.ArenaAllocator = .init(testing.allocator);
+    defer a.deinit();
+    try testing.expectEqual(sizes.len + 1, icons.len);
+    for (sizes, icons[0..sizes.len]) |n, m| {
+        const want = "usr/share/icons/hicolor/" ++ n ++ "x" ++ n ++ "/apps/zethro-menu.png";
+        try testing.expectEqualStrings(want, m.path);
+        try testing.expectEqualStrings("LY-11", m.rule);
+        // The bytes are the PNG, with no managed-file header (a binary has no comment syntax).
+        try testing.expect(std.mem.startsWith(u8, m.body, "\x89PNG\r\n\x1a\n"));
+        try testing.expectEqual(step.Comment.none, m.comment);
+        try testing.expectEqualStrings(m.body, try step.text(a.allocator(), m));
+    }
+    const svg = icons[sizes.len];
+    try testing.expectEqualStrings("usr/share/icons/hicolor/scalable/apps/zethro-menu.svg", svg.path);
+    try testing.expect(has(svg.body, "<svg "));
+    for (icons) |m| {
+        var found = false;
+        for (files) |f| found = found or std.mem.eql(u8, f.path, m.path);
+        try testing.expect(found);
+    }
 }
 
 test "xfwm4: two workspaces, buttons at the right, previews, compositing and vsync" {

@@ -51,7 +51,7 @@ pub fn updates(c: *step.Ctx, r: *Report) !void {
         if (!std.mem.eql(u8, std.mem.trimEnd(u8, out.stdout, "\n"), "masked"))
             try r.add(.fail, id, "{s} is not masked (UP-01)", .{unit});
     }
-    if (try c.read("usr/bin/zethro-update") == null)
+    if (try c.read("usr/sbin/zethro-update") == null)
         try r.add(.fail, id, "zethro-update is missing (UP-01)", .{});
     if (r.count(.fail) == before) try r.add(.ok, id, "zethro-update the only updater", .{});
 }
@@ -115,7 +115,7 @@ test "firewall: loaded equals the file, no ufw or firewalld; a difference fails"
 /// A system whose only updater is zethro-update (07 sec. 3, UP-01).
 fn oneUpdater(t: *fake.Root) !void {
     try step.install(&t.ctx, sec_step.needrestart);
-    try t.write("usr/bin/zethro-update", "x");
+    try t.write("usr/sbin/zethro-update", "x");
     try t.fake.refuse("dpkg-query", "no packages found");
     try t.fake.answer("systemctl is-enabled ", "masked\n");
 }
@@ -138,7 +138,7 @@ test "updates: zethro-update the only updater; unattended-upgrades or a timer fa
     try updates(&t.ctx, &f);
     try testing.expect(f.has(.fail, "apt-daily-upgrade.timer is not masked (UP-01)"));
     try t.fake.answer("systemctl is-enabled apt-daily-upgrade.timer", "masked\n");
-    try t.ctx.root.deleteFile(t.ctx.io, "usr/bin/zethro-update");
+    try t.ctx.root.deleteFile(t.ctx.io, "usr/sbin/zethro-update");
     var g = report(t);
     try updates(&t.ctx, &g);
     try testing.expect(g.has(.fail, "zethro-update is missing (UP-01)"));

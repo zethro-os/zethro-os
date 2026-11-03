@@ -11,8 +11,8 @@ which releases receive fixes, how to report a weakness, and how to check what yo
 | Older releases | No: `sudo zethro-update` moves a system to the current release |
 
 Debian's packages receive Debian's security updates, which `sudo zethro-update` installs on
-every release (R-SEC-03). A weakness in a Debian package is Debian's: report it to the Debian security team
-as `https://www.debian.org/security/` describes.
+every release (R-SEC-03). A weakness in a Debian package is Debian's: report it to the Debian
+security team as `https://www.debian.org/security/` describes.
 
 ## Reporting a weakness
 

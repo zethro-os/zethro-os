@@ -51,8 +51,11 @@ pub fn updates(c: *step.Ctx, r: *Report) !void {
         if (!std.mem.eql(u8, std.mem.trimEnd(u8, out.stdout, "\n"), "masked"))
             try r.add(.fail, id, "{s} is not masked (UP-01)", .{unit});
     }
-    if (try c.read("usr/sbin/zethro-update") == null)
-        try r.add(.fail, id, "zethro-update is missing (UP-01)", .{});
+    // Present, not read: the binary is larger than a file the context reads whole.
+    _ = c.root.statFile(c.io, "usr/sbin/zethro-update", .{}) catch |err| switch (err) {
+        error.FileNotFound => try r.add(.fail, id, "zethro-update is missing (UP-01)", .{}),
+        else => return err,
+    };
     if (r.count(.fail) == before) try r.add(.ok, id, "zethro-update the only updater", .{});
 }
 

@@ -24,10 +24,10 @@ db_fset partman-auto/init_automatically_partition seen true
 db_set partman-auto/expert_recipe_file "/cdrom/preseed/partman-$firmware-custom-$kind.recipe"
 cp /cdrom/preseed/prepare.sh /lib/partman/display.d/15zethro_prepare
 chmod 0755 /lib/partman/display.d/15zethro_prepare
-cp /cdrom/preseed/summary.sh /lib/partman/check.d/08zethro_summary
-chmod 0755 /lib/partman/check.d/08zethro_summary
-cp /cdrom/preseed/cryptroot.sh /lib/partman/check.d/09zethro_cryptroot
-chmod 0755 /lib/partman/check.d/09zethro_cryptroot
+cp /cdrom/preseed/summary.sh /lib/partman/check.d/03zethro_summary
+chmod 0755 /lib/partman/check.d/03zethro_summary
+cp /cdrom/preseed/cryptroot.sh /lib/partman/check.d/04zethro_cryptroot
+chmod 0755 /lib/partman/check.d/04zethro_cryptroot
 crypto=/lib/partman/choose_partition/35crypto
 mv "$crypto/do_option" "$crypto/do_option.debian"
 cp /cdrom/preseed/cryptboot.sh "$crypto/do_option"

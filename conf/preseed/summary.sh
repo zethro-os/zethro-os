@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 George Vasilache <george@zethro.pro>
 # The summary of 03-installer IN-18 (STANDARD LG-02), copied by custom.sh as
-# check.d/08zethro_summary: when partitioning finishes and before partman writes, every
+# check.d/03zethro_summary: when partitioning finishes and before partman writes, every
 # partition to be created, one line each, and the sentence that no existing partition is
 # changed. A partition is new when its device is not yet below /sys/block. `Go Back` to the
 # menu is the answer no, an exit of 1.

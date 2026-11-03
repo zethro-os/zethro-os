@@ -50,7 +50,7 @@ kernel project, kept as they are; this document restates what the distribution n
 | D10.13 | 1.0.2 | `zethro-verify`: a dependency-free verifier of a release, a package of its own, run by `release-verify` | S | `review` |
 | D10.14 | 1.0.2 | The verifier published beside the images, covered by the release signature | S | `in progress` |
 | D10.15 | 1.0.2 | apt upgrade from a real 1.0.1 to the current tree, proven in the matrix | S | `in progress` |
-| D10.16 | 1.0.2 | The test host's findings H-26 to H-29 and the menu icon: the icon, Blueman's mechanism, a quiet first boot, one updater | S | `in progress` |
+| D10.16 | 1.0.2 | The test host's findings H-26 to H-29 and the menu icon: the icon, Blueman's mechanism, a quiet first boot, one updater | S | `review` |
 | D20.x | 2.0 | Live installer; Core preinstalled; kernel editions | - | `planned` |
 
 Size: S small, M medium, L large, from the scope (`docs/PROCESS.md` rule 14). The next increment

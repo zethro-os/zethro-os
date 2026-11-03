@@ -80,3 +80,19 @@ https://repo.zethro.pro/images/1.0.1/`.
 | `/store/zethro/build/v1.0.1-www` | The publish artefact |
 | `/store/zethro/release/1.0.1/` | The request and the two signatures |
 | `/store/zethro/build/v1.0.1-superseded` | The clone of the tag's earlier commit, whose request was replaced unsigned |
+
+## 5. Full verify from the address
+
+Run in `/store/zethro/build/v1.0.1`, foreground, timeout 580 s, the command of section 3:
+
+```
+$ zig build release-verify -Durl=https://repo.zethro.pro/
+release: curl failed: curl: (22) The requested URL returned error: 401
+release: failed: CommandFailed
+Build Summary: 1/3 steps succeeded (1 failed)
+```
+
+Result: failed, not verified. The address answers every path with HTTP 401 (`/`,
+`/SHA256SUMS`, `/dists/stable/InRelease`), served by the CDN in front of it, so the
+publication is not readable anonymously. Nothing was changed to make it pass; no retry.
+The command was run once; the `release-verify:` and `site links` lines were never reached.

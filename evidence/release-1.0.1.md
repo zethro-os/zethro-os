@@ -96,3 +96,20 @@ Result: failed, not verified. The address answers every path with HTTP 401 (`/`,
 `/SHA256SUMS`, `/dists/stable/InRelease`), served by the CDN in front of it, so the
 publication is not readable anonymously. Nothing was changed to make it pass; no retry.
 The command was run once; the `release-verify:` and `site links` lines were never reached.
+
+## 6. Full verify from the address, second run
+
+Run in `/store/zethro/build/v1.0.1`, foreground, timeout 580 s, the command of section 3:
+
+```
+$ zig build release-verify -Durl=https://repo.zethro.pro/ --summary all
+Build Summary: 3/3 steps succeeded
+release-verify success
++- run exe release success 2m
+```
+
+Result: passed, exit 0. The build step requires `release-verify: ` in the tool's standard
+output, and the build prints that output only on failure, so the tool's last line
+(`release 1.0.1: signature, images and repository verified`) is not shown here; the step's
+success is the evidence. The command ran twice in this session: the first run printed nothing
+and its exit status was not captured; the second, recorded above, exited 0.

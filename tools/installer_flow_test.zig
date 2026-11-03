@@ -220,6 +220,20 @@ test "the encrypted root: after the summary, opened with the passphrase asked be
     try testing.expect(std.mem.indexOf(u8, @embedFile("preseed_cryptroot"), "db_input") == null);
 }
 
+test "the encrypted custom layout gets the 2 GiB swap of the default path, as a file (IN-18)" {
+    const s = @embedFile("preseed_swapfile");
+    try inOrder(s, &.{
+        "zethro/custom=true",
+        "grep -q '[[:space:]]swap[[:space:]]' /target/etc/fstab",
+        "bs=1M count=2048",
+        "chmod 0600 /target/swapfile",
+        "in-target mkswap /swapfile",
+        "/swapfile none swap sw 0 0",
+    });
+    // The crypto recipe makes no swap partition; the plain one has its own.
+    try testing.expect(std.mem.indexOf(u8, @embedFile("partman_custom_crypto"), "swap") == null);
+}
+
 test "the country step's short list: United States, Romania, Switzerland, Europe, other (H-30)" {
     const t = @embedFile("country_templates");
     const head = "\nTemplate: localechooser/shortlist/en\nType: select\n";

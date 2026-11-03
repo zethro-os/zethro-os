@@ -6,3 +6,5 @@ ssh layout
 expect layout: the four existing partitions are as they were
 expect new partitions in the free space
 expect layout: one new EFI system partition of its own
+ssh swap
+expect 2G

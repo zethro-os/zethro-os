@@ -27,13 +27,13 @@ fn has(text: []const u8, part: []const u8) bool {
     return std.mem.indexOf(u8, text, part) != null;
 }
 
-test "no entry of speech; Debian's word in no title (03 sec. 1, IN-19)" {
+test "no entry of speech or rescue; Debian's word in no title (03 sec. 1, IN-19)" {
     const g = try render(mod.grubMenu, .{server_product});
     defer testing.allocator.free(g);
-    try testing.expect(!has(g, "speakup") and !has(g, "--hotkey"));
+    try testing.expect(!has(g, "speakup") and !has(g, "--hotkey") and !has(g, "Rescue"));
     const m = try render(mod.isolinuxMenu, .{desktop_product});
     defer testing.allocator.free(m);
-    try testing.expect(!has(m, "speakup") and !has(m, "^"));
+    try testing.expect(!has(m, "speakup") and !has(m, "^") and !has(m, "Rescue"));
     var lines = std.mem.splitScalar(u8, m, '\n');
     while (lines.next()) |l| if (std.mem.startsWith(u8, l, "    menu label "))
         try testing.expect(!has(l, "expert"));
@@ -103,7 +103,7 @@ test "pending list: one name per line" {
     try testing.expect(std.mem.endsWith(u8, p, "nmap\ntmux\n"));
 }
 
-test "H-34: each image shows its own edition's two entries and rescue, one test per image" {
+test "H-34: each image shows its own edition's two entries, one test per image" {
     for ([_]Menu{ server_product, desktop_product }) |menu| {
         const own = if (menu.edition == .server) "server" else "desktop";
         const other = if (menu.edition == .server) "desktop" else "server";
@@ -116,9 +116,8 @@ test "H-34: each image shows its own edition's two entries and rescue, one test 
         const own_install = try std.fmt.allocPrint(testing.allocator, fmt, .{own});
         defer testing.allocator.free(own_install);
         try testing.expect(has(g, own_install) and has(m, own_install));
-        try testing.expectEqual(@as(usize, 3), std.mem.count(u8, g, "menuentry "));
-        try testing.expectEqual(@as(usize, 3), std.mem.count(u8, m, "label entry"));
-        try testing.expect(has(m, "menu label Rescue Zethro OS "));
+        try testing.expectEqual(@as(usize, 2), std.mem.count(u8, g, "menuentry "));
+        try testing.expectEqual(@as(usize, 2), std.mem.count(u8, m, "label entry"));
     }
 }
 

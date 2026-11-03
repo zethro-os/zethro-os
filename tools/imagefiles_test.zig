@@ -86,7 +86,7 @@ test "preseed: shared part, package include, late command with question 6; no te
     // options file after it.
     try testing.expect(has(p, "d-i preseed/late_command string sh /cdrom/preseed/late.sh server" ++
         " && sh /cdrom/preseed/sshkey.sh write && sh /cdrom/preseed/options.sh write" ++
-        " && sh /cdrom/preseed/lastnote.sh\n"));
+        " && sh /cdrom/preseed/swapfile.sh && sh /cdrom/preseed/lastnote.sh\n"));
     try testing.expect(!has(p, "zethro/options"));
     try testing.expect(!has(p, "zethro/encrypt"));
     try testing.expect(!has(p, "zethro-di questions"));
@@ -123,7 +123,7 @@ test "preseed of an encrypted test image: question 4 with its passphrase, questi
     try testing.expect(!has(p, "test_key.pub"));
     try testing.expect(has(p, "late_command string sh /cdrom/preseed/late.sh server" ++
         " && sh /cdrom/preseed/sshkey.sh write && sh /cdrom/preseed/options.sh write" ++
-        " && sh /cdrom/preseed/lastnote.sh && "));
+        " && sh /cdrom/preseed/swapfile.sh && sh /cdrom/preseed/lastnote.sh && "));
     // IN-14: only the options variant answers the options question.
     try testing.expect(!has(p, "zethro/options"));
     try testing.expect(!has(p, "zethro-test-doctor"));
@@ -208,26 +208,25 @@ test "preseed refuses a key or passphrase that would break its line" {
     }
 }
 
-test "grub menu: three entries, the image's install, its custom partitioning and rescue" {
+test "grub menu: two entries, the image's install and its custom partitioning" {
     const g = try render(
         grubMenu,
         .{Menu{ .edition = .server, .testing = false, .version = "0.6" }},
     );
     defer testing.allocator.free(g);
-    // 03 sec. 1, D10.17 (H-34): the image's own edition only, then rescue, in that order.
+    // 03 sec. 1, D10.17 (H-34): the image's own edition only, in that order.
     const order = [_][]const u8{
         "menuentry 'Install Zethro OS server' {",
         "menuentry 'Install Zethro OS server (custom partitioning)' {",
-        "menuentry 'Rescue Zethro OS server' {",
     };
     var at: usize = 0;
     for (order) |o| {
         const i = std.mem.indexOfPos(u8, g, at, o) orelse return error.Missing;
         at = i + o.len;
     }
-    try testing.expectEqual(@as(usize, 3), std.mem.count(u8, g, "menuentry "));
+    try testing.expectEqual(@as(usize, 2), std.mem.count(u8, g, "menuentry "));
     try testing.expect(!has(g, "desktop"));
-    try testing.expect(has(g, "rescue/enable=true"));
+    try testing.expect(!has(g, "Rescue") and !has(g, "rescue/enable"));
     try testing.expect(!has(g, "priority=low"));
     // IN-18: the custom entry is the plain one's install with zethro/custom=true.
     try testing.expect(has(g, "auto=true preseed/file=/cdrom/preseed/zethro-server-uefi.cfg " ++
@@ -268,8 +267,8 @@ test "grub menu: the theme of 04 sec. 2.1 and the skin initrd on every graphical
     try testing.expect(has(g, "set theme=/boot/grub/zethro/theme.txt\n"));
     // IN-12: Debian's initrd first, the skin after it; the dark variant.
     const both = "    initrd /install.amd/gtk/initrd.gz /install.amd/gtk/zethro-skin.cpio\n";
-    try testing.expectEqual(@as(usize, 3), std.mem.count(u8, g, both));
-    try testing.expectEqual(@as(usize, 3), std.mem.count(u8, g, " theme=dark "));
+    try testing.expectEqual(@as(usize, 2), std.mem.count(u8, g, both));
+    try testing.expectEqual(@as(usize, 2), std.mem.count(u8, g, " theme=dark "));
     // IN-10: the test entry logs the debconf protocol; it runs the text frontend, no skin.
     const t = try render(
         grubMenu,
@@ -299,13 +298,12 @@ test "isolinux menu: BIOS recipe; the desktop image lists desktop only; the skin
     try testing.expect(!has(m, "Install Zethro OS server"));
     try testing.expect(has(m, "label entry1\n    menu label Install Zethro OS desktop " ++
         "(custom partitioning)\n"));
-    try testing.expect(has(m, "label entry2\n    menu label Rescue Zethro OS desktop\n"));
-    try testing.expect(!has(m, "label entry3"));
+    try testing.expect(!has(m, "Rescue") and !has(m, "label entry2"));
     try testing.expect(!has(m, "serial 0"));
     // 04 sec. 2.1: vesamenu with the skin's settings and the version in the title.
     try testing.expect(std.mem.startsWith(u8, m, "ui vesamenu.c32\ninclude zethro.cfg\n" ++
         "menu title Zethro OS 0.6\n"));
-    try testing.expectEqual(@as(usize, 3), std.mem.count(u8, m, "append initrd=" ++
+    try testing.expectEqual(@as(usize, 2), std.mem.count(u8, m, "append initrd=" ++
         "/install.amd/gtk/initrd.gz,/install.amd/gtk/zethro-skin.cpio "));
     const t = try render(
         isolinuxMenu,
@@ -335,7 +333,7 @@ test "test menus: the screens entry second, graphical with the skin, its own pre
     try testing.expect(first < screens and screens < product);
     try testing.expect(has(g, "preseed/file=/cdrom/preseed/zethro-server-uefi-screens.cfg "));
     const both = "    initrd /install.amd/gtk/initrd.gz /install.amd/gtk/zethro-skin.cpio\n";
-    try testing.expectEqual(@as(usize, 5), std.mem.count(u8, g, both));
+    try testing.expectEqual(@as(usize, 4), std.mem.count(u8, g, both));
     const m = try render(
         isolinuxMenu,
         .{Menu{ .edition = .server, .testing = true, .version = "0.8" }},

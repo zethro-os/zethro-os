@@ -799,7 +799,7 @@ Branched from `main` (decisions of the project owner, 2026-11-03).
 |---|---|
 | 1 | H-31, critical: the custom entries never propose over a partition that exists: the largest free space only, an EFI system partition that exists reused, `/boot` and the root made in the free space; under 20 GB a plain refusal; the passphrase asked before anything is written; a summary before the write that lists every partition to be created and says that no existing partition is changed (03 IN-18). |
 | 2 | The keep cell: a disk made before the install with a recovery partition, an EFI system partition, an NTFS-typed partition, a gap and a second recovery partition; after the install the four are as they were, the new partitions sit in the gap, the system boots (09 MX-20). |
-| 3 | H-34: each image shows its own edition's install and custom partitioning entries and rescue, one test per image (03 sec. 1). |
+| 3 | H-34: each image shows its own edition's install and custom partitioning entries, one test per image (03 sec. 1). |
 | 4 | H-30: the country step's short list: United States, Romania, Switzerland, the countries of Europe by name, other; one template, one test (03 IN-25). |
 | 5 | The text of the custom partitioning paragraph of the download page, shown to the project owner; no site change before the owner approves it. |
 

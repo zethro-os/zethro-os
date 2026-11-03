@@ -8,8 +8,10 @@
 
 zethro-custom-plain ::
 
-# IN-01: EFI system partition, 512 MiB, UEFI only.
-uefi: 538 538 538 free
+# IN-01: EFI system partition, 512 MiB, UEFI only. The least is 99 MB, since partman-auto
+# reuses an existing one only when it is at least the least (find_method of recipes.sh, V),
+# and a computer's own is often 100 MB (D10.17, H-31); a new one is made at 538 MB.
+uefi: 99 538 538 free
 	$iflabel{ gpt } $reusemethod{ } method{ efi } format{ } .
 
 # IN-01: BIOS boot partition for GRUB on a GPT disk, BIOS only.

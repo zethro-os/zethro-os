@@ -45,5 +45,6 @@ in-target dpkg-divert --package zethro-setup --divert /etc/os-release.debian \
 	--rename /etc/os-release
 cp /cdrom/zethro/os-release /target/etc/os-release
 
-# IN-16: on UEFI, the entry Zethro OS first in BootOrder (efiboot.sh).
+# IN-16: on UEFI, the entry Zethro OS first in BootOrder (efiboot.sh); IN-24: a quiet first boot.
 if [ -d /sys/firmware/efi ]; then sh /cdrom/preseed/efiboot.sh; fi
+sh /cdrom/preseed/cmdline.sh

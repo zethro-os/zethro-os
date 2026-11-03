@@ -90,6 +90,7 @@ pub fn settings(c: *step.Ctx, r: *Report) !void {
         if (!std.mem.eql(u8, std.mem.trimEnd(u8, out.stdout, "\n"), "masked"))
             try r.add(.fail, id, "{s} is not masked", .{u});
     }
+    try blueman(c, r);
     const timer = try c.run(&.{ "systemctl", "is-enabled", "sysstat-collect.timer" });
     if (!hardening.sysstatEnabled(try c.read(hardening.sysstat_default) orelse "") or
         !std.mem.eql(u8, std.mem.trimEnd(u8, timer.stdout, "\n"), "enabled"))
@@ -99,6 +100,29 @@ pub fn settings(c: *step.Ctx, r: *Report) !void {
         try r.add(.fail, id, "process accounting is off", .{});
     if (r.count(.fail) == before) try r.add(.ok, id, "every setting of 07 sec. 4 in effect", .{});
     try secureBoot(c, r);
+}
+
+/// LY-07, HD-18: no Blueman unit is enabled at boot, and on the desktop the mechanism is
+/// disabled rather than masked, so the bus activation of the Bluetooth settings still works.
+fn blueman(c: *step.Ctx, r: *Report) !void {
+    const id = "R-SEC-04";
+    const listed = try c.run(&.{
+        "systemctl", "list-unit-files", "--state=enabled", "--no-legend",
+    });
+    var lines = std.mem.splitScalar(u8, listed.stdout, '\n');
+    while (lines.next()) |line| {
+        if (!std.mem.startsWith(u8, line, "blueman")) continue;
+        const name = line[0 .. std.mem.indexOfScalar(u8, line, ' ') orelse line.len];
+        try r.add(.fail, id, "{s} is enabled at boot (LY-07)", .{name});
+    }
+    if (c.edition == .server) return;
+    for (hardening.disabled) |u| {
+        const out = try c.run(&.{ "systemctl", "is-enabled", u });
+        const state = std.mem.trimEnd(u8, out.stdout, "\n");
+        if (std.mem.eql(u8, state, "enabled")) continue; // reported by the listing above
+        if (!std.mem.eql(u8, state, "disabled"))
+            try r.add(.fail, id, "{s} is not disabled: {s} (LY-07)", .{ u, state });
+    }
 }
 
 /// HD-06: each `key = value` line of `body` equals `sysctl -n key`.
@@ -303,13 +327,13 @@ test "R-SEC-04: no Blueman unit enabled at boot; the mechanism disabled, not mas
     try t.fake.answer("systemctl is-enabled blueman-mechanism.service", "enabled\n");
     var f = report(t);
     try settings(&t.ctx, &f);
-    try testing.expect(f.has(.fail, "blueman-mechanism.service is enabled at boot"));
+    try testing.expect(f.has(.fail, "blueman-mechanism.service is enabled at boot (LY-07)"));
     // Masked would refuse the bus activation the person's Bluetooth settings rely on.
     try t.fake.answer("systemctl list-unit-files --state=enabled", "ssh.service enabled enabled\n");
     try t.fake.answer("systemctl is-enabled blueman-mechanism.service", "masked\n");
     var m = report(t);
     try settings(&t.ctx, &m);
-    try testing.expect(m.has(.fail, "blueman-mechanism.service is not disabled"));
+    try testing.expect(m.has(.fail, "blueman-mechanism.service is not disabled: masked (LY-07)"));
 }
 
 test "R-SEC-04: sysstat's timer disabled, as the guide relaxes it, fails" {

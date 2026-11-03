@@ -103,7 +103,15 @@ const pam_enable = [_][]const u8{
 };
 
 /// 07 sec. 4 Services: masked on every edition, and on the server alone.
-pub const masked_both = [_][]const u8{ "rpcbind.service", "rpcbind.socket", "nfs-common.service" };
+pub const masked_both = [_][]const u8{
+    "rpcbind.service", "rpcbind.socket",          "nfs-common.service",
+    // HD-18: zethro-update is the only updater; apt's own two timers never run.
+    "apt-daily.timer", "apt-daily-upgrade.timer",
+};
+/// LY-07: units of the desktop that Debian enables at boot and the system starts on demand
+/// instead: Blueman's mechanism, which D-Bus activates (`SystemdService=` of its bus file).
+/// Disabled, never masked, so the activation still works.
+pub const disabled = [_][]const u8{"blueman-mechanism.service"};
 pub const masked_server = [_][]const u8{
     "avahi-daemon.service", "avahi-daemon.socket", "cups.service", "cups.socket", "cups.path",
     "bluetooth.service",
@@ -126,12 +134,27 @@ fn pamEnabled(c: *step.Ctx) !bool {
     return true;
 }
 
+/// True when no unit of `disabled` is enabled (the server has none of them).
+fn bluemanDisabled(c: *step.Ctx) !bool {
+    if (c.edition == .server) return true;
+    for (disabled) |u| {
+        const out = try c.run(&.{ "systemctl", "is-enabled", u });
+        if (std.mem.eql(u8, std.mem.trimEnd(u8, out.stdout, "\n"), "enabled")) return false;
+    }
+    return true;
+}
+
+fn disableBlueman(c: *step.Ctx) !void {
+    if (c.edition == .server) return;
+    for (disabled) |u| _ = try c.must(&.{ "systemctl", "disable", u });
+}
+
 pub fn check(c: *step.Ctx) !bool {
     for (files) |m| if (!try step.current(c, m)) return false;
     if (!try pamEnabled(c)) return false;
     if (!try mounts.check(c)) return false;
     for (masks(c)) |u| if (!try isMasked(c, u)) return false;
-    return true;
+    return bluemanDisabled(c);
 }
 
 pub fn apply(c: *step.Ctx) !void {
@@ -147,6 +170,7 @@ pub fn apply(c: *step.Ctx) !void {
     for (masks(c)) |u| if (!try isMasked(c, u)) {
         _ = try c.must(&.{ "systemctl", "mask", "--now", u });
     };
+    if (!try bluemanDisabled(c)) try disableBlueman(c);
 }
 
 const testing = std.testing;

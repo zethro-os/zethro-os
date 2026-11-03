@@ -3,7 +3,7 @@
 //! Doctor checks of the security baseline so far (07-security, 09-testing sec. 5): R-SEC-01,
 //! the loaded ruleset equals the managed file with its local files, loaded in an empty
 //! network namespace and listed the same way, and no other firewall tool is installed
-//! (FW-03); R-SEC-03, the updates configuration and its timer; R-SEC-05, every socket that
+//! (FW-03); R-SEC-03, zethro-update the only updater (UP-01); R-SEC-05, every socket that
 //! listens on a non-loopback address is SSH or a DHCP client of systemd-networkd.
 
 const std = @import("std");
@@ -38,13 +38,22 @@ pub fn firewall(c: *step.Ctx, r: *Report) !void {
 pub fn updates(c: *step.Ctx, r: *Report) !void {
     const id = "R-SEC-03";
     const before = r.count(.fail);
-    const files = [_]step.Managed{ sec_step.unattended, sec_step.needrestart };
-    for (files) |m| if (!try step.current(c, m))
-        try r.add(.fail, id, "/{s} differs from 07-security sec. 3", .{m.path});
-    const timer = try c.run(&.{ "systemctl", "is-enabled", "apt-daily-upgrade.timer" });
-    if (!std.mem.eql(u8, std.mem.trimEnd(u8, timer.stdout, "\n"), "enabled"))
-        try r.add(.fail, id, "apt-daily-upgrade.timer is not enabled", .{});
-    if (r.count(.fail) == before) try r.add(.ok, id, "security updates daily, no reboot", .{});
+    if (!try step.current(c, sec_step.needrestart))
+        try r.add(.fail, id, "/{s} differs from 07-security sec. 3", .{sec_step.needrestart.path});
+    // UP-01: zethro-update is the only updater; unattended-upgrades is gone and apt's two
+    // timers are masked.
+    const query = [_][]const u8{ "dpkg-query", "-W", "-f=${db:Status-Status}" };
+    const pkg = try c.run(&(query ++ [_][]const u8{"unattended-upgrades"}));
+    if (pkg.ok and std.mem.eql(u8, pkg.stdout, "installed"))
+        try r.add(.fail, id, "unattended-upgrades is installed (UP-01)", .{});
+    for ([_][]const u8{ "apt-daily.timer", "apt-daily-upgrade.timer" }) |unit| {
+        const out = try c.run(&.{ "systemctl", "is-enabled", unit });
+        if (!std.mem.eql(u8, std.mem.trimEnd(u8, out.stdout, "\n"), "masked"))
+            try r.add(.fail, id, "{s} is not masked (UP-01)", .{unit});
+    }
+    if (try c.read("usr/bin/zethro-update") == null)
+        try r.add(.fail, id, "zethro-update is missing (UP-01)", .{});
+    if (r.count(.fail) == before) try r.add(.ok, id, "zethro-update the only updater", .{});
 }
 
 pub fn listeners(c: *step.Ctx, r: *Report) !void {
@@ -122,17 +131,17 @@ test "updates: zethro-update the only updater; unattended-upgrades or a timer fa
     try t.fake.answer("dpkg-query -W -f=${db:Status-Status} unattended-upgrades", "installed");
     var u = report(t);
     try updates(&t.ctx, &u);
-    try testing.expect(u.has(.fail, "unattended-upgrades is installed"));
+    try testing.expect(u.has(.fail, "unattended-upgrades is installed (UP-01)"));
     try t.fake.refuse("dpkg-query", "no packages found");
     try t.fake.answer("systemctl is-enabled apt-daily-upgrade.timer", "enabled\n");
     var f = report(t);
     try updates(&t.ctx, &f);
-    try testing.expect(f.has(.fail, "apt-daily-upgrade.timer is not masked"));
+    try testing.expect(f.has(.fail, "apt-daily-upgrade.timer is not masked (UP-01)"));
     try t.fake.answer("systemctl is-enabled apt-daily-upgrade.timer", "masked\n");
     try t.ctx.root.deleteFile(t.ctx.io, "usr/bin/zethro-update");
     var g = report(t);
     try updates(&t.ctx, &g);
-    try testing.expect(g.has(.fail, "zethro-update is missing"));
+    try testing.expect(g.has(.fail, "zethro-update is missing (UP-01)"));
 }
 
 const ss_ok =

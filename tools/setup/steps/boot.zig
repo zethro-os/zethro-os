@@ -154,12 +154,18 @@ test "a missing package theme is an error, not a silent skip" {
     try testing.expectError(error.ThemeMissing, check(&t.ctx));
 }
 
-test "HD-17: the installer writes the command line the drop-in names, so the first boot is quiet" {
+test "IN-24: the installer writes the command line the drop-in names, the first boot quiet" {
     const line = "GRUB_CMDLINE_LINUX_DEFAULT=\"quiet splash loglevel=3\"";
     try testing.expect(std.mem.indexOf(u8, dropin.body, line ++ "\n") != null);
+    const script = @embedFile("preseed_cmdline");
+    const write = std.mem.indexOf(u8, script, "'" ++ line ++ "'").?;
+    const file = std.mem.indexOf(u8, script, "/target/etc/default/grub.d/zethro-cmdline.cfg").?;
+    const update = std.mem.indexOf(u8, script, "in-target update-grub").?;
+    try testing.expect(write < file and file < update);
+    // The late command runs it, once, after the packages and on both firmwares.
     const late = @embedFile("preseed_late");
-    const write = std.mem.indexOf(u8, late, "'" ++ line ++ "'").?;
-    const file = std.mem.indexOf(u8, late, "/target/etc/default/grub.d/zethro-cmdline.cfg").?;
-    const update = std.mem.indexOf(u8, late, "in-target update-grub").?;
-    try testing.expect(file < update and write < update);
+    const call = "sh /cdrom/preseed/cmdline.sh\n";
+    try testing.expectEqual(@as(usize, 1), std.mem.count(u8, late, call));
+    try testing.expect(std.mem.indexOf(u8, late, "cmdline.sh").? >
+        std.mem.indexOf(u8, late, "dpkg -i").?);
 }

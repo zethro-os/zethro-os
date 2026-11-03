@@ -25,7 +25,6 @@ tzdata  # PK-11 R-BASE-01 02-base sec. 1 Time
 ca-certificates  # PK-11 R-SEC-08 verified HTTPS sources
 apt-transport-https  # PK-11 R-SEC-08 verified HTTPS sources
 gnupg  # PK-11 R-SEC-08 signature verification
-unattended-upgrades  # PK-11 R-SEC-03
 needrestart  # PK-11 R-SEC-03 07-security sec. 3 list mode
 lvm2  # PK-11 R-INST-05 02-base sec. 1 File system, ext4 on LVM
 cryptsetup  # PK-11 R-INST-05

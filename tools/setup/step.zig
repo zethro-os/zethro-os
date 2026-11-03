@@ -123,12 +123,12 @@ pub const Managed = struct {
     comment: Comment = .hash,
 };
 
-pub const Comment = enum { hash, xml, lua, slashes };
+pub const Comment = enum { hash, xml, lua, slashes, none }; // none: a binary, no header
 
 /// The managed-file header of ST-03, naming the local file of the same name.
 pub fn header(w: *Io.Writer, m: Managed) Io.Writer.Error!void {
     const open, const close = switch (m.comment) {
-        .hash => .{ "# ", "" },
+        .hash, .none => .{ "# ", "" }, // `text` writes no header for `none`
         .xml => .{ "<!-- ", " -->" },
         .lua => .{ "-- ", "" },
         .slashes => .{ "// ", "" },
@@ -142,7 +142,7 @@ pub fn header(w: *Io.Writer, m: Managed) Io.Writer.Error!void {
 /// The full text of `m`: header, then body.
 pub fn text(arena: std.mem.Allocator, m: Managed) ![]const u8 {
     var out: Io.Writer.Allocating = .init(arena);
-    try header(&out.writer, m);
+    if (m.comment != .none) try header(&out.writer, m);
     try out.writer.writeAll(m.body);
     return out.written();
 }

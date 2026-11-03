@@ -130,17 +130,40 @@ fn disk(c: *step.Ctx, r: *Report, lim: Limits) !void {
     }
     // R-BASE-03: the pool of a test image (IN-07) is a test artefact, not the installation.
     const pool = try poolBytes(c);
-    const mib = (bytes -| pool) >> 20;
-    const note = if (pool == 0) "" else try std.fmt.allocPrint(
+    // 03-installer IN-18: the swap of the encrypted custom layout is a file on the root; like
+    // the swap volume of the default entries it is not the installation's size.
+    const swap = swapFileBytes(try readProc(c, "proc/swaps") orelse "");
+    const mib = (bytes -| pool -| swap) >> 20;
+    const pool_note = if (pool == 0) "" else try std.fmt.allocPrint(
         c.arena,
         ", without the test pool of {d} MiB",
         .{pool >> 20},
+    );
+    const note = if (swap == 0) pool_note else try std.fmt.allocPrint(
+        c.arena,
+        "{s}, without the swap file of {d} MiB",
+        .{ pool_note, swap >> 20 },
     );
     if (mib > lim.disk_mib)
         return r.add(.fail, id, "disk in use {d} MiB, over {d} MiB{s}", .{
             mib, lim.disk_mib, note,
         });
     try r.add(.ok, id, "disk in use {d} MiB, within {d} MiB{s}", .{ mib, lim.disk_mib, note });
+}
+
+/// The bytes of the swap files of a `/proc/swaps` listing: the lines of type `file`, whose size
+/// is in KiB.
+fn swapFileBytes(text: []const u8) u64 {
+    var total: u64 = 0;
+    var lines = std.mem.splitScalar(u8, text, '\n');
+    _ = lines.next(); // the heading
+    while (lines.next()) |line| {
+        var f = std.mem.tokenizeAny(u8, line, " \t");
+        _ = f.next() orelse continue;
+        if (!std.mem.eql(u8, f.next() orelse continue, "file")) continue;
+        total += (std.fmt.parseUnsigned(u64, f.next() orelse continue, 10) catch continue) * 1024;
+    }
+    return total;
 }
 
 /// The bytes `/var/lib/zethro/pool` holds on its file system, 0 when there is none.

@@ -4,9 +4,9 @@
 //! and 3, R-SEC-01, R-SEC-03; ST-10): the nftables ruleset in `/etc/nftables.d/zethro.nft`
 //! with the local chain fed by `/etc/zethro/local/nftables*.conf` (FW-01), loaded by
 //! `nftables.service` through a drop-in, so Debian's `/etc/nftables.conf` stays as shipped
-//! (STANDARD CF-04), and the service enabled and loaded; unattended-upgrades limited to
-//! Debian's security origin, daily, with unused dependencies removed and no reboot;
-//! needrestart in list mode; and the hardening settings of sec. 4 (`hardening.zig`, D05.1).
+//! (STANDARD CF-04), and the service enabled and loaded; needrestart in list mode, the old
+//! unattended-upgrades file removed (UP-01: zethro-update is the only updater); and the
+//! hardening settings of sec. 4 (`hardening.zig`, D05.1).
 //!
 //! Invariants: the ruleset is loaded only after `nft -c` accepted the new file (ST-02); a
 //! rejected file leaves the running ruleset and the old file.
@@ -31,12 +31,8 @@ pub const unit_dropin: step.Managed = .{
     .rule = "FW-01",
     .body = step.body(@embedFile("conf_nftables_dropin")),
 };
-pub const unattended: step.Managed = .{
-    .path = "etc/apt/apt.conf.d/52-zethro-unattended-upgrades",
-    .rule = "R-SEC-03",
-    .body = step.body(@embedFile("conf_unattended")),
-    .validate = aptConfig,
-};
+/// UP-01: the file of 1.0 and 1.0.1, when unattended-upgrades was the updater; removed.
+pub const obsolete_unattended = "etc/apt/apt.conf.d/52-zethro-unattended-upgrades";
 pub const needrestart: step.Managed = .{
     .path = "etc/needrestart/conf.d/50-zethro.conf",
     .rule = "R-SEC-03",
@@ -44,22 +40,27 @@ pub const needrestart: step.Managed = .{
     .validate = perlCheck,
 };
 
-const files = [_]step.Managed{ nftables, unit_dropin, unattended, needrestart };
+const files = [_]step.Managed{ nftables, unit_dropin, needrestart };
 
 fn nftCheck(c: *step.Ctx, candidate: []const u8) anyerror![]const []const u8 {
     return c.arena.dupe([]const u8, &.{ "nft", "-c", "-f", candidate });
-}
-
-fn aptConfig(c: *step.Ctx, candidate: []const u8) anyerror![]const []const u8 {
-    return c.arena.dupe([]const u8, &.{ "apt-config", "-c", candidate, "dump" });
 }
 
 fn perlCheck(c: *step.Ctx, candidate: []const u8) anyerror![]const []const u8 {
     return c.arena.dupe([]const u8, &.{ "perl", "-c", candidate });
 }
 
+/// UP-01: deletes the old unattended-upgrades file; nothing to do when it is gone.
+fn removeObsolete(c: *step.Ctx) !void {
+    c.root.deleteFile(c.io, obsolete_unattended) catch |err| switch (err) {
+        error.FileNotFound => {},
+        else => return err,
+    };
+}
+
 pub fn check(c: *step.Ctx) !bool {
     for (files) |m| if (!try step.current(c, m)) return false;
+    if (try c.read(obsolete_unattended) != null) return false;
     if (!try hardening.check(c)) return false;
     const enabled = try c.run(&.{ "systemctl", "is-enabled", "nftables.service" });
     const active = try c.run(&.{ "systemctl", "is-active", "nftables.service" });
@@ -69,6 +70,7 @@ pub fn check(c: *step.Ctx) !bool {
 
 pub fn apply(c: *step.Ctx) !void {
     for (files) |m| if (!try step.current(c, m)) try step.install(c, m);
+    try removeObsolete(c);
     // The drop-in takes effect for systemd only after a reload of its configuration.
     _ = try c.must(&.{ "systemctl", "daemon-reload" });
     _ = try c.must(&.{ "systemctl", "enable", "nftables.service" });
@@ -161,16 +163,19 @@ test "drop-in: Debian's ExecStart and ExecReload cleared, both load the Zethro r
     try testing.expect(cleared[0] and cleared[1] and set[0] and set[1]);
 }
 
-test "unattended-upgrades: the security origin alone, daily, unused dependencies, no reboot" {
-    const u = unattended.body;
-    try testing.expect(has(u, "#clear Unattended-Upgrade::Origins-Pattern;"));
-    const origin = "origin=Debian,codename=${distro_codename}-security,label=Debian-Security";
-    try testing.expect(has(u, origin));
-    try testing.expect(has(u, "Unattended-Upgrade::Remove-Unused-Dependencies \"true\";"));
-    try testing.expect(has(u, "Unattended-Upgrade::Automatic-Reboot \"false\";"));
-    try testing.expect(has(u, "APT::Periodic::Update-Package-Lists \"1\";"));
-    try testing.expect(has(u, "APT::Periodic::Unattended-Upgrade \"1\";"));
+test "UP-01: unattended-upgrades is on neither list; needrestart lists; the old file goes" {
+    try testing.expect(!has(@embedFile("list_server"), "unattended-upgrades"));
+    try testing.expect(!has(@embedFile("list_desktop"), "unattended-upgrades"));
     try testing.expect(has(needrestart.body, "$nrconf{restart} = 'l';"));
+    var t = try fake.Root.init();
+    defer t.deinit();
+    try t.write(obsolete_unattended, "APT::Periodic::Unattended-Upgrade \"1\";\n");
+    try t.write("etc/group", "proc:x:996:\n");
+    try testing.expect(!try check(&t.ctx));
+    try removeObsolete(&t.ctx);
+    try testing.expect(try t.ctx.read(obsolete_unattended) == null);
+    // Nothing to remove the second time.
+    try removeObsolete(&t.ctx);
 }
 
 /// The state the hardening part finds once done: the proc group, the PAM lines, the masks.
@@ -190,7 +195,6 @@ test "apply: each file checked by its consumer, then nftables enabled and loaded
     try testing.expect(!try check(&t.ctx));
     try apply(&t.ctx);
     try testing.expect(t.fake.called("nft -c -f "));
-    try testing.expect(t.fake.called("apt-config -c "));
     try testing.expect(t.fake.called("perl -c "));
     try testing.expect(try t.ctx.read(unit_dropin.path) != null);
     // CF-04: Debian's /etc/nftables.conf is not written.

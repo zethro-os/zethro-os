@@ -1,6 +1,6 @@
 # Zethro OS Execution Plan
 
-Revision 72, 2026-11-02. Location: `docs/execution_plan.md`.
+Revision 73, 2026-11-03. Location: `docs/execution_plan.md`.
 
 The order in which Zethro OS is built and how each piece is checked and accepted. The
 working rules, the secure coding checklist and the test method are those of the Zethro
@@ -50,6 +50,7 @@ kernel project, kept as they are; this document restates what the distribution n
 | D10.13 | 1.0.2 | `zethro-verify`: a dependency-free verifier of a release, a package of its own, run by `release-verify` | S | `review` |
 | D10.14 | 1.0.2 | The verifier published beside the images, covered by the release signature | S | `in progress` |
 | D10.15 | 1.0.2 | apt upgrade from a real 1.0.1 to the current tree, proven in the matrix | S | `in progress` |
+| D10.16 | 1.0.2 | The test host's findings H-26 to H-29 and the menu icon: the icon, Blueman's mechanism, a quiet first boot, one updater | S | `review` |
 | D20.x | 2.0 | Live installer; Core preinstalled; kernel editions | - | `planned` |
 
 Size: S small, M medium, L large, from the scope (`docs/PROCESS.md` rule 14). The next increment
@@ -759,6 +760,29 @@ firewall are checked unchanged.
 |---|
 | T: unit tests; the quick matrix; the full matrix from a fresh clone |
 
+### D10.16 Findings H-26 to H-29 and the menu icon (1.0.2)
+
+Branched from `main` (decisions of the project owner, 2026-11-03).
+
+| Field | Content |
+|---|---|
+| Read | 04 LY-07, LY-11; 07 sec. 3, HD-17; 03 ST-15; 02 PK-11; 09 sec. 3, sec. 5 |
+| Files | 02, 03, 04, 07, 09, 01, the plan, `tests/hardware.md`, the administrator guide, `README.md`, `SECURITY.md`; `conf/icons/`, `conf/xfce/whiskermenu-7.conf`, `conf/packages/server.list`, `conf/preseed/` (`late.sh`, `cmdline.sh`), `conf/unattended-upgrades/`; `tools/setup/step.zig`, `steps/{desktop,icons,hardening,security,boot}.zig`, `tools/doctor/` (`checks/hardening.zig`, `checks/security.zig`, `table.zig`), `tools/image_build.zig`, `build_data.zig`; `tests/matrix/parts/forbids.part` |
+| Closes | - |
+| Security | SC-05, SC-10 |
+
+| # | Task |
+|---|---|
+| 1 | The menu icon: `zethro-menu` in hicolor, seven PNG sizes and the SVG, managed files of the step `desktop`; the Whisker button names it, no text; one test that the files are in the step's list and the panel's file names the icon (04 LY-11). |
+| 2 | H-27: `blueman-mechanism.service` disabled at boot, never masked; one doctor check that no Blueman unit is enabled at boot (04 LY-07; 07 HD-18). |
+| 3 | H-28: the late command writes `quiet splash loglevel=3` at install and runs `update-grub`; every cell forbids a unit line on the console (03 IN-24; 09 sec. 3). |
+| 4 | H-29: `unattended-upgrades` leaves both editions, apt's two timers masked, the rule written in the spec; one doctor check that `zethro-update` is the only updater (07 UP-01). |
+| 5 | H-26: the checklist records the fixed 2 GiB swap inside the encrypted volume; no change, sizing by the memory a later row. |
+
+| Evidence |
+|---|
+| T: unit tests; the quick matrix; the full matrix from a fresh clone |
+
 ### D20.x Release 2.0
 
 Live image with Calamares (R-INST-06), the Zethro Core preinstalled (R-RT-03), tuned
@@ -855,3 +879,4 @@ own plan exists.
 | 70 | 2026-11-02 | D10.12 merged, its eight decisions recorded; D10.13 in review: `zethro-verify`, a package of its own, with `--help`, on both editions (decisions of the project owner); the full matrix on the branch (`evidence/D10.13.md`) |
 | 71 | 2026-11-02 | D10.14 opened: the verifier published beside the images and covered by the release signature |
 | 72 | 2026-11-02 | D10.15 opened: the upgrade from a real 1.0.1 in the matrix |
+| 73 | 2026-11-03 | D10.16 opened: the menu icon and the findings H-26 to H-29 of the test host (decisions of the project owner) |

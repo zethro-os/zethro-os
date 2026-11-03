@@ -129,6 +129,9 @@ over QMP: one to three QEMU key names joined by `-`, such as `meta_l-l` for Supe
 
  Built-in forbids: `error:`,
 `failed`, `Traceback`, `segfault`, `apparmor="DENIED"` outside `tests/apparmor-allowed.list`.
+Every cell also forbids `[  OK  ]`, the line systemd prints for a unit when the console is not
+quiet, so the first boot shows stage 2's own lines alone (03-installer IN-24, 07-security HD-17;
+D10.16).
 
 The runner is `tools/matrix.zig`: starts QEMU with an argument vector, a private copy of the
 firmware variables, a fresh disk, the image on a virtual CD, the serial console on a pipe, and
@@ -194,7 +197,10 @@ graphical session has been idle, also the CPU of every other process over 10 sec
 most 2 percent (04 sec. 4), a process above it named by its pid, its name and its command
 line (`/proc/<pid>/cmdline`, its arguments joined by spaces, at most 200 bytes), so a failure
 names the script and the script is fixed, not the check; without a session the desktop's
-idle figures are reported as not measured. R-RT-01 (from D10.1): cgroups v2
+idle figures are reported as not measured. R-SEC-03 (UP-01): `unattended-upgrades` not
+installed, `apt-daily.timer` and `apt-daily-upgrade.timer` masked, `zethro-update` present, so
+that it is the only updater; R-SEC-04 also fails on any enabled unit of Blueman and, on the
+desktop, on a mechanism not `disabled` (07 HD-18). R-RT-01 (from D10.1): cgroups v2
 (`/sys/fs/cgroup` of type `cgroup2` in `/proc/mounts`, its
 `cgroup.controllers` naming `cpu`, `memory`, `io` and `pids`), Landlock among the active
 security modules (`/sys/kernel/security/lsm`), seccomp filters (`/proc/sys/kernel/seccomp/
@@ -311,3 +317,4 @@ verified by the screenshot cells (04 ID-03). R-INST-01 is verified by the matrix
 | 45 | 2026-11-02 | MX-18: the boot order checked after a real reboot, every UEFI fresh cell (D10.12 item 2, decision of the project owner) |
 | 46 | 2026-11-02 | Sec. 4: the checklist's items H-14 to H-25 (D10.12 item 11, decision of the project owner) |
 | 47 | 2026-11-02 | MX-12: the previous release `v1.0.1`, the tree at its test version; MX-19: the upgrade keeps the answers, the local files and the firewall (D10.15, builder decisions) |
+| 48 | 2026-11-03 | Sec. 3: every cell forbids `[  OK  ]`; sec. 5: R-SEC-03 the one updater, R-SEC-04 Blueman (D10.16, decisions of the project owner) |

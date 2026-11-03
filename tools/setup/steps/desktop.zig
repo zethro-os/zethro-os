@@ -15,6 +15,8 @@ const std = @import("std");
 const step = @import("../step.zig");
 /// ST-15: the boot part of the step.
 pub const boot = @import("boot.zig");
+/// LY-11: the menu button's icon.
+pub const icons = @import("icons.zig");
 
 pub const step_def: step.Step = .{ .name = "desktop", .check = check, .apply = apply };
 
@@ -75,7 +77,7 @@ const skel_desktop = seed("xfce4-desktop.xml", @embedFile("conf_xfce_desktop"));
 pub const files = [_]step.Managed{
     panel,      xfwm4,      shortcuts,      desktop,      xsession, wallpaper, lightdm, blueman,
     skel_panel, skel_xfwm4, skel_shortcuts, skel_desktop, whisker,
-};
+} ++ icons.files;
 
 fn xml(comptime path: []const u8, comptime file: []const u8) step.Managed {
     return .{ .path = path, .rule = "LY-01", .body = step.body(file), .comment = .xml };
@@ -93,12 +95,21 @@ pub fn check(c: *step.Ctx) !bool {
 
 pub fn apply(c: *step.Ctx) !void {
     if (c.edition == .server) return;
-    for (files) |m| if (!try step.current(c, m)) try step.install(c, m);
+    var icons_changed = false;
+    for (files) |m| if (!try step.current(c, m)) {
+        try step.install(c, m);
+        icons_changed = icons_changed or icons.isIcon(m);
+    };
+    // LY-11: a cache older than the new files would hide them; a failure leaves GTK to look
+    // in the directories, which it does when the cache is stale.
+    if (icons_changed)
+        _ = try c.run(&.{ "gtk-update-icon-cache", "-q", "-f", "-t", "/usr/share/icons/hicolor" });
     try boot.apply(c);
 }
 
 test {
     _ = boot;
+    _ = icons;
 }
 
 const testing = std.testing;
@@ -224,11 +235,11 @@ test "LY-09: /etc/skel seeded with the layout, the panel as its channel file" {
     }
 }
 
-test "LY-11: the menu button shows the Zethro mark, 24 px, the title hidden" {
+test "LY-11: the menu button shows the icon zethro-menu by name, no title" {
     try testing.expectEqualStrings("etc/xdg/zethro/xfce4/panel/whiskermenu-7.rc", whisker.path);
     try testing.expectEqualStrings("LY-11", whisker.rule);
-    const icon = "button-icon=/usr/share/zethro/theme/mark/zethro-mark-24.png\n";
-    try testing.expect(has(whisker.body, icon));
+    try testing.expect(has(whisker.body, "button-icon=zethro-menu\n"));
+    try testing.expect(!has(whisker.body, "/usr/share/zethro/theme/mark"));
     try testing.expect(has(whisker.body, "button-icon-visible=true\n"));
     try testing.expect(has(whisker.body, "button-title-visible=false\n"));
     try testing.expect(has(whisker.body, "[General]\n"));

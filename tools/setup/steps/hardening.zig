@@ -103,7 +103,15 @@ const pam_enable = [_][]const u8{
 };
 
 /// 07 sec. 4 Services: masked on every edition, and on the server alone.
-pub const masked_both = [_][]const u8{ "rpcbind.service", "rpcbind.socket", "nfs-common.service" };
+pub const masked_both = [_][]const u8{
+    "rpcbind.service", "rpcbind.socket",          "nfs-common.service",
+    // HD-18: zethro-update is the only updater; apt's own two timers never run.
+    "apt-daily.timer", "apt-daily-upgrade.timer",
+};
+/// LY-07: units of the desktop that Debian enables at boot and the system starts on demand
+/// instead: Blueman's mechanism, which D-Bus activates (`SystemdService=` of its bus file).
+/// Disabled, never masked, so the activation still works.
+pub const disabled = [_][]const u8{"blueman-mechanism.service"};
 pub const masked_server = [_][]const u8{
     "avahi-daemon.service", "avahi-daemon.socket", "cups.service", "cups.socket", "cups.path",
     "bluetooth.service",
@@ -126,12 +134,27 @@ fn pamEnabled(c: *step.Ctx) !bool {
     return true;
 }
 
+/// True when no unit of `disabled` is enabled (the server has none of them).
+fn bluemanDisabled(c: *step.Ctx) !bool {
+    if (c.edition == .server) return true;
+    for (disabled) |u| {
+        const out = try c.run(&.{ "systemctl", "is-enabled", u });
+        if (std.mem.eql(u8, std.mem.trimEnd(u8, out.stdout, "\n"), "enabled")) return false;
+    }
+    return true;
+}
+
+fn disableBlueman(c: *step.Ctx) !void {
+    if (c.edition == .server) return;
+    for (disabled) |u| _ = try c.must(&.{ "systemctl", "disable", u });
+}
+
 pub fn check(c: *step.Ctx) !bool {
     for (files) |m| if (!try step.current(c, m)) return false;
     if (!try pamEnabled(c)) return false;
     if (!try mounts.check(c)) return false;
     for (masks(c)) |u| if (!try isMasked(c, u)) return false;
-    return true;
+    return bluemanDisabled(c);
 }
 
 pub fn apply(c: *step.Ctx) !void {
@@ -147,6 +170,7 @@ pub fn apply(c: *step.Ctx) !void {
     for (masks(c)) |u| if (!try isMasked(c, u)) {
         _ = try c.must(&.{ "systemctl", "mask", "--now", u });
     };
+    if (!try bluemanDisabled(c)) try disableBlueman(c);
 }
 
 const testing = std.testing;
@@ -299,4 +323,29 @@ test "an fstab findmnt rejects stays as it was" {
     try testing.expectError(error.Invalid, apply(&t.ctx));
     const root = "UUID=1 / ext4 errors=remount-ro 0 1\n";
     try testing.expectEqualStrings(root, (try t.ctx.read(mounts.fstab)).?);
+}
+
+test "HD-18: apt's two timers are masked on both editions; the updater is zethro-update alone" {
+    for ([_][]const u8{ "apt-daily.timer", "apt-daily-upgrade.timer" }) |u| {
+        var n: usize = 0;
+        for (masked_both) |m| n += @intFromBool(std.mem.eql(u8, m, u));
+        try testing.expectEqual(@as(usize, 1), n);
+    }
+}
+
+test "LY-07: Blueman's mechanism is disabled at boot on the desktop, left to its bus activation" {
+    var t = try fake.Root.init();
+    defer t.deinit();
+    t.ctx.edition = .desktop;
+    try testing.expectEqualStrings("blueman-mechanism.service", disabled[0]);
+    try t.fake.answer("systemctl is-enabled blueman-mechanism.service", "enabled\n");
+    try testing.expect(!try bluemanDisabled(&t.ctx));
+    try disableBlueman(&t.ctx);
+    try testing.expect(t.fake.called("systemctl disable blueman-mechanism.service"));
+    try testing.expect(!t.fake.called("systemctl mask blueman"));
+    try t.fake.answer("systemctl is-enabled blueman-mechanism.service", "disabled\n");
+    try testing.expect(try bluemanDisabled(&t.ctx));
+    // The server has no Blueman: nothing to disable.
+    t.ctx.edition = .server;
+    try testing.expect(try bluemanDisabled(&t.ctx));
 }

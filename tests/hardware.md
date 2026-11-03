@@ -32,10 +32,14 @@ and the machine's model.
 | H-19 | The desktop's idle memory 60 seconds after login, measured with the doctor, on each machine: the figure is written in the results; the doctor's line `within 1300 MiB (hardware)` | R-BASE-03 |
 | H-20 | `time sudo zethro-doctor` under 3 seconds; `sudo zethro-doctor --full` builds the examples | 09 sec. 5 |
 | H-21 | As a user, `swapon --show` and `ip -br a` run by name | 05 ED-04 |
-| H-22 | The top bar has no `XXX` item; the menu button shows the Zethro OS mark at 24 px and, on hover, an accent ring (the button's widget name `whiskermenu-button` is to be confirmed) | 04 LY-11 |
+| H-22 | The top bar has no `XXX` item; the menu button shows the icon `zethro-menu`, without text, and, on hover, an accent ring (the button's widget name `whiskermenu-button` is to be confirmed) | 04 LY-11 |
 | H-23 | `Go Back` at questions 4, 5, the passphrase and 6 returns to the question before; at question 4 it asks it again; `Go Back` in Debian's own questions and the menu it leads to are written down | 03 IN-22 |
 | H-24 | The kernel's warnings at boot are listed as expected when they name the firmware (ACPI, DMI, BIOS tables) or the Wi-Fi driver and its firmware, and none names a Zethro file or service | D10.12 item 11 |
 | H-25 | The custom partitioning entries: the encryption answer no (the rest of the drive free), yes with `Configure encrypted volumes` and `/` placed by hand, and the refusal with `/boot` deleted, before the passphrase; each drive's model, bus and size on the disk question, the stick left out; speech by `speakup.synth=soft`; the main menu's title | 03 IN-17, IN-18, IN-19 |
+| H-26 | Swap, as installed: `swapon --show` lists one volume of 2 GiB inside the encrypted volume (a fixed size in every install; sizing by the memory is a later row, no change in D10.16); the person writes down the size the machine would want | 03 IN-01, D10.16 |
+| H-27 | After a boot with Bluetooth in use or not: `systemctl is-enabled blueman-mechanism.service` says `disabled`; the Bluetooth settings still start the mechanism on demand and pair a device; `zethro-doctor` is clean | 04 LY-07, 07 HD-18 |
+| H-28 | The first boot after the install, from the firmware's boot menu to stage 2's last line, shows no unit lines, no kernel text and no splash-less console; stage 2 prints only its own lines | 07 HD-17, 03 IN-24 |
+| H-29 | `systemctl list-timers` shows neither `apt-daily.timer` nor `apt-daily-upgrade.timer`; `dpkg -l unattended-upgrades` finds nothing; `zethro-update` is the one updater and `zethro-doctor` says so | 07 UP-01 |
 
 ## Results
 

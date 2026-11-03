@@ -312,8 +312,9 @@ refused with its line, and the running configuration stays.
 
 ## Updates
 
-Debian's security updates install every day, unattended, as do those of the `zethro`
-repository. To move the system to the current Zethro release:
+`zethro-update` is the only updater: nothing installs updates by itself, and Debian's own
+timers (`apt-daily`) are masked. Run it to install Debian's security updates and to move the
+system to the current Zethro release:
 
 ```
 $ sudo zethro-update

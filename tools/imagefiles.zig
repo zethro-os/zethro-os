@@ -104,8 +104,10 @@ pub fn preseed(
     try w.writeAll(common);
     try w.print("\n# Edition {t}: written by tools/image.zig (IN-02, IN-03).\n", .{edition});
     // IN-19: the title's templates, before any screen.
+    // IN-25 (D10.17, H-30): the short list of the country step, with the title.
     try w.writeAll("d-i preseed/early_command string debconf-loadtemplate debian-installer " ++
-        "/cdrom/preseed/title.templates\n");
+        "/cdrom/preseed/title.templates && debconf-loadtemplate debian-installer " ++
+        "/cdrom/preseed/country.templates\n");
     try w.writeAll("d-i pkgsel/include string");
     for (install) |name| try w.print(" {s}", .{name});
     for (boot) |name| try w.print(" {s}", .{name});
@@ -203,21 +205,24 @@ const Entry = union(enum) {
     testing: Edition,
     screens: Edition,
     custom_screens: Edition,
+    custom_testing: Edition,
     install: Edition,
     custom: Edition,
+    rescue: Edition,
 };
 
-/// The menu in order: the test, screens and custom screens entries first in test images,
-/// then the four of 03-installer sec. 1, desktop, server, and each with custom partitioning.
+/// The menu in order: the test, screens, custom screens and custom test entries first in test
+/// images, then the three of the image's own edition, 03-installer sec. 1 (D10.17, H-34): its
+/// install, its install with custom partitioning, and rescue.
 fn menuEntries(menu: Menu) [7]?Entry {
     return .{
         if (menu.testing) .{ .testing = menu.edition } else null,
         if (menu.testing) .{ .screens = menu.edition } else null,
         if (menu.testing) .{ .custom_screens = menu.edition } else null,
-        .{ .install = .desktop },
-        .{ .install = .server },
-        .{ .custom = .desktop },
-        .{ .custom = .server },
+        if (menu.testing) .{ .custom_testing = menu.edition } else null,
+        .{ .install = menu.edition },
+        .{ .custom = menu.edition },
+        .{ .rescue = menu.edition },
     };
 }
 
@@ -226,15 +231,20 @@ pub fn title(w: *Io.Writer, e: Entry) !void {
         .testing => |ed| try w.print("Install Zethro OS {t}, unattended test", .{ed}),
         .screens => |ed| try w.print("Install Zethro OS {t}, screens", .{ed}),
         .custom_screens => |ed| try w.print("Install Zethro OS {t}, custom screens", .{ed}),
+        .custom_testing => |ed| try w.print(
+            "Install Zethro OS {t}, custom partitioning, unattended test",
+            .{ed},
+        ),
         .install => |ed| try w.print("Install Zethro OS {t}", .{ed}),
         .custom => |ed| try w.print("Install Zethro OS {t} (custom partitioning)", .{ed}),
+        .rescue => |ed| try w.print("Rescue Zethro OS {t}", .{ed}),
     }
 }
 
 /// The initrds of an entry, joined by `sep`: the text installer for the test entry, the
 /// graphical one with the skin after it for the rest (IN-12).
 pub fn initrd(w: *Io.Writer, e: Entry, sep: []const u8) !void {
-    if (e == .testing) return w.writeAll("/install.amd/initrd.gz");
+    if (e == .testing or e == .custom_testing) return w.writeAll("/install.amd/initrd.gz");
     try w.print("{s}{s}{s}", .{ gtk_initrd, sep, skin_initrd });
 }
 
@@ -247,6 +257,13 @@ fn options(w: *Io.Writer, e: Entry, recipe: []const u8) !void {
             "preseed/file=/cdrom/preseed/zethro-{t}-{s}-test.cfg {s}{s}.recipe {s}",
             .{ ed, recipe, recipe_file, recipe, test_options },
         ),
+        .custom_testing => |ed| try w.print(
+            "preseed/file=/cdrom/preseed/zethro-{t}-{s}-test.cfg {s}{s}.recipe " ++
+                "zethro/custom=true {s}",
+            .{ ed, recipe, recipe_file, recipe, test_options },
+        ),
+        // D10.17, H-34: Debian's rescue mode, in the image's skin; it installs nothing.
+        .rescue => try w.writeAll("rescue/enable=true theme=dark vga=788 --- quiet"),
         .install => |ed| try w.print(
             "auto=true preseed/file=/cdrom/preseed/zethro-{t}-{s}.cfg {s}{s}.recipe " ++
                 "theme=dark vga=788 --- quiet",

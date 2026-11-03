@@ -171,7 +171,7 @@ fn cellRun(c: *Ctx, cell: cells.Cell, index: usize, out: []const u8, repo: []con
     const keys = files.keys;
     const timeout: []const u8 = switch (cell.path) {
         .fresh => if (cell.edition == .desktop) "2400" else "1500",
-        .previous, .update => "2400",
+        .previous, .update, .keep => "2400",
         .screens, .custom => "900",
         .options => "2400",
     };
@@ -186,7 +186,7 @@ fn cellRun(c: *Ctx, cell: cells.Cell, index: usize, out: []const u8, repo: []con
         "--firmware", @tagName(cell.firmware),
         "--cpus",     "4",
         "--memory",   b.fmt("{d}", .{cell.memoryMib()}),
-        "--disk",     "16",
+        "--disk",     if (cell.path == .keep) "40" else "16",
         "--out",      out,
         "--key",      b.fmt("{s}/id_ed25519", .{keys}),
         "--timeout",  timeout,
@@ -204,6 +204,8 @@ fn cellRun(c: *Ctx, cell: cells.Cell, index: usize, out: []const u8, repo: []con
     // MX-16: a second empty disk, so the installer lists two units.
     if (cell.path == .screens or cell.path == .custom) run.addArgs(&.{ "--disks", "2" });
     if (cell.path == .options) run.addArgs(&.{ "--usb", "xhci" });
+    // MX-20: the first disk is made before the install, with other systems on it.
+    if (cell.path == .keep) run.addArgs(&.{ "--keep", "yes" });
     if (c.serve_install == null) c.serve_install = &b.addInstallArtifact(c.t.serve, .{}).step;
     run.step.dependOn(c.serve_install.?);
     run.has_side_effects = true;

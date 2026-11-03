@@ -1,9 +1,10 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 George Vasilache <george@zethro.pro>
 # Recipe of the custom partitioning entries when question 4 is no (03-installer IN-01, IN-18),
-# in partman-auto's recipe format, as conf/preseed/partman.recipe: the EFI system partition or
-# the BIOS boot partition and /boot of IN-01, outside LVM; the rest of the unit left free for
-# the user to place /. tools/partman_custom_test.zig tests it, 16 GiB to 8 TiB.
+# in partman-auto's recipe format, as conf/preseed/partman.recipe, run on the largest free
+# space of the units, never over a partition that exists: the EFI system partition, reused when
+# one exists, or the BIOS boot partition, and /boot of IN-01; swap of 2 GiB and /, the rest of
+# the free space. tools/partman_custom_test.zig tests it, 20 GiB to 8 TiB.
 
 zethro-custom-plain ::
 
@@ -19,3 +20,12 @@ bios: 1 1 1 free
 1074 1074 1074 ext4
 	method{ format } format{ }
 	use_filesystem{ } filesystem{ ext4 } mountpoint{ /boot } .
+
+# IN-18: swap, 2 GiB, as in the default entries (IN-01).
+2148 2148 2148 linux-swap
+	method{ swap } format{ } .
+
+# IN-18: / takes the rest of the free space.
+8000 10000 -1 ext4
+	method{ format } format{ }
+	use_filesystem{ } filesystem{ ext4 } mountpoint{ / } .

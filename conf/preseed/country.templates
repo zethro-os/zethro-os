@@ -1,0 +1,27 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 George Vasilache <george@zethro.pro>
+# 03-installer IN-25 (STANDARD LG-02): the short list of the country step for English, loaded
+# by preseed/early_command into the installer's debconf database before the language is
+# asked, over Debian's `localechooser/shortlist/en` (localechooser 2.x, V: the template
+# localechooser registers as `localechooser/shortlist` for a language in /etc/shortlists).
+# The order is the project owner's (D10.17, H-30): United States, Romania, Switzerland, the
+# countries of Europe of Debian's `localechooser/countrylist/Europe` by name, then other.
+# Names in plain ASCII.
+
+Template: localechooser/shortlist/en
+Type: select
+Choices-C: US, RO, CH, AX, AL, AD, AM, AT, AZ, BY, BE, BA, BG, HR, CY, CZ, DK, EE, FO, FI, FR,
+ GE, DE, GI, GR, GL, GG, VA, HU, IS, IE, IM, IT, JE, LV, LI, LT, LU, MT, MD, MC, ME,
+ NL, MK, NO, PL, PT, RU, SM, RS, SK, SI, ES, SJ, SE, UA, GB, other
+Choices: United States, Romania, Switzerland, Aland Islands, Albania, Andorra, Armenia,
+ Austria, Azerbaijan, Belarus, Belgium, Bosnia and Herzegovina, Bulgaria, Croatia,
+ Cyprus, Czechia, Denmark, Estonia, Faroe Islands, Finland, France, Georgia, Germany,
+ Gibraltar, Greece, Greenland, Guernsey, Holy See (Vatican City State), Hungary,
+ Iceland, Ireland, Isle of Man, Italy, Jersey, Latvia, Liechtenstein, Lithuania,
+ Luxembourg, Malta, Moldova, Monaco, Montenegro, Netherlands, North Macedonia, Norway,
+ Poland, Portugal, Russian Federation, San Marino, Serbia, Slovakia, Slovenia, Spain,
+ Svalbard and Jan Mayen, Sweden, Ukraine, United Kingdom, other
+Description: ${TXT1}
+ ${TXT2}
+ .
+ ${TXT3}

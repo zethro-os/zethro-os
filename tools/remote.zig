@@ -32,6 +32,8 @@ pub fn command(check: expect.Check) []const []const u8 {
         .versions => &.{versions_list},
         .keepsave => &.{keep_save},
         .keepverify => &.{keep_verify},
+        // MX-20: the check is the host's (`layout.zig`); nothing runs in the guest.
+        .layout => &.{"true"},
         // 09-testing MX-09: the arguments the test sudoers entry names, word for word.
         .repo => &.{
             "sudo",                                                        "-n",

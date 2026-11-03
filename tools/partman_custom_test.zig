@@ -60,6 +60,16 @@ fn expectCustom(kind: Kind, firmware: partman.Firmware, disk_bytes: u64) !void {
     }
 }
 
+test "IN-18: the recipes never reuse a partition that exists, the EFI system partition included" {
+    const recipes = [_][]const u8{
+        @embedFile("partman_custom_plain"), @embedFile("partman_custom_crypto"),
+    };
+    for (recipes) |r| {
+        try testing.expect(std.mem.indexOf(u8, r, "$reusemethod{") == null);
+        try testing.expect(std.mem.indexOf(u8, r, "uefi: 538 538 538 free") != null);
+    }
+}
+
 test "IN-18: the custom partitioning recipes in 20 GiB to 8 TiB of free space, UEFI and BIOS" {
     const gib: u64 = 1024 * 1024 * 1024;
     const sizes = [_]u64{ 20, 29, 32, 120, 256, 1024, 8192 };

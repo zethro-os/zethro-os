@@ -7,9 +7,9 @@
 //!
 //! The data of the three partitions that are not the EFI system partition is the first MiB of
 //! a fixed pattern and then zeros, so the disk stays sparse; the EFI system partition is a
-//! FAT32 file system made by `mkfs.vfat` with a fixed volume id. The installer's boot loader
-//! adds files to a reused EFI system partition, so its check is the partition entry and the
-//! boot sector, not the whole partition (builder decision, D10.17, owner to confirm).
+//! FAT32 file system made by `mkfs.vfat` with a fixed volume id. The install makes an EFI
+//! system partition of its own in the gap and never reuses the existing one (decision of the
+//! project owner, D10.17), so all four are checked by the SHA-256 of their whole content.
 //!
 //! Invariants: every argument vector is constant but the paths of the cell's own directories
 //! (SC-02); nothing is read or written outside the cell's run directory and output directory.
@@ -161,9 +161,9 @@ pub fn parse(gpa: std.mem.Allocator, lba1_to_33: []const u8) ![]Entry {
 /// What `judge` found wrong, or null.
 pub const Verdict = ?[]const u8;
 
-/// IN-18: the four partitions as they were (`before_sha`: the SHA-256 of each; the EFI system
-/// partition's of its boot sector), the partitions the install made inside the gap, none a
-/// second EFI system partition, at least `/boot` and a root.
+/// IN-18: the four partitions as they were (`before_sha`: the SHA-256 of each), the partitions
+/// the install made inside the gap, exactly one of them an EFI system partition of its own, and
+/// at least `/boot` and a root besides.
 pub fn judge(
     arena: std.mem.Allocator,
     after: []const Entry,
@@ -184,14 +184,15 @@ pub fn judge(
             return try std.fmt.allocPrint(arena, "the data of partition {d} was changed", .{i + 1});
     }
     const g = gap();
+    var esps: usize = 0;
     for (after[fixed.len..], fixed.len + 1..) |e, n| {
         if (e.first < g.first or e.last > g.last)
             return try std.fmt.allocPrint(arena, "new partition {d} is outside the gap", .{n});
-        if (std.mem.eql(u8, &e.kind, &guid_esp)) return try std.fmt.allocPrint(
-            arena,
-            "new partition {d} is a second EFI system partition",
-            .{n},
-        );
+        if (std.mem.eql(u8, &e.kind, &guid_esp)) esps += 1;
+    }
+    if (esps == 0) return try std.fmt.allocPrint(arena, "no new EFI system partition", .{});
+    if (esps > 1) {
+        return try std.fmt.allocPrint(arena, "more than one new EFI system partition", .{});
     }
     return null;
 }
@@ -203,13 +204,13 @@ fn pattern(buf: []u8, seed: u8) void {
 
 const marker_len = 1 << 20;
 
-/// The SHA-256 of the sectors of `e` read from `f`; of its first sector alone when `boot_only`.
-fn digest(gpa: std.mem.Allocator, io: Io, f: Io.File, e: Entry, boot_only: bool) ![32]u8 {
+/// The SHA-256 of the sectors of `e` read from `f`.
+fn digest(gpa: std.mem.Allocator, io: Io, f: Io.File, e: Entry) ![32]u8 {
     const buf = try gpa.alloc(u8, 1 << 20);
     defer gpa.free(buf);
     var hash: std.crypto.hash.sha2.Sha256 = .init(.{});
     var at = e.first * sector;
-    var left: u64 = if (boot_only) sector else sectors(e) * sector;
+    var left: u64 = sectors(e) * sector;
     while (left > 0) {
         const want: usize = @intCast(@min(left, buf.len));
         const n = try f.readPositionalAll(io, buf[0..want], at);
@@ -275,7 +276,7 @@ pub fn build(gpa: std.mem.Allocator, io: Io, dir: []const u8, disk: []const u8) 
     var text: std.ArrayList(u8) = .empty;
     defer text.deinit(gpa);
     for (fixed, 0..) |e, i| {
-        const sha = try digest(gpa, io, raw, e, i == 1);
+        const sha = try digest(gpa, io, raw, e);
         try text.print(gpa, "{d} {d} {d} {x}\n", .{ i + 1, e.first, e.last, &sha });
     }
     const before_path = try std.fmt.allocPrint(gpa, "{s}/{s}", .{ dir, before_name });
@@ -329,7 +330,7 @@ pub fn verify(
     var after_sha: [4][32]u8 = @splat(@splat(0));
     for (fixed, 0..) |_, k| {
         if (k >= after.len) break;
-        after_sha[k] = try digest(gpa, io, raw, after[k], k == 1);
+        after_sha[k] = try digest(gpa, io, raw, after[k]);
     }
     var out: std.ArrayList(u8) = .empty;
     try out.appendSlice(arena, "before\n");
@@ -342,7 +343,7 @@ pub fn verify(
     if (try judge(arena, after, after_sha, before_sha)) |why| return why;
     try w.print("layout: the four existing partitions are as they were\n", .{});
     try w.print("layout: {d} new partitions in the free space\n", .{after.len - fixed.len});
-    try w.print("layout: no second EFI system partition\n", .{});
+    try w.print("layout: one new EFI system partition of its own\n", .{});
     return null;
 }
 

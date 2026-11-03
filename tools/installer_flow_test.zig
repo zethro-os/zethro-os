@@ -203,6 +203,7 @@ test "the custom path: the passphrase, then the summary, before the write (IN-18
         "/sys/block/",
         "zethro/custom-summary",
         "LIST",
+        "KEPT",
         "db_input high zethro/custom-summary",
         "exit 1",
     });

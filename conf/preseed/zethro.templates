@@ -81,4 +81,9 @@ Description: Write these partitions?
  .
  ${LIST}
  .
+ These partitions already on the drive are left as they are, among them any
+ EFI system partition:
+ .
+ ${KEPT}
+ .
  No existing partition is changed.

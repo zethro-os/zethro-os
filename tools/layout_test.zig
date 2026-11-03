@@ -62,50 +62,52 @@ fn newPart(first: u64, last: u64, kind: layout.Guid) layout.Entry {
     return .{ .kind = kind, .first = first, .last = last };
 }
 
-test "IN-18: the verdict passes when the four are as they were and the new ones sit in the gap" {
+fn newEsp() layout.Entry {
     const g = layout.gap();
-    const all = layout.fixed ++ [_]layout.Entry{
-        newPart(g.first, g.first + 1 * gib - 1, layout.guid_basic),
-        newPart(g.first + 1 * gib, g.last - 1 * gib, layout.guid_basic),
+    return newPart(g.first, g.first + 512 * mib - 1, layout.guid_esp);
+}
+
+fn rest() [2]layout.Entry {
+    const g = layout.gap();
+    return .{
+        newPart(g.first + 512 * mib, g.first + 513 * mib + 1 * gib - 1, layout.guid_basic),
+        newPart(g.first + 513 * mib + 1 * gib, g.last - 1 * gib, layout.guid_basic),
     };
+}
+
+test "IN-18: the verdict passes: the four as they were, one new EFI system partition and the rest" {
+    const all = layout.fixed ++ [_]layout.Entry{ newEsp(), rest()[0], rest()[1] };
     try testing.expectEqual(@as(layout.Verdict, null), try verdict(&all, null));
 }
 
+fn expectWhy(entries: []const layout.Entry, changed: ?usize, part: []const u8) !void {
+    const why = (try verdict(entries, changed)).?;
+    defer testing.allocator.free(why);
+    try testing.expect(std.mem.indexOf(u8, why, part) != null);
+}
+
 test "IN-18: the verdict names what is wrong" {
-    const g = layout.gap();
-    const good = [_]layout.Entry{
-        newPart(g.first, g.first + 1 * gib - 1, layout.guid_basic),
-        newPart(g.first + 1 * gib, g.last - 1 * gib, layout.guid_basic),
-    };
-    // The data of an existing partition changed.
-    const ok = layout.fixed ++ good;
-    const data = (try verdict(&ok, 2)).?;
-    defer testing.allocator.free(data);
-    try testing.expect(std.mem.indexOf(u8, data, "data of partition 3") != null);
+    const ok = layout.fixed ++ [_]layout.Entry{ newEsp(), rest()[0], rest()[1] };
+    // The data of an existing partition changed, the EFI system partition's among them.
+    try expectWhy(&ok, 2, "data of partition 3");
+    try expectWhy(&ok, 1, "data of partition 2");
     // An existing partition moved.
     var moved = ok;
     moved[0].last -= mib;
-    const m = (try verdict(&moved, null)).?;
-    defer testing.allocator.free(m);
-    try testing.expect(std.mem.indexOf(u8, m, "partition 1 was changed") != null);
+    try expectWhy(&moved, null, "partition 1 was changed");
     // A new partition over an existing one.
-    const over = layout.fixed ++ [_]layout.Entry{
-        newPart(layout.fixed[2].first, g.first + gib, layout.guid_basic), good[1],
-    };
-    const o = (try verdict(&over, null)).?;
-    defer testing.allocator.free(o);
-    try testing.expect(std.mem.indexOf(u8, o, "outside the free space") != null);
-    // A second EFI system partition.
-    const second = layout.fixed ++ [_]layout.Entry{
-        newPart(g.first, g.first + 100 * mib, layout.guid_esp), good[1],
-    };
-    const s = (try verdict(&second, null)).?;
-    defer testing.allocator.free(s);
-    try testing.expect(std.mem.indexOf(u8, s, "second EFI system partition") != null);
+    var over = ok;
+    over[4].first = layout.fixed[2].first;
+    try expectWhy(&over, null, "outside the gap");
+    // No new EFI system partition, and two.
+    const none = layout.fixed ++ [_]layout.Entry{ rest()[0], rest()[1] };
+    try expectWhy(&none, null, "no new EFI system partition");
+    const g = layout.gap();
+    const extra = newPart(g.last - 1 * gib + 1, g.last, layout.guid_esp);
+    const two = ok ++ [_]layout.Entry{extra};
+    try expectWhy(&two, null, "more than one new EFI system partition");
     // Nothing installed.
-    const none = (try verdict(&layout.fixed, null)).?;
-    defer testing.allocator.free(none);
-    try testing.expect(std.mem.indexOf(u8, none, "4 partitions after") != null);
+    try expectWhy(&layout.fixed, null, "4 partitions after");
 }
 
 test "MX-20: build writes a qcow2 and the four digests (needs mkfs.vfat and qemu-img)" {

@@ -3,13 +3,14 @@
 # Copyright 2026 George Vasilache <george@zethro.pro>
 # The summary of 03-installer IN-18 (STANDARD LG-02), copied by custom.sh as
 # check.d/03zethro_summary: when partitioning finishes and before partman writes, every
-# partition to be created, one line each, and the sentence that no existing partition is
-# changed. A partition is new when its device is not yet below /sys/block. `Go Back` to the
-# menu is the answer no, an exit of 1.
+# partition to be created, one line each, the existing ones as untouched, and the sentence
+# that no existing partition is changed. A partition is new when its device is not yet below
+# /sys/block. `Go Back` to the menu is the answer no, an exit of 1.
 # Not `set -u`: partman's shell libraries read variables they may not have set.
 # shellcheck source=/dev/null # partman's library, not on the build machine
 . /lib/partman/lib/base.sh
 list=
+kept=
 for dev in "$DEVICES"/*; do
 	[ -d "$dev" ] || continue
 	cd "$dev" || continue
@@ -27,16 +28,20 @@ for dev in "$DEVICES"/*; do
 		size=${rest#*:}
 		part=${path#/dev/}
 		unit=$(basename "$(cat device 2>/dev/null)")
-		[ ! -d "/sys/block/$unit/$part" ] || continue
 		use=$(cat "$id/mountpoint" 2>/dev/null)
 		[ -n "$use" ] || use=$(cat "$id/method" 2>/dev/null)
-		list="$list$path, $((size / 1000000)) MB, $use\n"
+		if [ -d "/sys/block/$unit/$part" ]; then
+			kept="$kept$path, $((size / 1000000)) MB\n"
+		else
+			list="$list$path, $((size / 1000000)) MB, $use\n"
+		fi
 	done
 done
 [ -n "$list" ] || exit 0
-logger -t zethro-summary "to be created: $list"
+logger -t zethro-summary "to be created: $list; untouched: $kept"
 [ ! -f /tmp/zethro-unattended ] || exit 0
 db_subst zethro/custom-summary LIST "$list"
+db_subst zethro/custom-summary KEPT "$kept"
 db_fset zethro/custom-summary seen false
 db_input high zethro/custom-summary || true
 db_go || true

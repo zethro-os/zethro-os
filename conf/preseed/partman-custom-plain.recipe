@@ -2,21 +2,20 @@
 # Copyright 2026 George Vasilache <george@zethro.pro>
 # Recipe of the custom partitioning entries when question 4 is no (03-installer IN-01, IN-18),
 # in partman-auto's recipe format, as conf/preseed/partman.recipe, run on the largest free
-# space of the units, never over a partition that exists: the EFI system partition, reused when
-# one exists, or the BIOS boot partition, and /boot of IN-01; swap of 2 GiB and /, the rest of
+# space of the units, never over or into a partition that exists: a new EFI system partition
+# or the BIOS boot partition, and /boot of IN-01; swap of 2 GiB and /, the rest of
 # the free space. tools/partman_custom_test.zig tests it, 20 GiB to 8 TiB.
 
 zethro-custom-plain ::
 
-# IN-01: EFI system partition, 512 MiB, UEFI only. The least is 99 MB, since partman-auto
-# reuses an existing one only when it is at least the least (find_method of recipes.sh, V),
-# and a computer's own is often 100 MB (D10.17, H-31); a new one is made at 538 MB.
-uefi: 99 538 538 free
-	$iflabel{ gpt } $reusemethod{ } method{ efi } format{ } .
+# IN-01: EFI system partition, 512 MiB, UEFI only. Always a new one, in the free space: an
+# existing one is never reused or written to (IN-18; decision of the project owner, D10.17).
+uefi: 538 538 538 free
+	$iflabel{ gpt } method{ efi } format{ } .
 
 # IN-01: BIOS boot partition for GRUB on a GPT disk, BIOS only.
 bios: 1 1 1 free
-	$iflabel{ gpt } $reusemethod{ } method{ biosgrub } .
+	$iflabel{ gpt } method{ biosgrub } .
 
 # IN-01: /boot, 1 GiB, ext4.
 1074 1074 1074 ext4

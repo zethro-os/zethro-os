@@ -7,8 +7,8 @@
 # whole unit. No method and no disk are set, so partman-auto's 10initial_auto asks its
 # question, answered `biggest_free` (V, partman-auto 177: the whole-unit path, taken when
 # a method and a disk are preseeded, makes a new label and reuses nothing), and runs the
-# recipe of the firmware and of the answer of question 4 on the free space, reusing the EFI
-# system partition that exists (`$reusemethod`); prepare.sh as a display.d hook, which readies
+# recipe of the firmware and of the answer of question 4 on the free space, with an EFI system
+# partition of its own, never one that exists; prepare.sh as a display.d hook, which readies
 # the partition for encryption; summary.sh as a check.d hook, the summary before the write;
 # cryptroot.sh, after it, which opens the volume and puts / on it; cryptboot.sh before
 # partman-crypto's `Configure encrypted volumes` (Debian's kept beside as do_option.debian)

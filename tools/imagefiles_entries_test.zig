@@ -132,7 +132,8 @@ test "H-31 cell: the test menu's fourth entry installs with custom partitioning,
     try testing.expect(custom_screens < fourth and fourth < product);
     // The test entry's own preseed and the text frontend, with zethro/custom=true.
     try testing.expect(has(g, "preseed/file=/cdrom/preseed/zethro-server-uefi-test.cfg " ++
-        "partman-auto/expert_recipe_file=/cdrom/preseed/partman-uefi.recipe zethro/custom=true "));
+        "partman-auto/expert_recipe_file=/cdrom/preseed/partman-uefi.recipe zethro/custom=true " ++
+        "zethro/unattended=true "));
     const m = try render(mod.isolinuxMenu, .{server_test});
     defer testing.allocator.free(m);
     try testing.expect(has(m, "label entry3\n    menu label Install Zethro OS server, custom " ++

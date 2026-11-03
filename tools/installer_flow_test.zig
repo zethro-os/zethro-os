@@ -122,7 +122,8 @@ test "the custom partitioning entries: partman's menu in place of question 5 (03
         "mv \"$crypto/do_option\" \"$crypto/do_option.debian\"\n",
         "cp /cdrom/preseed/cryptboot.sh \"$crypto/do_option\"\n",
         "cp /cdrom/preseed/cryptboot.sh /lib/partman/check.d/06zethro_boot\n",
-        "db_fset partman/choose_partition seen false\n",
+        "zethro/unattended=true",
+        "*) db_fset partman/choose_partition seen false ;;",
     });
     // The guard: a partition for encryption and no /boot is refused before the passphrase.
     try inOrder(@embedFile("preseed_cryptboot"), &.{

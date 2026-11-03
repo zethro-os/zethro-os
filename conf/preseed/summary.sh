@@ -35,7 +35,7 @@ for dev in "$DEVICES"/*; do
 done
 [ -n "$list" ] || exit 0
 db_subst zethro/custom-summary LIST "$list"
-db_fset zethro/custom-summary seen false
+[ -f /tmp/zethro-unattended ] || db_fset zethro/custom-summary seen false
 db_input high zethro/custom-summary || true
 db_go || true
 db_get zethro/custom-summary

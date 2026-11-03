@@ -34,4 +34,9 @@ cp /cdrom/preseed/cryptboot.sh "$crypto/do_option"
 chmod 0755 "$crypto/do_option"
 cp /cdrom/preseed/cryptboot.sh /lib/partman/check.d/06zethro_boot
 chmod 0755 /lib/partman/check.d/06zethro_boot
-db_fset partman/choose_partition seen false
+# A test image's unattended entry (zethro/unattended=true, IN-06) takes the menu and the summary
+# unasked: priority high would stop on them.
+case " $(cat /proc/cmdline) " in
+	*" zethro/unattended=true "*) : >/tmp/zethro-unattended ;;
+	*) db_fset partman/choose_partition seen false ;;
+esac

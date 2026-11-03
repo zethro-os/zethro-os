@@ -259,7 +259,7 @@ fn options(w: *Io.Writer, e: Entry, recipe: []const u8) !void {
         ),
         .custom_testing => |ed| try w.print(
             "preseed/file=/cdrom/preseed/zethro-{t}-{s}-test.cfg {s}{s}.recipe " ++
-                "zethro/custom=true {s}",
+                "zethro/custom=true zethro/unattended=true {s}",
             .{ ed, recipe, recipe_file, recipe, test_options },
         ),
         // D10.17, H-34: Debian's rescue mode, in the image's skin; it installs nothing.

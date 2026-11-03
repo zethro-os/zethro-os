@@ -14,6 +14,8 @@ sendkey down
 sendkey down
 sendkey ret
 follow
+# The first boot of the installed system, as in uefi.part (MX-14).
+allow error: prohibited by secure boot policy.
 include install
 include unlock
 include stage2-server

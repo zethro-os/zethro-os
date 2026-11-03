@@ -40,6 +40,7 @@ for dev in "$DEVICES"/*; do
 			"$id/use_filesystem"
 		echo format >"$id/method"
 		echo ext4 >"$id/filesystem"
+		echo ext4 >"$id/acting_filesystem"
 		echo / >"$id/mountpoint"
 		: >"$id/format"
 		: >"$id/use_filesystem"

@@ -1,0 +1,31 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 George Vasilache <george@zethro.pro>
+# Matrix cell (09-testing sec. 2, MX-20): UEFI, server, 2 GiB, 4 CPUs, plain, DHCP, keep.
+# The disk is made before the install with a recovery partition, an EFI system partition,
+# an NTFS system partition, a gap and a second recovery partition (tools/layout.zig); the
+# test menu's fourth entry installs with custom partitioning (03-installer IN-18), which must
+# use the gap and leave the four as they were; the check `layout` reads the disk (MX-20).
+timeout 3600
+include uefi
+end unattended test
+sleep 1
+sendkey down
+sendkey down
+sendkey down
+sendkey ret
+follow
+include install
+include stage2-server
+include login
+include doctor
+include memory
+expect ok   R-INST-05 plain disk
+include doctor-server
+expect ok   R-NET-04 fail2ban sshd jail: maxretry 5, findtime 600, bantime 3600
+include doctor-end
+include keep-layout
+include repo
+include lynis
+include forbids
+include reboot-plain
+include reboot-efi

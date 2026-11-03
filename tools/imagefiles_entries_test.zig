@@ -27,13 +27,13 @@ fn has(text: []const u8, part: []const u8) bool {
     return std.mem.indexOf(u8, text, part) != null;
 }
 
-test "no entry of speech or rescue; Debian's word in no title (03 sec. 1, IN-19)" {
+test "no entry of speech; Debian's word in no title (03 sec. 1, IN-19)" {
     const g = try render(mod.grubMenu, .{server_product});
     defer testing.allocator.free(g);
-    try testing.expect(!has(g, "speakup") and !has(g, "--hotkey") and !has(g, "Rescue"));
+    try testing.expect(!has(g, "speakup") and !has(g, "--hotkey"));
     const m = try render(mod.isolinuxMenu, .{desktop_product});
     defer testing.allocator.free(m);
-    try testing.expect(!has(m, "speakup") and !has(m, "^") and !has(m, "Rescue"));
+    try testing.expect(!has(m, "speakup") and !has(m, "^"));
     var lines = std.mem.splitScalar(u8, m, '\n');
     while (lines.next()) |l| if (std.mem.startsWith(u8, l, "    menu label "))
         try testing.expect(!has(l, "expert"));
@@ -62,7 +62,8 @@ test "preseed: the title's templates first, by the early command (03 IN-19)" {
     const p = try render(mod.preseed, .{ "# common\n", .server, "uefi", none, none, null });
     defer testing.allocator.free(p);
     try testing.expect(has(p, "d-i preseed/early_command string debconf-loadtemplate " ++
-        "debian-installer /cdrom/preseed/title.templates\n"));
+        "debian-installer /cdrom/preseed/title.templates && debconf-loadtemplate " ++
+        "debian-installer /cdrom/preseed/country.templates\n"));
 }
 
 test "preseed of the custom screens: question 4 yes without a passphrase (09 MX-16)" {
@@ -100,4 +101,40 @@ test "pending list: one name per line" {
     const p = try render(mod.pendingList, .{&[_][]const u8{ "nmap", "tmux" }});
     defer testing.allocator.free(p);
     try testing.expect(std.mem.endsWith(u8, p, "nmap\ntmux\n"));
+}
+
+test "H-34: each image shows its own edition's two entries and rescue, one test per image" {
+    for ([_]Menu{ server_product, desktop_product }) |menu| {
+        const own = if (menu.edition == .server) "server" else "desktop";
+        const other = if (menu.edition == .server) "desktop" else "server";
+        const g = try render(mod.grubMenu, .{menu});
+        defer testing.allocator.free(g);
+        const m = try render(mod.isolinuxMenu, .{menu});
+        defer testing.allocator.free(m);
+        for ([_][]const u8{ g, m }) |text| try testing.expect(!has(text, other));
+        const fmt = "Install Zethro OS {s}";
+        const own_install = try std.fmt.allocPrint(testing.allocator, fmt, .{own});
+        defer testing.allocator.free(own_install);
+        try testing.expect(has(g, own_install) and has(m, own_install));
+        try testing.expectEqual(@as(usize, 3), std.mem.count(u8, g, "menuentry "));
+        try testing.expectEqual(@as(usize, 3), std.mem.count(u8, m, "label entry"));
+        try testing.expect(has(m, "menu label Rescue Zethro OS "));
+    }
+}
+
+test "H-31 cell: the test menu's fourth entry installs with custom partitioning, unattended" {
+    const g = try render(mod.grubMenu, .{server_test});
+    defer testing.allocator.free(g);
+    const fourth = std.mem.indexOf(u8, g, "menuentry 'Install Zethro OS server, custom " ++
+        "partitioning, unattended test'").?;
+    const custom_screens = std.mem.indexOf(u8, g, "custom screens'").?;
+    const product = std.mem.indexOf(u8, g, "menuentry 'Install Zethro OS server' {").?;
+    try testing.expect(custom_screens < fourth and fourth < product);
+    // The test entry's own preseed and the text frontend, with zethro/custom=true.
+    try testing.expect(has(g, "preseed/file=/cdrom/preseed/zethro-server-uefi-test.cfg " ++
+        "partman-auto/expert_recipe_file=/cdrom/preseed/partman-uefi.recipe zethro/custom=true "));
+    const m = try render(mod.isolinuxMenu, .{server_test});
+    defer testing.allocator.free(m);
+    try testing.expect(has(m, "label entry3\n    menu label Install Zethro OS server, custom " ++
+        "partitioning, unattended test\n"));
 }

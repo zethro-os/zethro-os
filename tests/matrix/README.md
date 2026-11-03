@@ -135,3 +135,12 @@ line, `#` starts a comment:
 | Process | QEMU runs as `setpriv --pdeathsig KILL -- qemu-system-x86_64 ...` in its own process group: it dies with the runner. On SIGINT, SIGTERM or SIGHUP the runner kills the group, removes the disk and the cell's directory on the run tmpfs, then ends by the same signal; on every other way out it does the same before it returns |
 | Exit status | 0 passed, 1 failed, 2 could not run; never reported as passed when not run |
 | Report | One line when passed; on failure the reason, the first unmet directive and the last 40 lines |
+
+The keep cells, `uefi-server-2g-encrypted-dhcp-keep` and `uefi-server-2g-plain-dhcp-keep`, are
+in the quick matrix (the encrypted one) and in the nightly run (MX-20). Each makes its first
+disk before the install (`--keep yes`, `--disk 40`): a recovery partition, an EFI system
+partition, an NTFS-typed partition, a gap, a second recovery partition. It installs the
+variant's test image through the custom partitioning entry, then checks on the host that the
+four are as they were and the new partitions sit in the gap; the tables before and after are in
+`zig-out/matrix/<cell>.layout.txt`. The build host needs `mkfs.vfat` (dosfstools) and
+`qemu-img`.

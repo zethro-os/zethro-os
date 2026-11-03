@@ -376,3 +376,7 @@ test "the security options: a multiselect of substituted choices, no default (IN
 test {
     _ = @import("installer_flow_test.zig");
 }
+
+test "disks.zig and its space command are tested with the tool" {
+    _ = @import("disks.zig");
+}

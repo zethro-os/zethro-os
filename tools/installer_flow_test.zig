@@ -96,16 +96,29 @@ test "the custom partitioning entries: partman's menu in place of question 5 (03
     });
     // No priority low: the custom entries ask what the plain entries ask.
     try testing.expect(std.mem.indexOf(u8, encrypt, "debconf/priority") == null);
-    // disk.sh: the first unit, no question, in the custom entries.
+    // disk.sh (D10.17, H-31): no unit chosen and no question; the largest free space of any
+    // unit is looked up, and under 20 GB the entry refuses, before anything is written.
     try inOrder(@embedFile("preseed_disk"), &.{
         "if [ \"${1:-}\" = true ]; then\n",
-        "db_set partman-auto/disk \"$first\"\n",
+        "/tmp/zethro-di space",
+        "db_input critical zethro/custom-no-space",
+        "exit 1",
+        "exit 31",
         "db_input critical zethro/disk",
     });
-    try inOrder(@embedFile("preseed_custom"), &.{
-        "db_set partman-auto/method regular\n",
+    // custom.sh: partman's own largest-free-space mode, never the whole unit: no method and
+    // no disk are set (partman-auto's 10initial_auto would then partition the whole unit and
+    // reuse nothing, V, partman-auto 177), the question answered with biggest_free.
+    const custom = @embedFile("preseed_custom");
+    try testing.expect(std.mem.indexOf(u8, custom, "db_set partman-auto/method") == null);
+    try testing.expect(std.mem.indexOf(u8, custom, "db_set partman-auto/disk") == null);
+    try inOrder(custom, &.{
+        "db_set partman-auto/init_automatically_partition biggest_free\n",
+        "db_fset partman-auto/init_automatically_partition seen true\n",
         "partman-$firmware-custom-$kind.recipe",
         "cp /cdrom/preseed/prepare.sh /lib/partman/display.d/15zethro_prepare\n",
+        "cp /cdrom/preseed/summary.sh /lib/partman/check.d/08zethro_summary\n",
+        "cp /cdrom/preseed/cryptroot.sh /lib/partman/check.d/09zethro_cryptroot\n",
         "mv \"$crypto/do_option\" \"$crypto/do_option.debian\"\n",
         "cp /cdrom/preseed/cryptboot.sh \"$crypto/do_option\"\n",
         "cp /cdrom/preseed/cryptboot.sh /lib/partman/check.d/06zethro_boot\n",
@@ -169,4 +182,82 @@ test "the last screen names the firmware's boot order when the drive is not the 
         "[ \"$first\" != \"$disk\" ] || exit 0",
         "db_input critical zethro/firmware-order",
     });
+}
+
+test "the custom path: the passphrase, then the summary, before the write (IN-18)" {
+    // questions.sh: the passphrase is asked in the custom entries too when encrypting.
+    const walk = @embedFile("preseed_questions");
+    try testing.expect(std.mem.indexOf(u8, walk, "\"$custom\" = true ] ||") == null);
+    try inOrder(walk, &.{ "3)", "[ \"$encrypt\" != true ]", "sh /cdrom/preseed/passphrase.sh" });
+    // The refusal and the summary are Zethro's templates.
+    const templates = @embedFile("zethro_templates");
+    for ([_][]const u8{
+        "Template: zethro/custom-no-space\nType: error\n",
+        "Template: zethro/custom-summary\nType: boolean\n",
+    }) |t| try testing.expect(std.mem.indexOf(u8, templates, t) != null);
+    try testing.expect(std.mem.indexOf(u8, templates, "No existing partition is changed") != null);
+    // The summary hook: every partition to be created, then the sentence, then the question;
+    // a refusal returns to the menu.
+    try inOrder(@embedFile("preseed_summary"), &.{
+        "/sys/block/",
+        "zethro/custom-summary",
+        "LIST",
+        "db_input high zethro/custom-summary",
+        "exit 1",
+    });
+}
+
+test "the encrypted root: after the summary, opened with the passphrase asked before (IN-18)" {
+    try inOrder(@embedFile("preseed_cryptroot"), &.{
+        "crypto_check_setup || exit 1",
+        "crypto_setup no || exit 1",
+        "echo ext4 >\"$id/filesystem\"",
+        "echo / >\"$id/mountpoint\"",
+    });
+    // Nothing asks: the passphrase was asked, and seen, before anything was written.
+    try testing.expect(std.mem.indexOf(u8, @embedFile("preseed_cryptroot"), "db_input") == null);
+}
+
+test "the country step's short list: United States, Romania, Switzerland, Europe, other (H-30)" {
+    const t = @embedFile("country_templates");
+    const head = "\nTemplate: localechooser/shortlist/en\nType: select\n";
+    try testing.expect(std.mem.indexOf(u8, t, head) != null);
+    const key = "\nChoices: ";
+    const at = std.mem.indexOf(u8, t, key).? + key.len;
+    const end = std.mem.indexOfPos(u8, t, at, "\nDescription:").?;
+    // The list is wrapped on continuation lines; join them.
+    var joined: [2048]u8 = undefined;
+    var n: usize = 0;
+    for (t[at..end]) |c| {
+        if (c == '\n') continue;
+        joined[n] = c;
+        n += 1;
+    }
+    const names = joined[0..n];
+    try testing.expect(std.mem.startsWith(u8, names, "United States, Romania, Switzerland, "));
+    try testing.expect(std.mem.endsWith(u8, names, ", other"));
+    // Between: Europe alphabetically, none twice, none of the first three again.
+    const middle = names["United States, Romania, Switzerland, ".len .. names.len - ", other".len];
+    var it = std.mem.splitSequence(u8, middle, ", ");
+    var prev: []const u8 = "";
+    var count: usize = 0;
+    while (it.next()) |name| : (count += 1) {
+        try testing.expect(std.mem.lessThan(u8, prev, name));
+        for ([_][]const u8{ "Romania", "Switzerland" }) |first|
+            try testing.expect(!std.mem.eql(u8, name, first));
+        prev = name;
+    }
+    try testing.expect(count >= 40);
+    // The codes line has one code per name.
+    const ckey = "\nChoices-C: ";
+    const cat = std.mem.indexOf(u8, t, ckey).? + ckey.len;
+    const cend = std.mem.indexOfPos(u8, t, cat, "\nChoices: ").?;
+    const codes = std.mem.count(u8, t[cat..cend], ",") + 1;
+    try testing.expectEqual(count + 4, codes);
+    try testing.expect(std.mem.startsWith(u8, t[cat..], "US, RO, CH, "));
+    // The image carries it and loads it before the language is asked (preseed/early_command).
+    const build = @embedFile("image_build_src");
+    try testing.expect(std.mem.indexOf(u8, build, "\"country.templates\"") != null);
+    const files = @embedFile("imagefiles_src");
+    try testing.expect(std.mem.indexOf(u8, files, "/cdrom/preseed/country.templates") != null);
 }

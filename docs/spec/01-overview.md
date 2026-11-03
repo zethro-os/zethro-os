@@ -11,7 +11,7 @@ and the conventions every chapter follows.
 |---|---|---|
 | Debian 13 stable | Kernel 6.12 LTS, packages, security updates, installer, shim for Secure Boot | Debian; never modified |
 | Zethro package set | The locked list of Debian packages per edition (02) | `conf/packages/` |
-| Zethro configuration | Netplan, nftables, sysctl, SSH, AppArmor, unattended-upgrades, shell, desktop defaults | `conf/` |
+| Zethro configuration | Netplan, nftables, sysctl, SSH, AppArmor, needrestart, shell, desktop defaults | `conf/` |
 | Zethro theme | Colours, fonts, icons, wallpaper, boot and login screens (04) | `theme/` |
 | Zethro tools | `zethro-setup`, `zethro-doctor`, `zethro-update`, in Zig, packaged as Debian packages | `tools/`, `pkg/` |
 | Upstream extras | Zig, Lite XL, Starship from their release archives, pinned and checksummed, under `/opt` | `conf/upstream.zon` |

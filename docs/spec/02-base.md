@@ -45,7 +45,7 @@ line cites its group's rule first, then the requirement it serves (PK-01, PL-01)
 |---|---|---|
 | PK-06 | Options | `options.list`: `usbguard` and `auditd`, the packages of the options of R-SEC-10 (07-security HD-04). The pool of 03-installer IN-07 carries them and their dependencies on both editions, so a chosen option installs offline; `zethro-setup` installs the package of each option `/etc/zethro/options` names, and the doctor counts it as listed (PK-02) on a system that chose it (decision of the project owner, D10; from D10.10 no install asks them, 03-installer IN-14) |
 | PK-10 | Kernel and firmware | The kernel and firmware of sec. 1 |
-| PK-11 | System | `systemd`, `systemd-timesyncd`, `systemd-resolved`, `sudo`, `locales`, `tzdata`, `ca-certificates`, `apt-transport-https`, `gnupg`, `unattended-upgrades`, `needrestart`, `lvm2`, `cryptsetup`, `plymouth` |
+| PK-11 | System | `systemd`, `systemd-timesyncd`, `systemd-resolved`, `sudo`, `locales`, `tzdata`, `ca-certificates`, `apt-transport-https`, `gnupg`, `needrestart`, `lvm2`, `cryptsetup`, `plymouth` |
 | PK-05 | Boot loader | UEFI: `grub-efi-amd64`, `grub-efi-amd64-signed`, `shim-signed`, `efibootmgr`; BIOS: `grub-pc` |
 | PK-12 | Network | `netplan.io`, `systemd-networkd` (part of systemd), `openssh-server`, `openssh-client`, `net-tools`, `iproute2`, `bind9-dnsutils` (1), `traceroute`, `mtr-tiny`, `tcpdump`, `nmap`, `netcat-openbsd`, `iperf3`, `ethtool`, `whois`, `curl`, `wget`, `rsync`, `iputils-ping`, `iputils-tracepath`, `nftables` |
 | PK-13 | Security | `apparmor`, `apparmor-utils` (not `apparmor-profiles`, 07 HD-11), `libpam-tmpdir`, `libpam-pwquality` (07 sec. 4 Login), `mokutil` (07 HD-10), `lynis`, `debsums`, `acct`, `sysstat` (07 sec. 4 Accounting), `apt-listchanges` (07 sec. 4 Package tools; not `apt-show-versions`, 07 sec. 4.1), `fail2ban` (server edition only: `server-only.list`, 06-network SS-06) |
@@ -147,3 +147,4 @@ it links into `/usr/local/bin`.
 | 22 | 2026-11-01 | PK-16: `zethro-doc` (D10.9, decision of the project owner) |
 | 23 | 2026-11-02 | PK-06: no install asks the options (D10.10, decision of the project owner) |
 | 24 | 2026-11-02 | PK-16: `zethro-verify` (D10.13, decision of the project owner) |
+| 25 | 2026-11-03 | PK-11: `unattended-upgrades` leaves both editions, `zethro-update` the only updater (D10.16, decision of the project owner; 07 UP-01) |

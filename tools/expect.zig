@@ -75,8 +75,9 @@ pub const Check = enum {
     /// verified after it.
     keepsave,
     keepverify,
-    /// 09-testing MX-20: on the host, the disk read after the install.
+    /// 09-testing MX-20: `layout` on the host, the disk read after the install; `swap`.
     layout,
+    swap,
 };
 
 /// One step after the console phase: a command over SSH with its expectations, or a
@@ -133,7 +134,6 @@ pub const Spec = struct {
         return s.unlocks.len > 0;
     }
 
-    /// Whether a phase runs `check`, or any SSH check when null.
     pub fn has(s: Spec, check: ?Check) bool {
         for (s.phases) |p| if (p == .ssh and (check == null or p.ssh.check == check.?)) return true;
         return false;

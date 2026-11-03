@@ -34,6 +34,8 @@ pub fn command(check: expect.Check) []const []const u8 {
         .keepverify => &.{keep_verify},
         // MX-20: the check is the host's (`layout.zig`); nothing runs in the guest.
         .layout => &.{"true"},
+        // MX-20: the swap of the installed system, listed (IN-18).
+        .swap => &.{"swapon --show=NAME,SIZE --noheadings"},
         // 09-testing MX-09: the arguments the test sudoers entry names, word for word.
         .repo => &.{
             "sudo",                                                        "-n",
@@ -217,6 +219,10 @@ test "command: the update, the undo and the versions of the update cell (09-test
     try testing.expect(std.mem.indexOf(u8, versions[0], fmt) != null);
     try testing.expect(std.mem.indexOf(u8, versions[0], "installed") != null);
     try testing.expect(std.mem.indexOf(u8, versions[0], "/etc/zethro/release") != null);
+}
+
+test "command: swap lists the swap of the installed system (MX-20, IN-18)" {
+    try testing.expect(std.mem.indexOf(u8, command(.swap)[0], "swapon --show") != null);
 }
 
 test "command: keepsave and keepverify, the owner's files before and after an upgrade (MX-19)" {

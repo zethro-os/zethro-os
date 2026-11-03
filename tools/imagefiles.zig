@@ -119,7 +119,7 @@ pub fn preseed(
     try w.print(
         "d-i preseed/late_command string sh /cdrom/preseed/late.sh {t}" ++
             " && sh /cdrom/preseed/sshkey.sh write && sh /cdrom/preseed/options.sh write" ++
-            " && sh /cdrom/preseed/lastnote.sh",
+            " && sh /cdrom/preseed/swapfile.sh && sh /cdrom/preseed/lastnote.sh",
         .{edition},
     );
     if (test_values) |t| {
@@ -208,13 +208,12 @@ const Entry = union(enum) {
     custom_testing: Edition,
     install: Edition,
     custom: Edition,
-    rescue: Edition,
 };
 
 /// The menu in order: the test, screens, custom screens and custom test entries first in test
-/// images, then the three of the image's own edition, 03-installer sec. 1 (D10.17, H-34): its
-/// install, its install with custom partitioning, and rescue.
-fn menuEntries(menu: Menu) [7]?Entry {
+/// images, then the two of the image's own edition, 03-installer sec. 1 (D10.17, H-34): its
+/// install and its install with custom partitioning.
+fn menuEntries(menu: Menu) [6]?Entry {
     return .{
         if (menu.testing) .{ .testing = menu.edition } else null,
         if (menu.testing) .{ .screens = menu.edition } else null,
@@ -222,7 +221,6 @@ fn menuEntries(menu: Menu) [7]?Entry {
         if (menu.testing) .{ .custom_testing = menu.edition } else null,
         .{ .install = menu.edition },
         .{ .custom = menu.edition },
-        .{ .rescue = menu.edition },
     };
 }
 
@@ -237,7 +235,6 @@ pub fn title(w: *Io.Writer, e: Entry) !void {
         ),
         .install => |ed| try w.print("Install Zethro OS {t}", .{ed}),
         .custom => |ed| try w.print("Install Zethro OS {t} (custom partitioning)", .{ed}),
-        .rescue => |ed| try w.print("Rescue Zethro OS {t}", .{ed}),
     }
 }
 
@@ -262,8 +259,6 @@ fn options(w: *Io.Writer, e: Entry, recipe: []const u8) !void {
                 "zethro/custom=true zethro/unattended=true {s}",
             .{ ed, recipe, recipe_file, recipe, test_options },
         ),
-        // D10.17, H-34: Debian's rescue mode, in the image's skin; it installs nothing.
-        .rescue => try w.writeAll("rescue/enable=true theme=dark vga=788 --- quiet"),
         .install => |ed| try w.print(
             "auto=true preseed/file=/cdrom/preseed/zethro-{t}-{s}.cfg {s}{s}.recipe " ++
                 "theme=dark vga=788 --- quiet",

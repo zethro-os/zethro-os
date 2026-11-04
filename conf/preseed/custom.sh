@@ -21,11 +21,6 @@ set -e
 [ "${1:-}" = true ] && kind=crypto || kind=plain
 db_set partman-auto/init_automatically_partition biggest_free
 db_fset partman-auto/init_automatically_partition seen true
-# The encrypted layout has no swap (IN-18): partman's question about it is answered, no.
-if [ "$kind" = crypto ]; then
-	db_set partman-basicfilesystems/no_swap false
-	db_fset partman-basicfilesystems/no_swap seen true
-fi
 db_set partman-auto/expert_recipe_file "/cdrom/preseed/partman-$firmware-custom-$kind.recipe"
 cp /cdrom/preseed/prepare.sh /lib/partman/display.d/15zethro_prepare
 chmod 0755 /lib/partman/display.d/15zethro_prepare

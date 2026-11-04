@@ -75,23 +75,6 @@ test "the test image's pool is not counted, and the line says so" {
     );
 }
 
-test "a swap file is not counted, as the swap volume of the default entries is not (IN-18)" {
-    var t = try fake.Root.init();
-    defer t.deinit();
-    t.ctx.edition = .server;
-    try t.write("proc/meminfo", meminfo);
-    try t.write("proc/swaps", "Filename Type Size Used Priority\n" ++
-        "/swapfile file 2097148 0 -2\n/dev/vda5 partition 1000000 0 -3\n");
-    try t.fake.answer("df --local", "Type Used\next4 4400000000\n");
-    var r = report(t);
-    try mod.resources(&t.ctx, &r);
-    try testing.expectEqual(@as(usize, 0), r.count(.fail));
-    try testing.expectEqualStrings(
-        "disk in use 2148 MiB, within 2560 MiB, without the swap file of 2047 MiB",
-        r.lines.items[0].text,
-    );
-}
-
 test "server above its smallest cell: the memory reported with its figure, not judged" {
     var t = try fake.Root.init();
     defer t.deinit();

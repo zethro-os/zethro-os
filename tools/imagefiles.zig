@@ -119,7 +119,7 @@ pub fn preseed(
     try w.print(
         "d-i preseed/late_command string sh /cdrom/preseed/late.sh {t}" ++
             " && sh /cdrom/preseed/sshkey.sh write && sh /cdrom/preseed/options.sh write" ++
-            " && sh /cdrom/preseed/swapfile.sh && sh /cdrom/preseed/lastnote.sh",
+            " && sh /cdrom/preseed/lastnote.sh",
         .{edition},
     );
     if (test_values) |t| {

@@ -5,8 +5,9 @@
 # free space of the units, never over or into a partition that exists: a new EFI system
 # partition or the BIOS boot partition, and /boot of IN-01, outside the
 # encrypted volume; then one partition for encryption, the rest of the free space, which
-# prepare.sh opens, with the passphrase asked before anything was written, and on which it
-# puts /. tools/partman_custom_test.zig tests it, 20 GiB to 8 TiB.
+# prepare.sh readies and cryptroot.sh opens, with the passphrase asked before anything was
+# written, and in which it makes the swap and /. tools/partman_custom_test.zig tests it,
+# 20 GiB to 8 TiB.
 
 zethro-custom-crypto ::
 
@@ -24,7 +25,17 @@ bios: 1 1 1 free
 	method{ format } format{ }
 	use_filesystem{ } filesystem{ ext4 } mountpoint{ /boot } .
 
-# IN-18: the rest of the free space, one partition for encryption; prepare.sh opens it and
-# puts / on it.
-8000 10000 -1 free
+# IN-18: the rest of the free space, one partition for encryption; prepare.sh readies it and
+# cryptroot.sh opens it and makes the two volumes below in it. 10200 MB holds both.
+10200 12000 -1 free
 	method{ crypto } .
+
+# IN-18, IN-01: swap, 2 GiB, a volume of the encrypted volume as in the default entries.
+# $defaultignore{ } keeps it out of the free-space pass; cryptroot.sh makes it.
+2148 2148 2148 linux-swap
+	$defaultignore{ } $lvmok{ } method{ swap } format{ } .
+
+# IN-18, IN-01: /, ext4, a volume, the rest of the encrypted volume.
+8000 10000 -1 ext4
+	$defaultignore{ } $lvmok{ } method{ format } format{ }
+	use_filesystem{ } filesystem{ ext4 } mountpoint{ / } .

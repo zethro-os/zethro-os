@@ -131,6 +131,15 @@ fn hasColumns(kind: Kind) bool {
     };
 }
 
+/// CF-05: a Markdown table row; a debconf `Choices` field, which cdebconf reads from one line.
+fn isWide(kind: Kind, line: []const u8) bool {
+    return switch (kind) {
+        .markdown => std.mem.startsWith(u8, line, "|"),
+        .templates => std.mem.startsWith(u8, line, "Choices"),
+        else => false,
+    };
+}
+
 /// Text rules every kind but binary shares: ASCII, LF, trailing blanks, columns, SPDX.
 pub fn checkText(r: *Report, path: []const u8, kind: Kind, text: []const u8) !void {
     var it = std.mem.splitScalar(u8, text, '\n');
@@ -149,9 +158,7 @@ pub fn checkText(r: *Report, path: []const u8, kind: Kind, text: []const u8) !vo
             );
         } else if (std.mem.endsWith(u8, line, " ") or std.mem.endsWith(u8, line, "\t")) {
             try r.add(path, n, "CF-05", "trailing blank", .{});
-        } else if (hasColumns(kind) and line.len > max_columns and
-            !(kind == .markdown and std.mem.startsWith(u8, line, "|")))
-        {
+        } else if (hasColumns(kind) and line.len > max_columns and !isWide(kind, line)) {
             try r.add(path, n, "CF-05", "{d} columns, limit {d}", .{ line.len, max_columns });
         }
     }

@@ -151,7 +151,7 @@ test "the language entry: graphical, its own preseed, on test images alone (IN-0
     // Fifth: after the keep cells' entry, before the two of the edition (cells' `sendkey down`).
     const fourth = std.mem.indexOf(u8, grub, "custom partitioning, unattended test").?;
     try testing.expect(fourth < at);
-    try testing.expect(at < std.mem.indexOf(u8, grub, "\"Install Zethro OS server\"").?);
+    try testing.expect(at < std.mem.indexOf(u8, grub, "'Install Zethro OS server'").?);
     const product = try render(mod.grubMenu, .{server_product});
     defer testing.allocator.free(product);
     try testing.expect(!has(product, "language"));

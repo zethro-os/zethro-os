@@ -96,6 +96,20 @@ pub fn screensValues(
     };
 }
 
+const locale_line = "d-i debian-installer/locale string en_US.UTF-8\n";
+
+/// IN-06, 09-testing MX-21: the language preseed's values, the test values without the locale,
+/// so the installer asks the language and the country and nothing else.
+pub fn languageValues(arena: std.mem.Allocator, tv: imagefiles.Test) !imagefiles.Test {
+    const at = std.mem.indexOf(u8, tv.overlay, locale_line) orelse return error.NoLocaleLine;
+    var out = tv;
+    out.overlay = try std.mem.concat(arena, u8, &.{
+        tv.overlay[0..at],
+        tv.overlay[at + locale_line.len ..],
+    });
+    return out;
+}
+
 fn put(io: Io, path: []const u8, data: []const u8) !void {
     try Io.Dir.cwd().writeFile(io, .{ .sub_path = path, .data = data });
 }

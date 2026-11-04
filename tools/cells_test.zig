@@ -43,7 +43,7 @@ test "the screenshot cells: the plain DHCP image, the server on both firmwares, 
     try testing.expect(find(&cells.screens, "bios-server-2g-plain-dhcp-screens") != null);
     try testing.expect(find(&cells.screens, "uefi-desktop-8g-plain-dhcp-screens") != null);
     for (cells.screens) |c| try testing.expectEqual(cells.Path.screens, c.path);
-    try testing.expectEqual(@as(usize, 46), cells.all.len);
+    try testing.expectEqual(@as(usize, 48), cells.all.len);
     // MX-15: the nightly run and its report, the 30, the screenshot cells, from D10.10 the
     // custom cells, the options cell.
     try testing.expectEqual(@as(usize, 40), cells.nightly.len);

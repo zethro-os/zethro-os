@@ -11,9 +11,6 @@
 const std = @import("std");
 const Io = std.Io;
 
-/// `zethro-di space` (IN-18), beside `disks`, which it reads the units of.
-pub const space = @import("space.zig");
-
 pub const Bus = enum {
     nvme,
     sata,
@@ -213,7 +210,7 @@ pub fn command(arena: std.mem.Allocator, io: Io, w: *Io.Writer, e: *Io.Writer) !
     return if (units.len == 0) 1 else 0;
 }
 
-/// `zethro-di disks` and `zethro-di space`; null for any other command line.
+/// `zethro-di disks`; null for any other command line.
 pub fn dispatch(
     arena: std.mem.Allocator,
     io: Io,
@@ -223,11 +220,9 @@ pub fn dispatch(
 ) !?u8 {
     if (argv.len != 2) return null;
     if (std.mem.eql(u8, argv[1], "disks")) return try command(arena, io, w, e);
-    if (std.mem.eql(u8, argv[1], "space")) return try space.command(arena, io, w, e);
     return null;
 }
 
 test {
     _ = @import("disks_test.zig");
-    _ = space;
 }

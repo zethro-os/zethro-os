@@ -5,7 +5,7 @@
 # run by partman/early_command before partman touches a unit: questions.sh asks them in
 # their order, `Go Back` returning to the one before; then partman's method, so it
 # partitions without a question and nothing is written before the last answer, or custom.sh
-# (zethro/custom=true), which opens partman's menu once. Also the hook that gives GRUB the
+# (zethro/custom=true), which leaves partman on its menu (H-38). Also the hook that gives GRUB the
 # disk of /boot on BIOS (IN-15).
 # Not `set -u`: the debconf shell library reads variables it may not have set.
 set -e

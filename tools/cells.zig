@@ -10,9 +10,9 @@ const std = @import("std");
 pub const Firmware = enum { uefi, bios };
 pub const Edition = enum { server, desktop };
 /// MX-11: a fresh install, from the previous release (MX-12), the update cell (MX-10), a
-/// screenshot cell (MX-16), the options cell (MX-17), a keep cell (MX-20), or a language cell
-/// (MX-21).
-pub const Path = enum { fresh, previous, update, screens, custom, options, keep, language };
+/// screenshot cell (MX-16), the options cell (MX-17), a keep or hand cell (MX-20), or a
+/// language cell (MX-21).
+pub const Path = enum { fresh, previous, update, screens, custom, options, keep, hand, language };
 
 pub const max_name = 64;
 
@@ -221,9 +221,10 @@ pub const options = [_]Cell{.{
     .path = .options,
 }};
 
-/// MX-20, D10.17: the keep cells, the server at 2 GiB on UEFI, the custom partitioning entry
-/// installed unattended onto a disk with other systems on it, the encrypted DHCP image's (the
-/// layout of H-31) and the plain one's.
+/// MX-20, D10.17: the server at 2 GiB on UEFI, the custom partitioning entry installed onto
+/// a disk with other systems on it, the cell driving the partitioner: the keep cells, its
+/// guided recipe on the encrypted DHCP image (the layout of H-31) and the plain one, and the
+/// hand cell of D10.20, the same layout made by hand on the encrypted image.
 pub const keep = [_]Cell{
     .{
         .firmware = .uefi,
@@ -240,6 +241,14 @@ pub const keep = [_]Cell{
         .encrypted = false,
         .static = false,
         .path = .keep,
+    },
+    .{
+        .firmware = .uefi,
+        .edition = .server,
+        .memory_gib = 2,
+        .encrypted = true,
+        .static = false,
+        .path = .hand,
     },
 };
 

@@ -3,9 +3,10 @@
 # Copyright 2026 George Vasilache <george@zethro.pro>
 # The order of Zethro's questions of 03-installer sec. 2 (IN-21, IN-22; STANDARD LG-02), run
 # by encrypt.sh with `true` in the custom partitioning entries: question 4; question 5
-# (disk.sh); the passphrase (passphrase.sh); question 6 (sshkey.sh). A step leaves with 0
-# answered, 30 went back, 31 asked nothing; the walk goes forward on 0, back on 30, and over
-# a step that asked nothing in the direction it goes. At question 4 `Go Back` asks it again.
+# (disk.sh); the passphrase (passphrase.sh), in the custom entries partman-crypto's (IN-18);
+# question 6 (sshkey.sh). A step leaves with 0 answered, 30 went back, 31 asked nothing; the
+# walk goes forward on 0, back on 30, and over a step that asked nothing in the direction
+# it goes. At question 4 `Go Back` asks it again.
 # Not `set -u`: the debconf shell library reads variables it may not have set.
 set -e
 # shellcheck source=/dev/null # the installer's debconf library, not on the build machine
@@ -27,7 +28,7 @@ run() {
 			db_get zethro/encrypt
 			encrypt=$RET ;;
 		2) sh /cdrom/preseed/disk.sh "$custom" ;;
-		3) if [ "$encrypt" != true ]; then return 31; fi
+		3) if [ "$encrypt" != true ] || [ "$custom" = true ]; then return 31; fi
 			sh /cdrom/preseed/passphrase.sh ;;
 		4) sh /cdrom/preseed/sshkey.sh ask ;;
 	esac
@@ -47,4 +48,3 @@ while [ "$i" -le 4 ]; do
 	i=$((i + dir))
 	[ "$i" -ge 1 ] || { i=1; dir=1; }
 done
-

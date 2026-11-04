@@ -70,6 +70,8 @@ pub const Test = struct {
     options: bool = false,
     /// 09-testing MX-16: the custom cells' preseed, question 4 yes without a passphrase.
     custom: bool = false,
+    /// 09-testing MX-20: the driven entry's preseed, no passphrase, the audit of IN-18.
+    driven: bool = false,
 };
 
 /// The static address of 09-testing MX-08 on QEMU's user network, 10.0.2.0/24.
@@ -140,14 +142,20 @@ pub fn preseed(
             " && cp /cdrom/zethro/zethro-test-doctor.service /target/etc/systemd/system/" ++
                 " && in-target systemctl enable zethro-test-doctor.service",
         );
-        // IN-10: the audit last, on the product and the test preseed of this image.
-        try w.print(
-            " && /tmp/zethro-di questions /var/log/syslog /cdrom/preseed/zethro-{t}-{s}.cfg" ++
-                " /cdrom/preseed/zethro-{t}-{s}-test.cfg >/dev/console 2>&1",
-            .{ edition, firmware, edition, firmware },
-        );
+        try auditCommand(w, edition, firmware, t.driven);
     }
     try w.writeAll("\n");
+}
+
+/// IN-10: the audit, last, on the product and the test preseed of this entry's image.
+fn auditCommand(w: *Io.Writer, edition: Edition, fw: []const u8, driven: bool) !void {
+    const custom = if (driven) "-custom" else "";
+    const testing = if (driven) "custom-test.cfg custom" else "test.cfg";
+    try w.print(
+        " && /tmp/zethro-di questions /var/log/syslog /cdrom/preseed/zethro-{t}-{s}{s}.cfg" ++
+            " /cdrom/preseed/zethro-{t}-{s}-{s} >/dev/console 2>&1",
+        .{ edition, fw, custom, edition, fw, testing },
+    );
 }
 
 /// IN-06: the overlay, questions 4 and 6 answered, the static address of MX-08 and the
@@ -157,7 +165,7 @@ fn testAnswers(w: *Io.Writer, t: Test) Io.Writer.Error!void {
     try w.writeAll("# IN-06: question 4 with the passphrase of this build; question 6," ++
         " the test key.\n");
     try w.print("d-i zethro/encrypt boolean {}\n", .{t.passphrase != null or t.custom});
-    if (t.passphrase) |p| try w.print(
+    if (t.passphrase) |p| if (!t.driven) try w.print(
         "d-i partman-crypto/passphrase password {s}\n" ++
             "d-i partman-crypto/passphrase-again password {s}\n",
         .{ p, p },
@@ -232,7 +240,7 @@ pub fn title(w: *Io.Writer, e: Entry) !void {
         .screens => |ed| try w.print("Install Zethro OS {t}, screens", .{ed}),
         .custom_screens => |ed| try w.print("Install Zethro OS {t}, custom screens", .{ed}),
         .custom_testing => |ed| try w.print(
-            "Install Zethro OS {t}, custom partitioning, unattended test",
+            "Install Zethro OS {t}, custom partitioning test",
             .{ed},
         ),
         .language => |ed| try w.print("Install Zethro OS {t}, language screens", .{ed}),
@@ -258,9 +266,8 @@ fn options(w: *Io.Writer, e: Entry, recipe: []const u8) !void {
             .{ ed, recipe, recipe_file, recipe, test_options },
         ),
         .custom_testing => |ed| try w.print(
-            "preseed/file=/cdrom/preseed/zethro-{t}-{s}-test.cfg {s}{s}.recipe " ++
-                "zethro/custom=true zethro/unattended=true {s}",
-            .{ ed, recipe, recipe_file, recipe, test_options },
+            "preseed/file=/cdrom/preseed/zethro-{t}-{s}-custom-test.cfg zethro/custom=true {s}",
+            .{ ed, recipe, test_options },
         ),
         .install => |ed| try w.print(
             "auto=true preseed/file=/cdrom/preseed/zethro-{t}-{s}.cfg {s}{s}.recipe " ++
@@ -273,14 +280,14 @@ fn options(w: *Io.Writer, e: Entry, recipe: []const u8) !void {
             .{ ed, recipe, e, recipe_file, recipe },
         ),
         .custom_screens => |ed| try w.print(
-            "auto=true preseed/file=/cdrom/preseed/zethro-{t}-{s}-custom-screens.cfg {s}{s}" ++
-                ".recipe zethro/custom=true theme=dark vga=788 --- quiet",
-            .{ ed, recipe, recipe_file, recipe },
+            "auto=true preseed/file=/cdrom/preseed/zethro-{t}-{s}-custom-screens.cfg " ++
+                "zethro/custom=true theme=dark vga=788 --- quiet",
+            .{ ed, recipe },
         ),
         .custom => |ed| try w.print(
-            "auto=true preseed/file=/cdrom/preseed/zethro-{t}-{s}.cfg {s}{s}.recipe " ++
+            "auto=true preseed/file=/cdrom/preseed/zethro-{t}-{s}-custom.cfg " ++
                 "zethro/custom=true theme=dark vga=788 --- quiet",
-            .{ ed, recipe, recipe_file, recipe },
+            .{ ed, recipe },
         ),
     }
 }

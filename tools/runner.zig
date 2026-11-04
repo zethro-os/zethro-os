@@ -121,8 +121,8 @@ pub fn run(
     // 09-testing sec. 3: QEMU dies with the runner, in its own group, cleaned up on signals.
     var child = std.process.spawn(io, .{
         .argv = try std.mem.concat(arena, []const u8, &.{ &cleanup.pdeathsig, plan.qemu }),
-        // The serial console's input, for the passphrase of an encrypted cell.
-        .stdin = if (plan.passphrase != null) .pipe else .ignore,
+        // The serial console's input: the passphrase and the answers (MX-20).
+        .stdin = .pipe,
         .stdout = .pipe,
         .stderr = .{ .file = qemu_out },
         .pgid = 0,
@@ -245,7 +245,7 @@ fn cellPhases(
     fd: std.posix.fd_t,
     o: Out,
 ) !?[]const u8 {
-    const first: Console = .{ .console = spec.console, .unlocks = spec.unlocks, .ends = spec.ends };
+    const first: Console = .{ .console = spec.console, .answers = spec.answers, .ends = spec.ends };
     var failure = try phases.consolePhase(io, fd, first, o.sink, o.raw, o.deadline, o.input);
     // The rest of the console goes to the raw log until the emulator ends or a reboot takes
     // it back, so the guest never waits on a full pipe while the phases run.
@@ -299,7 +299,7 @@ fn reboot(
     } else try o.sink.log.writeAll("--- follow: the console goes on\n");
     const m = .{ .console = b.console, .forbids = rules.forbids, .allows = rules.allows };
     o.sink.matcher = .console(m);
-    const second: Console = .{ .console = b.console, .unlocks = b.unlocks, .ends = true };
+    const second: Console = .{ .console = b.console, .answers = b.answers, .ends = true };
     return phases.consolePhase(io, fd, second, o.sink, o.raw, o.deadline, o.input);
 }
 

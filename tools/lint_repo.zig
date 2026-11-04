@@ -10,6 +10,7 @@
 const std = @import("std");
 const Io = std.Io;
 const lint = @import("lint.zig");
+const lint_names = @import("lint_names.zig");
 const pkglist = @import("pkglist.zig");
 const coverage = @import("coverage.zig");
 const lint_matrix = @import("lint_matrix.zig");
@@ -101,16 +102,7 @@ fn checkFile(
         .shell => try checkShell(gpa, io, root, r, path, text, shellcheck),
         else => {},
     }
-    switch (kind) {
-        .zon, .list, .expect, .shell, .config => try lint.checkPatterns(
-            r,
-            path,
-            text,
-            &lint.private_names,
-            "CS-02",
-        ),
-        else => {},
-    }
+    try lint_names.check(r, path, text);
 }
 
 /// PL-01 and PK-01 on one list: it parses, every citation is an ID some document defines,

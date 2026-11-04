@@ -2,11 +2,9 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 George Vasilache <george@zethro.pro>
 # The encrypted volume of the custom partitioning entries (03-installer IN-18; STANDARD LG-02),
-# copied by custom.sh as check.d/04zethro_cryptroot: after the summary, before partman writes
-# the rest, the partition for encryption that prepare.sh readied is set up as `crypto_setup`
-# of partman-crypto 134 does (passphrase asked before), then becomes the physical volume of a
-# volume group holding the recipe's `$lvmok{ }` lines, the 2 GiB swap and /, as
-# autopartition-crypto and auto_lvm_perform do (decision of the project owner, D10.17).
+# copied by custom.sh as check.d/04zethro_cryptroot: after the summary, the partition for
+# encryption that prepare.sh readied is set up by `crypto_setup` of partman-crypto 134, which
+# asks the passphrase, then holds the recipe's `$lvmok{ }` lines, as auto_lvm_perform does.
 # Not `set -u`: partman's shell libraries read variables they may not have set.
 # shellcheck disable=SC1091,SC2086 # libraries absent here; $pvs is a word list
 . /lib/partman/lib/crypto-base.sh
@@ -43,7 +41,8 @@ for dev in "$DEVICES"/*; do
 	pvs="$pvs $(cat "$dev/device")"
 done
 . /lib/partman/lib/lvm-base.sh
-db_get partman-auto-lvm/new_vg_name && vg=$RET
+vg=zethro # the entry's preseed names none (H-40)
+db_set partman-auto-lvm/new_vg_name "$vg"
 db_get partman-auto/expert_recipe_file && recipe=$RET
 vg_create "$vg" $pvs || exit 1
 vg_lock_pvs "$vg" $pvs

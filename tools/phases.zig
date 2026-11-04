@@ -23,7 +23,11 @@ const poll_ms = 100;
 const ssh_retry: Io.Duration = .fromSeconds(1);
 
 /// One console phase's expectations: the first boot's, or the second's (09-testing MX-14).
-pub const Console = struct { console: []const []const u8, unlocks: []const usize, ends: bool };
+pub const Console = struct {
+    console: []const []const u8,
+    answers: []const expect.Answer,
+    ends: bool,
+};
 /// The forbids and the allows of the boot running, for the matcher.
 pub const Rules = struct { forbids: []const []const u8, allows: []const []const u8 };
 
@@ -35,8 +39,9 @@ pub const Input = struct { file: ?Io.File, passphrase: ?[]const u8, start: Io.Ti
 
 /// Follows the console on `fd` until the `end` text, a forbidden line, the end of the
 /// emulator or the deadline, copying it to `raw`; each line is matched as it arrives. Each
-/// expectation met is logged with the seconds since the start (09-testing MX-06), and each
-/// `unlock` line met is answered with the passphrase on `input`, which is never logged.
+/// expectation met is logged with the seconds since the start (09-testing MX-06), each
+/// `unlock` line met is answered with the passphrase on `input`, which is never logged, and
+/// each `answer` line with its reply.
 /// Returns the reason of a failure, or null.
 pub fn consolePhase(
     io: Io,
@@ -73,10 +78,16 @@ pub fn consolePhase(
         const seconds = input.start.durationTo(Io.Timestamp.now(io, .awake)).toSeconds();
         for (spec.console[before..sink.matcher.next]) |met|
             try sink.log.print("--- at {d} s: {s}\n", .{ seconds, met });
-        for (0..expect.unlocksDue(spec.unlocks, sink.matcher.next, typed)) |_| {
-            try sink.log.writeAll("--- unlock: passphrase typed on the serial console\n");
-            const file = input.file orelse return "unlock without the console's input";
-            try file.writeStreamingAll(io, input.passphrase.?);
+        const due = expect.answersDue(spec.answers, sink.matcher.next, typed);
+        for (spec.answers[typed..][0..due]) |a| {
+            const file = input.file orelse return "answer without the console's input";
+            if (a.reply) |reply| {
+                try sink.log.print("--- answer: {s}\n", .{reply});
+                try file.writeStreamingAll(io, reply);
+            } else {
+                try sink.log.writeAll("--- unlock: passphrase typed on the serial console\n");
+                try file.writeStreamingAll(io, input.passphrase.?);
+            }
             try file.writeStreamingAll(io, "\n");
             typed += 1;
         }

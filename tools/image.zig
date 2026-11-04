@@ -268,6 +268,7 @@ test {
     _ = build;
     _ = @import("partman.zig");
     _ = @import("partman_custom_test.zig");
+    _ = @import("preseed_custom.zig");
     _ = @import("image_pool.zig");
     _ = @import("testimage.zig");
     _ = @import("image_repo.zig");

@@ -14,6 +14,7 @@ const identity = @import("setup/identity.zig");
 const Io = std.Io;
 const image = @import("image.zig");
 const imagefiles = @import("imagefiles.zig");
+const preseed_custom = @import("preseed_custom.zig");
 const test_vals = @import("image_test_values.zig");
 const keyring = @import("keyring.zig");
 const pkglist = @import("pkglist.zig");
@@ -174,6 +175,7 @@ fn writePreseeds(
     w: *Io.Writer,
 ) ![]const []const u8 {
     const common = try root.readFileAlloc(io, "conf/preseed/zethro.cfg", arena, .limited(max_conf));
+    const free = try preseed_custom.withoutPartman(arena, common);
     var pending: []const []const u8 = &.{};
     const boot = [_][]const []const u8{
         try bootList(arena, io, root, "uefi.list", pool),
@@ -186,21 +188,24 @@ fn writePreseeds(
             "image: {t}: {d} packages from the image, {d} pending\n",
             .{ edition, sel.install.len, sel.pending.len },
         );
-        // IN-06: a test image's own edition also has the test preseed and, for the
-        // screenshot and custom cells, the screens and custom screens preseeds (MX-16), and for
-        // the language cells the language preseed (MX-21).
-        const Variant = struct { tv: ?imagefiles.Test, suffix: []const u8 };
-        const variants: []const Variant = if (test_values) |tv| if (edition == o.edition) &.{
-            .{ .tv = null, .suffix = "" },
-            .{ .tv = tv, .suffix = "-test" },
-            .{ .tv = try test_vals.screensValues(arena, io, root, tv), .suffix = "-screens" },
-            .{ .tv = try customValues(arena, io, root, tv), .suffix = "-custom-screens" },
-            .{ .tv = try test_vals.languageValues(arena, tv), .suffix = "-language" },
-        } else &.{.{ .tv = null, .suffix = "" }} else &.{.{ .tv = null, .suffix = "" }};
-        for (variants) |v| for ([_][]const u8{ "uefi", "bios" }, boot) |fw, pkgs| {
+        // IN-18, H-40: a custom partitioning entry's preseed answers nothing of partman.
+        var variants: std.ArrayList(test_vals.Variant) = .empty;
+        try variants.appendSlice(arena, &.{
+            .{ .tv = null, .suffix = "", .base = common },
+            .{ .tv = null, .suffix = "-custom", .base = free },
+        });
+        if (test_values) |tv| if (edition == o.edition) try test_vals.addVariants(
+            arena,
+            io,
+            root,
+            &variants,
+            tv,
+            .{ .common = common, .free = free },
+        );
+        for (variants.items) |v| for ([_][]const u8{ "uefi", "bios" }, boot) |fw, pkgs| {
             const tv = v.tv;
             var text: Io.Writer.Allocating = .init(arena);
-            try imagefiles.preseed(&text.writer, common, edition, fw, sel.install, pkgs, tv);
+            try imagefiles.preseed(&text.writer, v.base, edition, fw, sel.install, pkgs, tv);
             const name = try std.fmt.allocPrint(arena, "{s}/preseed/zethro-{t}-{s}{s}.cfg", .{
                 stage, edition, fw, v.suffix,
             });
@@ -265,18 +270,6 @@ const preseed_scripts = [_][]const u8{
     "efiboot.sh", "zethro.templates",  "title.templates", "questions.sh",  "lastnote.sh",
     "cmdline.sh", "country.templates", "summary.sh",      "cryptroot.sh",
 };
-
-/// MX-16: the custom cells' preseed, the screens one with question 4 yes.
-fn customValues(
-    arena: std.mem.Allocator,
-    io: Io,
-    root: Io.Dir,
-    tv: imagefiles.Test,
-) !imagefiles.Test {
-    var v = try test_vals.screensValues(arena, io, root, tv);
-    v.custom = true;
-    return v;
-}
 
 /// IN-01, IN-18: each recipe for each firmware, parsed before it enters the image.
 fn writeRecipes(arena: std.mem.Allocator, io: Io, root: Io.Dir, stage: []const u8) !void {

@@ -37,7 +37,6 @@ pub fn checkZig(r: *Report, gpa: std.mem.Allocator, path: []const u8, text: [:0]
         }
     }
     try lint.checkPatterns(r, path, text, &shell_strings, "ZT-03");
-    try lint.checkPatterns(r, path, text, &lint.private_names, "CS-02");
 }
 
 const testing = std.testing;
@@ -99,13 +98,12 @@ test "checkZig: function and file length (CS-04)" {
     try testing.expectEqualStrings("CS-04:2 CS-04:401 ", f.rules());
 }
 
-test "checkZig: shell strings (ZT-03) and private names (CS-02)" {
+test "checkZig: shell strings (ZT-03)" {
     var f: Fixture = undefined;
     f.init();
     defer f.arena.deinit();
     const sh = "\"/bin/" ++ "sh\"";
     const dash_c = "\"sh\", " ++ "\"-c\"";
-    const home = "\"/ho" ++ "me/zethro/x\"";
     try checkZig(&f.report, testing.allocator, "a.zig", spdx ++ "const a = " ++ sh ++ ";\n");
     try checkZig(
         &f.report,
@@ -113,9 +111,7 @@ test "checkZig: shell strings (ZT-03) and private names (CS-02)" {
         "b.zig",
         spdx ++ "const b = .{ " ++ dash_c ++ " };\n",
     );
-    try checkZig(&f.report, testing.allocator, "c.zig", spdx ++ "const c = " ++ home ++ ";\n");
-    try checkZig(&f.report, testing.allocator, "d.zig", spdx ++ "// built on " ++ "Or" ++ "bi\n");
-    try testing.expectEqualStrings("ZT-03:2 ZT-03:2 CS-02:2 CS-02:2 ", f.rules());
+    try testing.expectEqualStrings("ZT-03:2 ZT-03:2 ", f.rules());
 }
 
 test "checkZig: a guest home directory is not a private host path" {

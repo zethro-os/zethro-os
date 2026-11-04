@@ -1,6 +1,6 @@
 # Zethro OS Execution Plan
 
-Revision 77, 2026-11-04. Location: `docs/execution_plan.md`.
+Revision 78, 2026-11-04. Location: `docs/execution_plan.md`.
 
 The order in which Zethro OS is built and how each piece is checked and accepted. The
 working rules, the secure coding checklist and the test method are those of the Zethro
@@ -53,6 +53,7 @@ kernel project, kept as they are; this document restates what the distribution n
 | D10.16 | 1.0.2 | The test host's findings H-26 to H-29 and the menu icon: the icon, Blueman's mechanism, a quiet first boot, one updater | S | `review` |
 | D10.17 | 1.0.2 | The custom partitioning entries install into free space only; one image, its own entries; the country list | M | `in progress` |
 | D10.18 | 1.0.2 | The country screen on English, a regression of D10.17; the language cells | S | `in progress` |
+| D10.19 | 1.0.2 | Support intake: issue forms, `SUPPORT.md`, `SECURITY.md`, contributing and conduct documents, the stale-issue workflow; text only | S | `in progress` |
 | KRNL-5820 | 1.0.2 | Intermittent audit result on KRNL-5820 in two desktop cells, cause unknown | - | `planned` |
 | console-line | 1.0.2 | A doctor line lost on the console in the options cell, once, cause unknown (`evidence/D10.18.md` sec. 6) | - | `planned` |
 | D20.x | 2.0 | Live installer; Core preinstalled; kernel editions | - | `planned` |
@@ -833,6 +834,29 @@ owner, 2026-11-04).
 | Evidence |
 |---|
 | T: unit tests; the quick matrix; the full matrix from a fresh clone; the new cell failing on the folded template; the two screenshots |
+
+### D10.19 Support intake (1.0.2)
+
+Branched from `main`, text only: no image, no installer, no matrix beyond the lint (decision of
+the project owner, 2026-11-04).
+
+| Field | Content |
+|---|---|
+| Read | PROCESS sec. 2 rules 15 and 16, sec. 5; the site's `index.md` for the register |
+| Files | `docs/execution_plan.md`, `.github/ISSUE_TEMPLATE/install-problem.yml`, `.github/ISSUE_TEMPLATE/running-system-problem.yml`, `.github/ISSUE_TEMPLATE/security-concern.yml`, `.github/PULL_REQUEST_TEMPLATE.md`, `.github/workflows/stale.yml`, `SECURITY.md`, `SUPPORT.md`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `evidence/D10.19.md` |
+| Closes | - |
+
+| # | Task |
+|---|---|
+| 1 | Three issue forms: install problem and running system problem, each asking for the release and the doctor output; security concern, which points to `SECURITY.md` and asks for no details. |
+| 2 | `SECURITY.md`, `SUPPORT.md`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md` and the pull request template in the site's register; reports to `security@zethro.pro`, support to `support_os@zethro.pro`. |
+| 3 | `stale.yml`: stale after sixty days without activity, closed fourteen days later, pull requests excluded. |
+| 4 | The history of the repository searched, read only, for the forbidden words and for secrets; each hit recorded, the history not changed. |
+
+| Evidence |
+|---|
+| U: the lint over the tree |
+| I: the history search of task 4 |
 
 ### D20.x Release 2.0
 

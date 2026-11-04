@@ -112,6 +112,7 @@ line, `#` starts a comment:
 | `allow TEXT` | A line containing TEXT is exempt from every `forbid`, built-in ones included |
 | `timeout N` | Seconds for the whole run, 1 to 3600; default 60 |
 | `unlock TEXT` | As `expect`; when met, the runner types the cell's passphrase (`--passphrase FILE`) and a newline on the serial console; the passphrase is never logged |
+| `answer TEXT => REPLY` | As `expect`; when met, the runner types REPLY and a newline on the serial console, an empty REPLY the installer's default; the reply is logged. A menu reaches the matcher as one line, so one `answer` stands for one screen (09-testing MX-20) |
 | `ssh CHECK` | After `end`, any number of times: the runner connects over SSH and runs the fixed command of CHECK, `doctor` (`sudo -n /usr/sbin/zethro-setup && sudo -n /usr/sbin/zethro-doctor`, through the test sudoers entry), `stage` (`cat /etc/zethro/edition /etc/zethro/stage`), `setup` (the same, then `sudo -n /usr/sbin/zethro-setup`), `greeter` (waits up to 240 s for LightDM's greeter session, looking each second, then 5 s for it to draw) `session` (waits up to 30 s, LightDM's autologin delay, for the test user's graphical session, looking each second, then 60 s idle), `terminal`, `files`, `settings` (each closes the others, starts that application in the session, waits up to 20 s for it and 3 s for its window; `terminal` first prints the GTK theme in use), `light` (sets the light variant, `Zethro-Light`, and prints the theme in use) `lynis` (runs `lynis audit system --quick` through the test entry and judges its screen in the guest: prints `lynis: index N` and each warning not in `tests/lynis-accepted.list`; exit 1 below 80 or on such a warning, 09-testing MX-04) `update` and `undo` (`zethro-update` and `zethro-update --undo` through the test entry, 09-testing MX-10), `versions` (each installed `zethro-*` package with its version and `installed`, then `release` and the release file), `repo` (`apt-get update` of the `zethro` source alone through the test entry, then `apt-cache policy zethro-keyring`, 09-testing MX-09) or `locked` (prints the test user's binding of Super+L, then waits up to 60 s for LightDM's greeter beside the test user's session on seat0, then 5 s for it to draw; the cell presses the key with `sendkey` first); the `expect` lines that follow match its output, and its exit status must be 0 |
 | `sendkey KEYS` | After `end`, between SSH phases: the keys pressed together over QMP (`send-key`), one to three QEMU key names of `a-z`, `0-9`, `_`, joined by `-` |
 | `screendump NAME` | After `end`, between SSH phases: the screen saved over QMP as `<cell>-NAME.png`; NAME is 1 to 32 of `a-z`, `0-9`, `-` |
@@ -143,10 +144,13 @@ line, `#` starts a comment:
 | Report | One line when passed; on failure the reason, the first unmet directive and the last 40 lines |
 
 The keep cells, `uefi-server-2g-encrypted-dhcp-keep` and `uefi-server-2g-plain-dhcp-keep`, are
-in the quick matrix (the encrypted one) and in the nightly run (MX-20). Each makes its first
+in the quick matrix (the encrypted one) and in the nightly run, the hand cell,
+`uefi-server-2g-encrypted-dhcp-hand`, in the nightly run (MX-20). Each makes its first
 disk before the install (`--keep yes`, `--disk 40`): a recovery partition, an EFI system
 partition, an NTFS-typed partition, a gap, a second recovery partition. It installs the
-variant's test image through the custom partitioning entry, then checks on the host that the
-four are as they were and the new partitions sit in the gap; the tables before and after are in
+variant's test image through the custom partitioning test entry, driving the partitioner: the
+keep cells its guided choice, the hand cell `Manual`, `Go Back`, then every partition by hand.
+It then checks on the host that the four are as they were, content and table entries, and the
+new partitions sit in the gap; the tables and the entries before and after are in
 `zig-out/matrix/<cell>.layout.txt`. The build host needs `mkfs.vfat` (dosfstools) and
 `qemu-img`.

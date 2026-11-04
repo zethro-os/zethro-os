@@ -906,4 +906,4 @@ own plan exists.
 | 72 | 2026-11-02 | D10.15 opened: the upgrade from a real 1.0.1 in the matrix |
 | 73 | 2026-11-03 | D10.16 opened: the menu icon and the findings H-26 to H-29 of the test host (decisions of the project owner) |
 | 74 | 2026-11-03 | D10.17 opened: the custom partitioning entries into free space only, the editions' own entries, the country list (decisions of the project owner) |
-| 75 | 2026-11-04 | PROCESS rule 17, the code rules; the row KRNL-5820 for the intermittent audit result in two desktop cells, cause unknown (decisions of the project owner) |
+| 75 | 2026-11-04 | PROCESS rule 16, the code rules; the row KRNL-5820 for the intermittent audit result in two desktop cells, cause unknown (decisions of the project owner) |

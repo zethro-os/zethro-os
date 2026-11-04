@@ -131,6 +131,15 @@ fn hasColumns(kind: Kind) bool {
     };
 }
 
+/// CF-05: a Markdown table row; a debconf `Choices` field, which cdebconf reads from one line.
+fn isWide(kind: Kind, line: []const u8) bool {
+    return switch (kind) {
+        .markdown => std.mem.startsWith(u8, line, "|"),
+        .templates => std.mem.startsWith(u8, line, "Choices"),
+        else => false,
+    };
+}
+
 /// Text rules every kind but binary shares: ASCII, LF, trailing blanks, columns, SPDX.
 pub fn checkText(r: *Report, path: []const u8, kind: Kind, text: []const u8) !void {
     var it = std.mem.splitScalar(u8, text, '\n');
@@ -149,9 +158,7 @@ pub fn checkText(r: *Report, path: []const u8, kind: Kind, text: []const u8) !vo
             );
         } else if (std.mem.endsWith(u8, line, " ") or std.mem.endsWith(u8, line, "\t")) {
             try r.add(path, n, "CF-05", "trailing blank", .{});
-        } else if (hasColumns(kind) and line.len > max_columns and
-            !(kind == .markdown and std.mem.startsWith(u8, line, "|")))
-        {
+        } else if (hasColumns(kind) and line.len > max_columns and !isWide(kind, line)) {
             try r.add(path, n, "CF-05", "{d} columns, limit {d}", .{ line.len, max_columns });
         }
     }
@@ -353,6 +360,16 @@ test "checkText: columns bind prose and code, not tables, artwork or generated H
             "<george@zethro.pro>\n" ++ repeat("w", max_columns) ++ "\n",
     );
     try testing.expectEqualStrings("CF-05:2 ", f.rules());
+}
+
+test "checkText: a template's Choices line is free of the column limit, no other line (CF-05)" {
+    var f: Fixture = undefined;
+    f.init();
+    defer f.arena.deinit();
+    const long = "Choices: " ++ repeat("w", max_columns);
+    try checkText(&f.report, "a.templates", .templates, long ++ "\n");
+    try checkText(&f.report, "b.templates", .templates, "Description: " ++ long ++ "\n");
+    try testing.expectEqualStrings("CF-05:1 ", f.rules());
 }
 
 test "checkText: excepted files keep the ASCII rule" {

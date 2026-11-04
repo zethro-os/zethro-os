@@ -5,3 +5,6 @@
 # zsh sources it from zethro-10-shell.zsh, as Debian's zsh reads no /etc/profile.
 export EDITOR=lite-xl
 export PIP_REQUIRE_VIRTUALENV=true
+# ED-04, D10.12: the system's directories at the end of PATH, once.
+case ":$PATH:" in *:/usr/sbin:*) ;; *) PATH="$PATH:/usr/sbin:/sbin" ;; esac
+export PATH

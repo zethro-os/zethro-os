@@ -15,6 +15,7 @@ const qmp = @import("qmp.zig");
 const remote = @import("remote.zig");
 const serial = @import("serial.zig");
 const Sink = @import("sink.zig").Sink;
+const layout = @import("layout.zig");
 
 pub const max_log = 64 * 1024 * 1024;
 /// The longest wait on a silent console before the deadline is looked at again.
@@ -130,6 +131,49 @@ pub fn remotePhase(
         if (pastDeadline(io, o.deadline)) return "time limit: SSH did not connect";
         try io.sleep(ssh_retry, .awake);
     }
+}
+
+/// The files of the layout check (09-testing MX-20), built by the runner.
+pub const LayoutPaths = struct {
+    dir: []const u8,
+    disk: []const u8,
+    scratch: []const u8,
+    report: []const u8,
+};
+
+/// MX-20: the check `layout`, on the host: the disk copied out and compared with what was
+/// written before the install; its result lines are matched as an SSH phase's are. Returns the
+/// reason of a failure, or null.
+pub fn layoutPhase(
+    gpa: std.mem.Allocator,
+    arena: std.mem.Allocator,
+    io: Io,
+    paths: LayoutPaths,
+    phase: @FieldType(expect.Phase, "ssh"),
+    rules: Rules,
+    o: Out,
+) !?[]const u8 {
+    const sink = o.sink;
+    sink.matcher = .phase(rules, phase.expects);
+    try sink.log.print("--- on the host: {t}\n", .{phase.check});
+    var out: Io.Writer.Allocating = .init(arena);
+    const verdict = layout.verify(
+        gpa,
+        arena,
+        io,
+        &out.writer,
+        paths.dir,
+        paths.disk,
+        paths.scratch,
+        paths.report,
+    ) catch |err| return try std.fmt.allocPrint(arena, "layout: {t}", .{err});
+    if (verdict) |why| return try std.fmt.allocPrint(arena, "layout: {s}", .{why});
+    var splitter: expect.LineSplitter = .{};
+    try splitter.feed(out.written(), sink);
+    try splitter.finish(sink);
+    if (sink.forbidden != null) return "forbidden line in the layout output";
+    if (!sink.matcher.done()) return "layout output incomplete";
+    return null;
 }
 
 /// Saves the screen as `<cell>-<name>.png` over QMP. Returns the reason of a failure, or null.

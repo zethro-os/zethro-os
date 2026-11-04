@@ -19,7 +19,17 @@ pub fn packages(c: *step.Ctx, r: *Report) !void {
         missing += 1;
         try r.add(.fail, "R-BASE-02", "{s} is listed and not installed", .{n});
     };
-    if (missing == 0) try r.add(.ok, "R-BASE-02", "all {d} listed packages installed", .{want.len});
+    // 03 ST-19: Zethro's own listed packages too.
+    const own = try apt.zethroNames(c);
+    for (own) |n| if (!have.contains(n)) {
+        missing += 1;
+        try r.add(.fail, "R-BASE-02", "{s} is listed and not installed", .{n});
+    };
+    const all = want.len + own.len;
+    if (missing == 0) try r.add(.ok, "R-BASE-02", "all {d} listed packages installed", .{all});
+    // 03 ST-05: what stage 2 left for a run with the network.
+    var it = std.mem.tokenizeScalar(u8, try c.read(apt.pending) orelse "", '\n');
+    while (it.next()) |n| try r.add(.warn, "R-BASE-02", "pending: {s}", .{n});
 }
 
 pub fn stage(c: *step.Ctx, r: *Report) !void {
@@ -56,6 +66,7 @@ test "packages: all listed installed, then one missing" {
     defer t.deinit();
     var out: std.Io.Writer.Allocating = .init(t.ctx.arena);
     for (try apt.names(&t.ctx)) |n| try out.writer.print("{s} 1 installed\n", .{n});
+    for (try apt.zethroNames(&t.ctx)) |n| try out.writer.print("{s} 1 installed\n", .{n});
     try t.fake.answer("dpkg-query", out.written());
     var r = report(t);
     try packages(&t.ctx, &r);
@@ -64,6 +75,27 @@ test "packages: all listed installed, then one missing" {
     var f = report(t);
     try packages(&t.ctx, &f);
     try testing.expect(f.count(.fail) > 0);
+}
+
+test "packages: a listed Zethro package missing fails; a pending one warns (D10.11)" {
+    var t = try fake.Root.init();
+    defer t.deinit();
+    var out: std.Io.Writer.Allocating = .init(t.ctx.arena);
+    for (try apt.names(&t.ctx)) |n| try out.writer.print("{s} 1 installed\n", .{n});
+    for (try apt.zethroNames(&t.ctx)) |n| {
+        if (!std.mem.eql(u8, n, "zethro-doc")) try out.writer.print("{s} 1 installed\n", .{n});
+    }
+    try t.fake.answer("dpkg-query", out.written());
+    var r = report(t);
+    try packages(&t.ctx, &r);
+    try testing.expectEqual(@as(usize, 1), r.count(.fail));
+    try testing.expect(r.has(.fail, "zethro-doc is listed and not installed"));
+    // 03 ST-05: what stage 2 left for a run with the network, one warning each.
+    try t.write(apt.pending, "nmap\nzethro-doc\n");
+    var w = report(t);
+    try packages(&t.ctx, &w);
+    try testing.expectEqual(@as(usize, 2), w.count(.warn));
+    try testing.expect(w.has(.warn, "pending: nmap"));
 }
 
 test "stage: edition and stage files valid, SSH active; a bad edition fails" {

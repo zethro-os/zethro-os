@@ -17,12 +17,13 @@ const usage =
     \\usage: release point --root DIR --cache DIR --user NAME [--commit yes|no] [--push yes|no]
     \\       release check --root DIR --version X.Y.Z
     \\       release stage --version X.Y.Z --key FILE --repo DIR --server ISO --desktop ISO
-    \\                     --out DIR
+    \\                     --verifier EXE --out DIR
     \\       release request --root DIR --stage DIR --handover DIR --version X.Y.Z
     \\                       --fingerprint FPR
     \\       release adopt --stage DIR --signed DIR --version X.Y.Z --fingerprint FPR --work DIR
     \\       release publish --from DIR --to DIR
-    \\       release verify --url URL --version X.Y.Z --work DIR --user NAME [--site DIR]
+    \\       release verify --url URL --version X.Y.Z --work DIR --user NAME --pin FPR
+    \\                      [--site DIR]
     \\
 ;
 

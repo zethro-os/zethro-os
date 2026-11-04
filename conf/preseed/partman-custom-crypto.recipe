@@ -1,0 +1,41 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 George Vasilache <george@zethro.pro>
+# Recipe of the custom partitioning entries when question 4 is yes (03-installer IN-01,
+# IN-18), in partman-auto's recipe format, as conf/preseed/partman.recipe, run on the largest
+# free space of the units, never over or into a partition that exists: a new EFI system
+# partition or the BIOS boot partition, and /boot of IN-01, outside the
+# encrypted volume; then one partition for encryption, the rest of the free space, which
+# prepare.sh readies and cryptroot.sh opens, with the passphrase asked before anything was
+# written, and in which it makes the swap and /. tools/partman_custom_test.zig tests it,
+# 20 GiB to 8 TiB.
+
+zethro-custom-crypto ::
+
+# IN-01: EFI system partition, 512 MiB, UEFI only. Always a new one, in the free space: an
+# existing one is never reused or written to (IN-18; decision of the project owner, D10.17).
+uefi: 538 538 538 free
+	$iflabel{ gpt } method{ efi } format{ } .
+
+# IN-01: BIOS boot partition for GRUB on a GPT disk, BIOS only.
+bios: 1 1 1 free
+	$iflabel{ gpt } method{ biosgrub } .
+
+# IN-01: /boot, 1 GiB, ext4.
+1074 1074 1074 ext4
+	method{ format } format{ }
+	use_filesystem{ } filesystem{ ext4 } mountpoint{ /boot } .
+
+# IN-18: the rest of the free space, one partition for encryption; prepare.sh readies it and
+# cryptroot.sh opens it and makes the two volumes below in it. 10200 MB holds both.
+10200 12000 -1 free
+	method{ crypto } .
+
+# IN-18, IN-01: swap, 2 GiB, a volume of the encrypted volume as in the default entries.
+# $defaultignore{ } keeps it out of the free-space pass; cryptroot.sh makes it.
+2148 2148 2148 linux-swap
+	$defaultignore{ } $lvmok{ } method{ swap } format{ } .
+
+# IN-18, IN-01: /, ext4, a volume, the rest of the encrypted volume.
+8000 10000 -1 ext4
+	$defaultignore{ } $lvmok{ } method{ format } format{ }
+	use_filesystem{ } filesystem{ ext4 } mountpoint{ / } .

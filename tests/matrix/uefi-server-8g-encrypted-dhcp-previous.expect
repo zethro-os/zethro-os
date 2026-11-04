@@ -6,9 +6,10 @@ timeout 3600
 include uefi
 include install
 include unlock
-include stage2-server-previous
-include login-previous
+include stage2-server
+include login
 include update-previous
+include doctor-previous
 allow skip R-BASE-03 memory in use
 include forbids
-include reboot-encrypted
+include reboot-upgraded

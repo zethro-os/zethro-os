@@ -1,8 +1,9 @@
 # Install guide
 
 Zethro OS installs in two stages (03-installer): Debian's installer with the Zethro answers,
-then `zethro-setup` on the first boot. Boot the image and choose **Install Zethro OS
-desktop** or **Install Zethro OS server**; stage 1 needs no network.
+then `zethro-setup` on the first boot. Boot the image; its menu has two entries, **Install
+Zethro OS desktop** or **Install Zethro OS server** by the image, and the same install with
+custom partitioning (below), and nothing else. Stage 1 needs no network.
 
 ## The six questions
 
@@ -12,13 +13,14 @@ desktop** or **Install Zethro OS server**; stage 1 needs no network.
 | 2 | Keyboard | From the language by default |
 | 3 | User | Full name, user name, password twice; the user administers the system with `sudo`, root stays locked |
 | 4 | Encrypt the disk | Yes by default; the passphrase is asked after question 5 and at every boot |
-| 5 | Disk | The whole disk is used: GPT, `/boot`, LVM with `/` and 2 GiB of swap |
+| 5 | Drive | Each drive with its model, bus and size; the whole drive is used: GPT, `/boot`, LVM with `/` and 2 GiB of swap |
 | 6 | SSH public key | Optional: paste one line, such as the content of `~/.ssh/id_ed25519.pub`; leave it empty to skip |
 
-Question 5 appears on a computer with more than one disk. It offers the disks in the
-installer's order and preselects the first, which is not always the largest: check the size
-shown before going on. The boot loader goes on the disk chosen there, so no question follows
-(03-installer IN-08, IN-15).
+Question 5 lists every drive but the stick or disc you install from, such as
+`nvme0n1: Samsung SSD 980 1TB, NVMe, 1000.2 GB`, and preselects the first, which is not
+always the largest: check the model and the size before going on. The boot loader goes on
+the drive chosen there, so no question follows. Nothing is written until the last question,
+the SSH key, is answered (03-installer IN-15, IN-17, IN-21).
 
 Without a key, SSH accepts the password until the first key is in `~/.ssh/authorized_keys`;
 from then on, keys only (06-network SS-02).
@@ -38,15 +40,25 @@ $ sudo shred -n 1 -v /dev/sdX     # a rotating disk
 `/dev/sdX` is the whole disk, not a partition; check the name with `lsblk` first, since
 both commands destroy everything on it.
 
-## The expert entry
+## Custom partitioning
 
-**Install Zethro OS, expert (custom partitioning)** is where custom partitioning lives. It
-installs the image's edition with the same answers, but leaves the disk to you: Debian's
-partitioner offers its guided methods, with or without encryption, and `Manual`, where you
-set every partition, file system and mount point yourself. It also asks every other question
-the answers leave open, at Debian's lowest priority, and the security options: USBGuard,
-auditd with a baseline rule set and, on the server, the strict profile, which turns SSH off
-(R-SEC-10). Each option can also be added later; see the administrator guide.
+The entry **Install Zethro OS desktop (custom partitioning)**, or the server's, installs
+exactly as the plain entry, with one difference: question 5 is gone, since it never uses a
+whole drive. It installs into free space only, 20 GB or more, on the drive with the largest
+free space, and leaves every existing system and partition untouched. With under 20 GB free
+anywhere it says so and writes nothing. It makes its own EFI system partition (or on BIOS the
+boot partition for GRUB), `/boot`, and the rest as swap of 2 GiB and `/`; with question 4 yes
+the `/` and the swap are inside one encrypted volume, and the passphrase is asked before
+anything is written. Before it writes, a summary lists every partition it will create and the
+partitions already on the drive, and says that no existing partition is changed; the
+partitioner's menu then opens once, for you to look at and change (03-installer IN-18).
+
+## Speech synthesis
+
+The menu lists the two entries alone. To install with speech, select an entry and press
+`e` (UEFI) or Tab (BIOS), add `speakup.synth=soft` to the line that starts with `linux` or to
+the command line, and boot it with Ctrl+X or Enter; the installer then reads its screens
+aloud (03-installer IN-19).
 
 ## Help
 

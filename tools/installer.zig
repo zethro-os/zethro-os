@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 George Vasilache <george@zethro.pro>
 //! `zethro-di` (03-installer IN-11): the Zig tool the installer's scripts call, a static
-//! binary that runs in the Debian installer from `/tmp`. Two commands:
+//! binary that runs in the Debian installer from `/tmp`. Four commands, `disks` the units
+//! of question 5 (IN-17), `space` the free space (IN-18), both in `disks.zig`, and:
 //!
 //! - `sshkey` (IN-09): reads the answer of question 6 on standard input and writes the key
 //!   line it accepted, rebuilt from the decoded key, or exits 1.
-//! - `questions SYSLOG PRODUCT TEST` (IN-10, test images only): lists each question the
-//!   installer's frontend was given at high or critical priority with the source of its
-//!   answer, writes the syslog back without the debconf protocol, and exits 1 when a question
-//!   has no source.
+//! - `questions SYSLOG PRODUCT TEST` (IN-10, test images only): each question the frontend
+//!   was given at high or critical priority with the source of its answer, the syslog written
+//!   back without the debconf protocol; exit 1 when a question has no source.
 //!
 //! Invariants: input is untrusted until an allow-list accepted it (SC-01); the key line
 //! written is built from decoded fields, never copied from the input; the syslog is replaced
@@ -18,6 +18,7 @@
 const std = @import("std");
 const Io = std.Io;
 const args = @import("args.zig");
+const disks = @import("disks.zig");
 
 /// IN-09: the longest key line accepted.
 pub const max_key_line = 16 * 1024;
@@ -192,7 +193,8 @@ pub const six = [_]struct { u8, []const u8 }{
     .{ 4, "partman-crypto/passphrase-mismatch" },
     .{ 4, "partman-crypto/passphrase-empty" },
     .{ 4, "partman-crypto/weak_passphrase" },
-    .{ 5, "partman-auto/select_disk" },
+    .{ 5, "zethro/disk" },
+    .{ 5, "zethro/no-disk" },
     .{ 6, "zethro/ssh-key" },
     .{ 6, "zethro/ssh-key-invalid" },
 };
@@ -320,6 +322,8 @@ pub fn report(w: *Io.Writer, asked: []const Asked) Io.Writer.Error!bool {
 
 const usage =
     \\usage: zethro-di sshkey < ANSWER
+    \\       zethro-di disks
+    \\       zethro-di space
     \\       zethro-di questions SYSLOG PRODUCT-PRESEED TEST-PRESEED
     \\
 ;
@@ -337,6 +341,7 @@ pub fn main(init: std.process.Init) !u8 {
     defer w.flush() catch {};
     const argv = try init.minimal.args.toSlice(arena);
     if (argv.len == 2 and std.mem.eql(u8, argv[1], "sshkey")) return sshkey(arena, io, w, e);
+    if (try disks.dispatch(arena, io, w, e, argv)) |code| return code;
     if (argv.len == 5 and std.mem.eql(u8, argv[1], "questions")) {
         const paths = [3][]const u8{
             args.path(argv[2]) catch return usageError(e),
@@ -377,14 +382,9 @@ pub fn sshkey(arena: std.mem.Allocator, io: Io, w: *Io.Writer, e: *Io.Writer) !u
 pub fn questions(arena: std.mem.Allocator, io: Io, w: *Io.Writer, paths: [3][]const u8) !u8 {
     const cwd = Io.Dir.cwd();
     const syslog = try cwd.readFileAlloc(io, paths[0], arena, .limited(max_syslog));
-    const product = try preseedNames(
-        arena,
-        try cwd.readFileAlloc(io, paths[1], arena, .limited(max_preseed)),
-    );
-    const test_names = try preseedNames(
-        arena,
-        try cwd.readFileAlloc(io, paths[2], arena, .limited(max_preseed)),
-    );
+    const limit: Io.Limit = .limited(max_preseed);
+    const product = try preseedNames(arena, try cwd.readFileAlloc(io, paths[1], arena, limit));
+    const test_names = try preseedNames(arena, try cwd.readFileAlloc(io, paths[2], arena, limit));
     const asked = try audit(arena, syslog, &product, &test_names);
     const clean = try report(w, asked);
     var text: Io.Writer.Allocating = .init(arena);

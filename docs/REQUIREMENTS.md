@@ -1,6 +1,6 @@
 # Zethro OS Requirements Specification
 
-Revision 31, 2026-10-31. Location: `docs/REQUIREMENTS.md`.
+Revision 33, 2026-11-02. Location: `docs/REQUIREMENTS.md`.
 
 Zethro OS is a Debian-based system for desktops and servers. It is minimal, secure by
 default, familiar to a mouse user, complete for a developer at first boot, with a
@@ -60,7 +60,7 @@ order it is built is in `docs/execution_plan.md`.
 | D-09 | Pipeline: images are built from a locked package list by `zig build` on a build machine, reproducibly (same inputs, same bytes), boot-tested in QEMU in a matrix, signed, and published with checksums; an apt repository `zethro` holds the Zethro packages; releases follow Debian point releases within one week. | S-09. | S-09 |
 | D-10 | Editions: `desktop` (Xfce, full set) and `server` (no desktop, same tools and baseline). One build, two package lists. | Servers and the Core need the same base without a desktop. | S-10 |
 | D-11 | Releases: 0.1 to 0.9 build the system; 1.0 is the first public release with the website; 2.0 adds the live installer, the Core preinstalled and tuned kernel editions. | Reuses the Zethro release discipline. | S-11 |
-| D-12 | Repository of record on GitHub (organisation `zethro-os`, Team plan, private until 1.0, protected `main`); two identical build hosts, Orbi offshore and Fury at home (described in `docs/PROCESS.md`), continue the same work from the last push; a home mirror receives nightly bundles. | Two locations, one origin, never one copy. | S-09 |
+| D-12 | Repository of record on GitHub (organisation `zethro-os`, Team plan, private until 1.0, protected `main`); two identical build hosts, A away from home and B at home (described in `docs/PROCESS.md`), continue the same work from the last push; a backup host at home receives nightly bundles. | Two locations, one origin, never one copy. | S-09 |
 | D-13 | Name: Zethro OS. Editions are named by purpose, never by a hardware vendor. | Trademark hygiene. | - |
 
 ## 3. Releases
@@ -87,7 +87,7 @@ order it is built is in `docs/execution_plan.md`.
 |---|---|---|---|---|---|---|
 | R-BASE-01 | The system is Debian 13 stable, amd64; every package but Zethro's own comes unmodified from Debian's repositories. | M | 0.1 | S-01 | I | D |
 | R-BASE-02 | The installed package set is a locked list per edition kept in the repository; nothing outside the list is installed by the images. | M | 0.1 | S-01 | U, T | P |
-| R-BASE-03 | The server edition installs in under 2560 MiB of disk and idles under 384 MiB of memory; the desktop edition under 6 GiB and 800 MiB. Memory is `MemTotal` less `MemAvailable`, the figure `free` reports as used, idle on the smallest matrix cell of the edition 60 seconds after boot, measured by `zethro-doctor` with its own process excluded. Disk is what the installed file systems use, less the pool of a test image (`/var/lib/zethro/pool`, 03-installer IN-07), a test artefact the product image does not carry. Note: the server's limit was 2 GiB until D04.1; Zig 0.17.0 alone is 406 MiB unpacked (E, D04.1) and R-TOOL-03 puts it on both editions. Note: the earlier limits, 300 and 700 MiB, assumed process memory only; the kernel's unreclaimable share on a 2 GiB guest is about 150 MiB (E, D03.1). | M | 0.3 | S-01, S-03 | T | D |
+| R-BASE-03 | The server edition installs in under 2560 MiB of disk and idles under 384 MiB of memory; the desktop edition under 6 GiB and 800 MiB. Memory is `MemTotal` less `MemAvailable`, the figure `free` reports as used, idle on the smallest matrix cell of the edition 60 seconds after boot, measured by `zethro-doctor` with its own process excluded. Disk is what the installed file systems use, less the pool of a test image (`/var/lib/zethro/pool`, 03-installer IN-07), a test artefact the product image does not carry. Note: the server's limit was 2 GiB until D04.1; Zig 0.17.0 alone is 406 MiB unpacked (E, D04.1) and R-TOOL-03 puts it on both editions. Note: the earlier limits, 300 and 700 MiB, assumed process memory only; the kernel's unreclaimable share on a 2 GiB guest is about 150 MiB (E, D03.1). | M | 0.3 | S-01, S-03 | T | D The 800 MiB of the desktop is the figure of the smallest matrix cell, a virtual machine; on hardware, on a machine larger than that cell, the desktop idles under 1300 MiB, as measured 1267 MiB on the test host with Xorg on a discrete card, and `zethro-doctor` judges that figure (decision of the project owner, D10.12). |
 | R-BASE-04 | Boot to login in under 20 seconds on the reference box, with no service that waits for the network. | S | 0.3 | S-03 | H | P |
 | R-BASE-05 | The system runs under QEMU, VirtualBox, on UEFI and BIOS machines, with Secure Boot on. | M | 0.8 | S-01 | T, H | P |
 | R-BASE-06 | `zethro-doctor` verifies every requirement marked T or H of releases up to 1.0 that a running system can check, and prints one line per check. | M | 0.2 | S-11 | T | P |
@@ -252,3 +252,5 @@ order it is built is in `docs/execution_plan.md`.
 | 29 | 2026-10-30 | States after D10.1: R-RT-01, R-SEC-10 done. No requirement text changed |
 | 30 | 2026-10-30 | States after D10.2: R-PIPE-06 done by its rehearsal. No requirement text changed |
 | 31 | 2026-10-31 | By decision of the project owner (D10.8): R-DOC-01 names the copyright line after the SPDX line. No requirement changes state |
+| 32 | 2026-11-01 | By decision of the project owner (D10.9): D-12 names the build hosts by role. No requirement changes state |
+| 33 | 2026-11-02 | By decision of the project owner (D10.12 item 7): R-BASE-03 the desktop's idle memory on hardware, 1300 MiB, measured 1267 MiB. No requirement changes state |

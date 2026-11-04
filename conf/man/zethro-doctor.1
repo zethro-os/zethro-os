@@ -1,11 +1,12 @@
 .\" SPDX-License-Identifier: Apache-2.0
 .\" Copyright 2026 George Vasilache <george@zethro.pro>
 .\" 09-testing sec. 5, 05-shell-tools DV-03: the manual page of zethro-doctor.
-.TH ZETHRO-DOCTOR 1 "2026-10-31" "Zethro OS" "Zethro OS"
+.TH ZETHRO-DOCTOR 1 "2026-11-02" "Zethro OS" "Zethro OS"
 .SH NAME
 zethro-doctor \- check a running Zethro OS system
 .SH SYNOPSIS
 .B sudo zethro-doctor
+.RB [ \-\-full ]
 .br
 .B zethro-doctor \-\-reboot\-notice
 .br
@@ -21,6 +22,11 @@ or
 .BR skip ,
 the requirement's identifier and what it found, then a summary line. It changes nothing.
 Run without root, it says how to run it.
+.TP
+.B \-\-full
+Also build and run the examples of
+.IR /usr/share/zethro/examples ,
+which takes seconds; without it that check is skipped and the run takes under three seconds.
 .TP
 .B \-\-reboot\-notice
 As any user: whether a newer kernel waits for a reboot, the line of the desktop's top bar.

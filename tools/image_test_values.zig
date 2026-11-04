@@ -96,10 +96,43 @@ pub fn screensValues(
     };
 }
 
+const locale_line = "d-i debian-installer/locale string en_US.UTF-8\n";
+
+/// IN-06, 09-testing MX-21: the language preseed's values, the test values without the locale,
+/// so the installer asks the language and the country and nothing else.
+pub fn languageValues(arena: std.mem.Allocator, tv: imagefiles.Test) !imagefiles.Test {
+    const at = std.mem.indexOf(u8, tv.overlay, locale_line) orelse return error.NoLocaleLine;
+    var out = tv;
+    out.overlay = try std.mem.concat(arena, u8, &.{
+        tv.overlay[0..at],
+        tv.overlay[at + locale_line.len ..],
+    });
+    return out;
+}
+
 fn put(io: Io, path: []const u8, data: []const u8) !void {
     try Io.Dir.cwd().writeFile(io, .{ .sub_path = path, .data = data });
 }
 
 fn join(arena: std.mem.Allocator, a: []const u8, b: []const u8) ![]const u8 {
     return std.fmt.allocPrint(arena, "{s}/{s}", .{ a, b });
+}
+
+test "the language preseed: the test overlay without the locale line, the rest kept (MX-21)" {
+    const a = std.testing.allocator;
+    const tv: imagefiles.Test = .{
+        .overlay = "d-i a string 1\n" ++ locale_line ++ "d-i b string 2\n",
+        .key = "key",
+        .passphrase = null,
+    };
+    const v = try languageValues(a, tv);
+    defer a.free(v.overlay);
+    try std.testing.expectEqualStrings("d-i a string 1\nd-i b string 2\n", v.overlay);
+    try std.testing.expectEqualStrings("key", v.key);
+    // An overlay that has lost the line must not pass for one that asks the language.
+    try std.testing.expectError(error.NoLocaleLine, languageValues(a, .{
+        .overlay = "d-i a string 1\n",
+        .key = "key",
+        .passphrase = null,
+    }));
 }

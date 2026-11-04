@@ -1,6 +1,6 @@
 # Process
 
-Revision 5, 2026-10-18.
+Revision 8, 2026-11-04.
 
 How an increment of Zethro OS is built and delivered, for the builder, whoever that is. The
 repository is the only memory of the project: what is not written here, in the plan or in
@@ -35,8 +35,9 @@ The increment to work on is the first row of the status table that is not `accep
 | 11 | A test that cannot run on the builder's machine (no QEMU, no hardware) is reported as not run, never as passed. |
 | 12 | The builder stops and reports, rather than trying again, when the same test has failed three times, when a security setting would have to be weakened, or when a requirement cannot be met as written. |
 | 13 | Every increment ends with `evidence/<increment>.md`: the commands run, their output trimmed to the result lines, the matrix cells by identifier. No claim without its evidence line. |
-| 14 | Each increment has a budget from its size: S two hours, M one day, L three days of working time. The builder reports at half and stops at the limit with what stands and what remains. The budget is a working rule, reported to the project owner while the work runs, never in evidence files. |
+| 14 | Each increment has a size from its scope: S small, M medium, L large. When the work outgrows its size, the builder reports to the project owner with what stands and what remains. The size is a working rule, reported to the project owner while the work runs, never in evidence files. |
 | 15 | Every commit message ends with the trailer `Authored-By: Geo & team` and nothing else. No tool, model, assistant, budget, duration or effort figure appears in any committed file, commit message or pull request. A commit-msg hook enforces the trailer. |
+| 16 | Smallest diff that meets the rule, no code the increment did not ask for, no abstraction with one caller, no option nobody set, no comment that restates the line. Every input validated before use, programs run by argument vector never a shell, paths absolute and no symbolic link followed on a write, least privilege by user, cgroup, filter and Landlock, no secret in a log, a ledger line or an error. Typed errors with names that read as reasons, one place maps them to exit codes. Files under four hundred lines, functions under sixty, lines under one hundred columns. A review finding of padding, duplication or an unvalidated input is fixed before push. The diff size in lines is in every report. |
 
 ## 3. Commands
 
@@ -52,16 +53,16 @@ The increment to work on is the first row of the status table that is not `accep
 
 | Name | Role |
 |---|---|
-| Orbi | Build host offshore (Geneva). NiPoGi H2, i7-14650HX, 32 GB. |
-| Fury | Build host at home (Bucharest). HP ZBook Fury 16 G10, i7-13850HX, 64 GB. Also runs the nightly full matrix. |
+| Build host A | A build host away from home. |
+| Build host B | A build host at home. Also runs the nightly full matrix. |
 | GitHub | Repository of record: organisation `zethro-os`, private until 1.0, `main` protected so that only the project owner merges; increments arrive as `dev/<increment>`. Lint and unit tests run in Actions on every push; the matrix runs on the hosts. The builder pushes `dev/<increment>` and opens a pull request; only the project owner merges. |
-| Mirror | A machine at home that receives a nightly `git bundle` of every repository from the host the owner worked on that day (Orbi abroad, Fury at home), plus the hosts' own local bundles. The repository of record is never the only copy. |
-| Grey | Local model serving tests on the Intel GPU path when it has one; otherwise CPU backend only. |
+| Backup host | A machine at home that receives a nightly `git bundle` of every repository from the build host the owner worked on that day, plus the hosts' own local bundles. The repository of record is never the only copy. |
+| Test host | Tests of the Zethro Core's runtime on a GPU when it has one; otherwise on the processor alone. |
 | Test machines | Physical installs for the hardware checklist; never the repository's only copy of anything. |
 
 ### 4.1 Twins
 
-Orbi and Fury are twins: the same installation, the same configuration, the same keys, the
+Build hosts A and B are twins: the same installation, the same configuration, the same keys, the
 same tool versions, kept identical by the same setup script. Work continues on whichever
 one the owner is next to, from the last push. The first act on arrival is `git pull`; the
 last act before leaving is `git push` of every branch, including unfinished ones. Nothing
@@ -72,7 +73,7 @@ exists on one host that is not on GitHub or in a bundle by the end of the day.
 | Address | Use |
 |---|---|
 | `zethro.nest@gmail.com` | The public identity: commit author, GitHub organisation, licence contact, website |
-| `zethro.project@gmail.com` | Internal: notifications, service sign-ups, alerts; never on a commit or a public page |
+| `george@zethro.pro` | The project owner's public address: it may appear in files, on public pages and in notices, such as `NOTICE` and the manual pages. The project owner's personal address never appears in a file, a commit or a page |
 
 Commits are authored `Geo <zethro.nest@gmail.com>`; the trailer follows rule 15.
 
@@ -94,3 +95,6 @@ Commits are authored `Geo <zethro.nest@gmail.com>`; the trailer follows rule 15.
 | 3 | 2026-10-18 | Rule 15, commit trailer; commit author |
 | 4 | 2026-10-18 | Documents review round 2 (`evidence/docs-review-2.md`). Rule 15 extended; rule 14 in working time; the party doing the work is the builder |
 | 5 | 2026-10-18 | Written for a human reader, with the builder as the working party; history consolidated. |
+| 6 | 2026-11-01 | The machines by role, without names, places or hardware; rule 14 sizes without hours; the internal address `george@zethro.pro` (decisions of the project owner, D10.9) |
+| 7 | 2026-11-02 | Sec. 5: the public address may appear, the personal one never (decision of the project owner, D10.10) |
+| 8 | 2026-11-04 | Rule 16, the code rules (decision of the project owner) |

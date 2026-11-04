@@ -151,7 +151,8 @@ As `zethro`, in `~/zethro-os`:
 ```
 $ zig build check -Dcache=/store/zethro/cache        # 74 of 74 steps, the quick matrix
 $ zig build repo -Drelease-key=/store/zethro/release/zethro-release.asc
-$ zig build matrix -Dcache=/store/zethro/cache       # the full matrix, once
+$ zig build matrix -Dcache=/store/zethro/cache \
+    -Drelease-key=/store/zethro/release/zethro-release.asc     # the full matrix, once
 ```
 
 The first `check` fetches the netinst and the pool into the cache and builds the previous

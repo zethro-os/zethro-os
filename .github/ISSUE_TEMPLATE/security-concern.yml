@@ -1,0 +1,28 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 George Vasilache <george@zethro.pro>
+name: Security concern
+description: A weakness in Zethro OS. Read the security policy before you write here.
+labels: ["security"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Do not describe a weakness in this public issue. Write to `security@zethro.pro`
+        instead, as [SECURITY.md](../../SECURITY.md) explains. Use this form only to say that
+        a report has been sent, or to ask us a question about the policy.
+  - type: input
+    id: release
+    attributes:
+      label: Release
+      description: The output of `cat /etc/zethro/release` on the system, if you have one.
+    validations:
+      required: false
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checks
+      options:
+        - label: I have not included exploit steps, keys, tokens or passwords in this issue.
+          required: true
+        - label: I have sent the details to security@zethro.pro or I will do so now.
+          required: true

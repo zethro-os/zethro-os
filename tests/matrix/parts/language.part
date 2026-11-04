@@ -1,0 +1,15 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 George Vasilache <george@zethro.pro>
+# 09-testing MX-21: the graphical installer of the language entry, which writes nothing to the
+# serial line, driven by keys after timed waits: the language, then the country, each at its
+# default, English and United States. Every other question has its answer. A screen that takes
+# no key never reaches the install, so stage 2 never comes and the cell fails.
+sleep 60
+screendump language
+sendkey ret
+sleep 20
+screendump location
+sendkey ret
+follow
+# The first boot of the installed system, as in uefi.part (MX-14).
+allow error: prohibited by secure boot policy.

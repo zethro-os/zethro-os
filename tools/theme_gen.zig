@@ -121,6 +121,8 @@ pub fn gtkCss(w: *Io.Writer, d: Design, v: Variant) !void {
     try w.writeAll("; }\nmenu, .menu, popover.background, .xfce4-panel { background-color: ");
     try rgba(w, v.surface, v.panel_opacity);
     try w.print("; color: {s}; border-top: 1px solid {s}; }}\n", .{ v.fg, v.panel_line });
+    // 04 LY-11: the menu button's ring in the accent colour on hover.
+    try w.print("#whiskermenu-button:hover {{ box-shadow: inset 0 0 0 2px {s}; }}\n", .{v.accent});
     try w.print(
         \\button {{ border-radius: {d}px; }}
         \\button.suggested-action, progressbar progress, scale highlight {{
@@ -329,6 +331,16 @@ test "gtkCss: the base theme, the tokens, the card; the same bytes twice" {
     defer testing.allocator.free(light);
     try testing.expect(has(light, "url(\"/usr/share/themes/Orchis-Light/gtk-3.0/gtk.css\");"));
     try testing.expect(has(light, "@define-color theme_bg_color #F5F3FA;"));
+}
+
+test "gtkCss: the menu button's accent ring on hover (04 LY-11)" {
+    const dark = try render(gtkCss, .{ sheet, sheet.variants.dark });
+    defer testing.allocator.free(dark);
+    const ring = "#whiskermenu-button:hover { box-shadow: inset 0 0 0 2px ";
+    try testing.expect(has(dark, ring ++ "#7B5CD6; }"));
+    const light = try render(gtkCss, .{ sheet, sheet.variants.light });
+    defer testing.allocator.free(light);
+    try testing.expect(has(light, ring ++ "#5B3FBF; }"));
 }
 
 test "xsettings: the dark theme, the icon theme, Inter and JetBrains Mono, Adwaita 24" {

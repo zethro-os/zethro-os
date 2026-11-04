@@ -34,7 +34,7 @@ const version = manifest.version[0..std.mem.lastIndexOfScalar(u8, manifest.versi
 /// with the root that imports them.
 const test_roots = [_][]const u8{
     "lint",      "matrix", "image", "setup",  "pkg",      "doctor", "coverage", "theme",
-    "installer", "repo",   "serve", "update", "previous", "site",   "release",
+    "installer", "repo",   "serve", "update", "previous", "site",   "release",  "verify/main",
 };
 
 const Edition = data.Edition;
@@ -49,11 +49,11 @@ const cells = @import("tools/cells.zig");
 const matrix_conf: struct { previous: []const u8 } = @import("conf/matrix.zon");
 
 pub fn build(b: *std.Build) void {
-    // LG-01: binaries target x86-64-v3; A7: ReleaseSafe keeps the safety checks on.
+    // LG-01: the shipped binaries target x86-64-v2; A7: ReleaseSafe keeps the safety checks on.
     const target = b.standardTargetOptions(.{ .default_target = .{
         .cpu_arch = .x86_64,
         .os_tag = .linux,
-        .cpu_model = .{ .explicit = &std.Target.x86.cpu.x86_64_v3 },
+        .cpu_model = .{ .explicit = &std.Target.x86.cpu.x86_64_v2 },
     } });
     const optimize: std.builtin.OptimizeMode = .ReleaseSafe;
     var paths: Paths = .options(b);
@@ -65,16 +65,15 @@ pub fn build(b: *std.Build) void {
     const image = addTool(b, "image", tool_target, optimize);
     if (paths.base == null) if (paths.cache) |c| fetchBase(b, image, &paths, c);
     const tools_step = b.step("tools", "The Zethro tools");
-    // 03-installer ST-08, 09-testing sec. 5, IN-11: setup and doctor with their packages
-    // (08-pipeline sec. 3), the installer's tool on the image.
+    // 03 ST-08, IN-11, 09 sec. 5, 08 sec. 3 and RP-10: the tools, with their packages.
     const setup = shipped(b, tools_step, "zethro-setup", "setup", target, optimize);
     const doctor = shipped(b, tools_step, "zethro-doctor", "doctor", target, optimize);
     const update = shipped(b, tools_step, "zethro-update", "update", target, optimize);
-    const di = shipped(b, tools_step, "zethro-di", "installer", target, optimize);
     const theme = themeRun(b, optimize, paths.cache);
     const pkg_tool = addTool(b, "pkg", target, optimize);
-    var pkg = pkgs.pkgRun(b, pkg_tool, setup, doctor, update, theme, manifest.version);
-    pkg.di = di;
+    const verify = shipped(b, tools_step, "zethro-verify", "verify/main", target, optimize);
+    var pkg = pkgs.pkgRun(b, pkg_tool, setup, doctor, update, verify, theme, manifest.version);
+    pkg.di = shipped(b, tools_step, "zethro-di", "installer", target, optimize);
     // 08-pipeline PB-04, RP-02 to RP-06: the keyrings, the repositories, the file server.
     const repo_tool = addTool(b, "repo", tool_target, optimize);
     pkgs.keyrings(b, &pkg, .{ pkg_tool, repo_tool }, paths.cache, paths.release_key, repo_conf);
@@ -121,6 +120,7 @@ fn releaseSteps(
     br.steps(.{
         .b = b,
         .release = addTool(b, "release", t[0], t[1]),
+        .verifier = mc.pkg.verify,
         .site = site,
         .repo_tool = repo_tool,
         .full_version = manifest.version,
@@ -328,7 +328,13 @@ const Paths = struct {
     /// PB-05: the fetch of the base image into the cache, when -Dbase is not given.
     base_step: ?*std.Build.Step = null,
     fn forMatrix(p: Paths) bm.Paths {
-        return .{ .base = p.base, .cache = p.cache, .run = p.run, .base_step = p.base_step };
+        return .{
+            .base = p.base,
+            .cache = p.cache,
+            .run = p.run,
+            .release_key = p.release_key,
+            .base_step = p.base_step,
+        };
     }
     fn options(b: *std.Build) Paths {
         return .{

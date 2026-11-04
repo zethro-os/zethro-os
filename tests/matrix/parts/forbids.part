@@ -6,3 +6,6 @@ forbid : FAIL
 forbid warn R-
 forbid skip R-TOOL-01
 forbid skip R-BASE-03
+# 03-installer ST-15, 07 HD-17: the console of the first boot shows no unit lines; stage 2
+# prints only its own (D10.16).
+forbid [  OK  ]

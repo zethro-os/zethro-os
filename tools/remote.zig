@@ -12,7 +12,9 @@ const expect = @import("expect.zig");
 pub fn command(check: expect.Check) []const []const u8 {
     return switch (check) {
         // 09-testing sec. 5: stage 2 again, then the doctor, both through the test entry.
-        .doctor => &.{ "sudo", "-n", sbin_setup, "&&", "sudo", "-n", "/usr/sbin/zethro-doctor" },
+        .doctor => &.{
+            "sudo", "-n", sbin_setup, "&&", "sudo", "-n", "/usr/sbin/zethro-doctor", "--full",
+        },
         .stage => &stage_files,
         // IN-06: the one command the test sudoers entry allows; every word is fixed.
         .setup => &(stage_files ++ .{ "&&", "sudo", "-n", sbin_setup }),
@@ -28,6 +30,12 @@ pub fn command(check: expect.Check) []const []const u8 {
         .update => &.{ "sudo", "-n", "/usr/sbin/zethro-update" },
         .undo => &.{ "sudo", "-n", "/usr/sbin/zethro-update", "--undo" },
         .versions => &.{versions_list},
+        .keepsave => &.{keep_save},
+        .keepverify => &.{keep_verify},
+        // MX-20: the check is the host's (`layout.zig`); nothing runs in the guest.
+        .layout => &.{"true"},
+        // MX-20: the swap of the installed system, listed (IN-18).
+        .swap => &.{"cat /proc/swaps"},
         // 09-testing MX-09: the arguments the test sudoers entry names, word for word.
         .repo => &.{
             "sudo",                                                        "-n",
@@ -97,6 +105,24 @@ const versions_list = "dpkg-query -W -f '${db:Status-Abbrev} ${Package} ${Versio
     "awk '$1 == \"ii\" { print $1, $2, $3, \"installed\" }' && " ++
     "echo \"release $(cat /etc/zethro/release 2>/dev/null || echo none)\"";
 
+/// 09-testing MX-19: the paths whose content the owner set or the firewall holds: the answers of
+/// the install (host name, the options, the test user's key), every file under the local
+/// directory and the firewall's files; those that exist, sorted.
+const keep_paths = "{ for f in /etc/hostname /etc/zethro/options $HOME/.ssh/authorized_keys " ++
+    "/etc/nftables.conf; do [ -f \"$f\" ] && echo \"$f\"; done; " ++
+    "find /etc/zethro/local /etc/nftables.d -type f 2>/dev/null; } | sort";
+
+/// MX-19: the paths and their SHA-256 digests into the test user's home, no sudo.
+const keep_save = keep_paths ++ " > $HOME/keep.list && " ++
+    "xargs sha256sum < $HOME/keep.list > $HOME/keep.sha && " ++
+    "[ -s $HOME/keep.sha ] && echo \"keep: saved $(wc -l < $HOME/keep.sha) files\"";
+
+/// MX-19: the same paths, so a file added or removed shows, and their digests, so a file changed
+/// does; an empty list fails.
+const keep_verify = keep_paths ++ " | diff - $HOME/keep.list && " ++
+    "sha256sum -c --quiet $HOME/keep.sha && [ -s $HOME/keep.sha ] && " ++
+    "echo \"keep: unchanged $(wc -l < $HOME/keep.sha) files\"";
+
 const stage_files = [_][]const u8{ "cat", "/etc/zethro/edition", "/etc/zethro/stage" };
 const sbin_setup = "/usr/sbin/zethro-setup";
 
@@ -165,8 +191,10 @@ test "accepted: the IDs of the list, refused when one is not a Lynis test ID" {
 
 test "command: fixed commands per check" {
     // 09-testing sec. 5: stage 2 again, then the doctor, both as root through the test entry.
+    // D10.12: with --full, which builds the examples (R-TOOL-04).
     const doctor = [_][]const u8{
-        "sudo", "-n", "/usr/sbin/zethro-setup", "&&", "sudo", "-n", "/usr/sbin/zethro-doctor",
+        "sudo",   "-n", "/usr/sbin/zethro-setup", "&&", "sudo", "-n", "/usr/sbin/zethro-doctor",
+        "--full",
     };
     try testing.expectEqualSlices([]const u8, &doctor, command(.doctor));
     const stage = command(.stage);
@@ -191,6 +219,24 @@ test "command: the update, the undo and the versions of the update cell (09-test
     try testing.expect(std.mem.indexOf(u8, versions[0], fmt) != null);
     try testing.expect(std.mem.indexOf(u8, versions[0], "installed") != null);
     try testing.expect(std.mem.indexOf(u8, versions[0], "/etc/zethro/release") != null);
+}
+
+test "command: swap lists the swap of the installed system (MX-20, IN-18)" {
+    try testing.expect(std.mem.indexOf(u8, command(.swap)[0], "/proc/swaps") != null);
+}
+
+test "command: keepsave and keepverify, the owner's files before and after an upgrade (MX-19)" {
+    const save = command(.keepsave);
+    const verify = command(.keepverify);
+    try testing.expectEqual(@as(usize, 1), save.len);
+    try testing.expectEqual(@as(usize, 1), verify.len);
+    // Nothing through sudo: only what the test user reads.
+    try testing.expect(std.mem.indexOf(u8, save[0], "sudo") == null);
+    try testing.expect(std.mem.indexOf(u8, verify[0], "sudo") == null);
+    for ([_][]const u8{ "/etc/hostname", "/etc/zethro/local", "/etc/nftables.d", "sha256sum" }) |f|
+        try testing.expect(std.mem.indexOf(u8, save[0], f) != null);
+    try testing.expect(std.mem.indexOf(u8, verify[0], "sha256sum -c") != null);
+    try testing.expect(std.mem.indexOf(u8, verify[0], "keep: ") != null);
 }
 
 test "command: the repository check, apt-get update of the zethro source, then the policy" {

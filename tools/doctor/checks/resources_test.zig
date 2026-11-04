@@ -28,6 +28,9 @@ test "limits of R-BASE-03 per edition" {
     try testing.expectEqual(@as(u64, 800), mod.limits(.desktop).memory_mib);
     try testing.expectEqual(@as(u64, 6144), mod.limits(.desktop).disk_mib);
     try testing.expectEqual(@as(u64, 2048), mod.limits(.server).cell_mib);
+    // D10.12 item 7: the desktop's figure on hardware; none measured for the server.
+    try testing.expectEqual(@as(?u64, 1300), mod.limits(.desktop).hardware_mib);
+    try testing.expectEqual(@as(?u64, null), mod.limits(.server).hardware_mib);
     try testing.expectEqual(@as(u64, 8192), mod.limits(.desktop).cell_mib);
 }
 
@@ -152,6 +155,41 @@ test "desktop with an x11 session: memory, disk and CPU measured" {
     try mod.resources(&t.ctx, &r);
     try testing.expectEqual(@as(usize, 3), r.count(.ok));
     try testing.expectEqual(@as(usize, 0), r.count(.fail));
+}
+
+/// A desktop on hardware, 16 GiB, with `used` MiB in use.
+fn hardware(t: *fake.Root, used_mib: u64) !void {
+    t.ctx.edition = .desktop;
+    const total_kb = 16 * 1024 * 1024;
+    var buf: [128]u8 = undefined;
+    const info = try std.fmt.bufPrint(&buf, "MemTotal: {d} kB\nMemAvailable: {d} kB\n", .{
+        total_kb, total_kb - used_mib * 1024,
+    });
+    try t.write("proc/meminfo", info);
+    try t.write("proc/1/stat", "1 (systemd) S 0 1 1 0 -1 4194560 1 1 0 0 50 20 0 0 20 0 1 0\n");
+    try t.fake.answer("df --local", df);
+    try t.fake.answer("loginctl list-sessions", "2 1000 tester seat0 1234 user tty7 no -\n");
+    try t.fake.answer("loginctl show-session 2", "Type=x11\nClass=user\n");
+}
+
+test "desktop on hardware: the memory judged against 1300 MiB, 1267 within (D10.12 item 7)" {
+    var t = try fake.Root.init();
+    defer t.deinit();
+    try hardware(t, 1267);
+    var r = report(t);
+    try mod.resources(&t.ctx, &r);
+    try testing.expectEqual(@as(usize, 0), r.count(.fail));
+    try testing.expectEqual(@as(usize, 0), r.count(.skip));
+    try testing.expect(r.has(.ok, "memory in use 1267 MiB, within 1300 MiB (hardware)"));
+}
+
+test "desktop on hardware: over 1300 MiB fails" {
+    var t = try fake.Root.init();
+    defer t.deinit();
+    try hardware(t, 1400);
+    var r = report(t);
+    try mod.resources(&t.ctx, &r);
+    try testing.expect(r.has(.fail, "memory in use 1400 MiB, over 1300 MiB (hardware)"));
 }
 
 test "desktop: a CPU sample with no process fails rather than passes" {

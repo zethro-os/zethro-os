@@ -62,15 +62,41 @@ pub fn plan(arena: std.mem.Allocator, out: []const u8) !Plan {
         if (std.mem.eql(u8, e.label, "debian")) try remove.append(arena, e.num);
         if (std.mem.eql(u8, e.label, label) and ours == null) ours = e.num;
     }
-    const o = try order(arena, out);
-    var first: ?[]const u8 = null;
-    if (ours) |n| if (o.len == 0 or !std.mem.eql(u8, o[0], n)) {
-        var text: std.Io.Writer.Allocating = .init(arena);
-        try text.writer.writeAll(n);
-        for (o) |x| if (!std.mem.eql(u8, x, n)) try text.writer.print(",{s}", .{x});
-        first = text.written();
-    };
+    const first = if (ours) |n| try newOrder(arena, out, all, remove.items, n) else null;
     return .{ .create = ours == null, .remove = remove.items, .first = first };
+}
+
+/// ST-18, D10.12: `BootOrder` with `ours` first, then the old order's entries that exist
+/// and are not removed; null when it is that already. A number no `BootXXXX` line names, a
+/// ghost the firmware lists, is left out, as efibootmgr refuses an order that names one.
+fn newOrder(
+    arena: std.mem.Allocator,
+    out: []const u8,
+    all: []const Entry,
+    removed: []const []const u8,
+    ours: []const u8,
+) !?[]const u8 {
+    const o = try order(arena, out);
+    var text: std.Io.Writer.Allocating = .init(arena);
+    try text.writer.writeAll(ours);
+    var kept: usize = 1;
+    for (o) |x| {
+        if (std.mem.eql(u8, x, ours) or !exists(all, x) or listed(removed, x)) continue;
+        try text.writer.print(",{s}", .{x});
+        kept += 1;
+    }
+    const same = o.len == kept and std.mem.eql(u8, o[0], ours);
+    return if (same) null else text.written();
+}
+
+fn exists(all: []const Entry, num: []const u8) bool {
+    for (all) |e| if (std.mem.eql(u8, e.num, num)) return true;
+    return false;
+}
+
+fn listed(nums: []const []const u8, num: []const u8) bool {
+    for (nums) |n| if (std.mem.eql(u8, n, num)) return true;
+    return false;
 }
 
 pub fn settled(arena: std.mem.Allocator, out: []const u8) !bool {

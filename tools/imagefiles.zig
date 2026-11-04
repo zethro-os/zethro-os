@@ -66,8 +66,10 @@ pub const Test = struct {
     passphrase: ?[]const u8,
     /// 09-testing MX-08: the installer's network questions answered with a static address.
     static: bool = false,
-    /// 09-testing MX-17: the expert entry's options answered, the doctor on the console.
+    /// 09-testing MX-17: the options answered, the doctor on the console.
     options: bool = false,
+    /// 09-testing MX-16: the custom cells' preseed, question 4 yes without a passphrase.
+    custom: bool = false,
 };
 
 /// The static address of 09-testing MX-08 on QEMU's user network, 10.0.2.0/24.
@@ -101,17 +103,23 @@ pub fn preseed(
     if (test_values) |t| try checkTest(t);
     try w.writeAll(common);
     try w.print("\n# Edition {t}: written by tools/image.zig (IN-02, IN-03).\n", .{edition});
+    // IN-19: the title's templates, before any screen.
+    // IN-25 (D10.17, H-30): the short list of the country step, with the title.
+    try w.writeAll("d-i preseed/early_command string debconf-loadtemplate debian-installer " ++
+        "/cdrom/preseed/title.templates && debconf-loadtemplate debian-installer " ++
+        "/cdrom/preseed/country.templates\n");
     try w.writeAll("d-i pkgsel/include string");
     for (install) |name| try w.print(" {s}", .{name});
     for (boot) |name| try w.print(" {s}", .{name});
     try w.writeAll("\n");
-    // IN-08, IN-14: question 4, then the security options of the edition, at partitioning.
+    // IN-08, IN-14, IN-21: questions 4 to 6, then a preseeded answer of the options.
     try w.print("d-i partman/early_command string sh /cdrom/preseed/encrypt.sh" ++
         " && sh /cdrom/preseed/options.sh ask {t}\n", .{edition});
     if (test_values) |t| try testAnswers(w, t);
     try w.print(
         "d-i preseed/late_command string sh /cdrom/preseed/late.sh {t}" ++
-            " && sh /cdrom/preseed/sshkey.sh && sh /cdrom/preseed/options.sh write",
+            " && sh /cdrom/preseed/sshkey.sh write && sh /cdrom/preseed/options.sh write" ++
+            " && sh /cdrom/preseed/lastnote.sh",
         .{edition},
     );
     if (test_values) |t| {
@@ -148,7 +156,7 @@ fn testAnswers(w: *Io.Writer, t: Test) Io.Writer.Error!void {
     try w.print("\n{s}\n", .{t.overlay});
     try w.writeAll("# IN-06: question 4 with the passphrase of this build; question 6," ++
         " the test key.\n");
-    try w.print("d-i zethro/encrypt boolean {}\n", .{t.passphrase != null});
+    try w.print("d-i zethro/encrypt boolean {}\n", .{t.passphrase != null or t.custom});
     if (t.passphrase) |p| try w.print(
         "d-i partman-crypto/passphrase password {s}\n" ++
             "d-i partman-crypto/passphrase-again password {s}\n",
@@ -156,6 +164,8 @@ fn testAnswers(w: *Io.Writer, t: Test) Io.Writer.Error!void {
     );
     try w.print("d-i zethro/ssh-key string {s}\n", .{t.key});
     if (t.static) try w.writeAll(static_answers);
+    // IN-14: no option, so a custom cell reaches partman's menu (MX-16).
+    if (t.custom) try w.writeAll("d-i zethro/options multiselect\n");
     // IN-14: every security option, the options variant alone.
     if (t.options) try w.writeAll("# IN-14: the options variant (09-testing MX-17).\n" ++
         "d-i zethro/options multiselect usbguard, auditd, strict\n");
@@ -188,27 +198,31 @@ const test_options = "auto=true priority=high DEBIAN_FRONTEND=text DEBCONF_DEBUG
 const gtk_initrd = "/install.amd/gtk/initrd.gz";
 const skin_initrd = "/install.amd/gtk/zethro-skin.cpio";
 
-/// `screens`: the graphical entry of a test image for the screenshot cells (IN-06, MX-16).
-/// `expert`: the image's edition with its preseed at priority low (03-installer sec. 1, IN-14).
+/// `screens` and `custom_screens`: the graphical entries of a test image for the screenshot
+/// and custom cells (IN-06, MX-16). `custom`: the plain entry's install with partman's menu
+/// in place of question 5 (03-installer IN-18).
 const Entry = union(enum) {
     testing: Edition,
     screens: Edition,
+    custom_screens: Edition,
+    custom_testing: Edition,
+    language: Edition,
     install: Edition,
-    expert: Edition,
-    rescue,
+    custom: Edition,
 };
 
-/// The menu in order: the test entry and the screens entry first in test images, the image's
-/// edition before the other one, then expert and rescue (03-installer sec. 1).
-fn menuEntries(menu: Menu) [6]?Entry {
-    const other: Edition = if (menu.edition == .server) .desktop else .server;
+/// The menu in order: the test, screens, custom screens, custom test and language entries first
+/// in test images, then the two of the image's own edition, 03-installer sec. 1 (D10.17, H-34):
+/// its install and its install with custom partitioning.
+fn menuEntries(menu: Menu) [7]?Entry {
     return .{
         if (menu.testing) .{ .testing = menu.edition } else null,
         if (menu.testing) .{ .screens = menu.edition } else null,
+        if (menu.testing) .{ .custom_screens = menu.edition } else null,
+        if (menu.testing) .{ .custom_testing = menu.edition } else null,
+        if (menu.testing) .{ .language = menu.edition } else null,
         .{ .install = menu.edition },
-        .{ .install = other },
-        .{ .expert = menu.edition },
-        .rescue,
+        .{ .custom = menu.edition },
     };
 }
 
@@ -216,16 +230,21 @@ pub fn title(w: *Io.Writer, e: Entry) !void {
     switch (e) {
         .testing => |ed| try w.print("Install Zethro OS {t}, unattended test", .{ed}),
         .screens => |ed| try w.print("Install Zethro OS {t}, screens", .{ed}),
+        .custom_screens => |ed| try w.print("Install Zethro OS {t}, custom screens", .{ed}),
+        .custom_testing => |ed| try w.print(
+            "Install Zethro OS {t}, custom partitioning, unattended test",
+            .{ed},
+        ),
+        .language => |ed| try w.print("Install Zethro OS {t}, language screens", .{ed}),
         .install => |ed| try w.print("Install Zethro OS {t}", .{ed}),
-        .expert => try w.writeAll("Install Zethro OS, expert (custom partitioning)"),
-        .rescue => try w.writeAll("Rescue"),
+        .custom => |ed| try w.print("Install Zethro OS {t} (custom partitioning)", .{ed}),
     }
 }
 
 /// The initrds of an entry, joined by `sep`: the text installer for the test entry, the
 /// graphical one with the skin after it for the rest (IN-12).
 pub fn initrd(w: *Io.Writer, e: Entry, sep: []const u8) !void {
-    if (e == .testing) return w.writeAll("/install.amd/initrd.gz");
+    if (e == .testing or e == .custom_testing) return w.writeAll("/install.amd/initrd.gz");
     try w.print("{s}{s}{s}", .{ gtk_initrd, sep, skin_initrd });
 }
 
@@ -238,22 +257,31 @@ fn options(w: *Io.Writer, e: Entry, recipe: []const u8) !void {
             "preseed/file=/cdrom/preseed/zethro-{t}-{s}-test.cfg {s}{s}.recipe {s}",
             .{ ed, recipe, recipe_file, recipe, test_options },
         ),
+        .custom_testing => |ed| try w.print(
+            "preseed/file=/cdrom/preseed/zethro-{t}-{s}-test.cfg {s}{s}.recipe " ++
+                "zethro/custom=true zethro/unattended=true {s}",
+            .{ ed, recipe, recipe_file, recipe, test_options },
+        ),
         .install => |ed| try w.print(
             "auto=true preseed/file=/cdrom/preseed/zethro-{t}-{s}.cfg {s}{s}.recipe " ++
                 "theme=dark vga=788 --- quiet",
             .{ ed, recipe, recipe_file, recipe },
         ),
-        .screens => |ed| try w.print(
-            "auto=true preseed/file=/cdrom/preseed/zethro-{t}-{s}-screens.cfg {s}{s}.recipe " ++
+        .screens, .language => |ed| try w.print(
+            "auto=true preseed/file=/cdrom/preseed/zethro-{t}-{s}-{t}.cfg {s}{s}.recipe " ++
                 "theme=dark vga=788 --- quiet",
+            .{ ed, recipe, e, recipe_file, recipe },
+        ),
+        .custom_screens => |ed| try w.print(
+            "auto=true preseed/file=/cdrom/preseed/zethro-{t}-{s}-custom-screens.cfg {s}{s}" ++
+                ".recipe zethro/custom=true theme=dark vga=788 --- quiet",
             .{ ed, recipe, recipe_file, recipe },
         ),
-        .expert => |ed| try w.print(
-            "auto=true priority=low preseed/file=/cdrom/preseed/zethro-{t}-{s}.cfg " ++
-                "{s}{s}.recipe theme=dark vga=788 --- quiet",
+        .custom => |ed| try w.print(
+            "auto=true preseed/file=/cdrom/preseed/zethro-{t}-{s}.cfg {s}{s}.recipe " ++
+                "zethro/custom=true theme=dark vga=788 --- quiet",
             .{ ed, recipe, recipe_file, recipe },
         ),
-        .rescue => try w.writeAll("rescue/enable=true theme=dark vga=788 --- quiet"),
     }
 }
 
@@ -329,6 +357,11 @@ pub fn isolinuxMenu(w: *Io.Writer, menu: Menu) !void {
         try w.writeAll("\n");
         i += 1;
     }
+}
+
+/// IN-20: the image's label, `/.disk/info`.
+pub fn diskInfo(w: *Io.Writer, version: []const u8, edition: Edition) Io.Writer.Error!void {
+    try w.print("Zethro OS {s} {t} amd64", .{ version, edition });
 }
 
 /// The deb822 sources file of the installed system (IN-05).

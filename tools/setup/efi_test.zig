@@ -61,3 +61,37 @@ test "espDevice: disk and partition of findmnt's source" {
     try testing.expect(efi.espDevice("") == null);
     try testing.expect(efi.espDevice("/dev/mapper/x\n") == null);
 }
+
+// The test host's firmware (D10.12 item 1): BootOrder names 2002 and 2004, which no line has.
+const ghosts =
+    "BootOrder: 2002,0001,2004,0004\nBoot0001* UiApp\tFv\n" ++
+    "Boot0004* Zethro OS\tHD(1)\nBoot0005* debian\tHD(1)\n";
+
+test "plan: ghosts of BootOrder are dropped, Zethro first, the rest in their old order" {
+    var a: std.heap.ArenaAllocator = .init(testing.allocator);
+    defer a.deinit();
+    const p = try efi.plan(a.allocator(), ghosts);
+    try testing.expect(!p.create);
+    try testing.expectEqualStrings("0004,0001", p.first.?);
+    try testing.expect(!try efi.settled(a.allocator(), ghosts));
+}
+
+test "plan: an entry that exists and a ghost, Zethro already first, still drops the ghost" {
+    var a: std.heap.ArenaAllocator = .init(testing.allocator);
+    defer a.deinit();
+    const first = "BootOrder: 0004,2002,0001\nBoot0001* UiApp\tFv\nBoot0004* Zethro OS\tHD(1)\n";
+    const p = try efi.plan(a.allocator(), first);
+    try testing.expectEqualStrings("0004,0001", p.first.?);
+    const clean = "BootOrder: 0004,0001\nBoot0001* UiApp\tFv\nBoot0004* Zethro OS\tHD(1)\n";
+    try testing.expect(try efi.settled(a.allocator(), clean));
+}
+
+test "plan: an entry removed as debian is not in the new order" {
+    var a: std.heap.ArenaAllocator = .init(testing.allocator);
+    defer a.deinit();
+    const text = "BootOrder: 0005,0001,0004\nBoot0001* UiApp\tFv\n" ++
+        "Boot0004* Zethro OS\tHD(1)\nBoot0005* debian\tHD(1)\n";
+    const p = try efi.plan(a.allocator(), text);
+    try testing.expectEqualStrings("0005", p.remove[0]);
+    try testing.expectEqualStrings("0004,0001", p.first.?);
+}

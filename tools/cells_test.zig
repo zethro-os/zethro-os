@@ -22,7 +22,7 @@ test "the full matrix: 30 cells, 24 fresh and 6 from the previous release, names
         switch (c.path) {
             .fresh => fresh += 1,
             .previous => previous += 1,
-            .update, .screens, .custom, .options, .keep => return error.NotInFull,
+            .update, .screens, .custom, .options, .keep, .language => return error.NotInFull,
         }
         // No desktop at 2 GiB.
         try testing.expect(!(c.edition == .desktop and c.memory_gib == 2));
@@ -46,13 +46,15 @@ test "the screenshot cells: the plain DHCP image, the server on both firmwares, 
     try testing.expectEqual(@as(usize, 46), cells.all.len);
     // MX-15: the nightly run and its report, the 30, the screenshot cells, from D10.10 the
     // custom cells, the options cell.
-    try testing.expectEqual(@as(usize, 38), cells.nightly.len);
+    try testing.expectEqual(@as(usize, 40), cells.nightly.len);
     try testing.expectEqual(cells.Path.screens, cells.nightly[32].path);
     try testing.expectEqual(cells.Path.custom, cells.nightly[33].path);
     try testing.expectEqual(cells.Path.custom, cells.nightly[34].path);
     try testing.expectEqual(cells.Path.options, cells.nightly[35].path);
     try testing.expectEqual(cells.Path.keep, cells.nightly[36].path);
     try testing.expectEqual(cells.Path.keep, cells.nightly[37].path);
+    try testing.expectEqual(cells.Path.language, cells.nightly[38].path);
+    try testing.expectEqual(cells.Path.language, cells.nightly[39].path);
 }
 
 test "the keep cells: the server at 2 GiB on UEFI, encrypted and plain, DHCP (MX-20)" {
@@ -205,4 +207,18 @@ test "MX-18: every UEFI fresh cell runs the doctor after its real reboot" {
         n += 1;
     }
     try testing.expectEqual(@as(usize, 12), n);
+}
+
+test "the language cells: one per edition, the plain DHCP image, on UEFI (MX-21)" {
+    var buf: [cells.max_name]u8 = undefined;
+    try testing.expectEqual(@as(usize, 2), cells.language.len);
+    try testing.expectEqualStrings(
+        "uefi-server-2g-plain-dhcp-language",
+        cells.language[0].name(&buf),
+    );
+    try testing.expectEqualStrings(
+        "uefi-desktop-8g-plain-dhcp-language",
+        cells.language[1].name(&buf),
+    );
+    for (cells.language) |c| try testing.expectEqualStrings("plain-dhcp", c.variant());
 }

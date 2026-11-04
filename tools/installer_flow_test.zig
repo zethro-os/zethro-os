@@ -244,15 +244,9 @@ test "the country step's short list: United States, Romania, Switzerland, Europe
     const key = "\nChoices: ";
     const at = std.mem.indexOf(u8, t, key).? + key.len;
     const end = std.mem.indexOfPos(u8, t, at, "\nDescription:").?;
-    // The list is wrapped on continuation lines; join them.
-    var joined: [2048]u8 = undefined;
-    var n: usize = 0;
-    for (t[at..end]) |c| {
-        if (c == '\n') continue;
-        joined[n] = c;
-        n += 1;
-    }
-    const names = joined[0..n];
+    // 03 IN-25, D10.18: one line, as Debian's; cdebconf fails a select with a continuation.
+    const names = t[at..end];
+    try testing.expect(std.mem.indexOfScalar(u8, names, '\n') == null);
     try testing.expect(std.mem.startsWith(u8, names, "United States, Romania, Switzerland, "));
     try testing.expect(std.mem.endsWith(u8, names, ", other"));
     // Between: Europe alphabetically, none twice, none of the first three again.
@@ -271,6 +265,7 @@ test "the country step's short list: United States, Romania, Switzerland, Europe
     const ckey = "\nChoices-C: ";
     const cat = std.mem.indexOf(u8, t, ckey).? + ckey.len;
     const cend = std.mem.indexOfPos(u8, t, cat, "\nChoices: ").?;
+    try testing.expect(std.mem.indexOfScalar(u8, t[cat..cend], '\n') == null);
     const codes = std.mem.count(u8, t[cat..cend], ",") + 1;
     try testing.expectEqual(count + 4, codes);
     try testing.expect(std.mem.startsWith(u8, t[cat..], "US, RO, CH, "));

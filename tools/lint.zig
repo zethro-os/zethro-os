@@ -355,6 +355,16 @@ test "checkText: columns bind prose and code, not tables, artwork or generated H
     try testing.expectEqualStrings("CF-05:2 ", f.rules());
 }
 
+test "checkText: a template's Choices line is free of the column limit, no other line (CF-05)" {
+    var f: Fixture = undefined;
+    f.init();
+    defer f.arena.deinit();
+    const long = "Choices: " ++ repeat("w", max_columns);
+    try checkText(&f.report, "a.templates", .templates, long ++ "\n");
+    try checkText(&f.report, "b.templates", .templates, "Description: " ++ long ++ "\n");
+    try testing.expectEqualStrings("CF-05:1 ", f.rules());
+}
+
 test "checkText: excepted files keep the ASCII rule" {
     var f: Fixture = undefined;
     f.init();

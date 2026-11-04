@@ -103,3 +103,22 @@ fn put(io: Io, path: []const u8, data: []const u8) !void {
 fn join(arena: std.mem.Allocator, a: []const u8, b: []const u8) ![]const u8 {
     return std.fmt.allocPrint(arena, "{s}/{s}", .{ a, b });
 }
+
+test "the language preseed: the test overlay without the locale line, the rest kept (MX-21)" {
+    const a = std.testing.allocator;
+    const tv: imagefiles.Test = .{
+        .overlay = "d-i a string 1\n" ++ locale_line ++ "d-i b string 2\n",
+        .key = "key",
+        .passphrase = null,
+    };
+    const v = try languageValues(a, tv);
+    defer a.free(v.overlay);
+    try std.testing.expectEqualStrings("d-i a string 1\nd-i b string 2\n", v.overlay);
+    try std.testing.expectEqualStrings("key", v.key);
+    // An overlay that has lost the line must not pass for one that asks the language.
+    try std.testing.expectError(error.NoLocaleLine, languageValues(a, .{
+        .overlay = "d-i a string 1\n",
+        .key = "key",
+        .passphrase = null,
+    }));
+}

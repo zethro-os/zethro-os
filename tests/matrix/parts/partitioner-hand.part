@@ -1,0 +1,70 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 George Vasilache <george@zethro.pro>
+# 09-testing MX-20, 03-installer IN-18, H-38, H-40: the by hand path. Manual is reachable; a
+# finish with no root returns to the menu, no loop; `Go Back` leaves to the main menu and
+# `Partition disks` returns. Then, step by step, a new EFI system partition, /boot, an
+# encrypted volume, the table first written at the encrypted volumes step, the passphrase
+# there, and in it a volume group with swap and /.
+answer 17: Finish partitioning => 1
+answer 2: Manual => 2
+answer 17: Finish partitioning => 17
+answer Please correct this from the partitioning menu. =>
+answer 17: Finish partitioning => <
+answer 12: Partition disks => 12
+answer 12: >            39.6 GB => 12
+answer 1: Create a new partition => 1
+answer New partition size: => 538 MB
+answer 1: Beginning => 1
+answer 2: Use as:           Ext4 journaling file system => 2
+answer 12: EFI System Partition => 12
+answer 7: Done setting up the partition => 7
+answer 13: >            39.1 GB => 13
+answer 1: Create a new partition => 1
+answer New partition size: => 1074 MB
+answer 1: Beginning => 1
+answer 4: Mount point:      / => 4
+answer 2: /boot - static files => 2
+answer 12: Done setting up the partition => 12
+answer 14: >            38.0 GB => 14
+answer 1: Create a new partition => 1
+answer New partition size: => max
+answer 2: Use as:           Ext4 journaling file system => 2
+answer 13: physical volume for encryption => 13
+answer 9: Erase data:         yes => 9
+answer 13: Done setting up the partition => 13
+answer 4: Configure encrypted volumes => 4
+answer Write the changes to disk and configure encrypted volumes? => 1
+answer 1: Create encrypted volumes => 1
+answer 7: /dev/vda7 => 7
+answer 2: Finish => 2
+unlock Encryption passphrase:
+unlock Re-enter passphrase to verify:
+answer 8: >     #1     38.0 GB => 8
+answer 1: Use as:           Ext4 journaling file system => 1
+answer 11: physical volume for LVM => 11
+answer 4: Done setting up the partition => 4
+answer 3: Configure the Logical Volume Manager => 3
+answer Write the changes to disks and configure LVM? => 1
+answer 2: Create volume group => 2
+answer Volume group name: => zethro
+answer 1: /dev/mapper/vda7_crypt => 1
+answer 3: Create logical volume => 3
+answer 1: zethro => 1
+answer Logical volume name: => swap_1
+answer Logical volume size: => 2148 MB
+answer 3: Create logical volume => 3
+answer 1: zethro => 1
+answer Logical volume name: => root
+answer Logical volume size: =>
+answer 5: Finish => 5
+answer 10: >     #1     35.8 GB => 10
+answer 1: Use as:  do not use => 1
+answer 1: Ext4 journaling file system => 1
+answer 3: Mount point:      none => 3
+answer 1: / - the root file system => 1
+answer 10: Done setting up the partition => 10
+answer 12: >     #1      2.1 GB => 12
+answer 1: Use as:  do not use => 1
+answer 9: swap area => 9
+answer 4: Done setting up the partition => 4
+answer 25: Finish partitioning => 25

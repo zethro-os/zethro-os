@@ -96,25 +96,26 @@ test "the custom partitioning entries: partman's menu in place of question 5 (03
     });
     // No priority low: the custom entries ask what the plain entries ask.
     try testing.expect(std.mem.indexOf(u8, encrypt, "debconf/priority") == null);
-    // disk.sh (D10.17, H-31): no unit chosen and no question; the largest free space of any
-    // unit is looked up, and under 20 GB the entry refuses, before anything is written.
+    // disk.sh (H-38): no unit chosen, no question, no look at the free space.
     try inOrder(@embedFile("preseed_disk"), &.{
-        "if [ \"${1:-}\" = true ]; then\n",
-        "/tmp/zethro-di space",
-        "db_input critical zethro/custom-no-space",
-        "exit 1",
-        "exit 31",
+        "[ \"${1:-}\" != true ] || exit 31\n",
         "db_input critical zethro/disk",
     });
-    // custom.sh: partman's own largest-free-space mode, never the whole unit: no method and
-    // no disk are set (partman-auto's 10initial_auto would then partition the whole unit and
-    // reuse nothing, V, partman-auto 177), the question answered with biggest_free.
+    // questions.sh (H-38): no passphrase before partman in the custom entries.
+    const walk = @embedFile("preseed_questions");
+    try testing.expect(std.mem.indexOf(u8, walk, "[ \"$custom\" = true ]; then return 31") != null);
+    // custom.sh (H-38): the disk as it is, nothing answered for the owner: no method and no
+    // disk (partman-auto's 10initial_auto would partition the whole unit, V, partman-auto
+    // 177), no answer to its question, which its marker skips; the whole-unit choices gone.
     const custom = @embedFile("preseed_custom");
+    try testing.expect(std.mem.indexOf(u8, custom, "biggest_free") == null);
+    try testing.expect(std.mem.indexOf(u8, custom, "zethro/unattended") == null);
     try testing.expect(std.mem.indexOf(u8, custom, "db_set partman-auto/method") == null);
     try testing.expect(std.mem.indexOf(u8, custom, "db_set partman-auto/disk") == null);
     try inOrder(custom, &.{
-        "db_set partman-auto/init_automatically_partition biggest_free\n",
-        "db_fset partman-auto/init_automatically_partition seen true\n",
+        ": >/var/lib/partman/initial_auto\n",
+        "\"$choices/50some_device\" \"$choices/60some_device_lvm\" " ++
+            "\"$choices/70some_device_crypto\"\n",
         "partman-$firmware-custom-$kind.recipe",
         "cp /cdrom/preseed/prepare.sh /lib/partman/display.d/15zethro_prepare\n",
         "cp /cdrom/preseed/summary.sh /lib/partman/check.d/03zethro_summary\n",
@@ -122,8 +123,6 @@ test "the custom partitioning entries: partman's menu in place of question 5 (03
         "mv \"$crypto/do_option\" \"$crypto/do_option.debian\"\n",
         "cp /cdrom/preseed/cryptboot.sh \"$crypto/do_option\"\n",
         "cp /cdrom/preseed/cryptboot.sh /lib/partman/check.d/06zethro_boot\n",
-        "zethro/unattended=true",
-        "*) db_fset partman/choose_partition seen false ;;",
     });
     // The guard: a partition for encryption and no /boot is refused before the passphrase.
     try inOrder(@embedFile("preseed_cryptboot"), &.{
@@ -165,7 +164,7 @@ test "Go Back in Zethro's questions returns to the question before (03 IN-22)" {
     }) |script| try testing.expect(std.mem.indexOf(u8, script, "exit 30") != null);
     // A step that asked nothing says so, so the walk can pass over it going back.
     const disk = @embedFile("preseed_disk");
-    try inOrder(disk, &.{ "if [ \"${1:-}\" = true ]; then", "exit 31" });
+    try testing.expect(std.mem.indexOf(u8, disk, "!= true ] || exit 31") != null);
     try inOrder(walk, &.{ "3)", "return 31" });
 }
 
@@ -185,17 +184,11 @@ test "the last screen names the firmware's boot order when the drive is not the 
     });
 }
 
-test "the custom path: the passphrase, then the summary, before the write (IN-18)" {
-    // questions.sh: the passphrase is asked in the custom entries too when encrypting.
-    const walk = @embedFile("preseed_questions");
-    try testing.expect(std.mem.indexOf(u8, walk, "\"$custom\" = true ] ||") == null);
-    try inOrder(walk, &.{ "3)", "[ \"$encrypt\" != true ]", "sh /cdrom/preseed/passphrase.sh" });
-    // The refusal and the summary are Zethro's templates.
+test "the custom path: no refusal before the partitioner, the summary before the write (IN-18)" {
     const templates = @embedFile("zethro_templates");
-    for ([_][]const u8{
-        "Template: zethro/custom-no-space\nType: error\n",
-        "Template: zethro/custom-summary\nType: boolean\n",
-    }) |t| try testing.expect(std.mem.indexOf(u8, templates, t) != null);
+    try testing.expect(std.mem.indexOf(u8, templates, "zethro/custom-no-space") == null);
+    const summary = "Template: zethro/custom-summary\nType: boolean\n";
+    try testing.expect(std.mem.indexOf(u8, templates, summary) != null);
     try testing.expect(std.mem.indexOf(u8, templates, "No existing partition is changed") != null);
     // The summary hook: every partition to be created, then the sentence, then the question;
     // a refusal returns to the menu.

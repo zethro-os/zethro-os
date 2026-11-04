@@ -6,22 +6,23 @@
 const std = @import("std");
 const Io = std.Io;
 const mod = @import("installer.zig");
-const Asked = mod.Asked;
+const qa = @import("question_audit.zig");
+const Asked = qa.Asked;
 const KeyError = mod.KeyError;
-const Source = mod.Source;
-const audit = mod.audit;
+const Source = qa.Source;
+const audit = qa.audit;
 const comment = mod.comment;
 const ecdsa = mod.ecdsa;
 const main = mod.main;
 const max_key_line = mod.max_key_line;
 const parseKey = mod.parseKey;
-const preseedNames = mod.preseedNames;
-const protocol = mod.protocol;
-const questions = mod.questions;
-const report = mod.report;
-const scrub = mod.scrub;
-const six = mod.six;
-const sixQuestion = mod.sixQuestion;
+const preseedNames = qa.preseedNames;
+const protocol = qa.protocol;
+const questions = qa.questions;
+const report = qa.report;
+const scrub = qa.scrub;
+const six = qa.six;
+const sixQuestion = qa.sixQuestion;
 const sshkey = mod.sshkey;
 const writeKey = mod.writeKey;
 
@@ -105,9 +106,9 @@ fn synthetic(kind: []const u8, fields: []const []const u8) ![]u8 {
 
 test "sshkey accepts the keys OpenSSH makes and writes them back as given" {
     for ([_][]const u8{ ed25519_key, ecdsa256_key, ecdsa384_key, ecdsa521_key, rsa2048_key }) |k| {
-        const with_comment = try std.mem.concat(testing.allocator, u8, &.{ k, " geo@orbi" });
+        const with_comment = try std.mem.concat(testing.allocator, u8, &.{ k, " owner@example" });
         defer testing.allocator.free(with_comment);
-        const want = try std.mem.concat(testing.allocator, u8, &.{ k, " geo@orbi\n" });
+        const want = try std.mem.concat(testing.allocator, u8, &.{ k, " owner@example\n" });
         defer testing.allocator.free(want);
         try expectAccepted(want, with_comment);
         const bare = try std.mem.concat(testing.allocator, u8, &.{ k, "\n" });
@@ -117,7 +118,7 @@ test "sshkey accepts the keys OpenSSH makes and writes them back as given" {
 }
 
 test "sshkey: one trailing newline, spaces between fields; a comment off the list is dropped" {
-    try expectAccepted(ed25519_key ++ " geo@orbi\n", ed25519_key ++ " geo@orbi\r\n");
+    try expectAccepted(ed25519_key ++ " owner@example\n", ed25519_key ++ " owner@example\r\n");
     try expectAccepted(ed25519_key ++ "\n", "ssh-ed25519  \t" ++ ed25519_key[12..] ++ "  ");
     try expectAccepted(ed25519_key ++ "\n", ed25519_key ++ " Geo's laptop");
     try expectAccepted(ed25519_key ++ "\n", ed25519_key ++ " a;rm -rf");
@@ -264,7 +265,7 @@ test "audit: high and critical once each, in order, with the source of the answe
         \\d-i passwd/username string tester
         \\
     );
-    const asked = try audit(a, syslog_sample, &product, &test_names);
+    const asked = try audit(a, syslog_sample, &product, &test_names, false);
     try testing.expectEqual(@as(usize, 6), asked.len);
     try testing.expectEqualStrings("localechooser/languagelist", asked[0].name);
     try testing.expectEqual(Source{ .question = 1 }, asked[0].source);

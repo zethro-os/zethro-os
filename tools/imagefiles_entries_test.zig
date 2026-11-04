@@ -47,8 +47,7 @@ test "test menus: the custom screens entry third, the custom entry with the scre
     const product = std.mem.indexOf(u8, g, "menuentry 'Install Zethro OS server'").?;
     try testing.expect(screens < custom and custom < product);
     try testing.expect(has(g, "preseed/file=/cdrom/preseed/zethro-server-uefi-custom-screens" ++
-        ".cfg partman-auto/expert_recipe_file=/cdrom/preseed/partman-uefi.recipe " ++
-        "zethro/custom=true"));
+        ".cfg zethro/custom=true"));
     const m = try render(mod.isolinuxMenu, .{server_test});
     defer testing.allocator.free(m);
     const third = "label entry2\n    menu label Install Zethro OS server, custom screens\n";
@@ -80,6 +79,27 @@ test "preseed of the custom screens: question 4 yes without a passphrase (09 MX-
     try testing.expect(!has(p, "partman-crypto/passphrase"));
     // IN-14: no security option chosen, so the cell reaches partman's menu.
     try testing.expect(has(p, "d-i zethro/options multiselect\n"));
+}
+
+test "the driven preseed: question 4 kept, no passphrase, the audit of a custom entry (MX-20)" {
+    const t: mod.Test = .{
+        .overlay = "# test\n",
+        .key = "ssh-ed25519 AAAA",
+        .passphrase = "abcdefghijklmnopqrstuvwx",
+        .static = false,
+    };
+    var driven = t;
+    driven.driven = true;
+    const d = try render(mod.preseed, .{ "# common\n", .server, "uefi", none, none, driven });
+    defer testing.allocator.free(d);
+    try testing.expect(has(d, "d-i zethro/encrypt boolean true\n"));
+    try testing.expect(!has(d, "partman-crypto/passphrase"));
+    try testing.expect(has(d, "/cdrom/preseed/zethro-server-uefi-custom.cfg " ++
+        "/cdrom/preseed/zethro-server-uefi-custom-test.cfg custom >/dev/console"));
+    const fresh = try render(mod.preseed, .{ "# common\n", .server, "uefi", none, none, t });
+    defer testing.allocator.free(fresh);
+    try testing.expect(has(fresh, "d-i partman-crypto/passphrase password"));
+    try testing.expect(has(fresh, "zethro-server-uefi-test.cfg >/dev/console"));
 }
 
 test "diskInfo: Zethro OS, the version, the edition, amd64 (03 IN-20)" {
@@ -121,22 +141,22 @@ test "H-34: each image shows its own edition's two entries, one test per image" 
     }
 }
 
-test "H-31 cell: the test menu's fourth entry installs with custom partitioning, unattended" {
+test "H-31 cell: the test menu's fourth entry, custom partitioning, driven by the cell" {
     const g = try render(mod.grubMenu, .{server_test});
     defer testing.allocator.free(g);
     const fourth = std.mem.indexOf(u8, g, "menuentry 'Install Zethro OS server, custom " ++
-        "partitioning, unattended test'").?;
+        "partitioning test'").?;
     const custom_screens = std.mem.indexOf(u8, g, "custom screens'").?;
     const product = std.mem.indexOf(u8, g, "menuentry 'Install Zethro OS server' {").?;
     try testing.expect(custom_screens < fourth and fourth < product);
     // The test entry's own preseed and the text frontend, with zethro/custom=true.
-    try testing.expect(has(g, "preseed/file=/cdrom/preseed/zethro-server-uefi-test.cfg " ++
-        "partman-auto/expert_recipe_file=/cdrom/preseed/partman-uefi.recipe zethro/custom=true " ++
-        "zethro/unattended=true "));
+    try testing.expect(has(g, "preseed/file=/cdrom/preseed/zethro-server-uefi-custom-test.cfg " ++
+        "zethro/custom=true "));
+    try testing.expect(!has(g, "zethro/unattended"));
     const m = try render(mod.isolinuxMenu, .{server_test});
     defer testing.allocator.free(m);
     try testing.expect(has(m, "label entry3\n    menu label Install Zethro OS server, custom " ++
-        "partitioning, unattended test\n"));
+        "partitioning test\n"));
 }
 
 test "the language entry: graphical, its own preseed, on test images alone (IN-06, MX-21)" {
@@ -149,7 +169,7 @@ test "the language entry: graphical, its own preseed, on test images alone (IN-0
     try testing.expect(has(entry, "/install.amd/gtk/initrd.gz"));
     try testing.expect(!has(entry, "DEBIAN_FRONTEND"));
     // Fifth: after the keep cells' entry, before the two of the edition (cells' `sendkey down`).
-    const fourth = std.mem.indexOf(u8, grub, "custom partitioning, unattended test").?;
+    const fourth = std.mem.indexOf(u8, grub, "custom partitioning test").?;
     try testing.expect(fourth < at);
     try testing.expect(at < std.mem.indexOf(u8, grub, "'Install Zethro OS server'").?);
     const product = try render(mod.grubMenu, .{server_product});

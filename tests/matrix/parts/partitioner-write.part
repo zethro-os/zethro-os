@@ -1,0 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 George Vasilache <george@zethro.pro>
+# 09-testing MX-20: Debian's own confirmation, which the custom entries' preseed leaves asked.
+answer Write the changes to disks? => 1

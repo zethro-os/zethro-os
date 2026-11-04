@@ -229,13 +229,13 @@ test "grub menu: two entries, the image's install and its custom partitioning" {
     try testing.expect(!has(g, "Rescue") and !has(g, "rescue/enable"));
     try testing.expect(!has(g, "priority=low"));
     // IN-18: the custom entry is the plain one's install with zethro/custom=true.
-    try testing.expect(has(g, "auto=true preseed/file=/cdrom/preseed/zethro-server-uefi.cfg " ++
-        "partman-auto/expert_recipe_file=/cdrom/preseed/partman-uefi.recipe zethro/custom=true " ++
-        "theme=dark vga=788 --- quiet"));
+    // H-40: with a preseed of its own, without partman's answers, and no recipe.
+    try testing.expect(has(g, "auto=true preseed/file=/cdrom/preseed/zethro-server-uefi-custom" ++
+        ".cfg zethro/custom=true theme=dark vga=788 --- quiet"));
     try testing.expectEqual(@as(usize, 1), std.mem.count(u8, g, "zethro/custom=true"));
     // The word of Debian's advanced install is in no title (D10.10).
-    try testing.expectEqual(@as(usize, 2), std.mem.count(u8, g, "expert_recipe_file"));
-    try testing.expectEqual(@as(usize, 2), std.mem.count(u8, g, "expert"));
+    try testing.expectEqual(@as(usize, 1), std.mem.count(u8, g, "expert_recipe_file"));
+    try testing.expectEqual(@as(usize, 1), std.mem.count(u8, g, "expert"));
     try testing.expect(!has(g, "console=ttyS0"));
     try testing.expect(!has(g, "set timeout"));
     const t = try render(
@@ -276,7 +276,7 @@ test "grub menu: the theme of 04 sec. 2.1 and the skin initrd on every graphical
     );
     defer testing.allocator.free(t);
     try testing.expect(has(t, " DEBCONF_DEBUG=developer "));
-    // The unattended entry and the custom partitioning one (D10.17) both log it.
+    // The unattended entry and the custom partitioning test (D10.17) both log it.
     try testing.expectEqual(@as(usize, 2), std.mem.count(u8, t, "DEBCONF_DEBUG"));
     try testing.expect(has(t, "    initrd /install.amd/initrd.gz\n"));
     // 03 IN-06: the test image's menu on the serial line and, with the theme, the screen.

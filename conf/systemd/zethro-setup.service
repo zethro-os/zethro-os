@@ -13,6 +13,9 @@ Before=systemd-user-sessions.service display-manager.service
 
 [Service]
 Type=oneshot
+# 04-desktop LY-08: one plain line on the screen while stage 2 runs, taken away after.
+ExecStartPre=-/usr/bin/plymouth display-message --text="Setting up Zethro OS, please wait"
 ExecStart=/usr/sbin/zethro-setup
+ExecStopPost=-/usr/bin/plymouth display-message --text=""
 StandardOutput=journal+console
 StandardError=journal+console

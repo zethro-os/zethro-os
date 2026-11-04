@@ -154,9 +154,8 @@ then `sudo systemctl reload nftables`.
 ## Security options
 
 Three options go further than the baseline (R-SEC-10, 07-security HD-04): USBGuard, auditd
-with a baseline rule set, and on the server the strict profile. The expert entry of the boot
-menu, **Install Zethro OS, expert (custom partitioning)**, asks for them; the usual entries
-do not, so their installs keep their six questions. On an installed system an option is one line in
+with a baseline rule set, and on the server the strict profile. The installer does not ask
+for them, so every install keeps its six questions (03-installer IN-14). An option is one line in
 `/etc/zethro/options`, then a run of stage 2:
 
 ```
@@ -313,8 +312,9 @@ refused with its line, and the running configuration stays.
 
 ## Updates
 
-Debian's security updates install every day, unattended, as do those of the `zethro`
-repository. To move the system to the current Zethro release:
+`zethro-update` is the only updater: nothing installs updates by itself, and Debian's own
+timers (`apt-daily`) are masked. Run it to install Debian's security updates and to move the
+system to the current Zethro release:
 
 ```
 $ sudo zethro-update

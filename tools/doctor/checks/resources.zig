@@ -20,14 +20,25 @@ const id = "R-BASE-03";
 
 /// `cell_mib`: the memory of the edition's smallest matrix cell, the most `MemTotal` at which
 /// the memory limit is judged.
-pub const Limits = struct { memory_mib: u64, disk_mib: u64, cell_mib: u64 };
+/// `hardware_mib`: the figure on a larger machine, measured on hardware (D10.12), if any.
+pub const Limits = struct {
+    memory_mib: u64,
+    disk_mib: u64,
+    cell_mib: u64,
+    hardware_mib: ?u64 = null,
+};
 
 /// R-BASE-03: server under 2560 MiB of disk and 384 MiB of memory on its 2 GiB cell, desktop
 /// 6 GiB and 800 MiB on its 8 GiB cell.
 pub fn limits(edition: step.Edition) Limits {
     return switch (edition) {
         .server => .{ .memory_mib = 384, .disk_mib = 2560, .cell_mib = 2048 },
-        .desktop => .{ .memory_mib = 800, .disk_mib = 6144, .cell_mib = 8192 },
+        .desktop => .{
+            .memory_mib = 800,
+            .disk_mib = 6144,
+            .cell_mib = 8192,
+            .hardware_mib = 1300,
+        },
     };
 }
 
@@ -76,6 +87,12 @@ fn memory(c: *step.Ctx, r: *Report, lim: Limits) !void {
     const status = try readProc(c, "proc/self/status") orelse "";
     const own = field(status, "RssAnon:") orelse 0;
     const used = (total -| avail -| own) / 1024;
+    // D10.12 item 7: on a larger machine the desktop is judged against its hardware figure.
+    if (total / 1024 > lim.cell_mib) if (lim.hardware_mib) |hw| {
+        const text = "memory in use {d} MiB, {s} {d} MiB (hardware)";
+        if (used > hw) return r.add(.fail, id, text, .{ used, "over", hw });
+        return r.add(.ok, id, text, .{ used, "within", hw });
+    };
     if (total / 1024 > lim.cell_mib) return r.add(
         .skip,
         id,

@@ -20,6 +20,7 @@ WorkingDirectory=/store/zethro/nightly
 ExecStartPre=/usr/bin/git checkout -q main
 ExecStartPre=/usr/bin/git pull --ff-only
 ExecStartPre=/opt/zig/zig build point-release -Dcache=/store/zethro/cache -Dcommit=true -Dpush=true
-ExecStart=/opt/zig/zig build matrix -Dcache=/store/zethro/cache
+ExecStart=/opt/zig/zig build matrix -Dcache=/store/zethro/cache \
+    -Drelease-key=/store/zethro/release/zethro-release.asc
 TimeoutStartSec=16h
 Nice=10

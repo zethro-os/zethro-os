@@ -26,6 +26,15 @@ pub fn validTag(tag: []const u8) bool {
     return n == 3;
 }
 
+/// MX-13: from 0.8 a tag's test images are one per variant, `-test-<variant>`, and not one `-test`.
+pub fn hasVariants(tag: []const u8) bool {
+    var parts = std.mem.splitScalar(u8, tag[1..], '.');
+    const major = parts.next() orelse return false;
+    const minor = parts.next() orelse return false;
+    if (!std.mem.eql(u8, major, "0")) return true;
+    return (std.fmt.parseInt(u32, minor, 10) catch 0) >= 8;
+}
+
 pub fn versionOf(tag: []const u8) []const u8 {
     return tag[1..];
 }
@@ -35,10 +44,14 @@ pub fn versionOf(tag: []const u8) []const u8 {
 pub fn debs(
     arena: std.mem.Allocator,
     version: []const u8,
+    tree: []const u8,
     pkg: []const []const u8,
     test_pkg: []const []const u8,
 ) ![]const []const u8 {
     var out: std.ArrayList([]const u8) = .empty;
+    // The tree at the release's version: the guest holds these, and the repository would hold
+    // two files of one name and version (D10.15).
+    if (std.mem.eql(u8, version, tree)) return out.items;
     const mid = try std.fmt.allocPrint(arena, "_{s}_", .{version});
     for (pkg) |n| {
         if (!std.mem.endsWith(u8, n, ".deb") or std.mem.indexOf(u8, n, mid) == null) continue;
@@ -74,13 +87,43 @@ pub fn newDebs(arena: std.mem.Allocator, lock: []const u8, old: []const u8) ![]c
     return out.items;
 }
 
+/// D10.15: the tree's packages at its test version `<tree>+t1` but its keyring, which carries
+/// the current test key; the previous repository's own keyring carries the previous one.
+pub fn nextDebs(
+    arena: std.mem.Allocator,
+    tree: []const u8,
+    names: []const []const u8,
+) ![]const []const u8 {
+    var out: std.ArrayList([]const u8) = .empty;
+    const mid = try std.fmt.allocPrint(arena, "_{s}+t1_", .{tree});
+    for (names) |n| {
+        if (!std.mem.endsWith(u8, n, ".deb") or std.mem.indexOf(u8, n, mid) == null) continue;
+        if (std.mem.startsWith(u8, n, "zethro-keyring_")) continue;
+        try out.append(arena, n);
+    }
+    return out.items;
+}
+
 /// The tag's own image step: its test images too, into its cache, signed with a key of its own.
 pub fn buildArgv(
     arena: std.mem.Allocator,
     zig: []const u8,
+    tag: []const u8,
     cache: []const u8,
     key: []const u8,
+    release_key: ?[]const u8,
 ) ![]const []const u8 {
+    // From 1.0 the build wants the published public key, the one its pin names (08 RL-04).
+    const major = std.mem.indexOfScalar(u8, tag, '.').?;
+    if (!std.mem.eql(u8, tag[1..major], "0")) return arena.dupe([]const u8, &.{
+        zig,
+        "build",
+        "image",
+        "-Dtest=true",
+        try std.fmt.allocPrint(arena, "-Dcache={s}", .{cache}),
+        try std.fmt.allocPrint(arena, "-Drelease-key={s}", .{release_key orelse
+            return error.NoReleaseKey}),
+    });
     return arena.dupe([]const u8, &.{
         zig,
         "build",
@@ -138,7 +181,15 @@ fn listDir(c: Ctx, dir: []const u8) ![]const []const u8 {
     return out.items;
 }
 
-const Opt = enum { root, tag, cache, zig, repo };
+/// D10.15: the tree's packages at its test version, for an update from the tag's release.
+fn copyNext(c: Ctx, tree: []const u8, next: []const u8, out: []const u8) !void {
+    const cwd = Io.Dir.cwd();
+    for (try nextDebs(c.arena, tree, try listDir(c, next))) |file| {
+        try Io.Dir.copyFile(cwd, try c.path(next, file), cwd, try c.path(out, file), c.io, .{});
+    }
+}
+
+const Opt = enum { root, tag, cache, zig, repo, tree, next, @"release-key" };
 
 fn build(c: Ctx, env_in: *const std.process.Environ.Map, argv: []const []const u8) !void {
     const raw = try args.pairs(Opt, argv);
@@ -148,6 +199,9 @@ fn build(c: Ctx, env_in: *const std.process.Environ.Map, argv: []const []const u
     const cache = try args.path(try args.need(raw.get(.cache)));
     const zig = try args.path(try args.need(raw.get(.zig)));
     const repo_tool = try args.path(try args.need(raw.get(.repo)));
+    const tree = try args.need(raw.get(.tree));
+    const next = try args.path(try args.need(raw.get(.next)));
+    const release_key = if (raw.get(.@"release-key")) |k| try args.path(k) else null;
     const cwd = Io.Dir.cwd();
     const prev = try c.path(cache, "previous");
     const src = try c.path(prev, "src");
@@ -160,7 +214,6 @@ fn build(c: Ctx, env_in: *const std.process.Environ.Map, argv: []const []const u
     try cwd.deleteFile(c.io, tar);
     // 08-pipeline PB-01: the tag's commit date, since the export has no history.
     const date = try c.run(&.{ "git", "-C", root, "log", "-1", "--format=%ct", tag }, null, null);
-    // The base image, the pool and the upstream archives of the cache, shared.
     for ([_][]const u8{ "fetch", "archive" }) |shared| {
         const link = try c.path(prev, shared);
         cwd.deleteFile(c.io, link) catch {};
@@ -174,7 +227,7 @@ fn build(c: Ctx, env_in: *const std.process.Environ.Map, argv: []const []const u
     try env.put("SOURCE_DATE_EPOCH", std.mem.trim(u8, date, " \n"));
     try c.w.print("previous: building {s} in {s}\n", .{ tag, src });
     try c.w.flush();
-    _ = try c.run(try buildArgv(c.arena, zig, prev, key), src, &env);
+    _ = try c.run(try buildArgv(c.arena, zig, tag, prev, key, release_key), src, &env);
     // The packages of the previous repository (MX-12).
     const out = try c.path(prev, "debs");
     try cwd.deleteTree(c.io, out);
@@ -182,10 +235,11 @@ fn build(c: Ctx, env_in: *const std.process.Environ.Map, argv: []const []const u
     const zig_out = try c.path(src, "zig-out");
     const pkg = try listDir(c, try c.path(zig_out, "pkg"));
     const test_pkg = try listDir(c, try c.path(zig_out, "test-pkg"));
-    for (try debs(c.arena, versionOf(tag), pkg, test_pkg)) |rel| {
+    for (try debs(c.arena, versionOf(tag), tree, pkg, test_pkg)) |rel| {
         const to = try c.path(out, std.fs.path.basename(rel));
         try Io.Dir.copyFile(cwd, try c.path(zig_out, rel), cwd, to, c.io, .{});
     }
+    try copyNext(c, tree, next, out);
     // MX-12: the Debian packages this tree's lists added, from the cache's pool.
     const lock_rel = "conf/packages/pool.lock";
     const limit: std.Io.Limit = .limited(1 << 22);
@@ -207,7 +261,7 @@ pub fn main(init: std.process.Init) !u8 {
     const c: Ctx = .{ .gpa = init.gpa, .arena = arena, .io = init.io, .w = w };
     build(c, init.environ_map, argv[1..]) catch |err| {
         try w.print("previous: failed: {t}\nusage: previous --root DIR --tag vX.Y.Z --cache DIR " ++
-            "--zig ZIG --repo REPO-TOOL\n", .{err});
+            "--zig ZIG --repo REPO-TOOL --tree VERSION --next DIR [--release-key FILE]\n", .{err});
         try w.flush();
         return 1;
     };

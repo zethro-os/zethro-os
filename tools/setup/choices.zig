@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 George Vasilache <george@zethro.pro>
 //! The security options of R-SEC-10 a system chose (03-installer IN-14, ST-16; 07-security
-//! HD-04): `/etc/zethro/options`, one name a line, written by the expert install or by an
-//! administrator; and the packages of `options.list` they need (02-base PK-06).
+//! HD-04): `/etc/zethro/options`, one name a line, written by an install with a preseeded
+//! answer or by an administrator; and the packages of `options.list` they need (02-base PK-06).
 //!
 //! Invariants: a name is one of the enum's, each at most once, `strict` on the server alone;
 //! anything else is `error.BadOptions`, so nothing of the file reaches a command (SC-02).

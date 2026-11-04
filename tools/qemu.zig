@@ -40,6 +40,8 @@ pub const Cell = struct {
     /// 09-testing MX-16: a screenshot cell's second, empty disk, so the installer asks.
     disks: u8 = 1,
     usb: Usb = .none,
+    /// 09-testing MX-20: the first disk is made before the install with other systems on it.
+    keep: bool = false,
     /// Seconds the cell may run; null leaves the expectation file's limit.
     timeout_s: ?u32,
     out: []const u8,

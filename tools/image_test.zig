@@ -31,6 +31,8 @@ const good_args = [_][]const u8{
     "--update",   "zig-out/pkg/zethro-update_0.1.0_amd64.deb",
     "--skin",     "zig-out/installer-skin",
     "--di",       "zig-out/bin/zethro-di",
+    "--docs",     "zig-out/pkg/zethro-doc_0.1.0_all.deb",
+    "--verify",   "zig-out/pkg/zethro-verify_0.1.0_amd64.deb",
 };
 
 fn withArg(name: []const u8, value: []const u8) [good_args.len][]const u8 {
@@ -59,6 +61,12 @@ test "parseArgs: the examples package on both editions (05-shell-tools DV-01)" {
     try testing.expectError(error.MissingOption, parseArgs(good_args[0 .. good_args.len - 6]));
 }
 
+test "parseArgs: the documents package on both editions (05-shell-tools DV-06)" {
+    const o = try parseArgs(&good_args);
+    try testing.expectEqualStrings("zig-out/pkg/zethro-doc_0.1.0_all.deb", o.docs);
+    try testing.expectError(error.MissingOption, parseArgs(good_args[0 .. good_args.len - 2]));
+}
+
 test "parseArgs: the keyring package on every image (08-pipeline RP-02)" {
     const o = try parseArgs(&good_args);
     try testing.expectEqualStrings("zig-out/pkg/zethro-keyring_0.1.0_all.deb", o.keyring);
@@ -72,6 +80,13 @@ test "parseArgs: the keyring package on every image (08-pipeline RP-02)" {
     }
     try testing.expectError(error.MissingOption, parseArgs(&without));
     try testing.expectError(error.BadValue, parseArgs(&withArg("--keyring", "a,b")));
+}
+
+test "parseArgs: the verifier on every image (08-pipeline RP-10)" {
+    const o = try parseArgs(&good_args);
+    try testing.expectEqualStrings("zig-out/pkg/zethro-verify_0.1.0_amd64.deb", o.verify);
+    try testing.expectError(error.BadValue, parseArgs(&withArg("--verify", "a b")));
+    try testing.expectError(error.MissingOption, parseArgs(good_args[0 .. good_args.len - 2]));
 }
 
 test "parseArgs: the updater on every image (08-pipeline sec. 4)" {

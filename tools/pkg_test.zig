@@ -97,6 +97,7 @@ test "manual pages: one per command, in the package that ships it (05 DV-03)" {
         .{ .@"zethro-doctor", "usr/share/man/man1/zethro-doctor.1" },
         .{ .@"zethro-setup", "usr/share/man/man8/zethro-setup.8" },
         .{ .@"zethro-update", "usr/share/man/man8/zethro-update.8" },
+        .{ .@"zethro-verify", "usr/share/man/man1/zethro-verify.1" },
     };
     for (want) |w| {
         const found = for (spec(w[0]).files) |f| {
@@ -236,8 +237,64 @@ test "the keyring: its public key and the address, no binary, architecture all (
     try testing.expectEqualStrings("zethro-keyring_0.7.0_all.deb", name);
 }
 
+test "zethro-verify: its own package, a binary in /usr/bin and a page, no dependency (RP-10)" {
+    const o = try parseArgs(&.{
+        "--name", "zethro-verify", "--root", ".",                         "--version", "1.0.2",
+        "--out",  "zig-out/pkg",   "--exe",  "zig-out/bin/zethro-verify",
+    });
+    try testing.expectEqualStrings("zig-out/bin/zethro-verify", o.exe.?);
+    try testing.expectEqualStrings("usr/bin", mod.exeDir(.@"zethro-verify"));
+    try testing.expectEqualStrings("amd64", spec(.@"zethro-verify").arch);
+    try testing.expectError(error.BadValue, parseArgs(&.{
+        "--name", "zethro-verify", "--root", ".", "--version", "1.0.2", "--out", "zig-out/pkg",
+    }));
+    var out: Io.Writer.Allocating = .init(testing.allocator);
+    defer out.deinit();
+    try control(&out.writer, .@"zethro-verify", "1.0.2");
+    try testing.expect(std.mem.indexOf(u8, out.written(), "Architecture: amd64\n") != null);
+    try testing.expect(std.mem.indexOf(u8, out.written(), "Depends:") == null);
+    // The keyring is as it was: no binary, architecture all (RP-02).
+    try testing.expectEqualStrings("all", spec(.@"zethro-keyring").arch);
+}
+
 test "the keyring's source is a conffile, so a local change survives an upgrade" {
     const want = "/etc/apt/sources.list.d/zethro.sources\n";
     try testing.expectEqualStrings(want, mod.conffiles(.@"zethro-keyring"));
     try testing.expectEqualStrings("", mod.conffiles(.@"zethro-setup"));
+}
+
+test "the setup unit: before the greeter, one plain line on the screen while it runs (04 LY-08)" {
+    const u = @embedFile("conf_setup_unit");
+    const has = struct {
+        fn f(part: []const u8) bool {
+            return std.mem.indexOf(u8, u, part) != null;
+        }
+    }.f;
+    try testing.expect(has("Before=systemd-user-sessions.service display-manager.service\n"));
+    const pm = "/usr/bin/plymouth display-message --text=";
+    try testing.expect(has("ExecStartPre=-" ++ pm ++ "\"Setting up Zethro OS, please wait\"\n"));
+    try testing.expect(has("ExecStopPost=-" ++ pm ++ "\"\"\n"));
+    try testing.expect(has("ExecStart=/usr/sbin/zethro-setup\n"));
+    // The line comes before the tool, and what it prints still reaches the console.
+    const pre = std.mem.indexOf(u8, u, "ExecStartPre").?;
+    try testing.expect(pre < std.mem.indexOf(u8, u, "ExecStart=/usr").?);
+    try testing.expect(has("StandardOutput=journal+console\n"));
+}
+
+test "the setup package ships the greeter's end script, 0755 (04 LY-10)" {
+    var found = false;
+    for (spec(.@"zethro-setup").files) |f| {
+        if (!std.mem.eql(u8, f.to, "usr/lib/zethro/greeter-end")) continue;
+        found = true;
+        try testing.expectEqualStrings("conf/lightdm/greeter-end.sh", f.from);
+        try testing.expectEqual(@as(std.posix.mode_t, 0o755), f.mode);
+    }
+    try testing.expect(found);
+    const t = @embedFile("conf_greeter_end");
+    try testing.expect(std.mem.startsWith(u8, t, "#!/bin/sh\n"));
+    try testing.expect(std.mem.indexOf(u8, t, "loginctl terminate-user lightdm") != null);
+    // The login is never held: the work is a background job, and the script returns at once.
+    try testing.expect(std.mem.indexOf(u8, t, "sleep 5") != null);
+    try testing.expect(std.mem.indexOf(u8, t, ") >/dev/null 2>&1 &\n") != null);
+    try testing.expect(std.mem.endsWith(u8, t, "exit 0\n"));
 }

@@ -3,10 +3,9 @@
 //! The step framework of `zethro-setup` (03-installer sec. 3): the context every step gets,
 //! the command boundary, and managed files (ST-01 to ST-03, ST-09). Invariants: every path
 //! a step names is relative to `Ctx.root`, so a test runs a step against a fake root
-//! directory (STANDARD ZT-06); commands run by argument vector through `Sys` and are logged
-//! with control bytes escaped (SC-04, SC-05); a managed file reaches its place only by
-//! rename after its consumer accepted it (ST-02, SC-08); nothing secret is passed to a
-//! command or logged (ST-06).
+//! directory (STANDARD ZT-06); commands run by argument vector through `Sys`, logged with
+//! control bytes escaped (SC-04, SC-05); a managed file reaches its place only by rename
+//! after its consumer accepted it (ST-02, SC-08); nothing secret is passed or logged (ST-06).
 
 const std = @import("std");
 const Io = std.Io;
@@ -14,7 +13,6 @@ const upstream = @import("../upstream.zig");
 
 pub const Edition = enum { server, desktop };
 pub const Firmware = enum { uefi, bios };
-
 pub const max_file = 1 << 20;
 
 /// What a command did. Strings live in the arena of the call.
@@ -48,7 +46,9 @@ pub const Ctx = struct {
     firmware: Firmware,
     /// The edition given with `--edition` (ST-08), for a system without an edition file.
     requested: ?Edition = null,
-    /// The upstream archives of `conf/upstream.zon`, validated (02-base sec. 3).
+    /// The doctor's `--full`, R-TOOL-04 (09 sec. 5), and the upstream archives of
+    /// `conf/upstream.zon`, validated (02-base sec. 3).
+    full: bool = false,
     upstream: upstream.Upstream = .{ .hosts = &.{}, .archives = &.{} },
 
     /// The absolute path of `rel` below the root.
@@ -123,12 +123,12 @@ pub const Managed = struct {
     comment: Comment = .hash,
 };
 
-pub const Comment = enum { hash, xml, lua, slashes };
+pub const Comment = enum { hash, xml, lua, slashes, none }; // none: a binary, no header
 
 /// The managed-file header of ST-03, naming the local file of the same name.
 pub fn header(w: *Io.Writer, m: Managed) Io.Writer.Error!void {
     const open, const close = switch (m.comment) {
-        .hash => .{ "# ", "" },
+        .hash, .none => .{ "# ", "" }, // `text` writes no header for `none`
         .xml => .{ "<!-- ", " -->" },
         .lua => .{ "-- ", "" },
         .slashes => .{ "// ", "" },
@@ -142,7 +142,7 @@ pub fn header(w: *Io.Writer, m: Managed) Io.Writer.Error!void {
 /// The full text of `m`: header, then body.
 pub fn text(arena: std.mem.Allocator, m: Managed) ![]const u8 {
     var out: Io.Writer.Allocating = .init(arena);
-    try header(&out.writer, m);
+    if (m.comment != .none) try header(&out.writer, m);
     try out.writer.writeAll(m.body);
     return out.written();
 }

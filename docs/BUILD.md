@@ -64,7 +64,8 @@ tmpfs directory given with `-Drun`.
 | `zig build publish -Dpublish=<dir>` | The staged release into the document root `<dir>`, the indexes last (RL-07) | Works; refuses to change a published file |
 | `zig build release-verify -Durl=<address>` | The published release as a user sees it: signature, images, repository, the site's links (RL-08) | Works |
 
-Binaries target x86-64-v3 and are built ReleaseSafe (LG-01, STYLE A7).
+The binaries that ship target x86-64-v2, the build-machine tools x86-64-v3; all are built
+ReleaseSafe (LG-01, STYLE A7).
 
 ## 3. The base image
 

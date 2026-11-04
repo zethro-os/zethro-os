@@ -5,6 +5,7 @@
 
 const std = @import("std");
 const sign = @import("sign.zig");
+const verifier = @import("verify/main.zig");
 
 const testing = std.testing;
 
@@ -36,6 +37,10 @@ test "the committed conf/repo.zon pins the project owner's release key (RP-04)" 
     try testing.expectEqualStrings(pin, try sign.pinOf(committed));
     try testing.expectError(error.NoPin, sign.pinOf(".{ .url = \"https://x.example/\" }"));
     try testing.expectError(error.NoPin, sign.pinOf(".{ .key = \"2E86\" }"));
+}
+
+test "zethro-verify pins the key of conf/repo.zon (08-pipeline RP-10)" {
+    try testing.expectEqualStrings(try sign.pinOf(@embedFile("conf_repo")), verifier.PINNED_FP_HEX);
 }
 
 const pub_one =

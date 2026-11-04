@@ -15,9 +15,15 @@ const args = @import("args.zig");
 const sha256 = @import("sha256.zig");
 const point_run = @import("point_run.zig");
 
-const Ctx = point_run.Ctx;
+pub const Ctx = point_run.Ctx;
 
 pub const public_name = "zethro-archive-keyring.pgp";
+
+/// D10.14: the static `zethro-verify` for amd64, published beside the images under a name
+/// that carries the release's full version.
+pub fn verifierName(buf: []u8, version: []const u8) ![]const u8 {
+    return std.fmt.bufPrint(buf, "zethro-verify-{s}-amd64", .{version});
+}
 
 pub const Sum = struct { name: []const u8, sha256: [32]u8 };
 
@@ -124,6 +130,8 @@ const Opts = struct {
     key: []const u8,
     repo: []const u8,
     isos: [2][]const u8,
+    /// D10.14: the built `zethro-verify`, listed in `SHA256SUMS` with the images.
+    verifier: []const u8,
     out: []const u8,
 };
 
@@ -141,15 +149,46 @@ fn stageRelease(c: Ctx, o: Opts) !void {
     try root.createDirPath(c.io, images);
     var img = try root.openDir(c.io, images, .{});
     defer img.close(c.io);
-    var files: [2]Sum = undefined;
-    for (o.isos, &files) |iso, *f| {
-        const name = std.fs.path.basename(iso);
-        try Io.Dir.copyFile(cwd, iso, img, name, c.io, .{});
+    var files: [3]Sum = undefined;
+    var vbuf: [64]u8 = undefined;
+    const vname = try c.arena.dupe(u8, try verifierName(&vbuf, o.version));
+    const from = [_][]const u8{ o.isos[0], o.isos[1], o.verifier };
+    for (from, &files, 0..) |src, *f, i| {
+        const name = if (i < 2) std.fs.path.basename(src) else vname;
+        try Io.Dir.copyFile(cwd, src, img, name, c.io, .{});
         f.* = .{ .name = name, .sha256 = try sha256.file(c.gpa, c.io, img, name) };
     }
     try write(c, img, "SHA256SUMS", &files);
     try Io.Dir.copyFile(cwd, o.key, img, public_name, c.io, .{});
     try c.w.print("release: {s} staged, unsigned\n", .{o.version});
+}
+
+/// RL-12, D10.14: the staged `zethro-verify` against its line of the staged `SHA256SUMS`.
+pub fn checkStagedVerifier(c: Ctx, out: []const u8, version: []const u8) !void {
+    var buf: [64]u8 = undefined;
+    const name = try verifierName(&buf, version);
+    var dbuf: [64]u8 = undefined;
+    const images = try imagesDir(&dbuf, version);
+    const rel = try std.fmt.allocPrint(c.arena, "{s}/repo/{s}", .{ out, images });
+    var dir = try Io.Dir.cwd().openDir(c.io, rel, .{});
+    defer dir.close(c.io);
+    const text = try dir.readFileAlloc(c.io, "SHA256SUMS", c.arena, .limited(1 << 16));
+    var lines = std.mem.splitScalar(u8, text, '\n');
+    const want: ?[32]u8 = while (lines.next()) |l| {
+        if (l.len != 66 + name.len or !std.mem.eql(u8, l[64..66], "  ") or
+            !std.mem.eql(u8, l[66..], name)) continue;
+        var d: [32]u8 = undefined;
+        _ = std.fmt.hexToBytes(&d, l[0..64]) catch return error.BadSums;
+        break d;
+    } else null;
+    const sum = want orelse {
+        try c.w.print("release-adopt: {s} is not in SHA256SUMS\n", .{name});
+        return error.VerifierChecksum;
+    };
+    if (!try sha256.matches(c.gpa, c.io, dir, name, sum)) {
+        try c.w.print("release-adopt: {s} does not match SHA256SUMS\n", .{name});
+        return error.VerifierChecksum;
+    }
 }
 
 /// RL-05, RL-12: `MANIFEST` of the staged release `out`.
@@ -161,9 +200,10 @@ pub fn manifest(c: Ctx, out: []const u8) !void {
     try write(c, dir, "MANIFEST", try digests(c, root));
 }
 
-/// `release stage --version X.Y.Z --key FILE --repo DIR --server ISO --desktop ISO --out DIR`.
+/// `release stage --version X.Y.Z --key FILE --repo DIR --server ISO --desktop ISO
+/// --verifier EXE --out DIR`.
 pub fn command(c: Ctx, argv: []const []const u8) !void {
-    const raw = try args.pairs(enum { version, key, repo, server, desktop, out }, argv);
+    const raw = try args.pairs(enum { version, key, repo, server, desktop, verifier, out }, argv);
     const version = try args.need(raw.get(.version));
     if (!validVersion(version)) return error.BadVersion;
     try stageRelease(c, .{
@@ -174,6 +214,7 @@ pub fn command(c: Ctx, argv: []const []const u8) !void {
             try args.path(try args.need(raw.get(.desktop))),
             try args.path(try args.need(raw.get(.server))),
         },
+        .verifier = try args.path(try args.need(raw.get(.verifier))),
         .out = try args.path(try args.need(raw.get(.out))),
     });
 }

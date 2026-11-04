@@ -1,6 +1,6 @@
 # 01 Overview
 
-Specification chapter 1. Revision 6, 2026-10-23.
+Specification chapter 1. Revision 8, 2026-11-02.
 
 What Zethro OS is made of, where each question is answered, the error policy, the budgets
 and the conventions every chapter follows.
@@ -11,7 +11,7 @@ and the conventions every chapter follows.
 |---|---|---|
 | Debian 13 stable | Kernel 6.12 LTS, packages, security updates, installer, shim for Secure Boot | Debian; never modified |
 | Zethro package set | The locked list of Debian packages per edition (02) | `conf/packages/` |
-| Zethro configuration | Netplan, nftables, sysctl, SSH, AppArmor, unattended-upgrades, shell, desktop defaults | `conf/` |
+| Zethro configuration | Netplan, nftables, sysctl, SSH, AppArmor, needrestart, shell, desktop defaults | `conf/` |
 | Zethro theme | Colours, fonts, icons, wallpaper, boot and login screens (04) | `theme/` |
 | Zethro tools | `zethro-setup`, `zethro-doctor`, `zethro-update`, in Zig, packaged as Debian packages | `tools/`, `pkg/` |
 | Upstream extras | Zig, Lite XL, Starship from their release archives, pinned and checksummed, under `/opt` | `conf/upstream.zon` |
@@ -51,6 +51,7 @@ edition without the desktop layer.
 |---|---|---|
 | Server edition on disk, idle memory | 2560 MiB, 384 MiB | R-BASE-03 |
 | Desktop edition on disk, idle memory | 6 GiB, 800 MiB | R-BASE-03 |
+| Desktop edition idle memory on hardware | 1300 MiB (measured 1267 MiB, D10.12) | R-BASE-03 |
 | Boot to login, reference box | 20 s | R-BASE-04 |
 | Stage 1 installation, reference box | 15 min | R-INST-07 |
 | Stage 2 (`zethro-setup`), reference box, mirror on the local network | 10 min | R-INST-07 |
@@ -58,9 +59,9 @@ edition without the desktop layer.
 | Full QEMU matrix | 3 h | R-PIPE-03 |
 | Lynis hardening index | 80 | R-SEC-06 |
 
-Reference box: a machine of the Orbi class in `docs/PROCESS.md` (i7-14650HX, 32 GB, NVMe). A QEMU
-cell is not the reference box; a budget marked H is measured on hardware. Build machine: Fury
-(`docs/PROCESS.md`); the matrix budget is measured there.
+Reference box: a laptop of the class of build host A in `docs/PROCESS.md`, with NVMe storage. A
+QEMU cell is not the reference box; a budget marked H is measured on hardware. Build machine:
+build host B (`docs/PROCESS.md`); the matrix budget is measured there.
 
 ## 5. Conventions
 
@@ -82,3 +83,5 @@ cell is not the reference box; a budget marked H is measured on hardware. Build 
 | 4 | 2026-10-18 | Repository hygiene. Citations follow the new files |
 | 5 | 2026-10-18 | Idle memory limits of R-BASE-03, by decision of the project owner (D03.1) |
 | 6 | 2026-10-23 | Server disk of R-BASE-03, by decision of the project owner (D04.1) |
+| 7 | 2026-11-01 | Sec. 4: the reference box and the build machine by role, by decision of the project owner (D10.9) |
+| 8 | 2026-11-02 | Sec. 4: the desktop's idle memory on hardware, 1300 MiB, measured 1267 MiB (D10.12 item 7, decision of the project owner) |

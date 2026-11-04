@@ -1,12 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 George Vasilache <george@zethro.pro>
 //! `zig build pkg` (08-pipeline sec. 1 and 3, RP-01): the Debian packages of the Zethro tools,
-//! `zethro-setup` with its unit (03-installer ST-08), `zethro-doctor` (09-testing sec. 5) and
-//! `zethro-theme`, the tree of `tools/theme.zig` (04-desktop TH-01), and `zethro-keyring`,
-//! the repository's public key and source (08-pipeline RP-02), each by `dpkg-deb` from a tree
-//! written under the output
-//! directory. The setup unit is enabled by a link in `multi-user.target.wants` inside the
-//! package, so no package has a maintainer script (07-security sec. 5).
+//! `zethro-setup` with its unit (03-installer ST-08), `zethro-doctor` (09-testing sec. 5),
+//! `zethro-theme` (04-desktop TH-01) and `zethro-keyring` (08-pipeline RP-02), each by
+//! `dpkg-deb` from a tree written under the output directory. The setup unit is enabled by a
+//! link in `multi-user.target.wants` inside the package, so no package has a maintainer
+//! script (07-security sec. 5).
 //!
 //! Invariants: the package name is one of the table's, the version passes the Debian version
 //! grammar and every path the allow-list of `args.zig` (SC-02); `dpkg-deb` runs by argument
@@ -20,6 +19,12 @@ const pkglist = @import("pkglist.zig");
 const keyring = @import("keyring.zig");
 const epoch = @import("epoch.zig");
 const pkg_changelog = @import("pkg_changelog.zig");
+const pkg_doc = @import("pkg_doc.zig");
+const files = @import("pkg_files.zig");
+
+pub const File = files.File;
+pub const Spec = files.Spec;
+const unit_dir = files.unit_dir;
 
 /// RP-08: the package changelog from `conf/releases.zon` (`pkg_changelog.zig`).
 pub const Release = pkg_changelog.Release;
@@ -42,56 +47,26 @@ pub const Package = enum {
     @"zethro-examples",
     @"zethro-keyring",
     @"zethro-update",
+    @"zethro-doc",
+    @"zethro-verify",
 };
 
-/// A file of the repository and where the package installs it, with its mode.
-pub const File = struct { from: []const u8, to: []const u8, mode: std.posix.mode_t };
-
-/// What a package holds besides its binary in `usr/sbin`, its dependencies and description.
-pub const Spec = struct {
-    files: []const File,
-    /// Units enabled by a link the package ships (ST-08).
-    enabled: []const []const u8,
-    depends: []const u8,
-    description: []const u8,
-    /// `all` for a package without a binary (the theme).
-    arch: []const u8 = "amd64",
-    section: []const u8 = "admin",
-    /// Symbolic links, `{path, target}`.
-    links: []const [2][]const u8 = &.{},
-};
-
-/// 05 DV-03: a manual page of `conf/man/`, to its section's directory.
-fn man(comptime page: []const u8) File {
-    const to = "usr/share/man/man" ++ page[page.len - 1 ..] ++ "/" ++ page;
-    return .{ .from = "conf/man/" ++ page, .to = to, .mode = 0o644 };
-}
-
-/// The files of the tool packages, at module level so their slices outlive `spec`.
-const setup_files = [_]File{ .{
-    .from = "conf/systemd/zethro-setup.service",
-    .to = unit_dir ++ "/zethro-setup.service",
-    .mode = 0o644,
-}, man("zethro-setup.8") };
-const doctor_files = [_]File{ man("zethro.1"), man("zethro-doctor.1") };
-const update_files = [_]File{man("zethro-update.8")};
-
-/// D10.7: the doctor, which users run, in `/usr/bin`; the others in `/usr/sbin`.
+/// D10.7, D10.13: what users run, the doctor and the verifier, in `/usr/bin`.
 pub fn exeDir(p: Package) []const u8 {
-    return if (p == .@"zethro-doctor") "usr/bin" else "usr/sbin";
+    return if (p == .@"zethro-doctor" or p == .@"zethro-verify") "usr/bin" else "usr/sbin";
 }
 
 pub fn spec(p: Package) Spec {
     return switch (p) {
         .@"zethro-setup" => .{
-            .files = &setup_files,
+            .files = &files.setup_files,
             .enabled = &.{"zethro-setup.service"},
             .depends = "apt, dpkg",
             .description = "Zethro OS stage 2\n Turns a Debian 13 system into Zethro OS " ++
                 "(03-installer sec. 3).",
         },
         .@"zethro-doctor" => .{
-            .files = &doctor_files,
+            .files = &files.doctor_files,
             .enabled = &.{},
             // 05 ZW-01, D10.7: `zethro` answered by the doctor; the old path for old updaters.
             .links = &.{
@@ -113,7 +88,7 @@ pub fn spec(p: Package) Spec {
             .section = "x11",
         },
         .@"zethro-examples" => .{
-            .files = &examples,
+            .files = &files.examples,
             .enabled = &.{},
             .depends = "make, gcc, python3",
             .description = "Zethro OS examples\n A C program, a Python script and a Zig program " ++
@@ -122,12 +97,14 @@ pub fn spec(p: Package) Spec {
             .section = "devel",
         },
         .@"zethro-update" => .{
-            .files = &update_files,
+            .files = &files.update_files,
             .enabled = &.{},
             .depends = "apt, zethro-setup, zethro-doctor, zethro-keyring",
             .description = "Zethro OS updater\n Moves a system to the current release of the " ++
                 "zethro repository, and undoes it (08-pipeline sec. 4).",
         },
+        .@"zethro-doc" => files.doc_spec,
+        .@"zethro-verify" => files.verify_spec,
         .@"zethro-keyring" => .{
             .files = &.{},
             .enabled = &.{},
@@ -143,20 +120,6 @@ pub fn spec(p: Package) Spec {
 pub fn conffiles(p: Package) []const u8 {
     return if (p == .@"zethro-keyring") "/" ++ keyring.sources_path ++ "\n" else "";
 }
-
-const unit_dir = "usr/lib/systemd/system";
-
-/// 05-shell-tools DV-01: the four files of `examples/`.
-const examples = blk: {
-    const names = [_][]const u8{ "hello.c", "hello.py", "hello.zig", "Makefile" };
-    var out: [names.len]File = undefined;
-    for (names, 0..) |n, i| out[i] = .{
-        .from = "examples/" ++ n,
-        .to = "usr/share/zethro/examples/" ++ n,
-        .mode = 0o644,
-    };
-    break :blk out;
-};
 
 pub const Options = struct {
     name: Package,
@@ -188,7 +151,7 @@ pub fn parseArgs(argv: []const []const u8) args.Error!Options {
     // A binary for the tools, a tree for the theme, neither for the examples.
     const wants_tree = name == .@"zethro-theme";
     const wants_exe = switch (name) {
-        .@"zethro-setup", .@"zethro-doctor", .@"zethro-update" => true,
+        .@"zethro-setup", .@"zethro-doctor", .@"zethro-update", .@"zethro-verify" => true,
         else => false,
     };
     if (wants_tree != (raw.get(.tree) != null)) return error.MissingOption;
@@ -214,17 +177,18 @@ pub fn parseArgs(argv: []const []const u8) args.Error!Options {
 /// The `DEBIAN/control` of the package.
 pub fn control(w: *Io.Writer, p: Package, version: []const u8) Io.Writer.Error!void {
     const s = spec(p);
+    // 05 DV-06: the documents depend on nothing.
+    const dep: [2][]const u8 = if (s.depends.len == 0) .{ "", "" } else .{ "Depends: ", "\n" };
     try w.print(
         \\Package: {t}
         \\Version: {s}
         \\Architecture: {s}
         \\Maintainer: Zethro OS <zethro.nest@gmail.com>
-        \\Depends: {s}
-        \\Section: {s}
+        \\{s}{s}{s}Section: {s}
         \\Priority: optional
         \\Description: {s}
         \\
-    , .{ p, version, s.arch, s.depends, s.section, s.description });
+    , .{ p, version, s.arch, dep[0], s.depends, dep[1], s.section, s.description });
 }
 
 /// `<name>_<version>_<arch>.deb`, allocated in `arena`.
@@ -250,6 +214,7 @@ fn build(gpa: std.mem.Allocator, arena: std.mem.Allocator, io: Io, o: Options) !
     }
     if (o.tree) |t| try copyTree(arena, io, cwd, t, root);
     for (s.files) |f| try copy(io, src, f.from, root, f.to, f.mode);
+    if (s.docs) _ = try pkg_doc.copyDocs(arena, io, src, root);
     if (o.key) |k| {
         // RP-02: the public key and the source naming it, a conffile.
         try copy(io, cwd, k, root, keyring.key_path, 0o644);
@@ -263,7 +228,7 @@ fn build(gpa: std.mem.Allocator, arena: std.mem.Allocator, io: Io, o: Options) !
         try root.createDirPath(io, std.fs.path.dirname(l[0]).?);
         try root.symLink(io, l[1], l[0], .{});
     }
-    try writeChangelog(arena, io, root, o);
+    try pkg_doc.writeDocDir(arena, io, root, o);
     for (s.enabled) |unit| {
         // ST-08: enabled by the package itself, no maintainer script.
         try root.createDirPath(io, unit_dir ++ "/multi-user.target.wants");
@@ -291,18 +256,6 @@ fn build(gpa: std.mem.Allocator, arena: std.mem.Allocator, io: Io, o: Options) !
     return deb;
 }
 
-/// RP-08: `/usr/share/doc/<name>/changelog`, dated with the commit date.
-fn writeChangelog(arena: std.mem.Allocator, io: Io, root: Io.Dir, o: Options) !void {
-    const releases = try parseReleases(arena, @embedFile("conf_releases"));
-    const secs = if (o.epoch) |e| std.fmt.parseInt(i64, e, 10) catch 0 else 0;
-    var text: Io.Writer.Allocating = .init(arena);
-    try changelog(&text.writer, o.name, o.version, releases, secs);
-    const dir = try std.fmt.allocPrint(arena, "usr/share/doc/{t}", .{o.name});
-    try root.createDirPath(io, dir);
-    const path = try std.fmt.allocPrint(arena, "{s}/changelog", .{dir});
-    try place(io, root, path, text.written(), 0o644);
-}
-
 fn controlText(arena: std.mem.Allocator, o: Options) ![]const u8 {
     var text: Io.Writer.Allocating = .init(arena);
     try control(&text.writer, o.name, o.version);
@@ -310,7 +263,13 @@ fn controlText(arena: std.mem.Allocator, o: Options) ![]const u8 {
 }
 
 /// Writes `data` at `path` below `root` with `mode`, set explicitly, not by the umask.
-fn place(io: Io, root: Io.Dir, path: []const u8, data: []const u8, mode: std.posix.mode_t) !void {
+pub fn place(
+    io: Io,
+    root: Io.Dir,
+    path: []const u8,
+    data: []const u8,
+    mode: std.posix.mode_t,
+) !void {
     try root.writeFile(io, .{ .sub_path = path, .data = data });
     const f = try root.openFile(io, path, .{});
     defer f.close(io);
@@ -379,4 +338,5 @@ pub fn main(init: std.process.Init) !u8 {
 
 test {
     _ = @import("pkg_test.zig");
+    _ = @import("pkg_doc.zig");
 }

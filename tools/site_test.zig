@@ -63,6 +63,10 @@ test "downloads under images/<release>/, the full version, at the rehearsal's ad
     );
     const want = "http://127.0.0.1:8411/images/0.9.1/zethro-os-0.9-server-amd64.iso";
     try testing.expect(std.mem.indexOf(u8, page, want) != null);
+    // D10.14: the verifier published beside the images, linked and named for gpgv first.
+    const bin = "http://127.0.0.1:8411/images/0.9.1/zethro-verify-0.9.1-amd64\"";
+    try testing.expect(std.mem.indexOf(u8, page, bin) != null);
+    try testing.expect(std.mem.indexOf(u8, page, "gpgv") != null);
     try std.Io.Dir.cwd().deleteTree(testing.io, out);
 }
 

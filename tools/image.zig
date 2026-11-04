@@ -41,6 +41,10 @@ pub const Options = struct {
     keyring: []const u8,
     /// The `zethro-update` package for the pool (08-pipeline sec. 4).
     update: []const u8,
+    /// The `zethro-doc` package for the pool (05-shell-tools DV-06).
+    docs: []const u8,
+    /// The `zethro-verify` package for the pool (08-pipeline RP-10).
+    verify: []const u8,
     /// The installer skin of `zig build theme` (04-desktop BT-01, 03-installer IN-12).
     skin: []const u8,
     /// The installer's tool `zethro-di` (03-installer IN-11).
@@ -71,6 +75,8 @@ const Opt = enum {
     examples,
     keyring,
     update,
+    docs,
+    verify,
     encrypt,
     network,
     options,
@@ -83,13 +89,14 @@ const usage =
     \\usage: image --base ISO --sha256 HEX --cache DIR --edition server|desktop
     \\             --version MAJOR.MINOR --variant product|test --root DIR --setup DEB
     \\             --doctor DEB --examples DEB --keyring DEB --update DEB --skin DIR --di FILE
+    \\             --docs DEB --verify DEB
     \\             [--theme DEB (desktop)] [--options yes|no (server test image)]
     \\
 ;
 
 /// Parses `--name value` pairs: base, sha256, cache, edition (server|desktop), version
-/// (`MAJOR.MINOR`), variant (product|test), root, setup, doctor, examples, keyring, skin, di; theme
-/// on the desktop only.
+/// (`MAJOR.MINOR`), variant (product|test), root, setup, doctor, examples, keyring, docs, skin,
+/// di; theme on the desktop only.
 pub fn parseArgs(argv: []const []const u8) ArgError!Options {
     const raw = try args.pairs(Opt, argv);
     const variant = try args.need(raw.get(.variant));
@@ -129,6 +136,8 @@ pub fn parseArgs(argv: []const []const u8) ArgError!Options {
         .examples = try args.path(try args.need(raw.get(.examples))),
         .keyring = try args.path(try args.need(raw.get(.keyring))),
         .update = try args.path(try args.need(raw.get(.update))),
+        .docs = try args.path(try args.need(raw.get(.docs))),
+        .verify = try args.path(try args.need(raw.get(.verify))),
         .encrypt = encrypt,
         .static = static,
         .options = options,
@@ -258,6 +267,7 @@ test {
     _ = imagefiles;
     _ = build;
     _ = @import("partman.zig");
+    _ = @import("partman_custom_test.zig");
     _ = @import("image_pool.zig");
     _ = @import("testimage.zig");
     _ = @import("image_repo.zig");

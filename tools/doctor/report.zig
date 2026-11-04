@@ -42,6 +42,14 @@ pub const Report = struct {
         return n;
     }
 
+    /// Whether a line with `status` reads `text`.
+    pub fn has(r: *const Report, status: Status, text: []const u8) bool {
+        for (r.lines.items) |l| {
+            if (l.status == status and std.mem.eql(u8, l.text, text)) return true;
+        }
+        return false;
+    }
+
     /// The lines, then `zethro-doctor: N ok, N failing, N warnings, N skipped`; never the word
     /// the matrix forbids (09-testing sec. 3).
     pub fn write(r: *const Report, w: *Io.Writer) Io.Writer.Error!void {

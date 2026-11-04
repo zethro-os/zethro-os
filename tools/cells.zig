@@ -10,8 +10,9 @@ const std = @import("std");
 pub const Firmware = enum { uefi, bios };
 pub const Edition = enum { server, desktop };
 /// MX-11: a fresh install, from the previous release (MX-12), the update cell (MX-10), a
-/// screenshot cell (MX-16), or the options cell (MX-17).
-pub const Path = enum { fresh, previous, update, screens, options };
+/// screenshot cell (MX-16), the options cell (MX-17), a keep cell (MX-20), or a language cell
+/// (MX-21).
+pub const Path = enum { fresh, previous, update, screens, custom, options, keep, language };
 
 pub const max_name = 64;
 
@@ -132,7 +133,8 @@ pub const full = blk: {
     break :blk out;
 };
 
-/// 09-testing sec. 2: the quick matrix of `zig build check`, its update cell last (MX-10).
+/// 09-testing sec. 2: the quick matrix of `zig build check`: two fresh cells, from D10.10 the
+/// four entries' screens (MX-16), its update cell last (MX-10).
 pub const quick = [_]Cell{
     .{
         .firmware = .uefi,
@@ -150,6 +152,11 @@ pub const quick = [_]Cell{
         .static = true,
         .path = .fresh,
     },
+    screens[0],
+    screens[2],
+    custom[0],
+    custom[1],
+    keep[0],
     .{
         .firmware = .uefi,
         .edition = .server,
@@ -157,6 +164,27 @@ pub const quick = [_]Cell{
         .encrypted = true,
         .static = false,
         .path = .update,
+    },
+};
+
+/// MX-16, D10.10: the custom cells, the plain DHCP images of both editions on UEFI, each with
+/// its entry's partition menu.
+pub const custom = [_]Cell{
+    .{
+        .firmware = .uefi,
+        .edition = .server,
+        .memory_gib = 2,
+        .encrypted = false,
+        .static = false,
+        .path = .custom,
+    },
+    .{
+        .firmware = .uefi,
+        .edition = .desktop,
+        .memory_gib = 8,
+        .encrypted = false,
+        .static = false,
+        .path = .custom,
     },
 };
 
@@ -193,13 +221,56 @@ pub const options = [_]Cell{.{
     .path = .options,
 }};
 
+/// MX-20, D10.17: the keep cells, the server at 2 GiB on UEFI, the custom partitioning entry
+/// installed unattended onto a disk with other systems on it, the encrypted DHCP image's (the
+/// layout of H-31) and the plain one's.
+pub const keep = [_]Cell{
+    .{
+        .firmware = .uefi,
+        .edition = .server,
+        .memory_gib = 2,
+        .encrypted = true,
+        .static = false,
+        .path = .keep,
+    },
+    .{
+        .firmware = .uefi,
+        .edition = .server,
+        .memory_gib = 2,
+        .encrypted = false,
+        .static = false,
+        .path = .keep,
+    },
+};
+
+/// MX-21, D10.18: the language cells, the plain DHCP image of each edition on UEFI, its language
+/// and country asked on the graphical screens and the install followed to the doctor.
+pub const language = [_]Cell{
+    .{
+        .firmware = .uefi,
+        .edition = .server,
+        .memory_gib = 2,
+        .encrypted = false,
+        .static = false,
+        .path = .language,
+    },
+    .{
+        .firmware = .uefi,
+        .edition = .desktop,
+        .memory_gib = 8,
+        .encrypted = false,
+        .static = false,
+        .path = .language,
+    },
+};
+
 /// MX-15: the cells of the nightly run and its report, the 30, the screenshot cells, the
-/// options cell.
-pub const nightly = full ++ screens ++ options;
+/// options cell, the keep and the language cells.
+pub const nightly = full ++ screens ++ custom ++ options ++ keep ++ language;
 
 /// Every cell with an expectation file: the full, the quick, the screenshot and the options
 /// cells; the quick matrix's fresh cells are also in the full one, so a name may come twice.
-pub const all = full ++ quick ++ screens ++ options;
+pub const all = full ++ quick ++ screens ++ custom ++ options ++ keep ++ language;
 
 /// The loopback port of a cell's SSH: one per cell, so cells at once never share one.
 pub fn port(index: usize) u16 {
@@ -208,4 +279,5 @@ pub fn port(index: usize) u16 {
 
 test {
     _ = @import("cells_test.zig");
+    _ = @import("upgrade_test.zig");
 }

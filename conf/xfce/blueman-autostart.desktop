@@ -1,0 +1,9 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 George Vasilache <george@zethro.pro>
+# 04-desktop LY-07: Debian's autostart entry of Blueman's applet, /etc/xdg/autostart/
+# blueman.desktop, hidden, so the session does not start the applet; Bluetooth is set from
+# Blueman's manager in the settings, which starts the mechanism on demand through D-Bus.
+[Desktop Entry]
+Type=Application
+Name=Blueman Applet
+Hidden=true

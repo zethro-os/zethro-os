@@ -151,6 +151,42 @@ pub fn writeManaged(
     try w.print("  increments {s}\n", .{incr});
 }
 
+/// ZW-06: where the chapters are installed (05 DV-06).
+pub const chapters_dir = "usr/share/doc/zethro/spec";
+
+/// ZW-06: the two digits a citation begins with, before `-` or a space.
+pub fn chapterNumber(cite: []const u8) ?[]const u8 {
+    if (cite.len < 3 or !std.ascii.isDigit(cite[0]) or !std.ascii.isDigit(cite[1])) return null;
+    return if (cite[2] == '-' or cite[2] == ' ') cite[0..2] else null;
+}
+
+/// ZW-06: the chapter of `names` numbered `number`, `NN-<name>.md`.
+pub fn chapterFile(names: []const []const u8, number: []const u8) ?[]const u8 {
+    if (number.len != 2) return null;
+    for (names) |n| {
+        if (n.len > 6 and std.mem.startsWith(u8, n, number) and n[2] == '-' and
+            std.mem.endsWith(u8, n, ".md")) return n;
+    }
+    return null;
+}
+
+/// ZW-06: a line of the chapter's tables begins with `| <id> |`.
+pub fn definesRule(chapter: []const u8, id: []const u8) bool {
+    if (id.len == 0) return false;
+    var lines = std.mem.splitScalar(u8, chapter, '\n');
+    while (lines.next()) |line| {
+        if (!std.mem.startsWith(u8, line, "| ")) continue;
+        const rest = line[2..];
+        if (std.mem.startsWith(u8, rest, id) and std.mem.startsWith(u8, rest[id.len..], " |"))
+            return true;
+    }
+    return false;
+}
+
+pub fn writeChapter(w: *Io.Writer, name: []const u8) Io.Writer.Error!void {
+    try w.print("  chapter /{s}/{s}\n", .{ chapters_dir, name });
+}
+
 pub const Packaged = struct {
     path: []const u8,
     citation: ?[]const u8,

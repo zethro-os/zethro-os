@@ -20,3 +20,4 @@ include repo
 include lynis
 include forbids
 include reboot-encrypted
+include reboot-efi

@@ -1,0 +1,42 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 George Vasilache <george@zethro.pro>
+name: Running system problem
+description: Something does not work on an installed Zethro OS system.
+labels: ["running"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for reporting this. We need the release and the doctor output. Nothing else
+        about you or your machine is needed, so please leave out names, addresses and
+        account details. If you find a weakness rather than a fault, do not report it here.
+        Read [SECURITY.md](../../SECURITY.md) instead.
+  - type: input
+    id: release
+    attributes:
+      label: Release
+      description: The output of `cat /etc/zethro/release` on the system.
+    validations:
+      required: true
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: Say what you expected, what happened instead and how to see it again.
+    validations:
+      required: true
+  - type: textarea
+    id: doctor
+    attributes:
+      label: Doctor output
+      description: Run `zethro-doctor` and paste its output. Read the output before you paste it.
+      render: text
+    validations:
+      required: true
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checks
+      options:
+        - label: I have read the output above and it holds no password, key or token.
+          required: true

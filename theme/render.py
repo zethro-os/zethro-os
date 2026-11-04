@@ -78,7 +78,8 @@ def render_mark() -> None:
     svg = mark_svg([dark["accent"], dark["cf"], dark["teal"], dark["amber"], dark["err"]])
     frames = [Image.open(io.BytesIO(png(svg, s))) for s in (16, 32, 48)]
     (OUT / "web").mkdir(parents=True, exist_ok=True)
-    frames[0].save(OUT / "web" / "favicon.ico", sizes=[(16, 16), (32, 32), (48, 48)], append_images=frames[1:])
+    # Saved from the largest frame: Pillow drops every size above the image it saves from.
+    frames[2].save(OUT / "web" / "favicon.ico", sizes=[(16, 16), (32, 32), (48, 48)], append_images=frames[:2])
     touch = Image.new("RGBA", (180, 180), dark["bg"])
     m = Image.open(io.BytesIO(png(svg, 132)))
     touch.alpha_composite(m, (24, 24))

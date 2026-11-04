@@ -7,6 +7,27 @@ Description: Encrypt the disk?
  .
  Without encryption, anyone who holds the disk can read it.
 
+Template: zethro/disk
+Type: select
+Choices-C: ${CHOICES}
+Choices: ${DESCRIPTIONS}
+Description: Drive:
+ Choose the drive for Zethro OS. The whole drive will be used. Nothing is
+ written until the last question.
+
+Template: zethro/no-disk
+Type: error
+Description: No drive to install on
+ No drive was found besides the installation medium. Connect a drive and
+ start the installation again.
+
+Template: zethro/crypto-no-boot
+Type: error
+Description: /boot is needed outside the encrypted volume
+ The computer starts from /boot before the passphrase is asked, so an
+ encrypted / needs a partition mounted on /boot that is not encrypted. Create
+ one, or keep the proposed one, then configure the encrypted volumes.
+
 Template: zethro/ssh-key
 Type: string
 Description: SSH public key (optional):
@@ -36,3 +57,33 @@ Description: Security options:
  off and lets nothing out but the updates, name lookups and the time.
  .
  Each can be added later: one line in /etc/zethro/options, then zethro-setup.
+
+Template: zethro/firmware-order
+Type: note
+Description: Check the boot order of this computer
+ Zethro OS is installed on a drive that is not the first in this computer. If the
+ computer does not start Zethro OS, open the firmware setup utility and put Zethro OS
+ first in the boot order.
+
+Template: zethro/custom-no-space
+Type: error
+Description: Not enough free space
+ ${REASON}
+ .
+ Free 20 GB or more on a drive, then start the installation again. Zethro OS
+ with custom partitioning installs into free space only.
+
+Template: zethro/custom-summary
+Type: boolean
+Default: true
+Description: Write these partitions?
+ These partitions will be created in the free space:
+ .
+ ${LIST}
+ .
+ These partitions already on the drive are left as they are, among them any
+ EFI system partition:
+ .
+ ${KEPT}
+ .
+ No existing partition is changed.

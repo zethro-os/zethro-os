@@ -96,6 +96,8 @@ fn runOne(c: *step.Ctx, s: step.Step) !bool {
 /// The last report line and the marker of a run that passed.
 pub fn finish(c: *step.Ctx, s: Summary, out: *Io.Writer) !void {
     try step.writeAtomic(c, marker, "", 0o644, null);
+    // ST-21: what the steps wrote on disk, for a reset or a power loss right after the run.
+    if (s.applied > 0) _ = try c.must(&.{"sync"});
     if (s.applied == 0) {
         try out.writeAll("zethro-setup: no change\n");
     } else try out.print(
@@ -323,4 +325,15 @@ test "a step that does not settle, or fails, is reported; the run fails without 
         "zethro-setup: two: no change\nzethro-setup: failed: one\n" ++
         "zethro-setup: three: FAIL Broken\nzethro-setup: failed: three\n", out.written());
     try testing.expect(try t.ctx.read(marker) == null);
+}
+
+test "ST-21: a run that applied a step syncs, a run that changed nothing does not" {
+    var t = try fake.Root.init();
+    defer t.deinit();
+    var out: Io.Writer.Allocating = .init(testing.allocator);
+    defer out.deinit();
+    try finish(&t.ctx, .{ .applied = 0 }, &out.writer);
+    try testing.expect(!t.fake.called("sync"));
+    try finish(&t.ctx, .{ .applied = 2 }, &out.writer);
+    try testing.expect(t.fake.called("sync"));
 }

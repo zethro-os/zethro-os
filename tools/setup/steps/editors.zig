@@ -93,8 +93,13 @@ test "profile: micro on the server, Lite XL on the desktop, pip only in a venv" 
     t.ctx.edition = .desktop;
     const desktop = profile(&t.ctx).body;
     try testing.expect(std.mem.indexOf(u8, desktop, "export EDITOR=lite-xl\n") != null);
-    for ([_][]const u8{ server, desktop }) |b|
+    for ([_][]const u8{ server, desktop }) |b| {
         try testing.expect(std.mem.indexOf(u8, b, "export PIP_REQUIRE_VIRTUALENV=true\n") != null);
+        // ED-04, D10.12: the system's directories at the end of PATH, once.
+        const has = "*:/usr/sbin:*) ;; *) PATH=\"$PATH:/usr/sbin:/sbin\" ;; esac\n";
+        try testing.expect(std.mem.indexOf(u8, b, has) != null);
+        try testing.expect(std.mem.indexOf(u8, b, "export PATH\n") != null);
+    }
 }
 
 test "nano: line numbers and mouse, soft wrap off (ED-01)" {

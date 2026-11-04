@@ -7,7 +7,7 @@ The cells of 09-testing sec. 2, one expectation file each, run by `tools/matrix.
 | Command | Does |
 |---|---|
 | `zig build check -Dcache=<dir> [-Dbase=<base image>]` | Lint, unit tests, the test images of the quick cells and the quick matrix |
-| `zig build matrix -Dcache=<dir>` | The full matrix, then `zig-out/matrix/report.md`; fails when a cell failed (09-testing MX-15) |
+| `zig build matrix -Dcache=<dir> -Drelease-key=<public key>` | The full matrix (the key is the published one, which the previous release's build pins, 09-testing MX-12), then `zig-out/matrix/report.md`; fails when a cell failed (09-testing MX-15) |
 | `zig build matrix-list` | The full matrix's cells, one per line (MX-01) |
 | `zig-out/bin/matrix --cell ... ` | One cell by hand, after `zig build`, which installs the current runner; the options are those `build_matrix.zig` passes. V, D03.1: a runner left in `zig-out/bin` from before D02.1 lacks `restrict=on`, and its cell reaches the network |
 
@@ -48,8 +48,14 @@ language, location, disk and progress screens and ends there; a person compares 
 the previous release's. Until D10.1 a partitioning screen came before the disk; the product
 preseed now answers it (03-installer IN-08), so the disk follows the location.
 
+The language cells, `uefi-server-2g-plain-dhcp-language` and
+`uefi-desktop-8g-plain-dhcp-language`, install to the end from the entry `language screens`,
+fifth in the test menu (MX-21). The graphical frontend asks the language and the country, the
+cell presses `ret` on each, and the serial line then judges: a screen that takes no key leaves
+the install unstarted, and the cell fails at its deadline.
+
 The options cell, `uefi-server-8g-plain-dhcp-options`, runs last (MX-17). It installs the
-ninth test image, whose preseed chooses every security option of the expert entry
+ninth test image, whose preseed chooses every security option
 (03-installer IN-14); the strict profile turns SSH off, so the cell reads the console alone:
 stage 2 with the step `options`, then the doctor's lines, which the image's
 `zethro-test-doctor.service` writes there, then the login prompt.
@@ -135,3 +141,12 @@ line, `#` starts a comment:
 | Process | QEMU runs as `setpriv --pdeathsig KILL -- qemu-system-x86_64 ...` in its own process group: it dies with the runner. On SIGINT, SIGTERM or SIGHUP the runner kills the group, removes the disk and the cell's directory on the run tmpfs, then ends by the same signal; on every other way out it does the same before it returns |
 | Exit status | 0 passed, 1 failed, 2 could not run; never reported as passed when not run |
 | Report | One line when passed; on failure the reason, the first unmet directive and the last 40 lines |
+
+The keep cells, `uefi-server-2g-encrypted-dhcp-keep` and `uefi-server-2g-plain-dhcp-keep`, are
+in the quick matrix (the encrypted one) and in the nightly run (MX-20). Each makes its first
+disk before the install (`--keep yes`, `--disk 40`): a recovery partition, an EFI system
+partition, an NTFS-typed partition, a gap, a second recovery partition. It installs the
+variant's test image through the custom partitioning entry, then checks on the host that the
+four are as they were and the new partitions sit in the gap; the tables before and after are in
+`zig-out/matrix/<cell>.layout.txt`. The build host needs `mkfs.vfat` (dosfstools) and
+`qemu-img`.

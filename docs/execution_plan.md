@@ -1,6 +1,6 @@
 # Zethro OS Execution Plan
 
-Revision 65, 2026-10-31. Location: `docs/execution_plan.md`.
+Revision 78, 2026-11-04. Location: `docs/execution_plan.md`.
 
 The order in which Zethro OS is built and how each piece is checked and accepted. The
 working rules, the secure coding checklist and the test method are those of the Zethro
@@ -42,11 +42,24 @@ kernel project, kept as they are; this document restates what the distribution n
 | D10.5 | 1.0.1 | Wi-Fi migration; stage 2 hardens before the network and finishes every step | S | `accepted` |
 | D10.6 | 1.0.1 | The system names itself: `zethro why`, `os-release`, the boot entry; H1's findings | M | `accepted` |
 | D10.7 | 1.0.1 | The commands: `/usr/bin`, root, manual pages; the updater's two failures; the prompt's git | S | `accepted` |
-| D10.8 | 1.0.1 | Authorship: the copyright line, the manual pages' authors, the addresses; the expert entry's name | S | `review` |
+| D10.8 | 1.0.1 | Authorship: the copyright line, the manual pages' authors, the addresses; the custom partitioning entry's name | S | `accepted` |
+| D10.9 | 1.0.1 | The documents on the system: `zethro-doc`, a copyright file in every package; the favicon; neutral host names | S | `accepted` |
+| D10.10 | 1.0.2 | Installer entries: four entries; the disk question with model, bus and size; the custom partitioning entries; the titles; the disk label | M | `accepted` |
+| D10.11 | 1.0.2 | The doctor reports pending packages; a newly listed Zethro package installed | S | `review` |
+| D10.12 | 1.0.2 | The test host's findings: the boot order, the first boot's greeter and console, the doctor's time and memory, the panel, `Go Back` | L | `review` |
+| D10.13 | 1.0.2 | `zethro-verify`: a dependency-free verifier of a release, a package of its own, run by `release-verify` | S | `review` |
+| D10.14 | 1.0.2 | The verifier published beside the images, covered by the release signature | S | `in progress` |
+| D10.15 | 1.0.2 | apt upgrade from a real 1.0.1 to the current tree, proven in the matrix | S | `in progress` |
+| D10.16 | 1.0.2 | The test host's findings H-26 to H-29 and the menu icon: the icon, Blueman's mechanism, a quiet first boot, one updater | S | `review` |
+| D10.17 | 1.0.2 | The custom partitioning entries install into free space only; one image, its own entries; the country list | M | `in progress` |
+| D10.18 | 1.0.2 | The country screen on English, a regression of D10.17; the language cells | S | `in progress` |
+| D10.19 | 1.0.2 | Support intake: issue forms, `SUPPORT.md`, `SECURITY.md`, contributing and conduct documents, the stale-issue workflow; text only | S | `in progress` |
+| KRNL-5820 | 1.0.2 | Intermittent audit result on KRNL-5820 in two desktop cells, cause unknown | - | `planned` |
+| console-line | 1.0.2 | A doctor line lost on the console in the options cell, once, cause unknown (`evidence/D10.18.md` sec. 6) | - | `planned` |
 | D20.x | 2.0 | Live installer; Core preinstalled; kernel editions | - | `planned` |
 
-Size: S two hours, M one day, L three days of working time (`docs/PROCESS.md` rule 14). The next
-increment is the first row not `accepted`.
+Size: S small, M medium, L large, from the scope (`docs/PROCESS.md` rule 14). The next increment
+is the first row not `accepted`.
 
 ## 2. Working rules
 
@@ -396,7 +409,7 @@ answer).
 | # | Task |
 |---|---|
 | 1 | R-RT-01 without sched_ext, which moves to R-RT-02 with a revision line, since Debian 13's kernel lacks it (decision of the project owner, D10); the eBPF tool `bpftool` on both editions; the doctor's check of R-RT-01. |
-| 2 | R-SEC-10: one question, shown only in the expert install, offers USBGuard, auditd with a baseline rule set and, on the server, the strict profile; the default install keeps its six questions (decision of the project owner, D10); stage 2 applies the choice; the doctor checks it; a cell installs with every option. |
+| 2 | R-SEC-10: one question, shown only in the install of Debian's advanced entry, offers USBGuard, auditd with a baseline rule set and, on the server, the strict profile; the default install keeps its six questions (decision of the project owner, D10); stage 2 applies the choice; the doctor checks it; a cell installs with every option. |
 | 3 | GRUB stays on Unifont (decision of the project owner, D10, confirming D08.2). |
 | 4 | Two or more disks: the product preseed presets the guided method on the chosen disk, so no seventh question appears; a two-disk screenshot cell (decision of the project owner, D10). |
 | 5 | The question audit runs at the priority the product install uses, so it sees what the user sees (decision of the project owner, D10). |
@@ -551,11 +564,299 @@ owner). Release 1.0.1 replaces the unsigned request of 1.0.0.
 | 1 | After the SPDX line, `Copyright 2026 George Vasilache <george@zethro.pro>` in every own source and configuration file; the lint checks both lines (R-DOC-01). |
 | 2 | Each manual page ends with AUTHOR and COPYRIGHT in the GNU form (05 DV-03). |
 | 3 | `george@zethro.pro` in `NOTICE` and the trademark policy; `security@zethro.pro` in `SECURITY.md`; `support_os@zethro.pro` in the install and administrator guides. |
-| 4 | The expert entry's name and what the install guide says of it (03 sec. 1). |
+| 4 | The custom partitioning entry's name and what the install guide says of it (03 sec. 1). |
 
 | Evidence |
 |---|
 | T: the lint over the tree; unit tests; the full matrix |
+
+### D10.9 The documents on the system (1.0.1)
+
+| Field | Content |
+|---|---|
+| Read | 02 PK-16; 05 DV-01, ZW-01; 08 RP-08; `theme/mark/README.md`, `theme/LICENSES` |
+| Files | 02, 05, 08, the plan, `docs/PROCESS.md`, `docs/REQUIREMENTS.md` D-12, 01 sec. 4, `evidence/D10.4.md`; `conf/packages/server.list`; `tools/pkg.zig`, `tools/pkg_doc.zig`, `tools/why.zig`, `tools/why_run.zig`, `tools/image.zig`, `tools/image_build.zig`, `build_pkg.zig`, `build_matrix.zig` and their tests; `theme/render.py` |
+| Closes | - |
+| Security | SC-02, SC-11 |
+
+| # | Task |
+|---|---|
+| 1 | `zethro-doc`, architecture all: the specification in `/usr/share/doc/zethro/spec/`, the guides in `/usr/share/doc/zethro/guides/` (05 DV-06); in the pool, the repository and `server.list`, so both editions install it (02 PK-16). |
+| 2 | `zethro why` names the installed chapter of its answer (05 ZW-06). |
+| 3 | `/usr/share/doc/<name>/copyright` in the machine-readable format in every Zethro package, the theme's with the terms of `theme/LICENSES` (08 RP-09). |
+| 4 | `theme/render.py` writes `favicon.ico` with the three sizes the README names. |
+| 5 | The build hosts by role, without names, places or hardware, in `docs/PROCESS.md`, D-12 and 01 sec. 4; the build user's home in `evidence/D10.4.md` likewise; the sizes of `docs/PROCESS.md` rule 14 and of the plan without hours (decisions of the project owner, `evidence/sweep-1.0.md`). |
+
+| Evidence |
+|---|
+| T: unit tests; the packages' contents; the quick matrix; the full matrix |
+
+### D10.10 Installer entries (1.0.2)
+
+From the hardware test of 1.0.1 (decisions of the project owner, 2026-11-02).
+
+| Field | Content |
+|---|---|
+| Read | 03 sec. 1, sec. 2, IN-01, IN-06, IN-08, IN-09, IN-10, IN-11, IN-14; 09 MX-11, MX-13, MX-16 |
+| Files | 02, 03, 07, 09, the plan, `docs/PROCESS.md` sec. 5, the install and administrator guides; `conf/preseed/` (`encrypt.sh`, `sshkey.sh`, `options.sh`, `custom.sh`, `title.templates`, `zethro.templates`, `test.cfg`, the custom partitioning recipes); `tools/disks.zig`, `tools/installer.zig`, `tools/imagefiles.zig`, `tools/image_build.zig`, `tools/image_test_values.zig`, `tools/partman.zig`, `tools/cells.zig`, `build_matrix.zig`, `tests/matrix/` and their tests |
+| Closes | - |
+| Security | SC-01, SC-02, ST-06 |
+
+| # | Task |
+|---|---|
+| 1 | The boot menus: `Install Zethro OS desktop`, `Install Zethro OS server`, and each `(custom partitioning)`, nothing else; accessibility on the first screen's keys (03 sec. 1, IN-19). |
+| 2 | Question 5 Zethro's: every storage unit with its model, bus and size, the installation medium left out, one whole unit, its one line under the title; no other partitioning question (03 IN-17). |
+| 3 | Nothing written before the last question: questions 4, 5, the passphrase and 6 before partman writes (03 IN-09, IN-21). |
+| 4 | The custom partitioning entries: the plain entry's install with question 5 replaced by partman's menu, once, with the EFI system partition and `/boot` proposed and `/` the user's, encrypted or not; an encrypted volume without `/boot` refused before the passphrase; nothing else of Debian's installer (03 IN-18). |
+| 5 | No security options question in any entry (03 IN-14). |
+| 6 | `Zethro OS` in the installer's main menu title (03 IN-19). |
+| 7 | `/.disk/info` reads `Zethro OS <version> <edition> amd64` (03 IN-20). |
+| 8 | The quick matrix with the four entries, the disk question and the partition menu saved (09 MX-16). |
+| 9 | `docs/PROCESS.md` sec. 5: the public address may appear, the personal one never. |
+
+| Evidence |
+|---|
+| T: unit tests; the quick matrix with its screens; the full matrix. H: the four entries on the hardware checklist |
+
+### D10.11 The doctor reports pending packages (1.0.2)
+
+After 1.0.1 (decision of the project owner, 2026-11-02; numbered D10.10 when ordered,
+renumbered when the installer entries took D10.10).
+
+| Field | Content |
+|---|---|
+| Read | 03 ST-05, ST-12, ST-19; 09 sec. 5; `evidence/D10.9.md` sec. 4 |
+| Files | 03, 09, the plan, `evidence/D10.9.md`; `tools/setup/steps/apt.zig`, `tools/doctor/checks/base.zig` and their tests |
+| Closes | - |
+| Security | SC-05 |
+
+| # | Task |
+|---|---|
+| 1 | The `apt` step installs a listed `zethro-*` package the system lacks, from the `zethro` source (03 ST-19). |
+| 2 | The doctor checks the listed Zethro packages and reports each pending package (09 sec. 5). |
+| 3 | `evidence/D10.9.md` sec. 4: the cause corrected. |
+
+| Evidence |
+|---|
+| T: unit tests; the quick matrix; the full matrix, the updated cells with `zethro-doc` |
+
+### D10.12 The test host's findings (1.0.2)
+
+From the desktop install on the test host, a laptop with a second operating system on its
+first internal disk (decisions of the project owner, 2026-11-02; overnight mode).
+
+| Field | Content |
+|---|---|
+| Read | 03 ST-17, ST-18, IN-17 to IN-23; 04 LY-02, LY-04 to LY-11; 05 ED-04, DV-01; 07 sec. 2 to 4; 09 sec. 4, sec. 5, MX-18 |
+| Files | 03, 04, 05, 07, 09, 01, REQUIREMENTS, the plan, `tests/hardware.md`; `tools/setup/efi.zig`, `steps/apt.zig`, `steps/desktop.zig`, `steps/boot.zig`, `steps/hardening.zig`, `steps/editors.zig`, `tools/doctor.zig`, `doctor/checks/resources.zig`, `doctor/checks/tools.zig`, `tools/theme_gen.zig`, `tools/pkg.zig`, `tools/imagefiles.zig`, `tools/remote.zig`; `conf/preseed/` (`questions.sh`, `lastnote.sh`, `encrypt.sh`, `disk.sh`, `passphrase.sh`, `sshkey.sh`, `zethro.templates`), `conf/systemd/zethro-setup.service`, `conf/lightdm/`, `conf/xfce/`, `conf/grub/`, `conf/sysctl.d/`, `conf/shell/`, `tests/matrix/` and their tests |
+| Closes | - |
+| Security | SC-01, SC-05 |
+
+| # | Task |
+|---|---|
+| 1 | The boot order built from the entries that exist, Zethro first; a failed step leaving the later ones to run (03 ST-18, ST-17). |
+| 2 | The boot order checked after a real reboot in every UEFI fresh cell; the installer's last screen naming the firmware when the drive is not the first (09 MX-18; 03 IN-23). |
+| 3 | The greeter after stage 2 with a progress line on the screen; no greeter started by apt; `/etc/skel` seeded (04 LY-08, LY-09; 03 ST-20). |
+| 4 | The console quiet, the firewall's drops in the journal alone (07 HD-17). |
+| 5 | The greeter's session ended once the user's is up (04 LY-10). |
+| 6 | Blueman's applet out of the session (04 LY-07). |
+| 7 | The desktop's idle memory on hardware, 1300 MiB, measured 1267, judged by the doctor (R-BASE-03). |
+| 8 | The doctor under 3 seconds, the examples behind `--full` (09 sec. 5). |
+| 9 | `/usr/sbin` in the user's `PATH` (05 ED-04). |
+| 10 | The panel's reboot notice item removed (07 sec. 3). |
+| 11 | The hardware checklist's H-14 to H-25, the expected kernel warnings among them (`tests/hardware.md`). |
+| 12 | The menu button with the Zethro mark and an accent ring on hover (04 LY-11). |
+| 13 | `Go Back` in Zethro's questions returning to the question before (03 IN-22). |
+
+Decisions of the project owner on the builder decisions of `evidence/D10.12.md` 3.2
+(2026-11-02, on the merge):
+
+| # | Decision |
+|---|---|
+| 1 | `Go Back` stays as built: question 4 asks again, Debian's questions 1 to 3 keep the installer's menu (3.2 item 7). |
+| 2 | R-SEC-03 is amended to the shell login message; `xfce4-genmon-plugin` leaves `desktop.list` at the next pool lock regeneration, in 1.0.2 (3.2 item 5). |
+| 3 | 1300 MiB stands (3.2 item 4). |
+| 4 | The three guards are accepted; H-15 decides on seeding (3.2 item 1). |
+| 5 | Five seconds stands until H-17 (3.2 item 2). |
+| 6 | Accepted; the adapter unit is a later increment (3.2 item 3). |
+| 7 | Accepted; H-22 confirms (3.2 item 6). |
+| 8 | Accepted (3.2 item 8). |
+
+| Evidence |
+|---|
+| T: unit tests; the quick matrix; the full matrix. H: the checklist's H-14 to H-25 on the test host |
+
+### D10.13 zethro-verify (1.0.2)
+
+Stacked on D10.12 (decision of the project owner, 2026-11-02). The project owner wrote
+`tools/verify/main.zig`, a verifier of `SHA256SUMS`, its detached signature and `InRelease`
+against the pinned release key, built and tested on Zig 0.17; this increment wires it in.
+Decisions of the project owner, 2026-11-02: the verifier is a package of its own,
+`zethro-verify`, `amd64`, with its manual page, on both editions; `zethro-keyring` stays
+architecture `all` with no binary; the verifier answers `--help`; no published binary before
+1.0.2, the download page names both ways to verify; the binary key is accepted.
+
+| Field | Content |
+|---|---|
+| Read | 02 PK-16; 05 DV-03; 08 sec. 3, RP-04, RL-08, RL-09 |
+| Files | 02, 05, 08, the plan, `site/download.md`; `tools/verify/` (split for CS-04, lint findings, `--help` and the binary key), `tools/pkg.zig`, `pkg_files.zig`, `image.zig`, `image_build.zig`, `verify.zig`, `release.zig`, `doctor/checks/tools.zig`, `sign_test.zig`; `conf/man/zethro-verify.1`, `conf/packages/server.list`; `build.zig`, `build_pkg.zig`, `build_matrix.zig`, `build_release.zig` |
+| Closes | - |
+| Security | SC-01, SC-03, SC-07 |
+
+| # | Task |
+|---|---|
+| 1 | The package `zethro-verify`, `amd64`, `/usr/bin/zethro-verify` and `zethro-verify(1)`, in the pool of both images and in `server.list` (08 RP-10). |
+| 2 | The lint findings of the file cleared, `--help` added, the binary key accepted, nothing else changed. |
+| 3 | Tests from the file's test block, and fixtures signed with the rehearsal key, never the release key. |
+| 4 | `release-verify` runs it on each image with the downloaded key and the pin of `conf/repo.zon` (08 RL-08). |
+| 5 | The download page names it beside `gpgv`. |
+| 6 | The doctor checks its manual page and `--help` (05 DV-03). |
+
+| Evidence |
+|---|
+| T: unit tests; the quick matrix; the full matrix |
+
+### D10.14 The verifier published beside the images (1.0.2)
+
+Stacked on D10.13, branched from `main` (decision of the project owner, 2026-11-02). A download
+is checked with the tool the release ships, and the release signature covers that tool.
+
+| Field | Content |
+|---|---|
+| Read | 08 RP-10, RL-05, RL-08, RL-12, WS-02; 05 DV-03 |
+| Files | 08, the plan, `site/download.md`, `conf/man/zethro-verify.1`; `tools/stage.zig`, `verify.zig`, `sign_run.zig`, `site.zig`, `release.zig` and their tests; `build.zig`, `build_release.zig` |
+| Closes | - |
+| Security | SC-01, SC-03, SC-07 |
+
+| # | Task |
+|---|---|
+| 1 | `zig build release` copies the static `zethro-verify` for amd64 into `images/<release>/` as `zethro-verify-<release>-amd64` and lists it in `SHA256SUMS` (08 RL-05). |
+| 2 | `release-adopt` checks the staged binary against the signed sums, `release-verify` fetches it like an image, checks its checksum, and runs that copy on the images with the pin of `conf/repo.zon` (08 RL-08, RL-12). |
+| 3 | The download page and `zethro-verify(1)` say the binary is published beside the images and how to check it with `gpgv` first. |
+| 4 | Tests: the release layout lists the binary, `SHA256SUMS` contains it, `release-verify` refuses a wrong checksum. |
+
+| Evidence |
+|---|
+| T: unit tests; the quick matrix; the full matrix from a fresh clone |
+
+### D10.15 Upgrade from 1.0.1 (1.0.2)
+
+Branched from `main`. The cells "from the previous release" install the 1.0.1 test images,
+built from the tag `v1.0.1`, and upgrade them to the current tree through a loopback repository,
+the one the runner's file server already serves; the owner's answers, the local files and the
+firewall are checked unchanged.
+
+| Field | Content |
+|---|---|
+| Read | 09 MX-10, MX-12, MX-18; 03 ST-03; 07 FW-01; 08 ZU-01 to ZU-07 |
+| Files | 09, the plan; `conf/matrix.zon`; `tests/matrix/`; `tools/remote.zig`, `expect.zig`, `previous.zig`, `upgrade_test.zig`; `build_matrix.zig` |
+| Closes | - |
+| Security | SC-01, SC-04 |
+
+| # | Task |
+|---|---|
+| 1 | `conf/matrix.zon` names `v1.0.1`; the six cells of the previous release install its test images (09 MX-12). |
+| 2 | The previous repository holds the tree's packages at the test version `<version>+t1`, with a keyring of the previous release's test key, since the tree's version is the tag's (09 MX-12). |
+| 3 | After the upgrade the cell runs the doctor, whose expected lines are the fresh install's (09 MX-18). |
+| 4 | Checks `keep save` before and `keep verify` after: the answers of the install, `/etc/zethro/local`, the firewall files and the doctor's firewall line, unchanged (09 MX-18). |
+| 5 | Tests: the expectation file of `uefi-server-2g-encrypted-dhcp-previous`; a unit test that its doctor lines equal the fresh cell's. |
+
+| Evidence |
+|---|
+| T: unit tests; the quick matrix; the full matrix from a fresh clone |
+
+### D10.16 Findings H-26 to H-29 and the menu icon (1.0.2)
+
+Branched from `main` (decisions of the project owner, 2026-11-03).
+
+| Field | Content |
+|---|---|
+| Read | 04 LY-07, LY-11; 07 sec. 3, HD-17; 03 ST-15; 02 PK-11; 09 sec. 3, sec. 5 |
+| Files | 02, 03, 04, 07, 09, 01, the plan, `tests/hardware.md`, the administrator guide, `README.md`, `SECURITY.md`; `conf/icons/`, `conf/xfce/whiskermenu-7.conf`, `conf/packages/server.list`, `conf/preseed/` (`late.sh`, `cmdline.sh`), `conf/unattended-upgrades/`; `tools/setup/step.zig`, `steps/{desktop,icons,hardening,security,boot}.zig`, `tools/doctor/` (`checks/hardening.zig`, `checks/security.zig`, `table.zig`), `tools/image_build.zig`, `build_data.zig`; `tests/matrix/parts/forbids.part` |
+| Closes | - |
+| Security | SC-05, SC-10 |
+
+| # | Task |
+|---|---|
+| 1 | The menu icon: `zethro-menu` in hicolor, seven PNG sizes and the SVG, managed files of the step `desktop`; the Whisker button names it, no text; one test that the files are in the step's list and the panel's file names the icon (04 LY-11). |
+| 2 | H-27: `blueman-mechanism.service` disabled at boot, never masked; one doctor check that no Blueman unit is enabled at boot (04 LY-07; 07 HD-18). |
+| 3 | H-28: the late command writes `quiet splash loglevel=3` at install and runs `update-grub`; every cell forbids a unit line on the console (03 IN-24; 09 sec. 3). |
+| 4 | H-29: `unattended-upgrades` leaves both editions, apt's two timers masked, the rule written in the spec; one doctor check that `zethro-update` is the only updater (07 UP-01). |
+| 5 | H-26: the checklist records the fixed 2 GiB swap inside the encrypted volume; no change, sizing by the memory a later row. |
+
+| Evidence |
+|---|
+| T: unit tests; the quick matrix; the full matrix from a fresh clone |
+
+### D10.17 The custom partitioning entries, free space only (1.0.2)
+
+Branched from `main` (decisions of the project owner, 2026-11-03).
+
+| Field | Content |
+|---|---|
+| Read | 03 sec. 1, sec. 2, IN-01, IN-18; 09 sec. 2, sec. 3, MX-11, MX-16 |
+| Files | 03, 09, the plan, `tests/hardware.md`, `tests/matrix/README.md`; `conf/preseed/` (`custom.sh`, `disk.sh`, `passphrase.sh`, `questions.sh`, `summary.sh`, `cryptroot.sh`, `country.templates`, `zethro.templates`, the two custom recipes); `tools/space.zig`, `tools/layout.zig`, `tools/disks.zig`, `tools/installer.zig`, `tools/imagefiles.zig`, `tools/image_build.zig`, `tools/expect.zig`, `tools/phases.zig`, `tools/runner.zig`, `tools/matrix.zig`, `tools/qemu.zig`, `tools/remote.zig`, `tools/cells.zig`, `build_matrix.zig`, `build_data.zig` and their tests; `tests/matrix/`; `evidence/D10.17.md` |
+| Closes | - |
+| Security | SC-01, SC-05, SC-08 |
+
+| # | Task |
+|---|---|
+| 1 | H-31, critical: the custom entries never propose over a partition that exists: the largest free space only, an EFI system partition that exists reused, `/boot` and the root made in the free space; under 20 GB a plain refusal; the passphrase asked before anything is written; a summary before the write that lists every partition to be created and says that no existing partition is changed (03 IN-18). |
+| 2 | The keep cell: a disk made before the install with a recovery partition, an EFI system partition, an NTFS-typed partition, a gap and a second recovery partition; after the install the four are as they were, the new partitions sit in the gap, the system boots (09 MX-20). |
+| 3 | H-34: each image shows its own edition's install and custom partitioning entries, one test per image (03 sec. 1). |
+| 4 | H-30: the country step's short list: United States, Romania, Switzerland, the countries of Europe by name, other; one template, one test (03 IN-25). |
+| 5 | The text of the custom partitioning paragraph of the download page, shown to the project owner; no site change before the owner approves it. |
+
+| Evidence |
+|---|
+| T: unit tests; the quick matrix; the full matrix from a fresh clone; the tables before and after of the keep cells |
+
+### D10.18 The country screen (1.0.2)
+
+Branched from `main`. A regression of D10.17 found on hardware check H2: after the language,
+the screen is drawn wrong and the installer falls to its main menu (decisions of the project
+owner, 2026-11-04).
+
+| Field | Content |
+|---|---|
+| Read | 03 IN-06, IN-25; 09 sec. 2, MX-11, MX-16, MX-20; STANDARD CF-05 |
+| Files | 03, 09, STANDARD, the plan, `tests/hardware.md`, `tests/matrix/README.md`; `conf/preseed/country.templates`; `tools/imagefiles.zig`, `tools/image_build.zig`, `tools/image_test_values.zig`, `tools/cells.zig`, `tools/lint.zig`, `build_matrix.zig` and their tests; `tests/matrix/`; `evidence/D10.18.md` |
+| Closes | - |
+| Security | SC-01 |
+
+| # | Task |
+|---|---|
+| 1 | The cause from the known good, `75bba47`, with D10.17's three groups applied in order, H-30, H-34, the partitioning; a screenshot before and after. |
+| 2 | The language and country screens as in 1.0.1, the short list of IN-25 kept (03 IN-25). |
+| 3 | One cell per image that preseeds neither language nor country and drives those two screens, graphically if the matrix can, then goes on as the fresh cell (09 MX-21). |
+| 4 | H-35 recorded, not worked on (`tests/hardware.md`). |
+
+| Evidence |
+|---|
+| T: unit tests; the quick matrix; the full matrix from a fresh clone; the new cell failing on the folded template; the two screenshots |
+
+### D10.19 Support intake (1.0.2)
+
+Branched from `main`, text only: no image, no installer, no matrix beyond the lint (decision of
+the project owner, 2026-11-04).
+
+| Field | Content |
+|---|---|
+| Read | PROCESS sec. 2 rules 15 and 16, sec. 5; the site's `index.md` for the register |
+| Files | `docs/execution_plan.md`, `.github/ISSUE_TEMPLATE/install-problem.yml`, `.github/ISSUE_TEMPLATE/running-system-problem.yml`, `.github/ISSUE_TEMPLATE/security-concern.yml`, `.github/PULL_REQUEST_TEMPLATE.md`, `.github/workflows/stale.yml`, `SECURITY.md`, `SUPPORT.md`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `evidence/D10.19.md` |
+| Closes | - |
+
+| # | Task |
+|---|---|
+| 1 | Three issue forms: install problem and running system problem, each asking for the release and the doctor output; security concern, which points to `SECURITY.md` and asks for no details. |
+| 2 | `SECURITY.md`, `SUPPORT.md`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md` and the pull request template in the site's register; reports to `security@zethro.pro`, support to `support_os@zethro.pro`. |
+| 3 | `stale.yml`: stale after sixty days without activity, closed fourteen days later, pull requests excluded. |
+| 4 | The history of the repository searched, read only, for the forbidden words and for secrets; each hit recorded, the history not changed. |
+
+| Evidence |
+|---|
+| U: the lint over the tree |
+| I: the history search of task 4 |
 
 ### D20.x Release 2.0
 
@@ -645,4 +946,16 @@ own plan exists.
 | 62 | 2026-10-30 | D10.5 in progress, release 1.0.1: the Wi-Fi migration and the hardening before the network (decision of the project owner; E, machine H1) |
 | 63 | 2026-10-31 | D10.6 in progress, release 1.0.1: the system names itself; H1's findings (decisions of the project owner) |
 | 64 | 2026-10-31 | D10.5 and D10.6 accepted (merged); D10.7 in progress: the commands, the updater's two failures, the prompt's git (decisions of the project owner) |
-| 65 | 2026-10-31 | D10.7 accepted (merged); D10.8 in progress: the copyright line, the manual pages' authors, the addresses, the expert entry's name (decisions of the project owner) |
+| 65 | 2026-10-31 | D10.7 accepted (merged); D10.8 in progress: the copyright line, the manual pages' authors, the addresses, the custom partitioning entry's name (decisions of the project owner) |
+| 66 | 2026-11-01 | D10.8 accepted (merged); the shipped binaries on x86-64-v2 (merged); D10.9 in progress: `zethro-doc`, the copyright files, the favicon, neutral host names (decisions of the project owner) |
+| 67 | 2026-11-02 | D10.9 accepted (merged); release 1.0.1 signed, publication waits for the repository's address (`evidence/release-1.0.1.md`); D10.10 in progress, the installer entries; D10.11 planned, the doctor's pending packages (decisions of the project owner) |
+| 68 | 2026-11-02 | D10.10 accepted (merged); D10.11 in progress, overnight mode, D10.12 to follow it (decisions of the project owner) |
+| 69 | 2026-11-02 | D10.11 in review; D10.12 in progress, size L, stacked on D10.11, overnight mode (decision of the project owner) |
+| 70 | 2026-11-02 | D10.12 merged, its eight decisions recorded; D10.13 in review: `zethro-verify`, a package of its own, with `--help`, on both editions (decisions of the project owner); the full matrix on the branch (`evidence/D10.13.md`) |
+| 71 | 2026-11-02 | D10.14 opened: the verifier published beside the images and covered by the release signature |
+| 72 | 2026-11-02 | D10.15 opened: the upgrade from a real 1.0.1 in the matrix |
+| 73 | 2026-11-03 | D10.16 opened: the menu icon and the findings H-26 to H-29 of the test host (decisions of the project owner) |
+| 74 | 2026-11-03 | D10.17 opened: the custom partitioning entries into free space only, the editions' own entries, the country list (decisions of the project owner) |
+| 75 | 2026-11-04 | PROCESS rule 16, the code rules; the row KRNL-5820 for the intermittent audit result in two desktop cells, cause unknown (decisions of the project owner) |
+| 76 | 2026-11-04 | D10.18 opened: the country screen, a regression of D10.17, and the language cells (decisions of the project owner) |
+| 77 | 2026-11-04 | The row console-line for the doctor line lost on the console in the options cell (decision of the project owner) |

@@ -1,6 +1,6 @@
 # Zethro OS Execution Plan
 
-Revision 75, 2026-11-04. Location: `docs/execution_plan.md`.
+Revision 77, 2026-11-04. Location: `docs/execution_plan.md`.
 
 The order in which Zethro OS is built and how each piece is checked and accepted. The
 working rules, the secure coding checklist and the test method are those of the Zethro
@@ -54,6 +54,7 @@ kernel project, kept as they are; this document restates what the distribution n
 | D10.17 | 1.0.2 | The custom partitioning entries install into free space only; one image, its own entries; the country list | M | `in progress` |
 | D10.18 | 1.0.2 | The country screen on English, a regression of D10.17; the language cells | S | `in progress` |
 | KRNL-5820 | 1.0.2 | Intermittent audit result on KRNL-5820 in two desktop cells, cause unknown | - | `planned` |
+| console-line | 1.0.2 | A doctor line lost on the console in the options cell, once, cause unknown (`evidence/D10.18.md` sec. 6) | - | `planned` |
 | D20.x | 2.0 | Live installer; Core preinstalled; kernel editions | - | `planned` |
 
 Size: S small, M medium, L large, from the scope (`docs/PROCESS.md` rule 14). The next increment
@@ -933,3 +934,4 @@ own plan exists.
 | 74 | 2026-11-03 | D10.17 opened: the custom partitioning entries into free space only, the editions' own entries, the country list (decisions of the project owner) |
 | 75 | 2026-11-04 | PROCESS rule 16, the code rules; the row KRNL-5820 for the intermittent audit result in two desktop cells, cause unknown (decisions of the project owner) |
 | 76 | 2026-11-04 | D10.18 opened: the country screen, a regression of D10.17, and the language cells (decisions of the project owner) |
+| 77 | 2026-11-04 | The row console-line for the doctor line lost on the console in the options cell (decision of the project owner) |

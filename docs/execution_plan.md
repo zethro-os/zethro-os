@@ -1,6 +1,6 @@
 # Zethro OS Execution Plan
 
-Revision 74, 2026-11-03. Location: `docs/execution_plan.md`.
+Revision 75, 2026-11-04. Location: `docs/execution_plan.md`.
 
 The order in which Zethro OS is built and how each piece is checked and accepted. The
 working rules, the secure coding checklist and the test method are those of the Zethro
@@ -52,6 +52,7 @@ kernel project, kept as they are; this document restates what the distribution n
 | D10.15 | 1.0.2 | apt upgrade from a real 1.0.1 to the current tree, proven in the matrix | S | `in progress` |
 | D10.16 | 1.0.2 | The test host's findings H-26 to H-29 and the menu icon: the icon, Blueman's mechanism, a quiet first boot, one updater | S | `review` |
 | D10.17 | 1.0.2 | The custom partitioning entries install into free space only; one image, its own entries; the country list | M | `in progress` |
+| KRNL-5820 | 1.0.2 | Intermittent audit result on KRNL-5820 in two desktop cells, cause unknown | - | `planned` |
 | D20.x | 2.0 | Live installer; Core preinstalled; kernel editions | - | `planned` |
 
 Size: S small, M medium, L large, from the scope (`docs/PROCESS.md` rule 14). The next increment
@@ -905,3 +906,4 @@ own plan exists.
 | 72 | 2026-11-02 | D10.15 opened: the upgrade from a real 1.0.1 in the matrix |
 | 73 | 2026-11-03 | D10.16 opened: the menu icon and the findings H-26 to H-29 of the test host (decisions of the project owner) |
 | 74 | 2026-11-03 | D10.17 opened: the custom partitioning entries into free space only, the editions' own entries, the country list (decisions of the project owner) |
+| 75 | 2026-11-04 | PROCESS rule 17, the code rules; the row KRNL-5820 for the intermittent audit result in two desktop cells, cause unknown (decisions of the project owner) |

@@ -187,13 +187,15 @@ fn writePreseeds(
             .{ edition, sel.install.len, sel.pending.len },
         );
         // IN-06: a test image's own edition also has the test preseed and, for the
-        // screenshot and custom cells, the screens and custom screens preseeds (MX-16).
+        // screenshot and custom cells, the screens and custom screens preseeds (MX-16), and for
+        // the language cells the language preseed (MX-21).
         const Variant = struct { tv: ?imagefiles.Test, suffix: []const u8 };
         const variants: []const Variant = if (test_values) |tv| if (edition == o.edition) &.{
             .{ .tv = null, .suffix = "" },
             .{ .tv = tv, .suffix = "-test" },
             .{ .tv = try test_vals.screensValues(arena, io, root, tv), .suffix = "-screens" },
             .{ .tv = try customValues(arena, io, root, tv), .suffix = "-custom-screens" },
+            .{ .tv = try test_vals.languageValues(arena, tv), .suffix = "-language" },
         } else &.{.{ .tv = null, .suffix = "" }} else &.{.{ .tv = null, .suffix = "" }};
         for (variants) |v| for ([_][]const u8{ "uefi", "bios" }, boot) |fw, pkgs| {
             const tv = v.tv;

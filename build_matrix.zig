@@ -170,7 +170,7 @@ fn cellRun(c: *Ctx, cell: cells.Cell, index: usize, out: []const u8, repo: []con
     const iso = files.iso;
     const keys = files.keys;
     const timeout: []const u8 = switch (cell.path) {
-        .fresh => if (cell.edition == .desktop) "2400" else "1500",
+        .fresh, .language => if (cell.edition == .desktop) "2400" else "1500",
         .previous, .update, .keep => "2400",
         .screens, .custom => "900",
         .options => "2400",

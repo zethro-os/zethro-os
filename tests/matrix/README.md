@@ -48,6 +48,12 @@ language, location, disk and progress screens and ends there; a person compares 
 the previous release's. Until D10.1 a partitioning screen came before the disk; the product
 preseed now answers it (03-installer IN-08), so the disk follows the location.
 
+The language cells, `uefi-server-2g-plain-dhcp-language` and
+`uefi-desktop-8g-plain-dhcp-language`, install to the end from the entry `language screens`,
+fifth in the test menu (MX-21). The graphical frontend asks the language and the country, the
+cell presses `ret` on each, and the serial line then judges: a screen that takes no key leaves
+the install unstarted, and the cell fails at its deadline.
+
 The options cell, `uefi-server-8g-plain-dhcp-options`, runs last (MX-17). It installs the
 ninth test image, whose preseed chooses every security option
 (03-installer IN-14); the strict profile turns SSH off, so the cell reads the console alone:

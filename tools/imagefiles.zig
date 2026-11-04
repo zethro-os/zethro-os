@@ -206,19 +206,21 @@ const Entry = union(enum) {
     screens: Edition,
     custom_screens: Edition,
     custom_testing: Edition,
+    language: Edition,
     install: Edition,
     custom: Edition,
 };
 
-/// The menu in order: the test, screens, custom screens and custom test entries first in test
-/// images, then the two of the image's own edition, 03-installer sec. 1 (D10.17, H-34): its
-/// install and its install with custom partitioning.
-fn menuEntries(menu: Menu) [6]?Entry {
+/// The menu in order: the test, screens, custom screens, custom test and language entries first
+/// in test images, then the two of the image's own edition, 03-installer sec. 1 (D10.17, H-34):
+/// its install and its install with custom partitioning.
+fn menuEntries(menu: Menu) [7]?Entry {
     return .{
         if (menu.testing) .{ .testing = menu.edition } else null,
         if (menu.testing) .{ .screens = menu.edition } else null,
         if (menu.testing) .{ .custom_screens = menu.edition } else null,
         if (menu.testing) .{ .custom_testing = menu.edition } else null,
+        if (menu.testing) .{ .language = menu.edition } else null,
         .{ .install = menu.edition },
         .{ .custom = menu.edition },
     };
@@ -233,6 +235,7 @@ pub fn title(w: *Io.Writer, e: Entry) !void {
             "Install Zethro OS {t}, custom partitioning, unattended test",
             .{ed},
         ),
+        .language => |ed| try w.print("Install Zethro OS {t}, language screens", .{ed}),
         .install => |ed| try w.print("Install Zethro OS {t}", .{ed}),
         .custom => |ed| try w.print("Install Zethro OS {t} (custom partitioning)", .{ed}),
     }
@@ -264,10 +267,10 @@ fn options(w: *Io.Writer, e: Entry, recipe: []const u8) !void {
                 "theme=dark vga=788 --- quiet",
             .{ ed, recipe, recipe_file, recipe },
         ),
-        .screens => |ed| try w.print(
-            "auto=true preseed/file=/cdrom/preseed/zethro-{t}-{s}-screens.cfg {s}{s}.recipe " ++
+        .screens, .language => |ed| try w.print(
+            "auto=true preseed/file=/cdrom/preseed/zethro-{t}-{s}-{t}.cfg {s}{s}.recipe " ++
                 "theme=dark vga=788 --- quiet",
-            .{ ed, recipe, recipe_file, recipe },
+            .{ ed, recipe, e, recipe_file, recipe },
         ),
         .custom_screens => |ed| try w.print(
             "auto=true preseed/file=/cdrom/preseed/zethro-{t}-{s}-custom-screens.cfg {s}{s}" ++

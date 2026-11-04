@@ -1,6 +1,6 @@
 # Zethro OS Standard
 
-Revision 12, 2026-11-01. Applies to every own file: Zig tools, shell glue, configuration
+Revision 13, 2026-11-04. Applies to every own file: Zig tools, shell glue, configuration
 files, preseed, packaging, website generator. The Zethro kernel standard is the parent;
 this file states what differs for a distribution repository.
 
@@ -28,7 +28,7 @@ this file states what differs for a distribution repository.
 | CF-02 | Every file is validated by its consumer before it takes effect; a file with no validator gets a unit test that parses it. | V |
 | CF-03 | One setting, one file, under the `.d` directory of its subsystem, so one can be relaxed alone; sort order a number that sorts the file where its effect requires (`50-zethro-*` where nothing else is needed); local overrides `90-local-*`. | R |
 | CF-04 | Nothing is edited in place in a Debian-owned file; Zethro adds files next to it. The one exception is the `DSHELL` line of `/etc/adduser.conf` (05-shell-tools sec. 1): adduser 3.152 of Debian 13 reads that file alone and no `.d` directory (V, D02.2), so the default shell of new users has no other place. | L |
-| CF-05 | ASCII, LF line endings, no trailing spaces. Prose, code and line-oriented configuration lines are at most 100 columns; a Markdown table row may exceed it. Artwork (SVG), generated output (`docs/brief/*.html`, `theme/out/`) and key=value files whose format has no line continuation (`.theme`) are exempt from the column limit, never from ASCII. | L |
+| CF-05 | ASCII, LF line endings, no trailing spaces. Prose, code and line-oriented configuration lines are at most 100 columns; a Markdown table row may exceed it. Artwork (SVG), generated output (`docs/brief/*.html`, `theme/out/`) key=value files whose format has no line continuation (`.theme`) and the `Choices` fields of a debconf template, which cdebconf reads from one line, are exempt from the column limit, never from ASCII. | L |
 
 ## 3. Zig tools
 
@@ -85,3 +85,4 @@ requirement IDs; one increment per branch `dev/<increment>`.
 | 10 | 2026-10-23 | LG-02: the login environment `/etc/profile.d/zethro.sh` (D04.1 answers). |
 | 11 | 2026-10-23 | LG-02: the preseed's early partitioning command, for question 4 of the installer (D06.1 decisions). |
 | 12 | 2026-11-01 | LG-01: the shipped binaries on x86-64-v2; the build-machine tools stay on x86-64-v3 (decision of the project owner) |
+| 13 | 2026-11-04 | CF-05: the `Choices` fields of a debconf template exempt from the column limit (D10.18) |

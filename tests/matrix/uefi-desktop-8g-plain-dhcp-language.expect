@@ -1,0 +1,29 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 George Vasilache <george@zethro.pro>
+# Matrix cell (09-testing sec. 2, MX-21): UEFI, desktop, 8 GiB, 4 CPUs, plain, DHCP, language.
+# The test menu's fifth entry, the graphical installer; language and country asked on the
+# screen; from stage 2 the fresh cell of the edition.
+timeout 2400
+include uefi
+end unattended test
+sleep 1
+sendkey down
+sendkey down
+sendkey down
+sendkey down
+sendkey ret
+include language
+include stage2-desktop
+include login
+include desktop-session
+include doctor
+include memory
+expect ok   R-INST-05 plain disk
+include doctor-desktop
+include doctor-end
+include desktop-screens
+include repo
+include lynis
+include forbids
+include reboot-plain
+include reboot-efi

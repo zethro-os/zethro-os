@@ -10,8 +10,9 @@ const std = @import("std");
 pub const Firmware = enum { uefi, bios };
 pub const Edition = enum { server, desktop };
 /// MX-11: a fresh install, from the previous release (MX-12), the update cell (MX-10), a
-/// screenshot cell (MX-16), the options cell (MX-17), or a keep cell (MX-20).
-pub const Path = enum { fresh, previous, update, screens, custom, options, keep };
+/// screenshot cell (MX-16), the options cell (MX-17), a keep cell (MX-20), or a language cell
+/// (MX-21).
+pub const Path = enum { fresh, previous, update, screens, custom, options, keep, language };
 
 pub const max_name = 64;
 
@@ -242,13 +243,34 @@ pub const keep = [_]Cell{
     },
 };
 
+/// MX-21, D10.18: the language cells, the plain DHCP image of each edition on UEFI, its language
+/// and country asked on the graphical screens and the install followed to the doctor.
+pub const language = [_]Cell{
+    .{
+        .firmware = .uefi,
+        .edition = .server,
+        .memory_gib = 2,
+        .encrypted = false,
+        .static = false,
+        .path = .language,
+    },
+    .{
+        .firmware = .uefi,
+        .edition = .desktop,
+        .memory_gib = 8,
+        .encrypted = false,
+        .static = false,
+        .path = .language,
+    },
+};
+
 /// MX-15: the cells of the nightly run and its report, the 30, the screenshot cells, the
-/// options cell.
-pub const nightly = full ++ screens ++ custom ++ options ++ keep;
+/// options cell, the keep and the language cells.
+pub const nightly = full ++ screens ++ custom ++ options ++ keep ++ language;
 
 /// Every cell with an expectation file: the full, the quick, the screenshot and the options
 /// cells; the quick matrix's fresh cells are also in the full one, so a name may come twice.
-pub const all = full ++ quick ++ screens ++ custom ++ options ++ keep;
+pub const all = full ++ quick ++ screens ++ custom ++ options ++ keep ++ language;
 
 /// The loopback port of a cell's SSH: one per cell, so cells at once never share one.
 pub fn port(index: usize) u16 {

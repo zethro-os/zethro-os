@@ -138,3 +138,21 @@ test "H-31 cell: the test menu's fourth entry installs with custom partitioning,
     try testing.expect(has(m, "label entry3\n    menu label Install Zethro OS server, custom " ++
         "partitioning, unattended test\n"));
 }
+
+test "the language entry: graphical, its own preseed, on test images alone (IN-06, MX-21)" {
+    const name = "Install Zethro OS server, language screens";
+    const grub = try render(mod.grubMenu, .{server_test});
+    defer testing.allocator.free(grub);
+    const at = std.mem.indexOf(u8, grub, name).?;
+    const entry = grub[at..std.mem.indexOfPos(u8, grub, at, "\n}").?];
+    try testing.expect(has(entry, "preseed/file=/cdrom/preseed/zethro-server-uefi-language.cfg"));
+    try testing.expect(has(entry, "/install.amd/gtk/initrd.gz"));
+    try testing.expect(!has(entry, "DEBIAN_FRONTEND"));
+    // Fifth: after the keep cells' entry, before the two of the edition (cells' `sendkey down`).
+    const fourth = std.mem.indexOf(u8, grub, "custom partitioning, unattended test").?;
+    try testing.expect(fourth < at);
+    try testing.expect(at < std.mem.indexOf(u8, grub, "'Install Zethro OS server'").?);
+    const product = try render(mod.grubMenu, .{server_product});
+    defer testing.allocator.free(product);
+    try testing.expect(!has(product, "language"));
+}

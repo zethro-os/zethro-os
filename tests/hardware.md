@@ -43,6 +43,7 @@ and the machine's model.
 | H-30 | The country step on English shows United States, Romania, Switzerland, then the countries of Europe by name, then `other` | 03 IN-25, D10.17 |
 | H-31 | On a drive that holds a recovery partition, an EFI system partition, an NTFS system partition, 29 GB free and a second recovery partition, `Install Zethro OS desktop (custom partitioning)` with the encryption answer yes asks the passphrase, then shows the summary: only new partitions, an EFI system partition of its own among them, in the free space, and that no existing partition is changed; after the install `swapon --show` lists 2 GiB of swap and Windows still starts from the firmware's boot menu; on a drive with under 20 GB free the entry refuses with the sentence and writes nothing | 03 IN-18, D10.17 |
 | H-34 | The desktop image shows `Install Zethro OS desktop`, and its custom partitioning entry, nothing of the server and no rescue entry; the server image the server's | 03 sec. 1, D10.17 |
+| H-35 | The first boot of the installer detects the network card; one boot on H2 did not and offered the long list of drivers, and a restart detected it. Open, seen once | 03 sec. 2, D10.18 |
 
 ## Results
 

@@ -52,6 +52,7 @@ kernel project, kept as they are; this document restates what the distribution n
 | D10.15 | 1.0.2 | apt upgrade from a real 1.0.1 to the current tree, proven in the matrix | S | `in progress` |
 | D10.16 | 1.0.2 | The test host's findings H-26 to H-29 and the menu icon: the icon, Blueman's mechanism, a quiet first boot, one updater | S | `review` |
 | D10.17 | 1.0.2 | The custom partitioning entries install into free space only; one image, its own entries; the country list | M | `in progress` |
+| D10.18 | 1.0.2 | The country screen on English, a regression of D10.17; the language cells | S | `in progress` |
 | KRNL-5820 | 1.0.2 | Intermittent audit result on KRNL-5820 in two desktop cells, cause unknown | - | `planned` |
 | D20.x | 2.0 | Live installer; Core preinstalled; kernel editions | - | `planned` |
 
@@ -808,6 +809,30 @@ Branched from `main` (decisions of the project owner, 2026-11-03).
 |---|
 | T: unit tests; the quick matrix; the full matrix from a fresh clone; the tables before and after of the keep cells |
 
+### D10.18 The country screen (1.0.2)
+
+Branched from `main`. A regression of D10.17 found on hardware check H2: after the language,
+the screen is drawn wrong and the installer falls to its main menu (decisions of the project
+owner, 2026-11-04).
+
+| Field | Content |
+|---|---|
+| Read | 03 IN-06, IN-25; 09 sec. 2, MX-11, MX-16, MX-20; STANDARD CF-05 |
+| Files | 03, 09, STANDARD, the plan, `tests/hardware.md`, `tests/matrix/README.md`; `conf/preseed/country.templates`; `tools/imagefiles.zig`, `tools/image_build.zig`, `tools/image_test_values.zig`, `tools/cells.zig`, `tools/lint.zig`, `build_matrix.zig` and their tests; `tests/matrix/`; `evidence/D10.18.md` |
+| Closes | - |
+| Security | SC-01 |
+
+| # | Task |
+|---|---|
+| 1 | The cause from the known good, `75bba47`, with D10.17's three groups applied in order, H-30, H-34, the partitioning; a screenshot before and after. |
+| 2 | The language and country screens as in 1.0.1, the short list of IN-25 kept (03 IN-25). |
+| 3 | One cell per image that preseeds neither language nor country and drives those two screens, graphically if the matrix can, then goes on as the fresh cell (09 MX-21). |
+| 4 | H-35 recorded, not worked on (`tests/hardware.md`). |
+
+| Evidence |
+|---|
+| T: unit tests; the quick matrix; the full matrix from a fresh clone; the new cell failing on the folded template; the two screenshots |
+
 ### D20.x Release 2.0
 
 Live image with Calamares (R-INST-06), the Zethro Core preinstalled (R-RT-03), tuned
@@ -907,3 +932,4 @@ own plan exists.
 | 73 | 2026-11-03 | D10.16 opened: the menu icon and the findings H-26 to H-29 of the test host (decisions of the project owner) |
 | 74 | 2026-11-03 | D10.17 opened: the custom partitioning entries into free space only, the editions' own entries, the country list (decisions of the project owner) |
 | 75 | 2026-11-04 | PROCESS rule 16, the code rules; the row KRNL-5820 for the intermittent audit result in two desktop cells, cause unknown (decisions of the project owner) |
+| 76 | 2026-11-04 | D10.18 opened: the country screen, a regression of D10.17, and the language cells (decisions of the project owner) |

@@ -333,7 +333,7 @@ test "test menus: the screens entry second, graphical with the skin, its own pre
     try testing.expect(first < screens and screens < product);
     try testing.expect(has(g, "preseed/file=/cdrom/preseed/zethro-server-uefi-screens.cfg "));
     const both = "    initrd /install.amd/gtk/initrd.gz /install.amd/gtk/zethro-skin.cpio\n";
-    try testing.expectEqual(@as(usize, 4), std.mem.count(u8, g, both));
+    try testing.expectEqual(@as(usize, 5), std.mem.count(u8, g, both));
     const m = try render(
         isolinuxMenu,
         .{Menu{ .edition = .server, .testing = true, .version = "0.8" }},

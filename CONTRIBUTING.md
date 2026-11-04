@@ -1,71 +1,56 @@
 # Contributing to Zethro OS
 
-| Step | Where |
-|---|---|
-| Find the increment the change belongs to; work outside an increment is agreed first. | `docs/execution_plan.md` |
-| Read the chapters the increment names. A setting or a package enters the system only after its chapter says so. | `docs/spec/` |
-| Read the standard. | `docs/STANDARD.md` |
-| Branch `dev/<increment>` from `main`; tests and expectation files first; then the code and configuration; documents in the same branch. | - |
-| `zig build check` before delivery; the delivery note in six parts (result, files, explanation, evidence, deviations, requirements). | Kernel plan section 2.2 |
-| Review by the project owner; `main` moves only by merging an accepted increment. | - |
+We work in increments. Each change belongs to one increment in `docs/execution_plan.md`, and
+work outside an increment is agreed with the project owner first.
 
-Commits: `area: summary`, imperative, at most 50 characters; body says why and cites
-requirement IDs. Never commit build output, keys or secrets. Every own code and
-configuration file starts with `SPDX-License-Identifier: Apache-2.0`, then
-`Copyright 2026 George Vasilache <george@zethro.pro>`, each in the file's comment syntax
-(R-DOC-01); `zig build lint` checks both. Debian packages keep their own licenses and are
-never modified in this repository.
+## Before you write code
 
-## Licence and sign-off
+Read the chapters that the increment names in `docs/spec/`. A setting or a package enters the
+system only after its chapter says so, with its rule ID in a comment. Read `docs/STANDARD.md`
+for the code rules. We do not modify a Debian package. We add packages next to Debian's.
 
-Zethro OS is under the Apache License, Version 2.0 (`LICENSE`, `NOTICE`); a contribution is
-accepted under the same licence (its section 5). The names and marks are the project
-owner's and are not licensed (`docs/TRADEMARK.md`).
+## Branches and tests
 
-Every commit of a contribution certifies the Developer Certificate of Origin below, by a
-line with the contributor's real name and address:
+Branch `dev/<increment>` from `main`, for example `dev/D10.19`. Write the tests and the
+expectation files first, see them fail, and then write the code and configuration. Put the
+documents in the same branch.
 
-```
-Signed-off-by: Ada Lovelace <ada@example.org>
-```
+Run `zig build check` before you open a pull request. It runs the lint, the validation, the
+unit tests and the quick matrix. A pull request that touches an image or the installer also
+needs the full matrix, `zig build matrix`, run on a build host, and its result goes in the
+evidence file.
 
-`git commit --signoff` writes it. The line stands in the commit message's last paragraph,
-before the project's trailer `Authored-By: Geo & team`, which closes every commit message
-(`docs/PROCESS.md` rule 15); a pull request whose commits lack the line is not merged.
+## Evidence
 
-```
-Developer Certificate of Origin
-Version 1.1
+Every increment ends with `evidence/<increment>.md`. It lists the commands we ran, their
+result lines and the matrix cells by identifier. A claim without its evidence line is not
+accepted. A test that we could not run is reported as not run.
 
-Copyright (C) 2004, 2006 The Linux Foundation and its contributors.
+## Code rules
 
-Everyone is permitted to copy and distribute verbatim copies of this
-license document, but changing it is not allowed.
+The code rules are rule 16 of `docs/PROCESS.md`. In short, the diff is the smallest one that
+meets the rule. Every input is validated before use. Programs run by argument vector, never by
+a shell. Files are under four hundred lines, functions under sixty, and lines under one hundred
+columns. Own code starts with the SPDX line of Apache-2.0 and the copyright line, which
+`zig build lint` checks.
 
+## Commits
 
-Developer's Certificate of Origin 1.1
+The commit author is `Geo <zethro.nest@gmail.com>`, the public identity of the project
+(`docs/PROCESS.md` sec. 5). Each commit message ends with the trailer
+`Authored-By: Geo & team`, and nothing else after it. A commit-msg hook enforces the trailer.
+The message has an imperative summary of at most fifty characters, and a body that says why
+and cites the requirement IDs. Never commit build output, keys or secrets.
 
-By making a contribution to this project, I certify that:
+## Pull requests
 
-(a) The contribution was created in whole or in part by me and I
-    have the right to submit it under the open source license
-    indicated in the file; or
+Use the pull request template. Each pull request names its increment, gives its diff size in
+lines and links its evidence file. The project owner reviews and merges. We merge only an
+accepted increment into `main`.
 
-(b) The contribution is based upon previous work that, to the best
-    of my knowledge, is covered under an appropriate open source
-    license and I have the right under that license to submit that
-    work with modifications, whether created in whole or in part
-    by me, under the same open source license (unless I am
-    permitted to submit under a different license), as indicated
-    in the file; or
+## Licence
 
-(c) The contribution was provided directly to me by some other
-    person who certified (a), (b) or (c) and I have not modified
-    it.
-
-(d) I understand and agree that this project and the contribution
-    are public and that a record of the contribution (including all
-    personal information I submit with it, including my sign-off) is
-    maintained indefinitely and may be redistributed consistent with
-    this project or the open source license(s) involved.
-```
+Zethro OS is under the Apache License, Version 2.0, as `LICENSE` and `NOTICE` say. A
+contribution is accepted under the same licence, as section 5 of that licence describes. The
+names and marks belong to the project owner and are not licensed, as `docs/TRADEMARK.md`
+explains.

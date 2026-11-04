@@ -1,0 +1,10 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 George Vasilache <george@zethro.pro>
+# 09-testing MX-20: after the install onto the prepared disk, on the host: the four existing
+# partitions are as they were, the new ones sit in the gap, one EFI system partition of its own.
+ssh layout
+expect layout: the four existing partitions are as they were
+expect new partitions in the free space
+expect layout: one new EFI system partition of its own
+ssh swap
+expect 2097

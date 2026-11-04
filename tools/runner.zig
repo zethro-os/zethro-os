@@ -23,6 +23,7 @@ const host = @import("host.zig");
 const cleanup = @import("cleanup.zig");
 const sockets = @import("sockets.zig");
 const phases = @import("phases.zig");
+const layout = @import("layout.zig");
 const Console = phases.Console;
 const Rules = phases.Rules;
 const sink_mod = @import("sink.zig");
@@ -47,6 +48,8 @@ pub const Plan = struct {
     /// 09-testing MX-16: the second disk, inside `run_dir`, or null.
     disk2: ?[]const u8 = null,
     disk_gib: u16,
+    /// 09-testing MX-20: the first disk is made by `layout.zig`, and checked after the install.
+    keep: bool = false,
     timeout_s: ?u32,
     raw: []const u8,
     log: []const u8,
@@ -61,6 +64,19 @@ pub const Plan = struct {
     /// 09-testing sec. 3: what `@VERSION@` stands for, or null.
     version: ?[]const u8 = null,
 };
+
+/// The paths of the layout check of one cell (09-testing MX-20): the run directory with
+/// before.txt, the disk, the scratch raw copy and the report of both tables, in `out`.
+pub fn layoutPathsOf(arena: std.mem.Allocator, plan: Plan) phases.LayoutPaths {
+    const scratch = std.fmt.allocPrint(arena, "{s}/{s}.after.raw", .{ plan.out, plan.name });
+    const report = std.fmt.allocPrint(arena, "{s}/{s}.layout.txt", .{ plan.out, plan.name });
+    return .{
+        .dir = plan.run_dir,
+        .disk = plan.disk,
+        .scratch = scratch catch plan.out,
+        .report = report catch plan.out,
+    };
+}
 
 /// Runs `plan` and writes the report to `w`. Returns the exit status: 0 passed, 1 failed,
 /// 2 could not run. Returned errors are those of `w`, the log file and memory.
@@ -127,8 +143,10 @@ pub fn run(
 
 /// What the expectation file needs and the cell lacks, or null.
 fn mismatch(spec: *const expect.Spec, plan: Plan) ?[]const u8 {
-    if (spec.hasSsh() and plan.ssh == null)
+    if (spec.has(null) and plan.ssh == null)
         return "has an SSH phase but the cell has no SSH options";
+    if (spec.has(.layout) and !plan.keep)
+        return "has the check layout but the cell does not keep a layout";
     if (spec.hasUnlock() and plan.passphrase == null)
         return "has an unlock line but the cell has no passphrase";
     return null;
@@ -243,7 +261,10 @@ fn cellPhases(
     for (spec.phases) |phase| {
         if (failure != null) break;
         failure = switch (phase) {
-            .ssh => |s| try phases.remotePhase(gpa, arena, io, plan.ssh.?, s, rules, o),
+            .ssh => |s| if (s.check == .layout)
+                try phases.layoutPhase(gpa, arena, io, layoutPathsOf(arena, plan), s, rules, o)
+            else
+                try phases.remotePhase(gpa, arena, io, plan.ssh.?, s, rules, o),
             .screendump => |n| try phases.screenshot(arena, io, plan.qmp, plan.screen_stem, n, o),
             .sendkey => |keys| try phases.press(arena, io, plan.qmp, keys, o),
             .sleep => |n| try phases.pause(io, n, o),
@@ -271,9 +292,11 @@ fn reboot(
     rules: Rules,
     o: Out,
 ) !?[]const u8 {
-    try o.sink.log.writeAll("--- reboot: the guest reset over QMP\n");
-    qmp.reset(io, socket) catch |err|
-        return try std.fmt.allocPrint(arena, "reset: {t}", .{err});
+    if (b.reset) {
+        try o.sink.log.writeAll("--- reboot: the guest reset over QMP\n");
+        qmp.reset(io, socket) catch |err|
+            return try std.fmt.allocPrint(arena, "reset: {t}", .{err});
+    } else try o.sink.log.writeAll("--- follow: the console goes on\n");
     const m = .{ .console = b.console, .forbids = rules.forbids, .allows = rules.allows };
     o.sink.matcher = .console(m);
     const second: Console = .{ .console = b.console, .unlocks = b.unlocks, .ends = true };
@@ -307,7 +330,8 @@ fn prepare(gpa: std.mem.Allocator, io: Io, plan: Plan) !void {
     if (plan.vars) |v| try cwd.copyFile(v.from, cwd, v.to, io, .{});
     var size_buf: [8]u8 = undefined;
     const size = try std.fmt.bufPrint(&size_buf, "{d}G", .{plan.disk_gib});
-    for ([_]?[]const u8{ plan.disk, plan.disk2 }) |d| {
+    if (plan.keep) try layout.build(gpa, io, plan.run_dir, plan.disk);
+    for ([_]?[]const u8{ if (plan.keep) null else plan.disk, plan.disk2 }) |d| {
         const res = try std.process.run(gpa, io, .{
             .argv = &.{ "qemu-img", "create", "-q", "-f", "qcow2", d orelse continue, size },
         });

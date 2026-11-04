@@ -40,6 +40,9 @@ and the machine's model.
 | H-27 | After a boot with Bluetooth in use or not: `systemctl is-enabled blueman-mechanism.service` says `disabled`; the Bluetooth settings still start the mechanism on demand and pair a device; `zethro-doctor` is clean | 04 LY-07, 07 HD-18 |
 | H-28 | The first boot after the install, from the firmware's boot menu to stage 2's last line, shows no unit lines, no kernel text and no splash-less console; stage 2 prints only its own lines | 07 HD-17, 03 IN-24 |
 | H-29 | `systemctl list-timers` shows neither `apt-daily.timer` nor `apt-daily-upgrade.timer`; `dpkg -l unattended-upgrades` finds nothing; `zethro-update` is the one updater and `zethro-doctor` says so | 07 UP-01 |
+| H-30 | The country step on English shows United States, Romania, Switzerland, then the countries of Europe by name, then `other` | 03 IN-25, D10.17 |
+| H-31 | On a drive that holds a recovery partition, an EFI system partition, an NTFS system partition, 29 GB free and a second recovery partition, `Install Zethro OS desktop (custom partitioning)` with the encryption answer yes asks the passphrase, then shows the summary: only new partitions, an EFI system partition of its own among them, in the free space, and that no existing partition is changed; after the install `swapon --show` lists 2 GiB of swap and Windows still starts from the firmware's boot menu; on a drive with under 20 GB free the entry refuses with the sentence and writes nothing | 03 IN-18, D10.17 |
+| H-34 | The desktop image shows `Install Zethro OS desktop`, and its custom partitioning entry, nothing of the server and no rescue entry; the server image the server's | 03 sec. 1, D10.17 |
 
 ## Results
 

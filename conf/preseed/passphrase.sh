@@ -2,14 +2,14 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 George Vasilache <george@zethro.pro>
 # The passphrase of question 4 (03-installer IN-21, IN-22; STANDARD LG-02), run by
-# questions.sh after question 5 in the plain entries: asked and checked as partman-crypto
-# does (blockdev-keygen of partman-crypto 134), then left answered and seen, so partman-crypto
-# takes it without asking; 30 on `Go Back`. Never echoed or logged (ST-06).
+# questions.sh after question 5, in the custom entries too (IN-18): asked and checked as
+# partman-crypto does (blockdev-keygen of partman-crypto 134), then left answered and seen, so
+# partman-crypto takes it unasked; 30 on `Go Back`. Never echoed or logged (ST-06).
 # Not `set -u`: the debconf shell library reads variables it may not have set.
 set -e
 # shellcheck source=/dev/null # the installer's debconf library, not on the build machine
 . /usr/share/debconf/confmodule
-db_get partman-auto/disk
+db_get zethro/disk
 db_subst partman-crypto/passphrase DEVICE "$RET"
 db_subst partman-crypto/weak_passphrase MINIMUM 8
 while :; do

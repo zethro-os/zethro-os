@@ -64,3 +64,26 @@ Description: Check the boot order of this computer
  Zethro OS is installed on a drive that is not the first in this computer. If the
  computer does not start Zethro OS, open the firmware setup utility and put Zethro OS
  first in the boot order.
+
+Template: zethro/custom-no-space
+Type: error
+Description: Not enough free space
+ ${REASON}
+ .
+ Free 20 GB or more on a drive, then start the installation again. Zethro OS
+ with custom partitioning installs into free space only.
+
+Template: zethro/custom-summary
+Type: boolean
+Default: true
+Description: Write these partitions?
+ These partitions will be created in the free space:
+ .
+ ${LIST}
+ .
+ These partitions already on the drive are left as they are, among them any
+ EFI system partition:
+ .
+ ${KEPT}
+ .
+ No existing partition is changed.

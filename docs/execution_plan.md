@@ -1,6 +1,6 @@
 # Zethro OS Execution Plan
 
-Revision 73, 2026-11-03. Location: `docs/execution_plan.md`.
+Revision 74, 2026-11-03. Location: `docs/execution_plan.md`.
 
 The order in which Zethro OS is built and how each piece is checked and accepted. The
 working rules, the secure coding checklist and the test method are those of the Zethro
@@ -51,6 +51,7 @@ kernel project, kept as they are; this document restates what the distribution n
 | D10.14 | 1.0.2 | The verifier published beside the images, covered by the release signature | S | `in progress` |
 | D10.15 | 1.0.2 | apt upgrade from a real 1.0.1 to the current tree, proven in the matrix | S | `in progress` |
 | D10.16 | 1.0.2 | The test host's findings H-26 to H-29 and the menu icon: the icon, Blueman's mechanism, a quiet first boot, one updater | S | `review` |
+| D10.17 | 1.0.2 | The custom partitioning entries install into free space only; one image, its own entries; the country list | M | `in progress` |
 | D20.x | 2.0 | Live installer; Core preinstalled; kernel editions | - | `planned` |
 
 Size: S small, M medium, L large, from the scope (`docs/PROCESS.md` rule 14). The next increment
@@ -783,6 +784,29 @@ Branched from `main` (decisions of the project owner, 2026-11-03).
 |---|
 | T: unit tests; the quick matrix; the full matrix from a fresh clone |
 
+### D10.17 The custom partitioning entries, free space only (1.0.2)
+
+Branched from `main` (decisions of the project owner, 2026-11-03).
+
+| Field | Content |
+|---|---|
+| Read | 03 sec. 1, sec. 2, IN-01, IN-18; 09 sec. 2, sec. 3, MX-11, MX-16 |
+| Files | 03, 09, the plan, `tests/hardware.md`, `tests/matrix/README.md`; `conf/preseed/` (`custom.sh`, `disk.sh`, `passphrase.sh`, `questions.sh`, `summary.sh`, `cryptroot.sh`, `country.templates`, `zethro.templates`, the two custom recipes); `tools/space.zig`, `tools/layout.zig`, `tools/disks.zig`, `tools/installer.zig`, `tools/imagefiles.zig`, `tools/image_build.zig`, `tools/expect.zig`, `tools/phases.zig`, `tools/runner.zig`, `tools/matrix.zig`, `tools/qemu.zig`, `tools/remote.zig`, `tools/cells.zig`, `build_matrix.zig`, `build_data.zig` and their tests; `tests/matrix/`; `evidence/D10.17.md` |
+| Closes | - |
+| Security | SC-01, SC-05, SC-08 |
+
+| # | Task |
+|---|---|
+| 1 | H-31, critical: the custom entries never propose over a partition that exists: the largest free space only, an EFI system partition that exists reused, `/boot` and the root made in the free space; under 20 GB a plain refusal; the passphrase asked before anything is written; a summary before the write that lists every partition to be created and says that no existing partition is changed (03 IN-18). |
+| 2 | The keep cell: a disk made before the install with a recovery partition, an EFI system partition, an NTFS-typed partition, a gap and a second recovery partition; after the install the four are as they were, the new partitions sit in the gap, the system boots (09 MX-20). |
+| 3 | H-34: each image shows its own edition's install and custom partitioning entries, one test per image (03 sec. 1). |
+| 4 | H-30: the country step's short list: United States, Romania, Switzerland, the countries of Europe by name, other; one template, one test (03 IN-25). |
+| 5 | The text of the custom partitioning paragraph of the download page, shown to the project owner; no site change before the owner approves it. |
+
+| Evidence |
+|---|
+| T: unit tests; the quick matrix; the full matrix from a fresh clone; the tables before and after of the keep cells |
+
 ### D20.x Release 2.0
 
 Live image with Calamares (R-INST-06), the Zethro Core preinstalled (R-RT-03), tuned
@@ -880,3 +904,4 @@ own plan exists.
 | 71 | 2026-11-02 | D10.14 opened: the verifier published beside the images and covered by the release signature |
 | 72 | 2026-11-02 | D10.15 opened: the upgrade from a real 1.0.1 in the matrix |
 | 73 | 2026-11-03 | D10.16 opened: the menu icon and the findings H-26 to H-29 of the test host (decisions of the project owner) |
+| 74 | 2026-11-03 | D10.17 opened: the custom partitioning entries into free space only, the editions' own entries, the country list (decisions of the project owner) |

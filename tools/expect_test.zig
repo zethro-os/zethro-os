@@ -77,7 +77,7 @@ test "parse defaults: 60 s, no end, no SSH phase" {
     defer s.deinit(testing.allocator);
     try testing.expectEqual(@as(u32, default_timeout_s), s.timeout_s);
     try testing.expect(!s.ends);
-    try testing.expect(!s.hasSsh());
+    try testing.expect(!s.has(null));
     try testing.expectEqual(@as(usize, 0), s.phases.len);
 }
 
@@ -162,6 +162,27 @@ test "reboot: a second console phase with its own allows; forbids for the whole 
     try expectParseError(error.Misplaced, 4, "end a\nreboot\nend b\nreboot\n");
 }
 
+test "follow: a console phase without a reset after keys chose an entry (MX-20)" {
+    const text = "expect menu\nend menu\nsendkey down\nsendkey ret\nfollow\nallow one\n" ++
+        "expect install\nend login:\nssh doctor\nexpect ok\nreboot\nallow two\nexpect b\n" ++
+        "end login:\nssh doctor\nexpect ok\n";
+    const s = try parseOk(text);
+    defer s.deinit(testing.allocator);
+    try testing.expectEqual(@as(usize, 6), s.phases.len);
+    const f = s.phases[2].reboot;
+    try testing.expect(!f.reset);
+    try testing.expectEqual(@as(usize, 2), f.console.len);
+    try testing.expectEqualStrings("one", f.allows[0]);
+    const r = s.phases[4].reboot;
+    try testing.expect(r.reset);
+    try testing.expectEqualStrings("two", r.allows[0]);
+    // Only after the first end, once, never inside a block, never after a reboot.
+    try expectParseError(error.Misplaced, 1, "follow\n");
+    try expectParseError(error.Misplaced, 4, "end a\nfollow\nend b\nfollow\n");
+    try expectParseError(error.Misplaced, 3, "end a\nfollow\nssh doctor\n");
+    try expectParseError(error.Misplaced, 5, "end a\nreboot\nend b\nssh doctor\nfollow\n");
+}
+
 test "expand: include puts a part's lines in place; a part includes nothing" {
     var tmp = testing.tmpDir(.{});
     defer tmp.cleanup();
@@ -227,7 +248,7 @@ test "parse reads SSH phases and screenshots in the order written (09-testing se
         \\expect zethro-doctor:
     );
     defer s.deinit(testing.allocator);
-    try testing.expect(s.hasSsh());
+    try testing.expect(s.has(null));
     try testing.expectEqual(@as(usize, 6), s.phases.len);
     try testing.expectEqualStrings("meta_l-l", s.phases[4].sendkey);
     try testing.expectEqual(Check.greeter, s.phases[0].ssh.check);

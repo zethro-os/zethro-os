@@ -1,9 +1,9 @@
 # Install guide
 
 Zethro OS installs in two stages (03-installer): Debian's installer with the Zethro answers,
-then `zethro-setup` on the first boot. Boot the image and choose **Install Zethro OS
-desktop** or **Install Zethro OS server**; stage 1 needs no network. The menu has two more
-entries, the same installs with custom partitioning (below), and nothing else.
+then `zethro-setup` on the first boot. Boot the image; its menu has two entries, **Install
+Zethro OS desktop** or **Install Zethro OS server** by the image, and the same install with
+custom partitioning (below), and nothing else. Stage 1 needs no network.
 
 ## The six questions
 
@@ -42,19 +42,20 @@ both commands destroy everything on it.
 
 ## Custom partitioning
 
-**Install Zethro OS desktop (custom partitioning)** and **Install Zethro OS server (custom
-partitioning)** install exactly as the plain entries, with one difference: question 5 is
-replaced by the partitioner, opened once. It proposes, on the first drive, the EFI system
-partition (or on BIOS the boot partition for GRUB) and `/boot`, and leaves `/` to you: with
-question 4 no, the rest of the drive is free space; with yes, it is one partition for
-encryption. Place `/` on the free space, or choose `Configure encrypted volumes`, give the
-passphrase and place `/` on the encrypted volume; any drive may hold it. An encrypted `/`
-needs `/boot` outside it, so the partitioner refuses to encrypt while no partition is
-mounted on `/boot`, and says why (03-installer IN-18).
+The entry **Install Zethro OS desktop (custom partitioning)**, or the server's, installs
+exactly as the plain entry, with one difference: question 5 is gone, since it never uses a
+whole drive. It installs into free space only, 20 GB or more, on the drive with the largest
+free space, and leaves every existing system and partition untouched. With under 20 GB free
+anywhere it says so and writes nothing. It makes its own EFI system partition (or on BIOS the
+boot partition for GRUB), `/boot`, and the rest as swap of 2 GiB and `/`; with question 4 yes
+the `/` and the swap are inside one encrypted volume, and the passphrase is asked before
+anything is written. Before it writes, a summary lists every partition it will create and the
+partitions already on the drive, and says that no existing partition is changed; the
+partitioner's menu then opens once, for you to look at and change (03-installer IN-18).
 
 ## Speech synthesis
 
-The menu lists the four entries alone. To install with speech, select an entry and press
+The menu lists the two entries alone. To install with speech, select an entry and press
 `e` (UEFI) or Tab (BIOS), add `speakup.synth=soft` to the line that starts with `linux` or to
 the command line, and boot it with Ctrl+X or Enter; the installer then reads its screens
 aloud (03-installer IN-19).

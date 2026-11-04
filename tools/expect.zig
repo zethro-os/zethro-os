@@ -47,6 +47,8 @@ const Directive = enum {
     reboot,
     /// 09-testing MX-16: a wait for a screen silent on the serial line.
     sleep,
+    /// 09-testing MX-20: a console phase without a reset, after keys chose an entry.
+    follow,
 };
 
 /// The fixed commands an `ssh` directive may name (SC-02).
@@ -73,6 +75,9 @@ pub const Check = enum {
     /// verified after it.
     keepsave,
     keepverify,
+    /// 09-testing MX-20: `layout` on the host, the disk read after the install; `swap`.
+    layout,
+    swap,
 };
 
 /// One step after the console phase: a command over SSH with its expectations, or a
@@ -93,6 +98,7 @@ pub const max_sleep_s = 600;
 /// The second boot of MX-14: its console expectations to its `end`, its unlock lines, and
 /// the allows written after `reboot`, which replace the first boot's.
 pub const Boot = struct {
+    reset: bool = true, // false for `follow` (MX-20): the console goes on
     console: []const []const u8 = &.{},
     unlocks: []const usize = &.{},
     allows: []const []const u8 = &.{},
@@ -128,8 +134,8 @@ pub const Spec = struct {
         return s.unlocks.len > 0;
     }
 
-    pub fn hasSsh(s: Spec) bool {
-        for (s.phases) |p| if (p == .ssh) return true;
+    pub fn has(s: Spec, check: ?Check) bool {
+        for (s.phases) |p| if (p == .ssh and (check == null or p.ssh.check == check.?)) return true;
         return false;
     }
 };
@@ -154,11 +160,8 @@ const Second = struct {
     unlocks: std.ArrayList(usize) = .empty,
     allows: std.ArrayList([]const u8) = .empty,
     ended: bool = false,
-
     fn deinit(s: *Second, gpa: std.mem.Allocator) void {
-        s.console.deinit(gpa);
-        s.unlocks.deinit(gpa);
-        s.allows.deinit(gpa);
+        inline for (.{ &s.console, &s.unlocks, &s.allows }) |l| l.deinit(gpa);
     }
 };
 
@@ -201,10 +204,8 @@ pub fn parse(gpa: std.mem.Allocator, text: []const u8, line_no: *usize) ParseErr
         try p.directive(directive, arg);
     }
     try close(gpa, &p.phases, p.check, &p.remote);
-    if (p.second) |*s| {
-        if (!s.ended) return error.Misplaced;
-        p.phases.items[s.index].reboot.allows = try s.allows.toOwnedSlice(gpa);
-    }
+    if (p.second) |s| if (!s.ended) return error.Misplaced;
+    try p.finishSecond();
     line_no.* = 0;
     return .{
         .unlocks = try p.unlocks.toOwnedSlice(gpa),
@@ -230,6 +231,16 @@ const Parser = struct {
     ends: bool = false,
     check: ?Check = null,
     second: ?Second = null,
+    /// MX-20: one `follow` block, then one `reboot` (MX-14), each after an `end`.
+    followed: bool = false,
+    rebooted: bool = false,
+    /// The allows of the block read last go to its phase, and the block is closed.
+    fn finishSecond(p: *Parser) error{OutOfMemory}!void {
+        const s = if (p.second) |*s| s else return;
+        p.phases.items[s.index].reboot.allows = try s.allows.toOwnedSlice(p.gpa);
+        s.deinit(p.gpa);
+        p.second = null;
+    }
 
     fn deinit(p: *Parser) void {
         for ([_]*std.ArrayList([]const u8){ &p.console, &p.remote, &p.forbids, &p.allows }) |l|
@@ -267,7 +278,7 @@ const Parser = struct {
                 }
                 return true;
             },
-            .ssh, .screendump, .sendkey, .reboot, .sleep => return error.Misplaced,
+            .ssh, .screendump, .sendkey, .reboot, .sleep, .follow => return error.Misplaced,
             else => return false,
         }
     }
@@ -275,12 +286,15 @@ const Parser = struct {
     fn directive(p: *Parser, d: Directive, arg: []const u8) ParseError!void {
         const gpa = p.gpa;
         switch (d) {
-            .reboot => {
-                if (!p.ends or p.second != null) return error.Misplaced;
+            .reboot, .follow => {
+                if (!p.ends or p.rebooted) return error.Misplaced;
+                if (d == .follow and (p.followed or p.second != null)) return error.Misplaced;
+                try p.finishSecond();
                 try close(gpa, &p.phases, p.check, &p.remote);
                 p.check = null;
-                try p.phases.append(gpa, .{ .reboot = .{} });
+                try p.phases.append(gpa, .{ .reboot = .{ .reset = d == .reboot } });
                 p.second = .{ .index = p.phases.items.len - 1 };
+                if (d == .follow) p.followed = true else p.rebooted = true;
             },
             .expect => {
                 if (p.ends and p.check == null) return error.Misplaced;

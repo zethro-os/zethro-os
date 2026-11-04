@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 George Vasilache <george@zethro.pro>
 //! `zethro-di` (03-installer IN-11): the Zig tool the installer's scripts call, a static
-//! binary that runs in the Debian installer from `/tmp`. Three commands, `disks` the units
-//! of question 5 (IN-17, `disks.zig`), and:
+//! binary that runs in the Debian installer from `/tmp`. Four commands, `disks` the units
+//! of question 5 (IN-17), `space` the free space (IN-18), both in `disks.zig`, and:
 //!
 //! - `sshkey` (IN-09): reads the answer of question 6 on standard input and writes the key
 //!   line it accepted, rebuilt from the decoded key, or exits 1.
@@ -323,6 +323,7 @@ pub fn report(w: *Io.Writer, asked: []const Asked) Io.Writer.Error!bool {
 const usage =
     \\usage: zethro-di sshkey < ANSWER
     \\       zethro-di disks
+    \\       zethro-di space
     \\       zethro-di questions SYSLOG PRODUCT-PRESEED TEST-PRESEED
     \\
 ;
@@ -340,7 +341,7 @@ pub fn main(init: std.process.Init) !u8 {
     defer w.flush() catch {};
     const argv = try init.minimal.args.toSlice(arena);
     if (argv.len == 2 and std.mem.eql(u8, argv[1], "sshkey")) return sshkey(arena, io, w, e);
-    if (argv.len == 2 and std.mem.eql(u8, argv[1], "disks")) return disks.command(arena, io, w, e);
+    if (try disks.dispatch(arena, io, w, e, argv)) |code| return code;
     if (argv.len == 5 and std.mem.eql(u8, argv[1], "questions")) {
         const paths = [3][]const u8{
             args.path(argv[2]) catch return usageError(e),
@@ -396,5 +397,4 @@ pub fn questions(arena: std.mem.Allocator, io: Io, w: *Io.Writer, paths: [3][]co
 
 test {
     _ = @import("installer_test.zig");
-    _ = @import("disks.zig");
 }

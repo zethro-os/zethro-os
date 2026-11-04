@@ -258,10 +258,10 @@ fn loadLists(
 /// IN-05, IN-08, IN-09, IN-14, IN-15, IN-16: the scripts of the preseed's commands, the
 /// partman hook and the Zethro questions.
 const preseed_scripts = [_][]const u8{
-    "late.sh",    "encrypt.sh",       "disk.sh",         "passphrase.sh", "sshkey.sh",
-    "custom.sh",  "cryptboot.sh",     "prepare.sh",      "bootdev.sh",    "options.sh",
-    "efiboot.sh", "zethro.templates", "title.templates", "questions.sh",  "lastnote.sh",
-    "cmdline.sh",
+    "late.sh",    "encrypt.sh",        "disk.sh",         "passphrase.sh", "sshkey.sh",
+    "custom.sh",  "cryptboot.sh",      "prepare.sh",      "bootdev.sh",    "options.sh",
+    "efiboot.sh", "zethro.templates",  "title.templates", "questions.sh",  "lastnote.sh",
+    "cmdline.sh", "country.templates", "summary.sh",      "cryptroot.sh",
 };
 
 /// MX-16: the custom cells' preseed, the screens one with question 4 yes.

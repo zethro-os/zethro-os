@@ -36,6 +36,7 @@ const Opt = enum {
     disk,
     disks,
     usb,
+    keep,
     out,
     run,
     timeout,
@@ -54,7 +55,7 @@ const usage =
     \\usage: matrix --cell NAME --expect FILE --image ISO (--sha256 HEX | --sums FILE)
     \\              --firmware uefi|bios
     \\              --cpus N --memory MIB --disk GIB [--disks 1|2] --out DIR --run TMPFS-DIR
-    \\              [--usb none|xhci] [--timeout SECONDS]
+    \\              [--usb none|xhci] [--keep yes] [--timeout SECONDS]
     \\              [--key FILE --port N --user NAME [--guest 10.0.2.N]
     \\               [--repo DIR --serve BIN]] [--passphrase FILE] [--result FILE]
     \\              [--version X.Y.Z]
@@ -91,6 +92,7 @@ pub fn parseArgs(argv: []const []const u8) ArgError!Cell {
         .disk_gib = try args.int(u16, try args.need(raw.get(.disk)), 1, 1024),
         .disks = if (raw.get(.disks)) |n| try args.int(u8, n, 1, 2) else 1,
         .usb = if (raw.get(.usb)) |u| try args.oneOf(qemu.Usb, u) else .none,
+        .keep = if (raw.get(.keep)) |_| true else false,
         .out = try args.path(try args.need(raw.get(.out))),
         .run = try absolute(try args.path(try args.need(raw.get(.run)))),
         .timeout_s = if (raw.get(.timeout)) |t| try args.int(u32, t, 1, 3600) else null,
@@ -233,6 +235,7 @@ fn runCell(init: std.process.Init, arena: std.mem.Allocator, w: *std.Io.Writer, 
         .disk = work.disk,
         .disk2 = if (cell.disks == 2) work.disk2 else null,
         .disk_gib = cell.disk_gib,
+        .keep = cell.keep,
         .timeout_s = cell.timeout_s,
         .raw = work.raw,
         .log = work.log,

@@ -27,7 +27,7 @@ run() {
 			db_get zethro/encrypt
 			encrypt=$RET ;;
 		2) sh /cdrom/preseed/disk.sh "$custom" ;;
-		3) if [ "$custom" = true ] || [ "$encrypt" != true ]; then return 31; fi
+		3) if [ "$encrypt" != true ]; then return 31; fi
 			sh /cdrom/preseed/passphrase.sh ;;
 		4) sh /cdrom/preseed/sshkey.sh ask ;;
 	esac

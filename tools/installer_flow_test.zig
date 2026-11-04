@@ -213,25 +213,28 @@ test "the encrypted root: after the summary, opened with the passphrase asked be
     try inOrder(@embedFile("preseed_cryptroot"), &.{
         "crypto_check_setup || exit 1",
         "crypto_setup no || exit 1",
-        "echo ext4 >\"$id/filesystem\"",
-        "echo / >\"$id/mountpoint\"",
+        "echo lvm >\"$id/method\"",
     });
     // Nothing asks: the passphrase was asked, and seen, before anything was written.
     try testing.expect(std.mem.indexOf(u8, @embedFile("preseed_cryptroot"), "db_input") == null);
 }
 
-test "the encrypted custom layout gets the 2 GiB swap of the default path, as a file (IN-18)" {
-    const s = @embedFile("preseed_swapfile");
-    try inOrder(s, &.{
-        "zethro/custom=true",
-        "grep -q '[[:space:]]swap[[:space:]]' /target/etc/fstab",
-        "bs=1M count=2048",
-        "chmod 0600 /target/swapfile",
-        "in-target mkswap /swapfile",
-        "/swapfile none swap sw 0 0",
+test "the encrypted custom layout has the volumes of the default path, in a volume group (IN-18)" {
+    try inOrder(@embedFile("preseed_cryptroot"), &.{
+        "crypto_setup no || exit 1",
+        "partman-auto-lvm/new_vg_name",
+        "partman-auto/expert_recipe_file",
+        "vg_create \"$vg\"",
+        "vg_lock_pvs \"$vg\"",
+        "perform_recipe_by_lvm \"$vg\" \"$recipe\" || exit 1",
     });
-    // The crypto recipe makes no swap partition; the plain one has its own.
-    try testing.expect(std.mem.indexOf(u8, @embedFile("partman_custom_crypto"), "swap") == null);
+    // The swap and `/` are volumes of the recipe, left to the volume group by the free-space pass.
+    const r = @embedFile("partman_custom_crypto");
+    try testing.expect(std.mem.indexOf(u8, r, "2148 2148 2148 linux-swap\n" ++
+        "\t$defaultignore{ } $lvmok{ } method{ swap } format{ } .") != null);
+    try testing.expect(std.mem.indexOf(u8, r, "mountpoint{ / }") != null);
+    // No answer about a missing swap partition: the volume is there.
+    try testing.expect(std.mem.indexOf(u8, @embedFile("preseed_custom"), "no_swap") == null);
 }
 
 test "the country step's short list: United States, Romania, Switzerland, Europe, other (H-30)" {

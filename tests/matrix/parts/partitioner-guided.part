@@ -1,0 +1,9 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 George Vasilache <george@zethro.pro>
+# 09-testing MX-20, 03-installer IN-18: the partitioner on the disk as it is, seventeen rows,
+# nothing proposed; its guided choice for the largest free space, the only other being
+# Manual; `Finish` the default then, the summary before the write.
+answer 17: Finish partitioning => 1
+answer 1: Guided - use the largest continuous free space => 1
+answer Finish partitioning and write changes to disk [*] =>
+answer Write these partitions? => 1

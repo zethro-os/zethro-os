@@ -43,15 +43,21 @@ both commands destroy everything on it.
 ## Custom partitioning
 
 The entry **Install Zethro OS desktop (custom partitioning)**, or the server's, installs
-exactly as the plain entry, with one difference: question 5 is gone, since it never uses a
-whole drive. It installs into free space only, 20 GB or more, on the drive with the largest
-free space, and leaves every existing system and partition untouched. With under 20 GB free
-anywhere it says so and writes nothing. It makes its own EFI system partition (or on BIOS the
-boot partition for GRUB), `/boot`, and the rest as swap of 2 GiB and `/`; with question 4 yes
-the `/` and the swap are inside one encrypted volume, and the passphrase is asked before
-anything is written. Before it writes, a summary lists every partition it will create and the
-partitions already on the drive, and says that no existing partition is changed; the
-partitioner's menu then opens once, for you to look at and change (03-installer IN-18).
+exactly as the plain entry, with one difference: in place of question 5 it opens the
+installer's partitioner with the disk as it is, every existing partition listed. Nothing is
+proposed, nothing is written and no passphrase is asked until you act there.
+
+**Guided partitioning** offers two choices. The largest continuous free space makes an EFI
+system partition of its own (or on BIOS the boot partition for GRUB), `/boot`, and the rest as
+swap of 2 GiB and `/`; with question 4 yes the `/` and the swap are inside one encrypted
+volume. Before it writes, a summary lists every partition it will create and the partitions
+already on the drive, and says that no existing partition is changed; the passphrase follows.
+It needs about 12 GB of free space and makes room for nothing. **Manual** returns to the
+partitioner, where you make the partitions yourself, by the installer's own menus. If you
+make an encrypted volume, the passphrase is asked at the encrypted volumes step, which is also
+when the partition table is first written. An existing EFI system partition is not used: make a
+new one. **Go Back** leaves the partitioner as in the plain installer. The install continues
+from **Finish partitioning** (03-installer IN-18).
 
 ## Speech synthesis
 

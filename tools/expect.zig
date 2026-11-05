@@ -15,6 +15,7 @@
 const std = @import("std");
 pub const lines = @import("lines.zig");
 const qmp = @import("qmp.zig");
+const phase = @import("expect_phase.zig");
 
 /// The splitter of `lines.zig`, kept here for the runner.
 pub const LineSplitter = lines.LineSplitter;
@@ -43,6 +44,8 @@ const Directive = enum {
     screendump,
     sendkey,
     unlock,
+    /// 09-testing MX-20: as `expect`; when met, a fixed reply is typed on the console.
+    answer,
     /// 09-testing MX-14: the guest reset, the second console phase.
     reboot,
     /// 09-testing MX-16: a wait for a screen silent on the serial line.
@@ -51,58 +54,11 @@ const Directive = enum {
     follow,
 };
 
-/// The fixed commands an `ssh` directive may name (SC-02).
-pub const Check = enum {
-    doctor,
-    stage,
-    setup,
-    greeter,
-    session,
-    locked,
-    terminal,
-    files,
-    settings,
-    light,
-    /// 09-testing MX-04: the audit.
-    lynis,
-    /// 09-testing MX-09: the zethro repository from the runner's file server.
-    repo,
-    /// 09-testing MX-10: zethro-update, its undo, and the Zethro packages with the release.
-    update,
-    undo,
-    versions,
-    /// 09-testing MX-19: the owner's files and the firewall's, saved before an upgrade and
-    /// verified after it.
-    keepsave,
-    keepverify,
-    /// 09-testing MX-20: `layout` on the host, the disk read after the install; `swap`.
-    layout,
-    swap,
-};
-
-/// One step after the console phase: a command over SSH with its expectations, or a
-/// screenshot by name (`a-z`, `0-9`, `-`, at most 32).
-pub const Phase = union(enum) {
-    ssh: struct { check: Check, expects: []const []const u8 },
-    screendump: []const u8,
-    /// Keys pressed together over QMP, as `qmp.validKeys` takes them.
-    sendkey: []const u8,
-    /// MX-14: the reset and the second boot's console, with that boot's allows.
-    reboot: Boot,
-    /// MX-16: seconds to wait, 1 to `max_sleep_s`.
-    sleep: u16,
-};
-
-pub const max_sleep_s = 600;
-
-/// The second boot of MX-14: its console expectations to its `end`, its unlock lines, and
-/// the allows written after `reboot`, which replace the first boot's.
-pub const Boot = struct {
-    reset: bool = true, // false for `follow` (MX-20): the console goes on
-    console: []const []const u8 = &.{},
-    unlocks: []const usize = &.{},
-    allows: []const []const u8 = &.{},
-};
+pub const Check = phase.Check;
+pub const Phase = phase.Phase;
+pub const Boot = phase.Boot;
+pub const Answer = phase.Answer;
+pub const max_sleep_s = phase.max_sleep_s;
 
 pub const max_name = 32;
 
@@ -111,9 +67,8 @@ pub const max_name = 32;
 pub const Spec = struct {
     /// Console expectations in order; when `ends`, the last one is the `end` text.
     console: []const []const u8,
-    /// The indexes in `console` of the `unlock` lines, ascending: when one is met the
-    /// runner types the cell's passphrase (09-testing sec. 3).
-    unlocks: []const usize,
+    /// The `unlock` and `answer` lines, by ascending index in `console` (09-testing sec. 3).
+    answers: []const Answer,
     ends: bool,
     /// The phases after `end`, in order.
     phases: []const Phase,
@@ -123,15 +78,15 @@ pub const Spec = struct {
 
     pub fn deinit(s: Spec, gpa: std.mem.Allocator) void {
         gpa.free(s.console);
-        gpa.free(s.unlocks);
+        gpa.free(s.answers);
         freePhases(gpa, s.phases);
         gpa.free(s.forbids);
         gpa.free(s.allows);
     }
 
     pub fn hasUnlock(s: Spec) bool {
-        for (s.phases) |p| if (p == .reboot and p.reboot.unlocks.len > 0) return true;
-        return s.unlocks.len > 0;
+        for (s.phases) |p| if (p == .reboot and unlocks(p.reboot.answers)) return true;
+        return unlocks(s.answers);
     }
 
     pub fn has(s: Spec, check: ?Check) bool {
@@ -140,12 +95,17 @@ pub const Spec = struct {
     }
 };
 
+fn unlocks(answers: []const Answer) bool {
+    for (answers) |a| if (a.reply == null) return true;
+    return false;
+}
+
 fn freePhases(gpa: std.mem.Allocator, phases: []const Phase) void {
     for (phases) |p| switch (p) {
         .ssh => |s| gpa.free(s.expects),
         .reboot => |b| {
             gpa.free(b.console);
-            gpa.free(b.unlocks);
+            gpa.free(b.answers);
             gpa.free(b.allows);
         },
         else => {},
@@ -157,11 +117,11 @@ fn freePhases(gpa: std.mem.Allocator, phases: []const Phase) void {
 const Second = struct {
     index: usize,
     console: std.ArrayList([]const u8) = .empty,
-    unlocks: std.ArrayList(usize) = .empty,
+    answers: std.ArrayList(Answer) = .empty,
     allows: std.ArrayList([]const u8) = .empty,
     ended: bool = false,
     fn deinit(s: *Second, gpa: std.mem.Allocator) void {
-        inline for (.{ &s.console, &s.unlocks, &s.allows }) |l| l.deinit(gpa);
+        inline for (.{ &s.console, &s.answers, &s.allows }) |l| l.deinit(gpa);
     }
 };
 
@@ -208,7 +168,7 @@ pub fn parse(gpa: std.mem.Allocator, text: []const u8, line_no: *usize) ParseErr
     try p.finishSecond();
     line_no.* = 0;
     return .{
-        .unlocks = try p.unlocks.toOwnedSlice(gpa),
+        .answers = try p.answers.toOwnedSlice(gpa),
         .console = try p.console.toOwnedSlice(gpa),
         .ends = p.ends,
         .phases = try p.phases.toOwnedSlice(gpa),
@@ -226,7 +186,7 @@ const Parser = struct {
     forbids: std.ArrayList([]const u8) = .empty,
     allows: std.ArrayList([]const u8) = .empty,
     phases: std.ArrayList(Phase) = .empty,
-    unlocks: std.ArrayList(usize) = .empty,
+    answers: std.ArrayList(Answer) = .empty,
     timeout_s: u32 = default_timeout_s,
     ends: bool = false,
     check: ?Check = null,
@@ -245,7 +205,7 @@ const Parser = struct {
     fn deinit(p: *Parser) void {
         for ([_]*std.ArrayList([]const u8){ &p.console, &p.remote, &p.forbids, &p.allows }) |l|
             l.deinit(p.gpa);
-        p.unlocks.deinit(p.gpa);
+        p.answers.deinit(p.gpa);
         if (p.second) |*s| s.deinit(p.gpa);
     }
 
@@ -255,7 +215,7 @@ const Parser = struct {
             .ssh => |s| p.gpa.free(s.expects),
             .reboot => |b| {
                 p.gpa.free(b.console);
-                p.gpa.free(b.unlocks);
+                p.gpa.free(b.answers);
             },
             else => {},
         };
@@ -267,14 +227,14 @@ const Parser = struct {
         const s = if (p.second) |*s| s else return false;
         if (s.ended) return false;
         switch (d) {
-            .expect, .unlock, .end => {
-                if (d == .unlock) try s.unlocks.append(p.gpa, s.console.items.len);
-                try s.console.append(p.gpa, try checkText(arg));
+            .expect, .unlock, .answer, .end => {
+                const text = try consoleLine(p.gpa, &s.answers, s.console.items.len, d, arg);
+                try s.console.append(p.gpa, text);
                 if (d == .end) {
                     s.ended = true;
                     const r = &p.phases.items[s.index].reboot;
                     r.console = try s.console.toOwnedSlice(p.gpa);
-                    r.unlocks = try s.unlocks.toOwnedSlice(p.gpa);
+                    r.answers = try s.answers.toOwnedSlice(p.gpa);
                 }
                 return true;
             },
@@ -301,10 +261,12 @@ const Parser = struct {
                 const to = if (p.check != null) &p.remote else &p.console;
                 try to.append(gpa, try checkText(arg));
             },
-            .unlock, .end => {
+            .unlock, .answer, .end => {
                 if (p.ends) return error.Misplaced;
-                if (d == .unlock) try p.unlocks.append(gpa, p.console.items.len);
-                try p.console.append(gpa, try checkText(arg));
+                try p.console.append(
+                    gpa,
+                    try consoleLine(gpa, &p.answers, p.console.items.len, d, arg),
+                );
                 p.ends = d == .end;
             },
             .forbid => try p.forbids.append(gpa, try checkText(arg)),
@@ -322,6 +284,24 @@ const Parser = struct {
         }
     }
 };
+
+/// The text a console line waits for; an `unlock` or `answer` line's input goes on `answers`.
+/// `answer PROMPT => REPLY`: the reply may be empty, the installer's default taken.
+fn consoleLine(
+    gpa: std.mem.Allocator,
+    answers: *std.ArrayList(Answer),
+    at: usize,
+    d: Directive,
+    arg: []const u8,
+) ParseError![]const u8 {
+    if (d == .unlock) try answers.append(gpa, .{ .at = at });
+    if (d != .answer) return checkText(arg);
+    const mark = std.mem.indexOf(u8, arg, " =>") orelse return error.BadText;
+    const reply = std.mem.trimStart(u8, arg[mark + 3 ..], " ");
+    for (reply) |c| if (c < 0x20 or c > 0x7e) return error.BadText;
+    try answers.append(gpa, .{ .at = at, .reply = reply });
+    return checkText(arg[0..mark]);
+}
 
 /// Ends the open SSH phase, if any, with the expectations gathered for it.
 fn close(
@@ -377,12 +357,11 @@ fn checkTimeout(arg: []const u8) error{BadTimeout}!u32 {
     return n;
 }
 
-/// How many passphrases are due when `met` console expectations are met and `typed`
-/// passphrases were typed: one for each unlock line among the met ones not yet answered.
-pub fn unlocksDue(unlocks: []const usize, met: usize, typed: usize) usize {
+/// How many inputs are due when `met` console expectations are met and `typed` were typed.
+pub fn answersDue(answers: []const Answer, met: usize, typed: usize) usize {
     var due: usize = 0;
-    for (unlocks[typed..]) |i| {
-        if (i >= met) break;
+    for (answers[typed..]) |a| {
+        if (a.at >= met) break;
         due += 1;
     }
     return due;

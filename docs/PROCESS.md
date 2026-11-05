@@ -1,6 +1,6 @@
 # Process
 
-Revision 8, 2026-11-04.
+Revision 9, 2026-11-04.
 
 How an increment of Zethro OS is built and delivered, for the builder, whoever that is. The
 repository is the only memory of the project: what is not written here, in the plan or in
@@ -36,7 +36,7 @@ The increment to work on is the first row of the status table that is not `accep
 | 12 | The builder stops and reports, rather than trying again, when the same test has failed three times, when a security setting would have to be weakened, or when a requirement cannot be met as written. |
 | 13 | Every increment ends with `evidence/<increment>.md`: the commands run, their output trimmed to the result lines, the matrix cells by identifier. No claim without its evidence line. |
 | 14 | Each increment has a size from its scope: S small, M medium, L large. When the work outgrows its size, the builder reports to the project owner with what stands and what remains. The size is a working rule, reported to the project owner while the work runs, never in evidence files. |
-| 15 | Every commit message ends with the trailer `Authored-By: Geo & team` and nothing else. No tool, model, assistant, budget, duration or effort figure appears in any committed file, commit message or pull request. A commit-msg hook enforces the trailer. |
+| 15 | Every commit message ends with the trailer `Authored-By: Geo & team` and nothing else. No tool, model, assistant, budget, duration or effort figure appears in any committed file, commit message or pull request. A commit-msg hook enforces the trailer. The copyright holder's name in `NOTICE` and copyright lines is not a private person. |
 | 16 | Smallest diff that meets the rule, no code the increment did not ask for, no abstraction with one caller, no option nobody set, no comment that restates the line. Every input validated before use, programs run by argument vector never a shell, paths absolute and no symbolic link followed on a write, least privilege by user, cgroup, filter and Landlock, no secret in a log, a ledger line or an error. Typed errors with names that read as reasons, one place maps them to exit codes. Files under four hundred lines, functions under sixty, lines under one hundred columns. A review finding of padding, duplication or an unvalidated input is fixed before push. The diff size in lines is in every report. |
 
 ## 3. Commands
@@ -98,3 +98,4 @@ Commits are authored `Geo <zethro.nest@gmail.com>`; the trailer follows rule 15.
 | 6 | 2026-11-01 | The machines by role, without names, places or hardware; rule 14 sizes without hours; the internal address `george@zethro.pro` (decisions of the project owner, D10.9) |
 | 7 | 2026-11-02 | Sec. 5: the public address may appear, the personal one never (decision of the project owner, D10.10) |
 | 8 | 2026-11-04 | Rule 16, the code rules (decision of the project owner) |
+| 9 | 2026-11-04 | Rule 15: the copyright holder's name is not a private person (decision of the project owner) |

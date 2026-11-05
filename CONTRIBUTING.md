@@ -32,7 +32,8 @@ The code rules are rule 16 of `docs/PROCESS.md`. In short, the diff is the small
 meets the rule. Every input is validated before use. Programs run by argument vector, never by
 a shell. Files are under four hundred lines, functions under sixty, and lines under one hundred
 columns. Own code starts with the SPDX line of Apache-2.0 and the copyright line, which
-`zig build lint` checks.
+`zig build lint` checks. The copyright holder's name in `NOTICE` and copyright lines is not a
+private name.
 
 ## Commits
 

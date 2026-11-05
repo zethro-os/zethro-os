@@ -96,6 +96,37 @@ pub fn screensValues(
     };
 }
 
+/// One preseed of an edition: its test values, its file name's suffix, the common text it
+/// starts from.
+pub const Variant = struct { tv: ?imagefiles.Test, suffix: []const u8, base: []const u8 };
+
+/// IN-06: a test image's own edition also has the test preseed and, for the screenshot and
+/// custom cells, the screens and custom screens preseeds (MX-16), for the keep cells the
+/// driven one (MX-20), and for the language cells the language preseed (MX-21). `bases.free`
+/// is the common text without partman's answers (H-40).
+pub fn addVariants(
+    arena: std.mem.Allocator,
+    io: Io,
+    root: Io.Dir,
+    out: *std.ArrayList(Variant),
+    tv: imagefiles.Test,
+    bases: struct { common: []const u8, free: []const u8 },
+) !void {
+    const common = bases.common;
+    const screens = try screensValues(arena, io, root, tv);
+    var custom = screens;
+    custom.custom = true;
+    var driven = tv;
+    driven.driven = true;
+    try out.appendSlice(arena, &.{
+        .{ .tv = tv, .suffix = "-test", .base = common },
+        .{ .tv = screens, .suffix = "-screens", .base = common },
+        .{ .tv = custom, .suffix = "-custom-screens", .base = bases.free },
+        .{ .tv = driven, .suffix = "-custom-test", .base = bases.free },
+        .{ .tv = try languageValues(arena, tv), .suffix = "-language", .base = common },
+    });
+}
+
 const locale_line = "d-i debian-installer/locale string en_US.UTF-8\n";
 
 /// IN-06, 09-testing MX-21: the language preseed's values, the test values without the locale,

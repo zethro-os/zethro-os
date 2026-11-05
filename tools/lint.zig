@@ -200,9 +200,6 @@ const printable = blk: {
     break :blk set;
 };
 
-/// CS-02: the hosts of docs/PROCESS.md sec. 4 and their account's home; a guest path is not one.
-pub const private_names = [_][]const u8{ "/ho" ++ "me/zethro", "Or" ++ "bi", "Fu" ++ "ry" };
-
 pub fn checkPatterns(
     r: *Report,
     path: []const u8,

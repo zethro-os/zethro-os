@@ -9,7 +9,8 @@
 //! a fixed pattern and then zeros, so the disk stays sparse; the EFI system partition is a
 //! FAT32 file system made by `mkfs.vfat` with a fixed volume id. The install makes an EFI
 //! system partition of its own in the gap and never reuses the existing one (decision of the
-//! project owner, D10.17), so all four are checked by the SHA-256 of their whole content.
+//! project owner, D10.17), so all four are checked by the SHA-256 of their whole content, and
+//! their table entries byte for byte, in both copies of the table (D10.20).
 //!
 //! Invariants: every argument vector is constant but the paths of the cell's own directories
 //! (SC-02); nothing is read or written outside the cell's run directory and output directory.
@@ -69,8 +70,8 @@ pub fn gap() struct { first: u64, last: u64 } {
     return .{ .first = fixed[2].last + 1, .last = fixed[3].first - 1 };
 }
 
-const header_sectors = 34;
-const entry_size = 128;
+pub const header_sectors = 34;
+pub const entry_size = 128;
 const max_entries = 128;
 
 fn put(comptime T: type, buf: []u8, at: usize, v: T) void {
@@ -197,6 +198,15 @@ pub fn judge(
     return null;
 }
 
+/// The number of the first of the four whose entry differs; each table from its first entry.
+pub fn changedEntry(was: []const u8, now: []const u8) ?usize {
+    for (0..fixed.len) |i| {
+        const at = i * entry_size;
+        if (!std.mem.eql(u8, was[at..][0..entry_size], now[at..][0..entry_size])) return i + 1;
+    }
+    return null;
+}
+
 fn pattern(buf: []u8, seed: u8) void {
     var prng: std.Random.DefaultPrng = .init(@as(u64, 0x5A17_0000) + seed);
     prng.random().bytes(buf);
@@ -315,18 +325,7 @@ pub fn verify(
     const before_path = try std.fmt.allocPrint(arena, "{s}/{s}", .{ dir, before_name });
     const before_text = cwd.readFileAlloc(io, before_path, arena, .limited(4096)) catch
         return "before.txt is missing";
-    var before_sha: [4][32]u8 = undefined;
-    var lines = std.mem.splitScalar(u8, std.mem.trim(u8, before_text, "\n"), '\n');
-    var i: usize = 0;
-    while (lines.next()) |line| : (i += 1) {
-        if (i == 4) return "before.txt has too many lines";
-        var f = std.mem.tokenizeScalar(u8, line, ' ');
-        _ = f.next();
-        _ = f.next();
-        _ = f.next();
-        const hex = f.next() orelse return "before.txt is malformed";
-        _ = std.fmt.hexToBytes(&before_sha[i], hex) catch return "before.txt is malformed";
-    }
+    const before_sha = beforeDigests(before_text) orelse return "before.txt is malformed";
     var after_sha: [4][32]u8 = @splat(@splat(0));
     for (fixed, 0..) |_, k| {
         if (k >= after.len) break;
@@ -339,11 +338,52 @@ pub fn verify(
     for (after, 1..) |e, n| {
         try out.print(arena, "{d} {d} {d} {s}\n", .{ n, e.first, e.last, kindName(e.kind) });
     }
+    const entries = try checkEntries(arena, io, raw, tables[sector..], &out);
     cwd.writeFile(io, .{ .sub_path = report, .data = out.items }) catch {};
+    if (entries) |why| return why;
     if (try judge(arena, after, after_sha, before_sha)) |why| return why;
     try w.print("layout: the four existing partitions are as they were\n", .{});
+    try w.print("layout: their four table entries are byte equal, both copies\n", .{});
     try w.print("layout: {d} new partitions in the free space\n", .{after.len - fixed.len});
     try w.print("layout: one new EFI system partition of its own\n", .{});
+    return null;
+}
+
+/// The digests of before.txt, one line per partition, or null on a malformed file.
+fn beforeDigests(text: []const u8) ?[4][32]u8 {
+    var out: [4][32]u8 = undefined;
+    var lines = std.mem.splitScalar(u8, std.mem.trim(u8, text, "\n"), '\n');
+    for (&out) |*sha| {
+        var f = std.mem.tokenizeScalar(u8, lines.next() orelse return null, ' ');
+        for (0..3) |_| _ = f.next();
+        _ = std.fmt.hexToBytes(sha, f.next() orelse return null) catch return null;
+    }
+    return if (lines.next() == null) out else null;
+}
+
+/// The four table entries against those written, both copies; `now`, the primary's, dumped.
+fn checkEntries(
+    arena: std.mem.Allocator,
+    io: Io,
+    raw: Io.File,
+    now: []const u8,
+    out: *std.ArrayList(u8),
+) !?[]const u8 {
+    var head: [header_sectors * sector]u8 = undefined;
+    primary(&head, &fixed);
+    const was = head[2 * sector ..];
+    for (0..fixed.len) |i| {
+        const row = i * entry_size;
+        try out.print(arena, "entry {d} before {x}\nentry {d} after  {x}\n", .{
+            i + 1, was[row..][0..entry_size], i + 1, now[row..][0..entry_size],
+        });
+    }
+    const named = "the table entry of partition {d} was changed";
+    if (changedEntry(was, now)) |n| return try std.fmt.allocPrint(arena, named, .{n});
+    backup(&head, &fixed);
+    var copy: [33 * sector]u8 = @splat(0);
+    _ = try raw.readPositionalAll(io, &copy, (total - 33) * sector);
+    if (changedEntry(&head, &copy)) |n| return try std.fmt.allocPrint(arena, named, .{n});
     return null;
 }
 

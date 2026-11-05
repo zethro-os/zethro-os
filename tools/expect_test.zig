@@ -17,7 +17,7 @@ const max_file_bytes = mod.max_file_bytes;
 const max_text = mod.max_text;
 const parse = mod.parse;
 const expand = mod.expand;
-const unlocksDue = mod.unlocksDue;
+const answersDue = mod.answersDue;
 
 const testing = std.testing;
 
@@ -151,7 +151,7 @@ test "reboot: a second console phase with its own allows; forbids for the whole 
     const b = s.phases[1].reboot;
     try testing.expectEqual(@as(usize, 3), b.console.len);
     try testing.expectEqualStrings("Please unlock", b.console[0]);
-    try testing.expectEqual(@as(usize, 1), b.unlocks.len);
+    try testing.expectEqual(@as(usize, 1), b.answers.len);
     try testing.expectEqualStrings("second only", b.allows[0]);
     try testing.expectEqual(@as(usize, 1), s.allows.len);
     try testing.expectEqualStrings("FAIL", s.forbids[0]);
@@ -278,7 +278,10 @@ test "unlock is a console expectation that types the passphrase (09-testing sec.
     defer s.deinit(testing.allocator);
     try testing.expectEqual(@as(usize, 5), s.console.len);
     try testing.expectEqualStrings("Please unlock disk", s.console[1]);
-    try testing.expectEqualSlices(usize, &.{ 1, 3 }, s.unlocks);
+    try testing.expectEqual(@as(usize, 2), s.answers.len);
+    try testing.expectEqual(@as(usize, 1), s.answers[0].at);
+    try testing.expectEqual(@as(usize, 3), s.answers[1].at);
+    try testing.expect(s.answers[0].reply == null);
     try testing.expect(s.hasUnlock());
     const plain = try parseOk("end login:\n");
     defer plain.deinit(testing.allocator);
@@ -287,14 +290,37 @@ test "unlock is a console expectation that types the passphrase (09-testing sec.
     try expectParseError(error.BadText, 1, "unlock\n");
 }
 
-test "unlocksDue: one passphrase for each unlock line met and not yet answered" {
-    const unlocks = [_]usize{ 1, 3 };
-    try testing.expectEqual(@as(usize, 0), unlocksDue(&unlocks, 1, 0));
-    try testing.expectEqual(@as(usize, 1), unlocksDue(&unlocks, 2, 0));
-    try testing.expectEqual(@as(usize, 0), unlocksDue(&unlocks, 3, 1));
-    try testing.expectEqual(@as(usize, 1), unlocksDue(&unlocks, 4, 1));
-    try testing.expectEqual(@as(usize, 2), unlocksDue(&unlocks, 5, 0));
-    try testing.expectEqual(@as(usize, 0), unlocksDue(&unlocks, 5, 2));
+test "answersDue: one input for each console line met and not yet answered" {
+    const answers = [_]mod.Answer{ .{ .at = 1 }, .{ .at = 3, .reply = "2" } };
+    try testing.expectEqual(@as(usize, 0), answersDue(&answers, 1, 0));
+    try testing.expectEqual(@as(usize, 1), answersDue(&answers, 2, 0));
+    try testing.expectEqual(@as(usize, 0), answersDue(&answers, 3, 1));
+    try testing.expectEqual(@as(usize, 1), answersDue(&answers, 4, 1));
+    try testing.expectEqual(@as(usize, 2), answersDue(&answers, 5, 0));
+    try testing.expectEqual(@as(usize, 0), answersDue(&answers, 5, 2));
+}
+
+test "parse: an answer waits for its prompt and carries its reply (MX-20)" {
+    var line: usize = 0;
+    const text = "end menu\nfollow\nexpect Disks\nanswer Prompt: => 14\n" ++
+        "answer Continue =>\nunlock passphrase:\nend login:\n";
+    const s = try mod.parse(testing.allocator, text, &line);
+    defer s.deinit(testing.allocator);
+    const b = s.phases[0].reboot;
+    try testing.expectEqualStrings("Prompt:", b.console[1]);
+    try testing.expectEqual(@as(usize, 3), b.answers.len);
+    try testing.expectEqualStrings("14", b.answers[0].reply.?);
+    try testing.expectEqualStrings("", b.answers[1].reply.?);
+    try testing.expect(b.answers[2].reply == null);
+    try testing.expect(s.hasUnlock());
+}
+
+test "parse refuses an answer without its mark or with a control byte" {
+    var line: usize = 0;
+    const a = testing.allocator;
+    try testing.expectError(error.BadText, mod.parse(a, "answer Prompt 14\n", &line));
+    try testing.expectError(error.BadText, mod.parse(a, "answer P => \x01\n", &line));
+    try testing.expectError(error.BadText, mod.parse(a, "answer  => 1\n", &line));
 }
 
 test "withVersion: @VERSION@ stands for the release (09-testing sec. 3, 08 RL-10)" {

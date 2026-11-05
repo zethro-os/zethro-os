@@ -5,8 +5,8 @@
 # free space of the units, never over or into a partition that exists: a new EFI system
 # partition or the BIOS boot partition, and /boot of IN-01, outside the
 # encrypted volume; then one partition for encryption, the rest of the free space, which
-# prepare.sh readies and cryptroot.sh opens, with the passphrase asked before anything was
-# written, and in which it makes the swap and /. tools/partman_custom_test.zig tests it,
+# prepare.sh readies and cryptroot.sh opens, the passphrase asked when it is, and
+# in which it makes the swap and /. tools/partman_custom_test.zig tests it,
 # 20 GiB to 8 TiB.
 
 zethro-custom-crypto ::

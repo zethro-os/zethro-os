@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 George Vasilache <george@zethro.pro>
 # The passphrase of question 4 (03-installer IN-21, IN-22; STANDARD LG-02), run by
-# questions.sh after question 5, in the custom entries too (IN-18): asked and checked as
+# questions.sh after question 5, the plain entries alone: asked and checked as
 # partman-crypto does (blockdev-keygen of partman-crypto 134), then left answered and seen, so
 # partman-crypto takes it unasked; 30 on `Go Back`. Never echoed or logged (ST-06).
 # Not `set -u`: the debconf shell library reads variables it may not have set.

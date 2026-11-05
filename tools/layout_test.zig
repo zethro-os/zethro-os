@@ -75,6 +75,22 @@ fn rest() [2]layout.Entry {
     };
 }
 
+test "MX-20: a change in any field of an entry is named, the type, the bounds, the attributes" {
+    var was: [layout.header_sectors * layout.sector]u8 = undefined;
+    layout.primary(&was, &layout.fixed);
+    const entries = was[2 * layout.sector ..];
+    var now = was;
+    const copy = now[2 * layout.sector ..];
+    try testing.expect(layout.changedEntry(entries, copy) == null);
+    // Attribute bytes of entry 2, past the type, GUID and bounds.
+    copy[layout.entry_size + 48] = 1;
+    try testing.expectEqual(@as(?usize, 2), layout.changedEntry(entries, copy));
+    copy[layout.entry_size + 48] = 0;
+    // The last byte of the name of entry 4.
+    copy[4 * layout.entry_size - 1] = 1;
+    try testing.expectEqual(@as(?usize, 4), layout.changedEntry(entries, copy));
+}
+
 test "IN-18: the verdict passes: the four as they were, one new EFI system partition and the rest" {
     const all = layout.fixed ++ [_]layout.Entry{ newEsp(), rest()[0], rest()[1] };
     try testing.expectEqual(@as(layout.Verdict, null), try verdict(&all, null));

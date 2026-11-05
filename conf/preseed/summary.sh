@@ -3,9 +3,9 @@
 # Copyright 2026 George Vasilache <george@zethro.pro>
 # The summary of 03-installer IN-18 (STANDARD LG-02), copied by custom.sh as
 # check.d/03zethro_summary: when partitioning finishes and before partman writes, every
-# partition to be created, one line each, the existing ones as untouched, and the sentence
-# that no existing partition is changed. A partition is new when its device is not yet below
-# /sys/block. `Go Back` to the menu is the answer no, an exit of 1.
+# partition to be created, the existing ones as untouched, and the sentence that no existing
+# partition is changed; new means not yet below /sys/block. `Go Back` is the answer no, an exit
+# of 1. With a partition on the disk being formatted, by hand, the sentence would not hold.
 # Not `set -u`: partman's shell libraries read variables they may not have set.
 # shellcheck source=/dev/null # partman's library, not on the build machine
 . /lib/partman/lib/base.sh
@@ -31,6 +31,7 @@ for dev in "$DEVICES"/*; do
 		use=$(cat "$id/mountpoint" 2>/dev/null)
 		[ -n "$use" ] || use=$(cat "$id/method" 2>/dev/null)
 		if [ -d "/sys/block/$unit/$part" ]; then
+			[ ! -f "$id/format" ] || exit 0
 			kept="$kept$path, $((size / 1000000)) MB\n"
 		else
 			list="$list$path, $((size / 1000000)) MB, $use\n"
@@ -39,7 +40,6 @@ for dev in "$DEVICES"/*; do
 done
 [ -n "$list" ] || exit 0
 logger -t zethro-summary "to be created: $list; untouched: $kept"
-[ ! -f /tmp/zethro-unattended ] || exit 0
 db_subst zethro/custom-summary LIST "$list"
 db_subst zethro/custom-summary KEPT "$kept"
 db_fset zethro/custom-summary seen false

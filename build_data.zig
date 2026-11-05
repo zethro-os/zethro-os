@@ -28,6 +28,7 @@ pub const files = [_][2][]const u8{
     .{ "zethro_templates", "conf/preseed/zethro.templates" },
     // 03-installer IN-06, IN-15: the overlays and the scripts of the boot device, tested.
     .{ "preseed_test", "conf/preseed/test.cfg" },
+    .{ "preseed_common", "conf/preseed/zethro.cfg" },
     .{ "preseed_screens", "conf/preseed/screens.cfg" },
     .{ "preseed_encrypt", "conf/preseed/encrypt.sh" },
     .{ "preseed_bootdev", "conf/preseed/bootdev.sh" },

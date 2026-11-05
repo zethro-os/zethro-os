@@ -1,0 +1,7 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 George Vasilache <george@zethro.pro>
+# 03-installer IN-18: the passphrase at the encrypted volumes step, never before.
+unlock Encryption passphrase:
+unlock Re-enter passphrase to verify:
+# partman-auto-lvm asks how much of the volume group; its default is all of it.
+answer Amount of volume group to use for guided partitioning: =>

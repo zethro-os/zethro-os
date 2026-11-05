@@ -1,6 +1,6 @@
 # Zethro OS Execution Plan
 
-Revision 78, 2026-11-04. Location: `docs/execution_plan.md`.
+Revision 81, 2026-11-05. Location: `docs/execution_plan.md`.
 
 The order in which Zethro OS is built and how each piece is checked and accepted. The
 working rules, the secure coding checklist and the test method are those of the Zethro
@@ -45,16 +45,17 @@ kernel project, kept as they are; this document restates what the distribution n
 | D10.8 | 1.0.1 | Authorship: the copyright line, the manual pages' authors, the addresses; the custom partitioning entry's name | S | `accepted` |
 | D10.9 | 1.0.1 | The documents on the system: `zethro-doc`, a copyright file in every package; the favicon; neutral host names | S | `accepted` |
 | D10.10 | 1.0.2 | Installer entries: four entries; the disk question with model, bus and size; the custom partitioning entries; the titles; the disk label | M | `accepted` |
-| D10.11 | 1.0.2 | The doctor reports pending packages; a newly listed Zethro package installed | S | `review` |
-| D10.12 | 1.0.2 | The test host's findings: the boot order, the first boot's greeter and console, the doctor's time and memory, the panel, `Go Back` | L | `review` |
-| D10.13 | 1.0.2 | `zethro-verify`: a dependency-free verifier of a release, a package of its own, run by `release-verify` | S | `review` |
-| D10.14 | 1.0.2 | The verifier published beside the images, covered by the release signature | S | `in progress` |
-| D10.15 | 1.0.2 | apt upgrade from a real 1.0.1 to the current tree, proven in the matrix | S | `in progress` |
-| D10.16 | 1.0.2 | The test host's findings H-26 to H-29 and the menu icon: the icon, Blueman's mechanism, a quiet first boot, one updater | S | `review` |
-| D10.17 | 1.0.2 | The custom partitioning entries install into free space only; one image, its own entries; the country list | M | `in progress` |
-| D10.18 | 1.0.2 | The country screen on English, a regression of D10.17; the language cells | S | `in progress` |
-| D10.19 | 1.0.2 | Support intake: issue forms, `SUPPORT.md`, `SECURITY.md`, contributing and conduct documents, the stale-issue workflow; text only | S | `in progress` |
-| KRNL-5820 | 1.0.2 | Intermittent audit result on KRNL-5820 in two desktop cells, cause unknown | - | `planned` |
+| D10.11 | 1.0.2 | The doctor reports pending packages; a newly listed Zethro package installed | S | `accepted` |
+| D10.12 | 1.0.2 | The test host's findings: the boot order, the first boot's greeter and console, the doctor's time and memory, the panel, `Go Back` | L | `accepted` |
+| D10.13 | 1.0.2 | `zethro-verify`: a dependency-free verifier of a release, a package of its own, run by `release-verify` | S | `accepted` |
+| D10.14 | 1.0.2 | The verifier published beside the images, covered by the release signature | S | `accepted` |
+| D10.15 | 1.0.2 | apt upgrade from a real 1.0.1 to the current tree, proven in the matrix | S | `accepted` |
+| D10.16 | 1.0.2 | The test host's findings H-26 to H-29 and the menu icon: the icon, Blueman's mechanism, a quiet first boot, one updater | S | `accepted` |
+| D10.17 | 1.0.2 | The custom partitioning entries install into free space only; one image, its own entries; the country list | M | `accepted` |
+| D10.18 | 1.0.2 | The country screen on English, a regression of D10.17; the language cells | S | `accepted` |
+| D10.19 | 1.0.2 | Support intake: issue forms, `SUPPORT.md`, `SECURITY.md`, contributing and conduct documents, the stale-issue workflow; text only | S | `accepted` |
+| D10.20 | 1.0.2 | H-38 and H-40: the custom path is the partitioner, not a proposal, with no answer of partman preseeded; the keep cells driven, the hand cell; the lint's private names | S | `review` |
+| KRNL-5820 | 1.0.2 | Intermittent audit result on KRNL-5820 in the desktop cells: Lynis takes the last `* hard core` line in directory order, systemd's `10-coredump-debian.conf` (`infinity`) or `50-zethro-core.conf` (`0`), so an install scores 79 or 80 (`evidence/D10.20.md` sec. 5) | - | `planned` |
 | console-line | 1.0.2 | A doctor line lost on the console in the options cell, once, cause unknown (`evidence/D10.18.md` sec. 6) | - | `planned` |
 | D20.x | 2.0 | Live installer; Core preinstalled; kernel editions | - | `planned` |
 
@@ -476,7 +477,7 @@ Before D10.3, though numbered after it (decision of the project owner, 2026-10-3
 | 4 | The rehearsal from a fresh clone with the second local account `zsigner` holding the test key and signing as the owner does (RL-09; decision of the project owner, D10.3). |
 | 5 | At the tag `v1.0.0`, which the project owner creates: `zig build release` up to the request; then the owner's signatures, `release-adopt`, `publish` and `release-verify`. |
 | 6 | Every requirement of 1.0 verified, the hardware checklist's among them. |
-| 7 | The licence: `LICENSE` Apache-2.0, `NOTICE` naming the project owner as copyright holder, the SPDX line of every own file and its lint, `CONTRIBUTING.md` with the Developer Certificate of Origin, `docs/TRADEMARK.md`: the names and marks are the owner's and not licensed, with the uses permitted and refused (decision of the project owner, D10.3). |
+| 7 | The licence: `LICENSE` Apache-2.0, `NOTICE` naming the project owner as copyright holder, the SPDX line of every own file and its lint, `CONTRIBUTING.md` without the Developer Certificate of Origin, rule 15 of `docs/PROCESS.md` standing, `docs/TRADEMARK.md`: the names and marks are the owner's and not licensed, with the uses permitted and refused (decision of the project owner, D10.3). |
 | 8 | `docs/guides/host.md`: the build host from a bare Debian 13 to a working builder, from the administrator guide and what the build machine showed (decision of the project owner, D10.3). |
 
 | Evidence |
@@ -858,6 +859,29 @@ the project owner, 2026-11-04).
 | U: the lint over the tree |
 | I: the history search of task 4 |
 
+### D10.20 The custom path is the partitioner (1.0.2)
+
+Branched from `main`, after the plan's revision 79. Findings H-38 and H-40 of the test host
+(decisions of the project owner, 2026-11-04).
+
+| Field | Content |
+|---|---|
+| Read | PROCESS rules 15, 16; 03 sec. 1, sec. 2, IN-06, IN-10, IN-18, IN-21; 09 sec. 2, sec. 3, MX-11, MX-16, MX-20 |
+| Files | PROCESS, 03, 09, the plan, `CONTRIBUTING.md`, `docs/guides/install.md`, `tests/hardware.md`, `tests/matrix/README.md`; `conf/preseed/` (`custom.sh`, `disk.sh`, `questions.sh`, `passphrase.sh`, `encrypt.sh`, `prepare.sh`, `summary.sh`, `cryptroot.sh`, `test.cfg`, `zethro.templates`, the crypto recipe); `tools/preseed_custom.zig`, `tools/question_audit.zig`, `tools/installer.zig`, `tools/imagefiles.zig`, `tools/image_build.zig`, `tools/image_test_values.zig`, `tools/image.zig`, `tools/expect.zig`, `tools/expect_phase.zig`, `tools/phases.zig`, `tools/runner.zig`, `tools/layout.zig`, `tools/cells.zig`, `tools/lint.zig`, `tools/lint_names.zig`, `tools/lint_repo.zig`, `tools/lint_zig.zig`, `tools/disks.zig`, `build_matrix.zig`, `build_data.zig` and their tests, without `tools/space.zig`; `tests/matrix/`; `evidence/D10.20.md` |
+| Closes | - |
+| Security | SC-01, SC-05, SC-08 |
+
+| # | Task |
+|---|---|
+| 1 | H-38: the six questions, then the partitioner with the disk as it is, nothing proposed, nothing written, no passphrase asked; its guided choice for the largest free space, the free space recipe of D10.17, and the by hand choices; a passphrase at the encrypted volumes step, the moment the table is first written; the install from `Finish partitioning`; the rule in 03 IN-18; PROCESS rule 15 gains the sentence on the copyright holder's name. |
+| 2 | H-40: the custom path preseeds no answer of the partitioner, no confirmation, no recipe choice, no passphrase; `Escape` and `Go Back` as in the plain installer. |
+| 3 | Cells: the two keep cells drive the partitioner, the guided recipe, the passphrase where it is asked; a new cell by hand, an EFI system partition, `/boot`, an encrypted volume with root and swap, manual reachable and no loop; in all three the four existing partitions keep their hashes and their table entries are byte equal before and after. |
+| 4 | The private name check in any letter case in every file kind it scans; `tools/installer_test.zig` without the private host name; the line in `CONTRIBUTING.md`. |
+
+| Evidence |
+|---|
+| T: unit tests; the quick matrix; the full matrix from a fresh clone with `-Drelease-key` |
+
 ### D20.x Release 2.0
 
 Live image with Calamares (R-INST-06), the Zethro Core preinstalled (R-RT-03), tuned
@@ -959,3 +983,7 @@ own plan exists.
 | 75 | 2026-11-04 | PROCESS rule 16, the code rules; the row KRNL-5820 for the intermittent audit result in two desktop cells, cause unknown (decisions of the project owner) |
 | 76 | 2026-11-04 | D10.18 opened: the country screen, a regression of D10.17, and the language cells (decisions of the project owner) |
 | 77 | 2026-11-04 | The row console-line for the doctor line lost on the console in the options cell (decision of the project owner) |
+| 78 | 2026-11-04 | D10.19 opened: support intake, text only (decision of the project owner) |
+| 79 | 2026-11-04 | D10.11 to D10.19 accepted; D10.3 closes with release 1.0.2, 1.0.1 being verified against its address (`evidence/release-1.0.1.md` sec. 6); D10.3 task 7 amended, no Developer Certificate of Origin; the seven decisions of `evidence/D10.19.md` sec. 6 settled, the second by that amendment; the copyright holder's name in `NOTICE` and the copyright lines is not a private person; KRNL-5820 and console-line stay planned (decisions of the project owner) |
+| 80 | 2026-11-04 | D10.20 opened: the custom path is the partitioner, H-38, H-40, the lint's private names (decisions of the project owner) |
+| 81 | 2026-11-05 | D10.20 `review`; the row KRNL-5820 gains its cause (`evidence/D10.20.md` sec. 5) |

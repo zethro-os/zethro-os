@@ -43,7 +43,7 @@ FireWire disk `firewire-sbp2` too, each in such a file.
 ## Core dumps
 
 `/etc/systemd/coredump.conf.d/zethro.conf` keeps none, `/etc/security/limits.d/50-zethro-core.conf`
-allows none. For one debugging session:
+and a line at the end of `/etc/security/limits.conf` allow none. For one debugging session:
 
 ```
 # /etc/systemd/coredump.conf.d/90-local.conf
@@ -53,7 +53,8 @@ ProcessSizeMax=2G
 ```
 
 and `ulimit -c unlimited` in the shell, after a line `*  hard  core  unlimited` in
-`/etc/security/limits.d/90-local-core.conf` and a new login.
+`/etc/security/limits.d/90-local-core.conf` and a new login. `zethro-doctor` then reports
+the limit as failed (R-SEC-11), until the file is gone.
 
 ## Mounts
 

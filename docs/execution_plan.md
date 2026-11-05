@@ -1,6 +1,6 @@
 # Zethro OS Execution Plan
 
-Revision 81, 2026-11-05. Location: `docs/execution_plan.md`.
+Revision 82, 2026-11-05. Location: `docs/execution_plan.md`.
 
 The order in which Zethro OS is built and how each piece is checked and accepted. The
 working rules, the secure coding checklist and the test method are those of the Zethro
@@ -55,7 +55,7 @@ kernel project, kept as they are; this document restates what the distribution n
 | D10.18 | 1.0.2 | The country screen on English, a regression of D10.17; the language cells | S | `accepted` |
 | D10.19 | 1.0.2 | Support intake: issue forms, `SUPPORT.md`, `SECURITY.md`, contributing and conduct documents, the stale-issue workflow; text only | S | `accepted` |
 | D10.20 | 1.0.2 | H-38 and H-40: the custom path is the partitioner, not a proposal, with no answer of partman preseeded; the keep cells driven, the hand cell; the lint's private names | S | `review` |
-| KRNL-5820 | 1.0.2 | Intermittent audit result on KRNL-5820 in the desktop cells: Lynis takes the last `* hard core` line in directory order, systemd's `10-coredump-debian.conf` (`infinity`) or `50-zethro-core.conf` (`0`), so an install scores 79 or 80 (`evidence/D10.20.md` sec. 5) | - | `planned` |
+| D10.21 | 1.0.2 | KRNL-5820: the core limit in `limits.conf`, an audit result that does not follow directory order; the doctor reads the limit from a login shell | S | `review` |
 | console-line | 1.0.2 | A doctor line lost on the console in the options cell, once, cause unknown (`evidence/D10.18.md` sec. 6) | - | `planned` |
 | D20.x | 2.0 | Live installer; Core preinstalled; kernel editions | - | `planned` |
 
@@ -882,6 +882,28 @@ Branched from `main`, after the plan's revision 79. Findings H-38 and H-40 of th
 |---|
 | T: unit tests; the quick matrix; the full matrix from a fresh clone with `-Drelease-key` |
 
+### D10.21 The core limit (1.0.2)
+
+Branched from `main` at revision 81. Closes the row KRNL-5820 (`evidence/D10.20.md` sec. 5;
+decision of the project owner).
+
+| Field | Content |
+|---|---|
+| Read | PROCESS rule 16; STANDARD CF-03, CF-04; 03 ST-14; 07 sec. 4, HD-02, HD-19 |
+| Files | REQUIREMENTS, STANDARD, 03, 07, the plan, `docs/guides/admin.md`; `tools/setup/steps/hardening.zig`, `tools/doctor/checks/hardening.zig`, `tools/doctor/table.zig`, `tools/doctor.zig`; `evidence/D10.21.md` |
+| Closes | R-SEC-11 |
+| Security | SC-01, SC-05, SC-08 |
+
+| # | Task |
+|---|---|
+| 1 | The step `hardening` appends the core limit line to `/etc/security/limits.conf`, keeps its drop-in, and the drop-in sorts after the files the packages ship (HD-19). |
+| 2 | The doctor checks the hard core limit of a login shell, R-SEC-11. One test on the step, one on the check. |
+| 3 | The audit scores per cell recorded. |
+
+| Evidence |
+|---|
+| T: unit tests; the quick matrix; the full matrix from a fresh clone with `-Drelease-key` |
+
 ### D20.x Release 2.0
 
 Live image with Calamares (R-INST-06), the Zethro Core preinstalled (R-RT-03), tuned
@@ -897,7 +919,7 @@ own plan exists.
 | DESK | 01: D03.1; 02: D03.2; 03: D03.1; 04: D03.1; 05: D03.2; 06: D08.2 |
 | TOOL | 01: D02.2; 02: D04.1; 03: D04.1; 04: D04.1; 05: D04.1 |
 | NET | 01: D02.1; 02: D02.2; 03: D02.1; 04: D02.1; 05: D02.1 |
-| SEC | 01: D02.2; 02: D05.1; 03: D02.2; 04: D05.1; 05: D02.2; 06: D05.1; 07: D08.2; 08: D07.2; 09: D01.1; 10: D10.1 |
+| SEC | 01: D02.2; 02: D05.1; 03: D02.2; 04: D05.1; 05: D02.2; 06: D05.1; 07: D08.2; 08: D07.2; 09: D01.1; 10: D10.1; 11: D10.21 |
 | PIPE | 01: D01.2; 02: D07.1; 03: D01.2; 04: D07.1; 05: D07.2; 06: D10.2; 07: D09.1 |
 | DOC | 01: D01.1; 02: baseline; 03: D09.1; 04: D01.1 |
 | RT | 01: D10.1; 02: D20.x; 03: D20.x |
@@ -987,3 +1009,4 @@ own plan exists.
 | 79 | 2026-11-04 | D10.11 to D10.19 accepted; D10.3 closes with release 1.0.2, 1.0.1 being verified against its address (`evidence/release-1.0.1.md` sec. 6); D10.3 task 7 amended, no Developer Certificate of Origin; the seven decisions of `evidence/D10.19.md` sec. 6 settled, the second by that amendment; the copyright holder's name in `NOTICE` and the copyright lines is not a private person; KRNL-5820 and console-line stay planned (decisions of the project owner) |
 | 80 | 2026-11-04 | D10.20 opened: the custom path is the partitioner, H-38, H-40, the lint's private names (decisions of the project owner) |
 | 81 | 2026-11-05 | D10.20 `review`; the row KRNL-5820 gains its cause (`evidence/D10.20.md` sec. 5) |
+| 82 | 2026-11-05 | D10.21 opened: the row KRNL-5820 becomes an increment, the core limit, R-SEC-11 (decision of the project owner) |

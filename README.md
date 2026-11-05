@@ -36,6 +36,7 @@ published with signatures by the pipeline.
 | `docs/execution_plan.md` | Increments with tasks, evidence and the requirements each closes |
 | `docs/STANDARD.md` | Standard for scripts, configuration and Zig tools |
 | `docs/BUILD.md` | Building and testing on the build machine |
+| `docs/RELEASE-NOTES-1.0.md` | Release 1.0: what it is, what changed in 1.0.1 and 1.0.2, its limits, checking a download |
 | `docs/guides/` | The install, user and administrator guides |
 | `SECURITY.md` | Supported releases, reporting a weakness, checking a download |
 | `CONTRIBUTING.md` | Change workflow |

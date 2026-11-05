@@ -91,6 +91,7 @@ pub const checks = [_]struct { []const u8, Check }{
     .{ "R-PIPE-04", archive.keyring },
     .{ "R-SEC-08", archive.signed },
     .{ "R-SEC-10", options.options },
+    .{ "R-SEC-11", hardening.coreLimit },
     .{ "R-RT-01", core.core },
 };
 

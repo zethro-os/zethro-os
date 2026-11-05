@@ -102,6 +102,21 @@ pub fn settings(c: *step.Ctx, r: *Report) !void {
     try secureBoot(c, r);
 }
 
+const core_limit = [_][]const u8{
+    "runuser", "-u", "nobody", "--", "/usr/bin/prlimit", "--core", "--output=HARD", "--noheadings",
+};
+
+/// R-SEC-11, HD-19: the hard core limit a login gets. `nobody`, as `*` in a limits file never
+/// applies to root; `runuser -u`, as its PAM session runs `pam_limits` with no systemd user
+/// manager; `prlimit`, as `ulimit` would need a shell (ZT-03).
+pub fn coreLimit(c: *step.Ctx, r: *Report) !void {
+    const id = "R-SEC-11";
+    const out = try c.run(&core_limit);
+    if (out.ok and std.mem.eql(u8, std.mem.trim(u8, out.stdout, " \n"), "0"))
+        return r.add(.ok, id, "the hard core limit of a login is 0", .{});
+    try r.add(.fail, id, "the hard core limit of a login is not 0", .{});
+}
+
 /// LY-07, HD-18: no Blueman unit is enabled at boot, and on the desktop the mechanism is
 /// disabled rather than masked, so the bus activation of the Bluetooth settings still works.
 fn blueman(c: *step.Ctx, r: *Report) !void {
@@ -346,10 +361,10 @@ test "R-SEC-04: sysstat's timer disabled, as the guide relaxes it, fails" {
     try testing.expectEqual(@as(usize, 1), r.count(.fail));
 }
 
-test "R-SEC-11: the hard core limit of a login shell, zero passes, anything else fails" {
+test "R-SEC-11: the hard core limit of a login, zero passes, anything else fails" {
     var t = try fake.Root.init();
     defer t.deinit();
-    const cmd = "runuser -u nobody -- /bin/sh -l -c ulimit -Hc";
+    const cmd = "runuser -u nobody -- /usr/bin/prlimit --core --output=HARD --noheadings";
     try t.fake.answer(cmd, "0\n");
     var r = report(t);
     try coreLimit(&t.ctx, &r);
@@ -357,7 +372,7 @@ test "R-SEC-11: the hard core limit of a login shell, zero passes, anything else
     try t.fake.answer(cmd, "unlimited\n");
     var f = report(t);
     try coreLimit(&t.ctx, &f);
-    try testing.expect(f.has(.fail, "the hard core limit of a login shell is not 0"));
+    try testing.expect(f.has(.fail, "the hard core limit of a login is not 0"));
     try t.fake.refuse(cmd, "runuser: failed");
     var e = report(t);
     try coreLimit(&t.ctx, &e);

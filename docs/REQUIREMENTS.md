@@ -149,7 +149,7 @@ order it is built is in `docs/execution_plan.md`.
 | R-SEC-08 | Images, packages and the repository index are signed; `zethro-update` and apt verify before install. | M | 0.7 | S-08 | T ||| D |
 | R-SEC-09 | Own code follows the secure coding checklist SC-01 to SC-13 of `docs/execution_plan.md`; every script validates its inputs and never builds a command from unvalidated text. | M | 0.1 | S-11 | I | D |
 | R-SEC-10 | Optional at install: USBGuard, auditd with a baseline rule set, and a stricter profile (no SSH, no outbound except updates) for the server edition. | S | 1.0 | S-08 | T | D |
-| R-SEC-11 | The hard core limit of a login shell is zero on a fresh install; `zethro-doctor` reads it from such a shell. | M | 1.0.2 | S-08 | T | D |
+| R-SEC-11 | The hard core limit of a login shell is zero on a fresh install; `zethro-doctor` reads it from a login's PAM session. | M | 1.0.2 | S-08 | T | D |
 
 ### 4.7 PIPE: pipeline and updates
 

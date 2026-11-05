@@ -245,3 +245,38 @@ through `zethro-doc`, so the corrected path here is `/usr/share/doc/zethro/spec`
 | `os.html` | `sqv`, `SHA256SUMS.sign`, `zethro-release.asc` | `gpgv`, `SHA256SUMS.sig`, `zethro-archive-keyring.pgp` |
 | `os.html`, `config.html` | Eleven chapters | Nine files in `docs/spec` |
 | `index.html` | The `zethro why` sample answers with 07-security | The SSH file is rule SS-01 of 06-network |
+
+## 11. The pack, built
+
+The pack is `/store/zethro/release/web-assets/zethro-www-v1.2.zip`, SHA-256
+`9d5ed7ebc79d24ffa544656bd1411a8883d48469776eea1eb6371eb46a76cde1`, 20 files under `www/`.
+Nothing is deployed; the deploy is the project owner's.
+
+Applied: sections 1 to 8 and 10 as approved, with the owner's changes. The index sample's
+answer line is copied from a matrix run: the cell `uefi-server-2g-encrypted-dhcp-fresh`, the
+log at line 812, the command `zethro why /etc/ssh/sshd_config.d/10-zethro.conf` over SSH:
+
+```
+/etc/ssh/sshd_config.d/10-zethro.conf: written by zethro-setup 1.0.1, rule SS-01
+```
+
+The pages are the live site's ten pages, plus `anatomy.html`, which the live site serves
+and the approval did not list. `404.html` is the live 404 page. Each page's head carries
+`favicon.ico` and the Open Graph image `og-image.png`, from the web-assets directory.
+
+Builder decisions, owner to confirm:
+
+| # | Decision | Reason |
+|---|---|---|
+| 1 | The matrix has no check for `zethro why`. The run used a scratch clone of this branch with one check added to the runner and one line in the cell's expectation. Nothing of it is committed | A committed check is a test change and an increment of its own |
+| 2 | The answer line keeps its colon, as verbatim output | Rule 3 covers prose; the sample's other lines are output too |
+| 3 | The answer says 1.0.1, the version the tree carries | The tree has no 1.0.2 build number yet |
+| 4 | Semicolons on the two touched lines of the Server and Hardened cards became commas | Rule 3 applies to every touched line |
+| 5 | `sitemap.xml` gives `support.html` the date 2026-11-05 | No date was approved |
+| 6 | `og:image` uses the absolute address of the image | Scrapers do not resolve a relative one |
+| 7 | `style.css` and `mark.svg` come from the live site; the repository's generator builds different files | The pages need the live stylesheet |
+| 8 | The base image is the pinned netinst 13.7.0 from the fetch cache; the DVD in `/store` fails its pin | Checksum mismatch on the DVD |
+| 9 | The working-tree lint reads the ignored file `.claude/settings.local.json` and fails on it. The lint in a fresh clone of this branch passes | The file is the builder's local setting, not part of the tree |
+| 10 | `www/` is not committed; the lint would reject the pages | The pages are not Zethro source files |
+
+The diff of this increment is the evidence file alone.

@@ -1,6 +1,6 @@
 # Zethro OS Execution Plan
 
-Revision 82, 2026-11-05. Location: `docs/execution_plan.md`.
+Revision 83, 2026-11-05. Location: `docs/execution_plan.md`.
 
 The order in which Zethro OS is built and how each piece is checked and accepted. The
 working rules, the secure coding checklist and the test method are those of the Zethro
@@ -54,8 +54,8 @@ kernel project, kept as they are; this document restates what the distribution n
 | D10.17 | 1.0.2 | The custom partitioning entries install into free space only; one image, its own entries; the country list | M | `accepted` |
 | D10.18 | 1.0.2 | The country screen on English, a regression of D10.17; the language cells | S | `accepted` |
 | D10.19 | 1.0.2 | Support intake: issue forms, `SUPPORT.md`, `SECURITY.md`, contributing and conduct documents, the stale-issue workflow; text only | S | `accepted` |
-| D10.20 | 1.0.2 | H-38 and H-40: the custom path is the partitioner, not a proposal, with no answer of partman preseeded; the keep cells driven, the hand cell; the lint's private names | S | `review` |
-| D10.21 | 1.0.2 | KRNL-5820: the core limit in `limits.conf`, an audit result that does not follow directory order; the doctor reads the limit from a login shell | S | `review` |
+| D10.20 | 1.0.2 | H-38 and H-40: the custom path is the partitioner, not a proposal, with no answer of partman preseeded; the keep cells driven, the hand cell; the lint's private names | S | `accepted` |
+| D10.21 | 1.0.2 | KRNL-5820: the core limit in `limits.conf`, an audit result that does not follow directory order; the doctor reads the limit from a login shell | S | `accepted` |
 | console-line | 1.0.2 | A doctor line lost on the console in the options cell, once, cause unknown (`evidence/D10.18.md` sec. 6) | - | `planned` |
 | D20.x | 2.0 | Live installer; Core preinstalled; kernel editions | - | `planned` |
 
@@ -1010,3 +1010,4 @@ own plan exists.
 | 80 | 2026-11-04 | D10.20 opened: the custom path is the partitioner, H-38, H-40, the lint's private names (decisions of the project owner) |
 | 81 | 2026-11-05 | D10.20 `review`; the row KRNL-5820 gains its cause (`evidence/D10.20.md` sec. 5) |
 | 82 | 2026-11-05 | D10.21 opened: the row KRNL-5820 becomes an increment, the core limit, R-SEC-11 (decision of the project owner) |
+| 83 | 2026-11-05 | D10.20 and D10.21 `accepted` (decision of the project owner) |

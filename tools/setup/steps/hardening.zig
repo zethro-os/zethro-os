@@ -349,3 +349,22 @@ test "LY-07: Blueman's mechanism is disabled at boot on the desktop, left to its
     t.ctx.edition = .server;
     try testing.expect(try bluemanDisabled(&t.ctx));
 }
+
+test "HD-19: the core limit line ends Debian's limits.conf, once; the drop-in sorts after Debian's" {
+    var t = try fake.Root.init();
+    defer t.deinit();
+    try stage1(t);
+    const debian = "# /etc/security/limits.conf\n# End of file\n";
+    try t.write(limits_conf, debian);
+    try testing.expect(!try limitsCurrent(&t.ctx));
+    try apply(&t.ctx);
+    const text = (try t.ctx.read(limits_conf)).?;
+    try testing.expect(std.mem.startsWith(u8, text, debian));
+    try testing.expect(std.mem.endsWith(u8, text, "\n" ++ core_line ++ "\n"));
+    try testing.expect(try limitsCurrent(&t.ctx));
+    try apply(&t.ctx);
+    try testing.expectEqualStrings(text, (try t.ctx.read(limits_conf)).?);
+    const name = std.fs.path.basename(files[4].path);
+    try testing.expect(std.mem.order(u8, "10-coredump-debian.conf", name) == .lt);
+    try testing.expect(std.mem.order(u8, name, "90-local-core.conf") == .lt);
+}

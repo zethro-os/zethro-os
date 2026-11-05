@@ -345,3 +345,21 @@ test "R-SEC-04: sysstat's timer disabled, as the guide relaxes it, fails" {
     try settings(&t.ctx, &r);
     try testing.expectEqual(@as(usize, 1), r.count(.fail));
 }
+
+test "R-SEC-11: the hard core limit of a login shell, zero passes, anything else fails" {
+    var t = try fake.Root.init();
+    defer t.deinit();
+    const cmd = "runuser -u nobody -- /bin/sh -l -c ulimit -Hc";
+    try t.fake.answer(cmd, "0\n");
+    var r = report(t);
+    try coreLimit(&t.ctx, &r);
+    try testing.expectEqual(@as(usize, 1), r.count(.ok));
+    try t.fake.answer(cmd, "unlimited\n");
+    var f = report(t);
+    try coreLimit(&t.ctx, &f);
+    try testing.expect(f.has(.fail, "the hard core limit of a login shell is not 0"));
+    try t.fake.refuse(cmd, "runuser: failed");
+    var e = report(t);
+    try coreLimit(&t.ctx, &e);
+    try testing.expectEqual(@as(usize, 1), e.count(.fail));
+}

@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 George Vasilache <george@zethro.pro>
 //! The hardening part of step 6 `security` (07-security sec. 4, R-SEC-04; 03-installer
-//! ST-14): one file per setting, the `proc` group and the two lines of `/etc/fstab` for
+//! ST-14): one file per setting, the core limit line of `limits.conf` (HD-19), the `proc`
+//! group and the two lines of `/etc/fstab` for
 //! `/dev/shm` and `/proc` (HD-07), the faillock and umask profiles enabled through
 //! `pam-auth-update` (HD-08), and the service masks of the edition. sysstat's debconf answer
 //! is given by the `apt` step, before the package arrives (HD-12).
@@ -62,6 +63,24 @@ pub const files = [_]step.Managed{
         .body = step.body(@embedFile("conf_pwquality")),
     },
 } ++ profiles;
+
+/// HD-19: Debian's file, kept, and the line at its end (STANDARD CF-04). `-` and not `hard`:
+/// Lynis keeps the last `hard` line in directory order, and reads `-` lines apart from it.
+pub const limits_conf = "etc/security/limits.conf";
+pub const core_line = "*    -    core    0";
+
+fn limitsCurrent(c: *step.Ctx) !bool {
+    var lines = std.mem.splitScalar(u8, try c.read(limits_conf) orelse "", '\n');
+    while (lines.next()) |line| if (std.mem.eql(u8, line, core_line)) return true;
+    return false;
+}
+
+fn limitsApply(c: *step.Ctx) !void {
+    const debian = try c.read(limits_conf) orelse "";
+    const fmt = "{s}\n# 07-security HD-19: no core file for any login.\n" ++ core_line ++ "\n";
+    const text = try std.fmt.allocPrint(c.arena, fmt, .{debian});
+    try step.writeAtomic(c, limits_conf, text, 0o644, null);
+}
 
 /// Debian's file, which sysstat's maintainer script writes from `sysstat/enable` (HD-12).
 pub const sysstat_default = "etc/default/sysstat";
@@ -151,6 +170,7 @@ fn disableBlueman(c: *step.Ctx) !void {
 
 pub fn check(c: *step.Ctx) !bool {
     for (files) |m| if (!try step.current(c, m)) return false;
+    if (!try limitsCurrent(c)) return false;
     if (!try pamEnabled(c)) return false;
     if (!try mounts.check(c)) return false;
     for (masks(c)) |u| if (!try isMasked(c, u)) return false;
@@ -165,6 +185,7 @@ pub fn apply(c: *step.Ctx) !void {
         sysctl_changed = sysctl_changed or std.mem.startsWith(u8, m.path, "etc/sysctl.d/");
     }
     if (sysctl_changed) _ = try c.must(&.{ "systemctl", "restart", "systemd-sysctl.service" });
+    if (!try limitsCurrent(c)) try limitsApply(c);
     if (!try pamEnabled(c)) _ = try c.must(&pam_enable);
     try mounts.apply(c);
     for (masks(c)) |u| if (!try isMasked(c, u)) {
@@ -348,4 +369,23 @@ test "LY-07: Blueman's mechanism is disabled at boot on the desktop, left to its
     // The server has no Blueman: nothing to disable.
     t.ctx.edition = .server;
     try testing.expect(try bluemanDisabled(&t.ctx));
+}
+
+test "HD-19: the line ends Debian's limits.conf, once; the drop-in sorts after Debian's" {
+    var t = try fake.Root.init();
+    defer t.deinit();
+    try stage1(t);
+    const debian = "# /etc/security/limits.conf\n# End of file\n";
+    try t.write(limits_conf, debian);
+    try testing.expect(!try limitsCurrent(&t.ctx));
+    try apply(&t.ctx);
+    const text = (try t.ctx.read(limits_conf)).?;
+    try testing.expect(std.mem.startsWith(u8, text, debian));
+    try testing.expect(std.mem.endsWith(u8, text, "\n" ++ core_line ++ "\n"));
+    try testing.expect(try limitsCurrent(&t.ctx));
+    try apply(&t.ctx);
+    try testing.expectEqualStrings(text, (try t.ctx.read(limits_conf)).?);
+    const name = std.fs.path.basename(files[4].path);
+    try testing.expect(std.mem.order(u8, "10-coredump-debian.conf", name) == .lt);
+    try testing.expect(std.mem.order(u8, name, "90-local-core.conf") == .lt);
 }

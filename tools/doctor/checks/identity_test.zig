@@ -13,7 +13,7 @@ const testing = std.testing;
 
 const good_os =
     \\NAME="Zethro OS"
-    \\PRETTY_NAME="Zethro OS 1.0.1 (Debian 13)"
+    \\PRETTY_NAME="Zethro OS 1.0.1 (built on Debian 13)"
     \\ID=zethro
     \\ID_LIKE=debian
     \\VERSION_ID="1.0.1"

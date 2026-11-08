@@ -28,5 +28,5 @@ expect ok   R-SEC-10 strict
 expect ok   R-RT-01 cgroups v2, Landlock, seccomp, user namespaces, nftables, bpftool, AppArmor
 expect zethro-doctor:
 include forbids
-expect Zethro OS @VERSION@ (Debian 13) zethro ttyS0
+expect Zethro OS @VERSION@ (built on Debian 13) zethro ttyS0
 end login:

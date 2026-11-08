@@ -14,7 +14,7 @@ test "osRelease: Zethro OS, like Debian, codename trixie (IN-16)" {
     try identity.osRelease(&w.writer, "1.0.1");
     try testing.expectEqualStrings(
         \\NAME="Zethro OS"
-        \\PRETTY_NAME="Zethro OS 1.0.1 (Debian 13)"
+        \\PRETTY_NAME="Zethro OS 1.0.1 (built on Debian 13)"
         \\ID=zethro
         \\ID_LIKE=debian
         \\VERSION="1.0.1 (trixie)"
@@ -30,11 +30,11 @@ test "issue and motd: the release on the console and at login (ST-18)" {
     var w: std.Io.Writer.Allocating = .init(testing.allocator);
     defer w.deinit();
     try identity.issue(&w.writer, "1.0.1");
-    try testing.expectEqualStrings("Zethro OS 1.0.1 (Debian 13) \\n \\l\n\n", w.written());
+    try testing.expectEqualStrings("Zethro OS 1.0.1 (built on Debian 13) \\n \\l\n\n", w.written());
     var m: std.Io.Writer.Allocating = .init(testing.allocator);
     defer m.deinit();
     try identity.motd(&m.writer, "1.0.1");
-    try testing.expectEqualStrings("Zethro OS 1.0.1 (Debian 13)\n", m.written());
+    try testing.expectEqualStrings("Zethro OS 1.0.1 (built on Debian 13)\n", m.written());
 }
 
 test "adduserConf: Debian's text with DSHELL set to zsh (ST-18)" {

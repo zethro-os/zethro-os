@@ -33,11 +33,11 @@ test "ST-18: os-release, issue and motd written, Debian's diverted, GRUB regener
     try testing.expect(std.mem.indexOf(u8, os, "\nID=zethro\n") != null);
     try testing.expect(std.mem.indexOf(u8, os, "\nVERSION_ID=\"1.0.1\"\n") != null);
     try testing.expectEqualStrings(
-        "Zethro OS 1.0.1 (Debian 13) \\n \\l\n\n",
+        "Zethro OS 1.0.1 (built on Debian 13) \\n \\l\n\n",
         (try t.ctx.read(grub.issue_path)).?,
     );
     try testing.expectEqualStrings(
-        "Zethro OS 1.0.1 (Debian 13)\n",
+        "Zethro OS 1.0.1 (built on Debian 13)\n",
         (try t.ctx.read(grub.motd_path)).?,
     );
     try t.fake.answer("dpkg-divert --listpackage", "zethro-setup\n");

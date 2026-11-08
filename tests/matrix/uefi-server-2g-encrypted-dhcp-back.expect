@@ -66,22 +66,27 @@ answer 12: >     #1      2.1 GB => 12
 answer 1: Use as:  do not use => 1
 answer 9: swap area => 9
 answer 4: Done setting up the partition => 4
-answer Finish partitioning => 25
+answer 25: Finish partitioning => 25
 answer Go back to the menu and resume partitioning? => 2
 include partitioner-write
 answer Unable to install GRUB in dummy =>
 # The first GRUB failure is the cell's, with no EFI system partition yet.
 allow Executing 'grub-install dummy' failed.
+allow Installation step failed
+allow An installation step failed.
+allow grub-installer/grub-install-failed: question 5
+answer Installation step failed =>
 answer 12: Partition disks => 12
-answer FREE SPACE => 1
+answer 20: >             1.5 GB       FREE SPACE => 20
 answer 1: Create a new partition => 1
 answer New partition size: => 1000 MB
 answer 1: Beginning => 1
 answer 2: Use as:           Ext4 journaling file system => 2
 answer 12: EFI System Partition => 12
 answer 7: Done setting up the partition => 7
-answer Finish partitioning => 1
+answer 26: Finish partitioning => 26
 answer Write these partitions? => 1
+include partitioner-write
 include target-mounts
 expect zethro-di: questions:
 forbid : none

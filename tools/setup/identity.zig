@@ -18,7 +18,7 @@ pub const dshell = "DSHELL=/usr/bin/zsh";
 pub fn osRelease(w: *Io.Writer, version: []const u8) Io.Writer.Error!void {
     try w.print(
         \\NAME="Zethro OS"
-        \\PRETTY_NAME="Zethro OS {0s} (Debian 13)"
+        \\PRETTY_NAME="Zethro OS {0s} (built on Debian 13)"
         \\ID=zethro
         \\ID_LIKE=debian
         \\VERSION="{0s} (trixie)"
@@ -32,12 +32,12 @@ pub fn osRelease(w: *Io.Writer, version: []const u8) Io.Writer.Error!void {
 
 /// ST-18: `/etc/issue`, agetty's escapes for the host name and the terminal.
 pub fn issue(w: *Io.Writer, version: []const u8) Io.Writer.Error!void {
-    try w.print("Zethro OS {s} (Debian 13) \\n \\l\n\n", .{version});
+    try w.print("Zethro OS {s} (built on Debian 13) \\n \\l\n\n", .{version});
 }
 
 /// ST-18: `/etc/motd.d/zethro`.
 pub fn motd(w: *Io.Writer, version: []const u8) Io.Writer.Error!void {
-    try w.print("Zethro OS {s} (Debian 13)\n", .{version});
+    try w.print("Zethro OS {s} (built on Debian 13)\n", .{version});
 }
 
 /// ST-18: Debian's `adduser.conf` with `DSHELL` set to zsh: in place of its commented

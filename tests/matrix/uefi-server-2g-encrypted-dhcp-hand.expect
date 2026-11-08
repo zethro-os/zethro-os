@@ -20,6 +20,7 @@ allow error: prohibited by secure boot policy.
 expect Linux version
 include partitioner-hand
 include partitioner-write
+include target-mounts
 expect zethro-di: questions:
 forbid : none
 expect reboot: Restarting system

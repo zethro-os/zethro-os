@@ -2,9 +2,9 @@
 # Copyright 2026 George Vasilache <george@zethro.pro>
 # 09-testing MX-20, 03-installer IN-18, H-38, H-40: the by hand path. Manual is reachable; a
 # finish with no root returns to the menu, no loop; `Go Back` leaves to the main menu and
-# `Partition disks` returns. Then, step by step, a new EFI system partition, /boot, an
-# encrypted volume, the table first written at the encrypted volumes step, the passphrase
-# there, and in it a volume group with swap and /.
+# `Partition disks` returns. Then, step by step, a new EFI system partition of 1 GB (H-43),
+# /boot, an encrypted volume, the table first written at the encrypted volumes step, the
+# passphrase there, and in it a volume group with swap and /.
 answer 17: Finish partitioning => 1
 answer 2: Manual => 2
 answer 17: Finish partitioning => 17
@@ -13,19 +13,19 @@ answer 17: Finish partitioning => <
 answer 12: Partition disks => 12
 answer 12: >            39.6 GB => 12
 answer 1: Create a new partition => 1
-answer New partition size: => 538 MB
+answer New partition size: => 1000 MB
 answer 1: Beginning => 1
 answer 2: Use as:           Ext4 journaling file system => 2
 answer 12: EFI System Partition => 12
 answer 7: Done setting up the partition => 7
-answer 13: >            39.1 GB => 13
+answer 13: >            38.6 GB => 13
 answer 1: Create a new partition => 1
 answer New partition size: => 1074 MB
 answer 1: Beginning => 1
 answer 4: Mount point:      / => 4
 answer 2: /boot - static files => 2
 answer 12: Done setting up the partition => 12
-answer 14: >            38.0 GB => 14
+answer 14: >            37.5 GB => 14
 answer 1: Create a new partition => 1
 answer New partition size: => max
 answer 2: Use as:           Ext4 journaling file system => 2
@@ -39,7 +39,7 @@ answer 7: /dev/vda7 => 7
 answer 2: Finish => 2
 unlock Encryption passphrase:
 unlock Re-enter passphrase to verify:
-answer 8: >     #1     38.0 GB => 8
+answer 8: >     #1     37.5 GB => 8
 answer 1: Use as:           Ext4 journaling file system => 1
 answer 11: physical volume for LVM => 11
 answer 4: Done setting up the partition => 4
@@ -57,7 +57,7 @@ answer 1: zethro => 1
 answer Logical volume name: => root
 answer Logical volume size: =>
 answer 5: Finish => 5
-answer 10: >     #1     35.8 GB => 10
+answer 10: >     #1     35. => 10
 answer 1: Use as:  do not use => 1
 answer 1: Ext4 journaling file system => 1
 answer 3: Mount point:      none => 3

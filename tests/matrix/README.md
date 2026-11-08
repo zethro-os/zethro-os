@@ -145,8 +145,10 @@ line, `#` starts a comment:
 
 The keep cells, `uefi-server-2g-encrypted-dhcp-keep` and `uefi-server-2g-plain-dhcp-keep`, are
 in the quick matrix (the encrypted one) and in the nightly run, the hand cell,
-`uefi-server-2g-encrypted-dhcp-hand`, in the nightly run (MX-20). Each makes its first
-disk before the install (`--keep yes`, `--disk 40`): a recovery partition, an EFI system
+`uefi-server-2g-encrypted-dhcp-hand`, and from H-43 the back cell,
+`uefi-server-2g-encrypted-dhcp-back`, in the nightly run (MX-20). The back cell partitions
+without an EFI system partition, sees GRUB fail, partitions again and finishes. Each makes its
+first disk before the install (`--keep yes`, `--disk 40`): a recovery partition, an EFI system
 partition, an NTFS-typed partition, a gap, a second recovery partition. It installs the
 variant's test image through the custom partitioning test entry, driving the partitioner: the
 keep cells its guided choice, the hand cell `Manual`, `Go Back`, then every partition by hand.

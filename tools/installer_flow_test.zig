@@ -123,6 +123,13 @@ test "the custom partitioning entries: partman's menu in place of question 5 (03
         "mv \"$crypto/do_option\" \"$crypto/do_option.debian\"\n",
         "cp /cdrom/preseed/cryptboot.sh \"$crypto/do_option\"\n",
         "cp /cdrom/preseed/cryptboot.sh /lib/partman/check.d/06zethro_boot\n",
+        "cp /cdrom/preseed/target.sh /lib/partman/finish.d/54zethro_target\n",
+    });
+    // H-43: partitioned again after the base system, /dev bound and crypttab written whole.
+    try inOrder(@embedFile("preseed_target"), &.{
+        "rm -f /target/etc/crypttab\n",
+        "[ ! -L /target/dev ]",
+        "mount --bind /dev /target/dev\n",
     });
     // The guard: a partition for encryption and no /boot is refused before the passphrase.
     try inOrder(@embedFile("preseed_cryptboot"), &.{

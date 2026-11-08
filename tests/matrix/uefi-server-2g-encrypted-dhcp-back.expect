@@ -74,7 +74,10 @@ answer Unable to install GRUB in dummy =>
 allow Executing 'grub-install dummy' failed.
 allow Installation step failed
 allow An installation step failed.
-allow grub-installer/grub-install-failed: question 5
+# The audit's lines of those two screens, allowed in this cell alone; anywhere else `: none`
+# fails the cell (IN-10, H-43).
+allow zethro-di: question critical grub-installer/grub-install-failed: none
+allow zethro-di: question critical debian-installer/main-menu/item-failure: none
 answer Installation step failed =>
 answer 12: Partition disks => 12
 answer 20: >             1.5 GB       FREE SPACE => 20

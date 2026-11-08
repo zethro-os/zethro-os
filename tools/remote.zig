@@ -36,6 +36,8 @@ pub fn command(check: expect.Check) []const []const u8 {
         .layout => &.{"true"},
         // MX-20: the swap of the installed system, listed (IN-18).
         .swap => &.{"cat /proc/swaps"},
+        // H-43: the volumes of crypttab, and its names or fstab's mount points seen twice.
+        .tables => &.{tables_count},
         // 09-testing MX-09: the arguments the test sudoers entry names, word for word.
         .repo => &.{
             "sudo",                                                        "-n",
@@ -47,6 +49,12 @@ pub fn command(check: expect.Check) []const []const u8 {
         },
     };
 }
+
+/// H-43: one line per encrypted volume in crypttab, one per mount point in fstab.
+const tables_count = "awk '$1 !~ /^#/ && NF { k = FILENAME (FILENAME ~ /fstab/ ? $2 : $1); " ++
+    "n[k]++; c[FILENAME]++ } END { r = 0; for (k in n) if (n[k] > 1) r++; " ++
+    "print \"tables:\", c[\"/etc/crypttab\"] + 0, \"volumes,\", r, \"repeated\" }' " ++
+    "/etc/crypttab /etc/fstab";
 
 /// 09-testing sec. 3: up to 240 s for LightDM's greeter session, looked for each second, then
 /// 5 s to draw it.
@@ -223,6 +231,12 @@ test "command: the update, the undo and the versions of the update cell (09-test
 
 test "command: swap lists the swap of the installed system (MX-20, IN-18)" {
     try testing.expect(std.mem.indexOf(u8, command(.swap)[0], "/proc/swaps") != null);
+}
+
+test "command: tables counts crypttab's volumes and any line seen twice (H-43)" {
+    const t = command(.tables)[0];
+    try testing.expect(std.mem.indexOf(u8, t, "/etc/crypttab /etc/fstab") != null);
+    try testing.expect(std.mem.indexOf(u8, t, "sudo") == null);
 }
 
 test "command: keepsave and keepverify, the owner's files before and after an upgrade (MX-19)" {

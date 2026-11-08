@@ -142,6 +142,7 @@ pub fn preseed(
             " && cp /cdrom/zethro/zethro-test-doctor.service /target/etc/systemd/system/" ++
                 " && in-target systemctl enable zethro-test-doctor.service",
         );
+        if (t.driven) try w.writeAll(" && grep ' /target' /proc/mounts >/dev/console"); // H-43
         try auditCommand(w, edition, firmware, t.driven);
     }
     try w.writeAll("\n");

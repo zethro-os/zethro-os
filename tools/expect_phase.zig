@@ -27,9 +27,11 @@ pub const Check = enum {
     /// verified after it.
     keepsave,
     keepverify,
-    /// 09-testing MX-20: `layout` on the host, the disk read after the install; `swap`.
+    /// 09-testing MX-20: `layout` on the host, the disk read after the install; `swap`;
+    /// `tables`, crypttab and fstab without a repeated line (H-43).
     layout,
     swap,
+    tables,
 };
 
 /// One step after the console phase: a command over SSH with its expectations, or a

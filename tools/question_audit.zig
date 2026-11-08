@@ -106,12 +106,14 @@ fn validQuestion(name: []const u8) bool {
 }
 
 /// IN-18: the questions that stand for question 5 in a custom partitioning entry, partman's,
-/// the summary and the main menu its `Go Back` leaves to (H-40); in a plain entry, where
-/// partman asks nothing, they have no source.
+/// the summary and the main menu its `Go Back` leaves to (H-40), GRUB's failure after a layout
+/// without an EFI system partition and the menu's failure screen (H-43); in a plain entry,
+/// where partman asks nothing, they have no source.
 fn partitioner(name: []const u8) bool {
     return std.mem.startsWith(u8, name, "partman") or
         std.mem.eql(u8, name, "zethro/custom-summary") or
-        std.mem.eql(u8, name, "debian-installer/main-menu");
+        std.mem.eql(u8, name, "grub-installer/grub-install-failed") or
+        std.mem.startsWith(u8, name, "debian-installer/main-menu");
 }
 
 /// Each question the syslog shows given to the frontend at high or critical priority, once,
@@ -226,6 +228,8 @@ test "audit: partman stands for question 5 in a custom entry alone (IN-18)" {
         \\debconf: --> INPUT critical partman-auto/automatically_partition
         \\debconf: --> INPUT high zethro/custom-summary
         \\debconf: --> INPUT high debian-installer/main-menu
+        \\debconf: --> INPUT critical grub-installer/grub-install-failed
+        \\debconf: --> INPUT critical debian-installer/main-menu/item-failure
         \\debconf: --> INPUT high mystery/question
         \\
     ;
@@ -234,7 +238,10 @@ test "audit: partman stands for question 5 in a custom entry alone (IN-18)" {
     try std.testing.expectEqual(Source{ .question = 5 }, custom[0].source);
     try std.testing.expectEqual(Source{ .question = 5 }, custom[1].source);
     try std.testing.expectEqual(Source{ .question = 5 }, custom[2].source);
-    try std.testing.expectEqual(Source.none, custom[3].source);
+    // H-43: GRUB's failure after a layout without an EFI system partition, and its menu's.
+    try std.testing.expectEqual(Source{ .question = 5 }, custom[3].source);
+    try std.testing.expectEqual(Source{ .question = 5 }, custom[4].source);
+    try std.testing.expectEqual(Source.none, custom[5].source);
     const strict = try audit(a, syslog, &none, &none, false);
     try std.testing.expectEqual(Source.none, strict[0].source);
     try std.testing.expectEqual(Source.none, strict[1].source);

@@ -6,7 +6,7 @@ timeout 3600
 include install
 include unlock
 include stage2-server
-include login
+include login-previous
 include update-previous
 include doctor-previous
 include forbids

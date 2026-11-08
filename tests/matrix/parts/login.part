@@ -1,4 +1,4 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 George Vasilache <george@zethro.pro>
-expect Zethro OS @VERSION@ (Debian 13) zethro ttyS0
+expect Zethro OS @VERSION@ (built on Debian 13) zethro ttyS0
 end login:

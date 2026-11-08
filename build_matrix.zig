@@ -169,10 +169,10 @@ fn cellRun(c: *Ctx, cell: cells.Cell, index: usize, out: []const u8, repo: []con
     const files = cellFiles(c, cell);
     const iso = files.iso;
     const keys = files.keys;
-    const keeps = cell.path == .keep or cell.path == .hand;
+    const keeps = cell.path == .keep or cell.path == .hand or cell.path == .back;
     const timeout: []const u8 = switch (cell.path) {
         .fresh, .language => if (cell.edition == .desktop) "2400" else "1500",
-        .previous, .update, .keep, .hand => "2400",
+        .previous, .update, .keep, .hand, .back => "2400",
         .screens, .custom => "900",
         .options => "2400",
     };

@@ -147,14 +147,15 @@ pub fn preseed(
     try w.writeAll("\n");
 }
 
-/// IN-10: the audit, last, on the product and the test preseed of this entry's image.
+/// IN-10: the audit, last; H-43: a driven cell's mounts first, the audit judged by the cell.
 fn auditCommand(w: *Io.Writer, edition: Edition, fw: []const u8, driven: bool) !void {
-    const custom = if (driven) "-custom" else "";
-    const testing = if (driven) "custom-test.cfg custom" else "test.cfg";
+    const mounts = "grep ' /target' /proc/mounts >/dev/console && { ";
+    const d: [4][]const u8 = .{ "-custom", "custom-test.cfg custom", mounts, " || true; }" };
+    const c: [4][]const u8 = if (driven) d else .{ "", "test.cfg", "", "" };
     try w.print(
-        " && /tmp/zethro-di questions /var/log/syslog /cdrom/preseed/zethro-{t}-{s}{s}.cfg" ++
-            " /cdrom/preseed/zethro-{t}-{s}-{s} >/dev/console 2>&1",
-        .{ edition, fw, custom, edition, fw, testing },
+        " && {s}/tmp/zethro-di questions /var/log/syslog /cdrom/preseed/zethro-{t}-{s}{s}.cfg" ++
+            " /cdrom/preseed/zethro-{t}-{s}-{s} >/dev/console 2>&1{s}",
+        .{ c[2], edition, fw, c[0], edition, fw, c[1], c[3] },
     );
 }
 

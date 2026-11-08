@@ -8,7 +8,7 @@ include uefi
 include install
 include unlock
 include stage2-server
-include login
+include login-previous
 include keep-save
 include update-previous
 include keep-verify

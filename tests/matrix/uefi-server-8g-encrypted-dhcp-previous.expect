@@ -7,7 +7,7 @@ include uefi
 include install
 include unlock
 include stage2-server
-include login
+include login-previous
 include update-previous
 include doctor-previous
 allow skip R-BASE-03 memory in use

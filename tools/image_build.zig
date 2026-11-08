@@ -268,7 +268,7 @@ const preseed_scripts = [_][]const u8{
     "late.sh",    "encrypt.sh",        "disk.sh",         "passphrase.sh", "sshkey.sh",
     "custom.sh",  "cryptboot.sh",      "prepare.sh",      "bootdev.sh",    "options.sh",
     "efiboot.sh", "zethro.templates",  "title.templates", "questions.sh",  "lastnote.sh",
-    "cmdline.sh", "country.templates", "summary.sh",      "cryptroot.sh",
+    "cmdline.sh", "country.templates", "summary.sh",      "cryptroot.sh",  "target.sh",
 };
 
 /// IN-01, IN-18: each recipe for each firmware, parsed before it enters the image.

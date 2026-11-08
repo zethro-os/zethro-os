@@ -94,6 +94,9 @@ test "the driven preseed: question 4 kept, no passphrase, the audit of a custom 
     defer testing.allocator.free(d);
     try testing.expect(has(d, "d-i zethro/encrypt boolean true\n"));
     try testing.expect(!has(d, "partman-crypto/passphrase"));
+    // H-43: the mounts first; the audit judged by the cell's own lines, never stopping it.
+    try testing.expect(has(d, " && grep ' /target' /proc/mounts >/dev/console && { "));
+    try testing.expect(has(d, "custom >/dev/console 2>&1 || true; }"));
     try testing.expect(has(d, "/cdrom/preseed/zethro-server-uefi-custom.cfg " ++
         "/cdrom/preseed/zethro-server-uefi-custom-test.cfg custom >/dev/console"));
     const fresh = try render(mod.preseed, .{ "# common\n", .server, "uefi", none, none, t });

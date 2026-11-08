@@ -46,6 +46,7 @@ pub const files = [_][2][]const u8{
     .{ "imagefiles_src", "tools/imagefiles.zig" },
     .{ "preseed_summary", "conf/preseed/summary.sh" },
     .{ "preseed_cryptroot", "conf/preseed/cryptroot.sh" },
+    .{ "preseed_target", "conf/preseed/target.sh" },
     .{ "preseed_options", "conf/preseed/options.sh" },
     .{ "theme_mark", "theme/mark/zethro-mark.svg" },
     .{ "conf_grub_dropin", "conf/grub/zethro.cfg" },

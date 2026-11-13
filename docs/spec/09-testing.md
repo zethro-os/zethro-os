@@ -1,6 +1,6 @@
 # 09 Testing
 
-Specification chapter 9. Revision 53, 2026-11-14. Depends on: 01-overview, 03-installer,
+Specification chapter 9. Revision 54, 2026-11-14. Depends on: 01-overview, 03-installer,
 08-pipeline.
 
 ## 1. Kinds of test
@@ -128,7 +128,10 @@ matches an exact line or a pattern. The keywords:
 After `end`, the SSH phases and screenshots, in the order written: `ssh CHECK` runs one
 fixed command over SSH, and the `expect` lines that follow match its output; `screendump
 NAME` saves the guest's screen over QMP as `zig-out/test/<cell>-NAME.png`. The fixed
-commands are `doctor` (stage 2 again, then the doctor), `setup` and `stage` (sec. 2),
+commands are `doctor` (stage 2 again, then the doctor; its exit 2, warnings only, passes, H-41),
+`why`, which asks `zethro why` (05 ZW-01) for each file a package `zethro-*` ships and each
+file stage 2 wrote that the test user reads, prints `why: <n> files, <m> unanswered` and fails
+on any (why-check; the quick matrix's server and desktop cells), `setup` and `stage` (sec. 2),
 `greeter`, which waits until LightDM's greeter runs, and `session`, which waits at most 30
 seconds, LightDM's autologin delay of 03 IN-06, until the test user's graphical session runs
 and then leaves it idle for 60 seconds (04 sec. 4), both looking each second, and
@@ -337,3 +340,4 @@ verified by the screenshot cells (04 ID-03). R-INST-01 is verified by the matrix
 | 51 | 2026-11-04 | Sec. 3: the directive `answer`; MX-11: the path `hand`; MX-20: the keep cells drive the partitioner, the hand cell; MX-16: the partitioner as it is; 41 cells a night (D10.20, H-38, H-40) |
 | 52 | 2026-11-08 | MX-11: the path `back`; MX-20: the back cell, the mounts below `/target`, the check `tables`, the hand cell's EFI system partition of 1 GB; 42 cells a night (H-43) |
 | 53 | 2026-11-14 | Sec. 5: R-INST-05 proves what `/` is on; a plain root warns (H-41) |
+| 54 | 2026-11-14 | Sec. 3: the check `why`, and the doctor's exit 2 passing (why-check, H-41) |

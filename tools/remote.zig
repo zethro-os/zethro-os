@@ -38,6 +38,7 @@ pub fn command(check: expect.Check) []const []const u8 {
         .swap => &.{"cat /proc/swaps"},
         // H-43: the volumes of crypttab, and its names or fstab's mount points seen twice.
         .tables => &.{tables_count},
+        .why => &.{why_files},
         // 09-testing MX-09: the arguments the test sudoers entry names, word for word.
         .repo => &.{
             "sudo",                                                        "-n",
@@ -55,6 +56,17 @@ const tables_count = "awk '$1 !~ /^#/ && NF { k = FILENAME (FILENAME ~ /fstab/ ?
     "n[k]++; c[FILENAME]++ } END { r = 0; for (k in n) if (n[k] > 1) r++; " ++
     "print \"tables:\", c[\"/etc/crypttab\"] + 0, \"volumes,\", r, \"repeated\" }' " ++
     "/etc/crypttab /etc/fstab";
+
+/// 05-shell-tools ZW-01: `zethro why` for each file a package `zethro-*` ships and each file
+/// stage 2 wrote (its header, or the two shown as they are, ST-18) that the test user reads;
+/// one that answers `not a Zethro line` is named and fails the check.
+const why_files = "{ for p in $(dpkg-query -W -f '${Package}\\n' 'zethro-*'); " ++
+    "do dpkg -L \"$p\"; done; " ++
+    "grep -rIls 'Managed by zethro-setup; rule' /etc /usr/local; " ++
+    "echo /etc/issue; echo /etc/motd.d/zethro; } | sort -u | { n=0; b=0; " ++
+    "while read -r f; do [ -f \"$f\" ] || continue; n=$((n + 1)); " ++
+    "zethro why \"$f\" >/dev/null || { echo \"why: unanswered $f\"; b=$((b + 1)); }; done; " ++
+    "echo \"why: $n files, $b unanswered\"; [ \"$b\" = 0 ]; }";
 
 /// 09-testing sec. 3: up to 240 s for LightDM's greeter session, looked for each second, then
 /// 5 s to draw it.
@@ -237,6 +249,14 @@ test "command: tables counts crypttab's volumes and any line seen twice (H-43)" 
     const t = command(.tables)[0];
     try testing.expect(std.mem.indexOf(u8, t, "/etc/crypttab /etc/fstab") != null);
     try testing.expect(std.mem.indexOf(u8, t, "sudo") == null);
+}
+
+test "command: why asks zethro why for each file Zethro wrote (why-check)" {
+    const w = command(.why);
+    try testing.expectEqual(@as(usize, 1), w.len);
+    for ([_][]const u8{ "dpkg -L", "Managed by zethro-setup; rule", "zethro why" }) |f|
+        try testing.expect(std.mem.indexOf(u8, w[0], f) != null);
+    try testing.expect(std.mem.indexOf(u8, w[0], "sudo") == null);
 }
 
 test "command: keepsave and keepverify, the owner's files before and after an upgrade (MX-19)" {

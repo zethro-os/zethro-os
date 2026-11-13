@@ -1,0 +1,6 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 George Vasilache <george@zethro.pro>
+# why-check: zethro why answers for every file Zethro wrote that the test user reads.
+ssh why
+expect files, 0 unanswered
+forbid why: unanswered

@@ -32,6 +32,8 @@ pub const Check = enum {
     layout,
     swap,
     tables,
+    /// `zethro why` for every file Zethro wrote (why-check).
+    why,
 };
 
 /// One step after the console phase: a command over SSH with its expectations, or a

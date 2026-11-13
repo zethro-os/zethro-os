@@ -31,3 +31,4 @@ mode, decision of the project owner, 2026-10-29): the time, the increment, its s
 | 2026-11-02 04:00 | D10.11 | The step apt installs a newly listed Zethro package and the doctor warns on pending ones; quick 82 of 82, full 36 of 36 at `0b16805`; in review |
 | 2026-11-02 04:00 | D10.12 | The thirteen findings of the test host: boot order, greeter after stage 2, quiet console, greeter session, Blueman, desktop memory on hardware, doctor under 3 s, PATH, panel, Go Back; quick 82 of 82, full 36 of 36 at `27ea15f`; the checklist H-14 to H-25 for the test host; in review |
 | 2026-11-02 23:15 | D10.15 | full matrix 36/36 from a fresh clone; evidence written |
+| 2026-11-14 00:30 | H-44 | The H-43 hook installed for every entry, from encrypt.sh; quick matrix passed, the encrypted default cells among them; the default path as shipped is not affected, a second pass needs a failed step; in `evidence/H-44.md` |

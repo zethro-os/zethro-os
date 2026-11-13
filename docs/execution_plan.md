@@ -56,6 +56,8 @@ kernel project, kept as they are; this document restates what the distribution n
 | D10.19 | 1.0.2 | Support intake: issue forms, `SUPPORT.md`, `SECURITY.md`, contributing and conduct documents, the stale-issue workflow; text only | S | `accepted` |
 | D10.20 | 1.0.2 | H-38 and H-40: the custom path is the partitioner, not a proposal, with no answer of partman preseeded; the keep cells driven, the hand cell; the lint's private names | S | `accepted` |
 | D10.21 | 1.0.2 | KRNL-5820: the core limit in `limits.conf`, an audit result that does not follow directory order; the doctor reads the limit from a login shell | S | `accepted` |
+| H-42 | 1.0.2 | The login prompt names Debian as the base (`evidence/H-42.md`) | S | `accepted` |
+| H-43 | 1.0.2 | GRUB after the partitioner is entered again: `/dev` bound, the crypttab written whole (`evidence/H-43.md`) | S | `accepted` |
 | console-line | 1.0.2 | A doctor line lost on the console in the options cell, once, cause unknown (`evidence/D10.18.md` sec. 6) | - | `planned` |
 | D20.x | 2.0 | Live installer; Core preinstalled; kernel editions | - | `planned` |
 

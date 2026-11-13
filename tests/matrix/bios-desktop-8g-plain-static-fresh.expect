@@ -16,4 +16,5 @@ include doctor-end
 include desktop-screens
 include repo
 include lynis
+include why
 include forbids

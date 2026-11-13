@@ -16,6 +16,7 @@ expect ok   R-NET-04 fail2ban sshd jail: maxretry 5, findtime 600, bantime 3600
 include doctor-end
 include repo
 include lynis
+include why
 include forbids
 include reboot-encrypted
 include reboot-efi

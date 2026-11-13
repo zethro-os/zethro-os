@@ -10,8 +10,7 @@
 # display.d readies the recipe's partition for encryption; summary.sh in check.d, the
 # summary before the write; cryptroot.sh after it, which opens the volume and puts / on it;
 # cryptboot.sh before partman-crypto's `Configure encrypted volumes` (Debian's kept beside as
-# do_option.debian) and in check.d; target.sh in finish.d, for the partitioner entered again
-# after the base system (H-43). The entry's preseed answers nothing of partman (H-40).
+# do_option.debian) and in check.d. The entry's preseed answers nothing of partman (H-40).
 # Not `set -u`: the debconf shell library reads variables it may not have set.
 set -e
 # shellcheck source=/dev/null # the installer's debconf library, not on the build machine
@@ -34,5 +33,3 @@ cp /cdrom/preseed/cryptboot.sh "$crypto/do_option"
 chmod 0755 "$crypto/do_option"
 cp /cdrom/preseed/cryptboot.sh /lib/partman/check.d/06zethro_boot
 chmod 0755 /lib/partman/check.d/06zethro_boot
-cp /cdrom/preseed/target.sh /lib/partman/finish.d/54zethro_target
-chmod 0755 /lib/partman/finish.d/54zethro_target

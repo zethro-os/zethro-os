@@ -6,7 +6,7 @@
 # their order, `Go Back` returning to the one before; then partman's method, so it
 # partitions without a question and nothing is written before the last answer, or custom.sh
 # (zethro/custom=true), which leaves partman on its menu (H-38). Also the hook that gives GRUB the
-# disk of /boot on BIOS (IN-15).
+# disk of /boot on BIOS (IN-15), and target.sh for a partitioner entered again (H-43, H-44).
 # Not `set -u`: the debconf shell library reads variables it may not have set.
 set -e
 # shellcheck source=/dev/null # the installer's debconf library, not on the build machine
@@ -14,6 +14,8 @@ set -e
 debconf-loadtemplate zethro /cdrom/preseed/zethro.templates
 cp /cdrom/preseed/bootdev.sh /lib/partman/finish.d/30zethro_bootdev
 chmod 0755 /lib/partman/finish.d/30zethro_bootdev
+cp /cdrom/preseed/target.sh /lib/partman/finish.d/54zethro_target
+chmod 0755 /lib/partman/finish.d/54zethro_target
 cp /cdrom/zethro/zethro-di /tmp/zethro-di
 chmod 0755 /tmp/zethro-di
 custom=false

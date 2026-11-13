@@ -89,6 +89,7 @@ test "the custom partitioning entries: partman's menu in place of question 5 (03
     const encrypt = @embedFile("preseed_encrypt");
     try inOrder(encrypt, &.{
         "cp /cdrom/preseed/bootdev.sh /lib/partman/finish.d/30zethro_bootdev\n",
+        "cp /cdrom/preseed/target.sh /lib/partman/finish.d/54zethro_target\n",
         "*\" zethro/custom=true \"*) custom=true ;;",
         "sh /cdrom/preseed/questions.sh \"$custom\"\n",
         "if [ \"$custom\" = true ]; then\n",
@@ -123,9 +124,10 @@ test "the custom partitioning entries: partman's menu in place of question 5 (03
         "mv \"$crypto/do_option\" \"$crypto/do_option.debian\"\n",
         "cp /cdrom/preseed/cryptboot.sh \"$crypto/do_option\"\n",
         "cp /cdrom/preseed/cryptboot.sh /lib/partman/check.d/06zethro_boot\n",
-        "cp /cdrom/preseed/target.sh /lib/partman/finish.d/54zethro_target\n",
     });
-    // H-43: partitioned again after the base system, /dev bound and crypttab written whole.
+    // H-43, H-44: partitioned again after the base system, /dev bound and crypttab written
+    // whole; installed by encrypt.sh for every entry, not by custom.sh.
+    try testing.expect(std.mem.indexOf(u8, custom, "54zethro_target") == null);
     try inOrder(@embedFile("preseed_target"), &.{
         "rm -f /target/etc/crypttab\n",
         "[ ! -L /target/dev ]",

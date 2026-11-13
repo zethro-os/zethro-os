@@ -33,3 +33,4 @@ mode, decision of the project owner, 2026-10-29): the time, the increment, its s
 | 2026-11-02 23:15 | D10.15 | full matrix 36/36 from a fresh clone; evidence written |
 | 2026-11-14 00:30 | H-44 | The H-43 hook installed for every entry, from encrypt.sh; quick matrix passed, the encrypted default cells among them; the default path as shipped is not affected, a second pass needs a failed step; in `evidence/H-44.md` |
 | 2026-11-14 00:51 | H-41 | R-INST-05 proves what / is on, a plain root warns; exit 2 passes the SSH phase; the Secure Boot line in the install guide; quick matrix passed; 147 lines against 80, in `evidence/H-41.md` |
+| 2026-11-14 00:26 | console-line | The lost doctor line: the console is reset inside the doctor burst in 14 of 15 options-cell runs, a line is cut in 4; cause not proved, a one-unit fix proposed, no code; in `evidence/console-line.md` |

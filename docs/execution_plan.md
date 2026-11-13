@@ -58,7 +58,10 @@ kernel project, kept as they are; this document restates what the distribution n
 | D10.21 | 1.0.2 | KRNL-5820: the core limit in `limits.conf`, an audit result that does not follow directory order; the doctor reads the limit from a login shell | S | `accepted` |
 | H-42 | 1.0.2 | The login prompt names Debian as the base (`evidence/H-42.md`) | S | `accepted` |
 | H-43 | 1.0.2 | GRUB after the partitioner is entered again: `/dev` bound, the crypttab written whole (`evidence/H-43.md`) | S | `accepted` |
-| console-line | 1.0.2 | A doctor line lost on the console in the options cell, once, cause unknown (`evidence/D10.18.md` sec. 6) | - | `planned` |
+| H-44 | 1.0.2 | The default path entered into the partitioner again: the H-43 hook for every entry (`evidence/H-44.md`) | S | `accepted` |
+| H-41 | 1.0.2 | The doctor proves what `/` is on; a plain root warns; the Secure Boot line in the install guide (`evidence/H-41.md`) | S | `accepted` |
+| why-check | 1.0.2 | The runner asks `zethro why` for every Zethro-written file on a server and a desktop cell (`evidence/why-check.md`) | S | `accepted` |
+| console-line | 1.0.2 | A doctor line lost on the console in the options cell: cause not proved; proposed fix, not made: the test doctor unit writes to `/dev/ttyS0` itself (`evidence/console-line.md`) | - | `planned` |
 | D20.x | 2.0 | Live installer; Core preinstalled; kernel editions | - | `planned` |
 
 Size: S small, M medium, L large, from the scope (`docs/PROCESS.md` rule 14). The next increment

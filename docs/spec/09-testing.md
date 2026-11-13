@@ -1,6 +1,6 @@
 # 09 Testing
 
-Specification chapter 9. Revision 52, 2026-11-08. Depends on: 01-overview, 03-installer,
+Specification chapter 9. Revision 53, 2026-11-14. Depends on: 01-overview, 03-installer,
 08-pipeline.
 
 ## 1. Kinds of test
@@ -271,10 +271,11 @@ of systemd-networkd's DHCP client (UDP 68, 546) is a client, not
 a listening service (R-SEC-05). In a cell, `ssh doctor` runs stage 2 again and then the
 doctor through the test sudoers entry; both must pass.
 
-From D06.1 (release 0.6): R-INST-05 reads the header of each volume `/etc/crypttab` names
-(its `UUID=` source under `/dev/disk/by-uuid/`) and passes when each is LUKS2 (the magic
-`LUKS\xba\xbe` and version 2) and `/` is on one of them; a system without encrypted volumes
-passes as `plain disk` (question 4 answered no, 03-installer sec. 2). R-DESK-06 reads back
+From H-41 R-INST-05 proves what `/` is on, not what `/etc/crypttab` says: the device behind
+`/`, followed through LVM (`lsblk -s`) to the first encrypted device, whose container's header
+(under `/dev/disk/by-uuid/`) must be LUKS2 (the magic `LUKS\xba\xbe`, version 2): `ok`; a
+plain `/` is a `warn` "root is not encrypted (question 4 answered no)", never a fail. The
+plain cells allow that line (`parts/forbids.part`). R-DESK-06 reads back
 the boot skins of 03-installer ST-15 on the desktop (the drop-in, the GRUB theme in `/boot`,
 the Plymouth alternative) and is `not applicable` on the server; the installer's skin is
 verified by the screenshot cells (04 ID-03). R-INST-01 is verified by the matrix (MX-05).
@@ -335,3 +336,4 @@ verified by the screenshot cells (04 ID-03). R-INST-01 is verified by the matrix
 | 50 | 2026-11-04 | MX-11: the path `language`; MX-21: the language cells; 40 cells a night (D10.18) |
 | 51 | 2026-11-04 | Sec. 3: the directive `answer`; MX-11: the path `hand`; MX-20: the keep cells drive the partitioner, the hand cell; MX-16: the partitioner as it is; 41 cells a night (D10.20, H-38, H-40) |
 | 52 | 2026-11-08 | MX-11: the path `back`; MX-20: the back cell, the mounts below `/target`, the check `tables`, the hand cell's EFI system partition of 1 GB; 42 cells a night (H-43) |
+| 53 | 2026-11-14 | Sec. 5: R-INST-05 proves what `/` is on; a plain root warns (H-41) |

@@ -17,7 +17,7 @@ include stage2-server
 include login
 include doctor
 include memory
-expect ok   R-INST-05 plain disk
+expect warn R-INST-05 root is not encrypted
 include doctor-server
 expect ok   R-NET-04 fail2ban sshd jail: maxretry 5, findtime 600, bantime 3600
 include doctor-end

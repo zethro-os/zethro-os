@@ -9,3 +9,5 @@ forbid skip R-BASE-03
 # 03-installer ST-15, 07 HD-17: the console of the first boot shows no unit lines; stage 2
 # prints only its own (D10.16).
 forbid [  OK  ]
+# H-41: a plain root is a warning of the doctor, the answer to question 4.
+allow warn R-INST-05 root is not encrypted

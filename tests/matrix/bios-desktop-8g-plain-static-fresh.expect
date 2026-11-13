@@ -9,7 +9,7 @@ include login
 include desktop-session
 include doctor
 include memory
-expect ok   R-INST-05 plain disk
+expect warn R-INST-05 root is not encrypted
 include doctor-desktop
 include doctor-static
 include doctor-end

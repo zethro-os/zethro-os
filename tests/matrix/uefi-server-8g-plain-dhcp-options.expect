@@ -19,7 +19,7 @@ expect ok   R-BASE-02
 include memory-unjudged
 expect ok   R-INST-02 SSH off: the strict profile (R-SEC-10)
 expect ok   R-INST-03 stage 2 finished
-expect ok   R-INST-05 plain disk
+expect warn R-INST-05 root is not encrypted
 expect ok   R-NET-04 SSH off: the strict profile (R-SEC-10)
 expect ok   R-SEC-01 ruleset as managed; no other firewall
 expect ok   R-SEC-10 usbguard

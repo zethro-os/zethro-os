@@ -132,7 +132,10 @@ pub fn remotePhase(
             try splitter.finish(sink);
             if (sink.forbidden != null) return "forbidden line in the SSH output";
             if (!sink.matcher.done()) return "SSH output incomplete";
-            if (code != 0) return try std.fmt.allocPrint(
+            // H-41: the doctor's 2 is warnings only; a failure is 1, and the cell's own
+            // `forbid warn R-` judges which warning is allowed.
+            const warned = phase.check == .doctor and code == 2;
+            if (code != 0 and !warned) return try std.fmt.allocPrint(
                 arena,
                 "the remote command exited with {d}",
                 .{code},

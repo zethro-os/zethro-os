@@ -66,6 +66,12 @@ The menu lists the two entries alone. To install with speech, select an entry an
 the command line, and boot it with Ctrl+X or Enter; the installer then reads its screens
 aloud (03-installer IN-19).
 
+## Secure Boot is on but the installer does not start
+
+A firmware with Secure Boot enabled but not active has no keys loaded, and refuses the boot
+loader. In the firmware's key management choose **Restore Factory Keys** (the wording varies),
+save and start again. Nothing on the disk changes.
+
 ## Help
 
 Write to `support_os@zethro.pro` with the release (`cat /etc/zethro/release`), the edition and

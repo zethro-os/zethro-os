@@ -362,3 +362,13 @@ test "desktop: a fragment sh refuses leaves the old one" {
     try testing.expectError(error.Invalid, apply(&t.ctx));
     try testing.expectEqualStrings("old\n", (try t.ctx.read(xsession.path)).?);
 }
+
+test "LY-11: the panel's default names the menu button's icon, the rc file alone is not read" {
+    const p = panel.body;
+    const at = std.mem.indexOf(u8, p, "<property name=\"plugin-7\"").?;
+    const end = std.mem.indexOfPos(u8, p, at, "<property name=\"plugin-8\"").?;
+    const icon = "<property name=\"button-icon\" type=\"string\" value=\"zethro-menu\"/>";
+    const title = "<property name=\"show-button-title\" type=\"bool\" value=\"false\"/>";
+    try testing.expect(has(p[at..end], icon));
+    try testing.expect(has(p[at..end], title));
+}

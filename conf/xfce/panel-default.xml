@@ -64,7 +64,10 @@
     <property name="plugin-5" type="string" value="pulseaudio"/>
     <property name="plugin-6" type="string" value="power-manager-plugin"/>
     <!-- Bottom panel: menu, window buttons, tray, clock. -->
-    <property name="plugin-7" type="string" value="whiskermenu"/>
+    <property name="plugin-7" type="string" value="whiskermenu">
+      <property name="button-icon" type="string" value="zethro-menu"/>
+      <property name="show-button-title" type="bool" value="false"/>
+    </property>
     <property name="plugin-8" type="string" value="tasklist">
       <property name="grouping" type="uint" value="1"/>
       <property name="show-labels" type="bool" value="false"/>

@@ -161,7 +161,13 @@ fn verify(c: *step.Ctx, w: *Io.Writer) !?Fault {
         _ = words.next();
         try say(w, "{s} unreachable", .{words.next() orelse "a source"});
     }
-    return switch (repoState(text, uri)) {
+    const state = repoState(text, uri);
+    // apt's own failure is one of a source refused, not of one that did not answer.
+    if (state == .verified and !out.ok) {
+        try aptErrors(w, out);
+        return .{ .why = "apt-get update", .code = 1 };
+    }
+    return switch (state) {
         .verified => null,
         .unverified => .{
             .why = "the zethro repository is not verified; nothing installed",

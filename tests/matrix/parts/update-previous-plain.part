@@ -1,0 +1,19 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 George Vasilache <george@zethro.pro>
+# H-46: update-previous for a plain root. The v1.0.1 zethro-update, the program that runs the
+# update, fails on the doctor's warning exit (0 failing, 1 warnings) after installing
+# everything. v1.0.1 was never public, so no real system updates from it; this goes back to
+# update-previous with the previous-banner row.
+allow skip R-BASE-03 idle use not measured: after an update
+allow zethro-update: FAIL the doctor reports failures
+ssh update
+expect zethro-update: release @VERSION@
+expect zethro-update: zethro source verified
+expect zethro-update: zethro-setup @VERSION@ -> @VERSION@+t1
+expect zethro-update: zethro-update @VERSION@ -> @VERSION@+t1
+expect 0 failing, 1 warnings
+expect zethro-update: FAIL the doctor reports failures
+ssh versions
+expect ii zethro-setup @VERSION@+t1 installed
+expect ii zethro-update @VERSION@+t1 installed
+expect release @VERSION@+t1

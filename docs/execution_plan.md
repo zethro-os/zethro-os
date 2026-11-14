@@ -1,6 +1,6 @@
 # Zethro OS Execution Plan
 
-Revision 83, 2026-11-05. Location: `docs/execution_plan.md`.
+Revision 84, 2026-11-14. Location: `docs/execution_plan.md`.
 
 The order in which Zethro OS is built and how each piece is checked and accepted. The
 working rules, the secure coding checklist and the test method are those of the Zethro
@@ -62,6 +62,35 @@ kernel project, kept as they are; this document restates what the distribution n
 | H-41 | 1.0.2 | The doctor proves what `/` is on; a plain root warns; the Secure Boot line in the install guide (`evidence/H-41.md`) | S | `accepted` |
 | why-check | 1.0.2 | The runner asks `zethro why` for every Zethro-written file on a server and a desktop cell (`evidence/why-check.md`) | S | `accepted` |
 | console-line | 1.0.2 | A doctor line lost on the console in the options cell: cause not proved; proposed fix, not made: the test doctor unit writes to `/dev/ttyS0` itself (`evidence/console-line.md`) | - | `planned` |
+| S-01 | 1.0.2 | The security review before the tag: its findings 1 to 10, each with its test; the chapters as the code has them (`evidence/S-01.md`) | S | `review` |
+| S-03c | after 1.0.2 | A cell whose network names a boot file, so 03 IN-26 is shown in the emulator | - | `planned` |
+| S-09b | after 1.0.2 | Question 5: the installation medium recognised behind a loop or a mapped device (03 IN-17) | - | `planned` |
+| S-11 | after 1.0.2 | Password login over SSH and faillock: an account locked from the network while no key exists; fail2ban on the desktop or faillock out of sshd, the owner's choice | - | `planned` |
+| S-12 | after 1.0.2 | `zethro-setup`: one failed part of `security`, `options` or `hardening` no longer skips the parts after it | - | `planned` |
+| S-13 | after 1.0.2 | `zethro-verify --fingerprint`: a line when the key is not the pinned one | - | `planned` |
+| S-14 | after 1.0.2 | A product image checked before it is written: no test material, the pinned keyring; one product cell (08 PB-03) | - | `planned` |
+| S-15 | after 1.0.2 | The signing request: the signer writes into a directory of their own (08 RL-11) | - | `planned` |
+| S-16 | after 1.0.2 | Doctor R-SEC-01: local and strict rule files named, the base chains compared with the managed file alone | - | `planned` |
+| S-17 | after 1.0.2 | Doctor R-SEC-08: apt's insecure options, linked source files, field names without case, the key's path and package | - | `planned` |
+| S-18 | after 1.0.2 | Doctor R-NET-04: the settings of 06 SS-04 and SS-05, the whole key exchange list, `Match` blocks, keyboard-interactive login | - | `planned` |
+| S-19 | after 1.0.2 | Doctor R-SEC-04: later files beside the sudo, pwquality and coredump files; PAM lines by line and argument; the core pattern | - | `planned` |
+| S-20 | after 1.0.2 | Doctor R-SEC-02: a profile disabled or not loaded fails | - | `planned` |
+| S-21 | after 1.0.2 | Doctor R-INST-05: a failed command fails; every device below `/`; swap | - | `planned` |
+| S-22 | after 1.0.2 | 06 SS-07 kept by the step `ssh` and checked by the doctor; the listener's owner read | - | `planned` |
+| S-23 | after 1.0.2 | Doctor: Secure Boot fails with validation disabled in shim; kernel lockdown reported | - | `planned` |
+| S-24 | after 1.0.2 | `zethro-doctor --list-managed-ruleset` refuses a namespace that holds a ruleset | - | `planned` |
+| S-25 | after 1.0.2 | `zethro why`: the rule of a header by allow-list and escaped; `written by` for managed paths alone | - | `planned` |
+| S-26 | after 1.0.2 | The coverage lint: a requirement row of another cell count is an error; releases of three parts | - | `planned` |
+| S-27 | after 1.0.2 | `Valid-Until` in the repository's `Release`; the owner's decision, since it obliges a signature at a set interval | - | `planned` |
+| S-28 | after 1.0.2 | Upstream archives: redirects held to HTTPS; the archive's mode bits not kept | - | `planned` |
+| S-29 | after 1.0.2 | SS-02's key test: a regular file, not followed, and only lines of a key type of 03 IN-09 | - | `planned` |
+| S-30 | after 1.0.2 | The `/etc/fstab` block removed by its lines; the live mount options part of the step's check | - | `planned` |
+| S-31 | after 1.0.2 | The installer: the passphrase cleared from the database when question 4 is answered no after it | - | `planned` |
+| S-32 | after 1.0.2 | `zethro-verify`: `--inrelease` with files a usage error; expiry and revocation named in the manual page | - | `planned` |
+| S-33 | after 1.0.2 | `release-adopt` checks the staged images against the signed sums | - | `planned` |
+| S-34 | after 1.0.2 | The repository's address: `http://` for the loopback host alone (08 RP-04) | - | `planned` |
+| S-35 | after 1.0.2 | The firewall: neighbour discovery not under the shared ICMPv6 limit | - | `planned` |
+| S-36 | after 1.0.2 | A policy file the tool wrote and a killed run left is the tool's own; the test passphrase file mode 0600 | - | `planned` |
 | D20.x | 2.0 | Live installer; Core preinstalled; kernel editions | - | `planned` |
 
 Size: S small, M medium, L large, from the scope (`docs/PROCESS.md` rule 14). The next increment
@@ -909,6 +938,29 @@ decision of the project owner).
 |---|
 | T: unit tests; the quick matrix; the full matrix from a fresh clone with `-Drelease-key` |
 
+### S-01 The security review before the tag (1.0.2)
+
+Branched from `main` after H-46. A read-only review of what Zethro adds to Debian ranked 36
+findings by what an attacker gains; this increment takes the ten placed before the tag, the
+rows S-03c to S-36 of sec. 1 the rest (decision of the project owner).
+
+| Field | Content |
+|---|---|
+| Read | PROCESS rule 16; 03 sec. 2 and 3; 06; 07; 08 sec. 3, 4 and 6 |
+| Files | 03, 06, 07, 08, 09, the plan, `docs/RELEASING.md`; `tools/setup/steps/{editors,network,options}.zig`, `tools/doctor.zig`, `tools/doctor/checks/tools.zig`, `tools/imagefiles.zig`, `tools/disks.zig`, `tools/sign.zig`, `tools/sign_run.zig`, `tools/verify.zig`, `tools/verify/clear.zig`, `tools/repo_cmd.zig`, `tools/update/run.zig`, `build.zig`, `build_pkg.zig`, `build_release.zig` and their tests; `evidence/S-01.md` |
+| Closes | - |
+| Security | SC-01, SC-02, SC-03, SC-08, SC-10 |
+
+| # | Task |
+|---|---|
+| 1 | Findings 1 to 10 in rank order, one commit each: the test that fails first, then the smallest fix. Finding 9: the one line; the rest is row S-09b. Finding 10: apt's exit status is an error with its reason. |
+| 2 | Findings 3 and 7, inferred in the review: proved or disproved by reading, the proof in the evidence. |
+| 3 | The chapters: each claim the review lists as unproved put as the code has it, one commit. |
+
+| Evidence |
+|---|
+| T: unit tests and the lint; the quick and the full matrix, run after this increment's report |
+
 ### D20.x Release 2.0
 
 Live image with Calamares (R-INST-06), the Zethro Core preinstalled (R-RT-03), tuned
@@ -1016,3 +1068,4 @@ own plan exists.
 | 81 | 2026-11-05 | D10.20 `review`; the row KRNL-5820 gains its cause (`evidence/D10.20.md` sec. 5) |
 | 82 | 2026-11-05 | D10.21 opened: the row KRNL-5820 becomes an increment, the core limit, R-SEC-11 (decision of the project owner) |
 | 83 | 2026-11-05 | D10.20 and D10.21 `accepted` (decision of the project owner) |
+| 84 | 2026-11-14 | S-01 opened and `review`: the security review before the tag; its findings 11 to 36 and two remainders as rows S-03c to S-36 (decision of the project owner) |

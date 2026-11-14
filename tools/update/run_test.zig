@@ -7,6 +7,7 @@ const std = @import("std");
 const Io = std.Io;
 const run = @import("run.zig");
 const fake = @import("../setup/fake.zig");
+const step = @import("../setup/step.zig");
 
 const testing = std.testing;
 
@@ -266,4 +267,21 @@ test "update and undo: sync after the release file, before done (ZU-08)" {
         if (std.mem.startsWith(u8, c, "sync")) synced = true;
     }
     try testing.expect(synced);
+}
+
+test "update: the doctor's exit 0 and 2 end it as ok, 2 with its warning lines; 1 fails" {
+    var t = try fake.Root.init();
+    defer t.deinit();
+    try system(t);
+    const warn = "warn R-INST-05 root is not encrypted\n";
+    const d2: step.Output = .{ .ok = false, .code = 2, .stdout = warn, .stderr = "" };
+    try t.fake.on("/usr/bin/zethro-doctor", d2);
+    const code, const out = try go(t, .update);
+    try testing.expectEqual(@as(u8, 0), code);
+    try testing.expect(has(out, warn));
+    try testing.expect(std.mem.endsWith(u8, out, "zethro-update: done, release 0.7.0+t1\n"));
+    const d1: step.Output = .{ .ok = false, .code = 1, .stdout = "", .stderr = "" };
+    try t.fake.on("/usr/bin/zethro-doctor", d1);
+    const failing, _ = try go(t, .update);
+    try testing.expectEqual(@as(u8, 1), failing);
 }

@@ -7,6 +7,6 @@ include install
 include stage2-desktop
 include login-previous
 include desktop-session
-include update-previous
+include update-previous-plain
 include doctor-previous
 include forbids

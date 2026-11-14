@@ -135,7 +135,9 @@ pub fn remotePhase(
             // H-41: the doctor's 2 is warnings only; a failure is 1, and the cell's own
             // `forbid warn R-` judges which warning is allowed.
             const warned = phase.check == .doctor and code == 2;
-            if (code != 0 and !warned) return try std.fmt.allocPrint(
+            // H-46: the update's 1 is judged by the cell's `expect done` or its failure line.
+            const failed = phase.check == .update and code == 1;
+            if (code != 0 and !warned and !failed) return try std.fmt.allocPrint(
                 arena,
                 "the remote command exited with {d}",
                 .{code},

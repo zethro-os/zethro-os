@@ -1,0 +1,17 @@
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<!-- Copyright 2026 George Vasilache <george@zethro.pro> -->
+<!-- 07-security HD-20: closing the lid suspends, on battery and on mains; the screen locks on the
+     way to sleep and after the display has blanked for 10 minutes; Xfce's power manager, not
+     logind, handles the lid. The power button's action is Debian's own value, kept. -->
+<channel name="xfce4-power-manager" version="1.0">
+  <property name="xfce4-power-manager" type="empty">
+    <property name="power-button-action" type="uint" value="3"/>
+    <property name="logind-handle-lid-switch" type="bool" value="false"/>
+    <property name="lid-action-on-battery" type="uint" value="1"/>
+    <property name="lid-action-on-ac" type="uint" value="1"/>
+    <property name="lock-screen-suspend-hibernate" type="bool" value="true"/>
+    <property name="dpms-enabled" type="bool" value="true"/>
+    <property name="dpms-on-ac-sleep" type="uint" value="10"/>
+    <property name="dpms-on-battery-sleep" type="uint" value="10"/>
+  </property>
+</channel>

@@ -1,6 +1,6 @@
 # 07 Security
 
-Specification chapter 7. Revision 20, 2026-11-05. Depends on: 01-overview, 02-base, 06-network.
+Specification chapter 7. Revision 21, 2026-11-14. Depends on: 01-overview, 02-base, 06-network.
 
 Principles, from FreeBSD's practice and the hardening guides of the security-oriented
 distributions: ship closed and open deliberately; one place for each setting; every setting
@@ -96,6 +96,7 @@ without touching the others; verified by the doctor and by Lynis.
 | HD-17 | Nothing of the kernel or the firewall is printed on the console of a running system (decision of the project owner, D10.12 item 4; E, the test host: boot lines and `zethro-drop` lines on the console at the first boot and after). The console's level is 3 from the first line, `loglevel=3` on the kernel command line (03-installer ST-15) and `kernel.printk=3 4 1 3` (sec. 4, HD-06), so only errors reach it; the drops of the ruleset (sec. 2) are `log prefix "zethro-drop "` at 5 a minute, which the journal keeps (`journalctl -k`) and no console shows. |
 | HD-18 | Blueman's mechanism, `blueman-mechanism.service`, is disabled at boot on the desktop and left to the bus activation of its D-Bus file (decision of the project owner, D10.16, finding H-27; 04-desktop LY-07). The step `security` disables it, never masks it, and `zethro-doctor` (R-SEC-04) fails when any unit of Blueman is enabled at boot or when the mechanism is not `disabled`. `bluetooth.service` stays as Debian ships it: it is wanted by `bluetooth.target`, which an adapter pulls in, not by a boot target (builder decision, owner to confirm). |
 | HD-19 | The hard core limit is zero for every login (R-SEC-11; decision of the project owner, D10.21). `pam_limits` reads `limits.conf`, then `limits.d` in name order, so systemd's `10-coredump-debian.conf` (`* hard core infinity`) comes before `50-zethro-core.conf`, the last by name of the files the packages ship, and a local `90-local-*` still relaxes it. Lynis's KRNL-5820 reads the same files in `find` order, which is directory order, and keeps the last `* hard core` line, so the name of a file does not settle its result; its reading of `* - core` lines is apart from that and decides when one is present (V, lynis 3.1.4 `tests_kernel`). `zethro-setup` therefore appends `*    -    core    0` to Debian's `limits.conf` (STANDARD CF-04) and keeps the drop-in. The doctor reads the limit by `prlimit` in a PAM session of `nobody`, under `runuser`, whose session runs `pam_limits` as a login's does (V, `/etc/pam.d/runuser`), `ulimit` needing a shell (ZT-03). |
+| HD-20 | On the desktop, closing the lid suspends the system on battery and on mains, the screen locks on the way to sleep, and the display blanks and locks after 10 minutes (decision of the project owner, H-49; E, the owner's laptop: lid close switched the display off only and opening it returned to the open session). The step `desktop` ships `xfce4-power-manager.xml` beside Debian's, in `/etc/xdg/zethro` and `/etc/skel`, with `logind-handle-lid-switch` false, `lid-action-on-battery` and `lid-action-on-ac` 1, `lock-screen-suspend-hibernate` true and `dpms-on-ac-sleep` and `dpms-on-battery-sleep` 10; `light-locker` (PK-17) locks the session and its autostart entry is Debian's. |
 
 ### 4.1 Lynis suggestions not taken
 
@@ -163,3 +164,4 @@ configuration generator and Zig tool. The classes that occur here:
 | 18 | 2026-11-02 | HD-17 and sec. 4: the console quiet, `kernel.printk`, the drops in the journal alone (D10.12 item 4, decision of the project owner) |
 | 19 | 2026-11-03 | Sec. 3: UP-01, zethro-update the only updater; sec. 4 Services; HD-18, Blueman's mechanism disabled at boot (D10.16, decisions of the project owner) |
 | 20 | 2026-11-05 | Sec. 4 Core dumps, HD-19: the core limit in `limits.conf`, the doctor reading it from a login shell, R-SEC-11 (D10.21, decision of the project owner) |
+| 21 | 2026-11-14 | HD-20: the lid, the lock on sleep and the blanking on the desktop (H-49, decision of the project owner) |

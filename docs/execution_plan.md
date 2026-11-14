@@ -64,7 +64,7 @@ kernel project, kept as they are; this document restates what the distribution n
 | console-line | 1.0.2 | A doctor line lost on the console in the options cell: cause not proved; proposed fix, not made: the test doctor unit writes to `/dev/ttyS0` itself (`evidence/console-line.md`) | - | `planned` |
 | rfkill | 1.0.3 | rfkill in the network set, so a radio can be blocked and unblocked from the command line | - | `planned` |
 | rtkit | 1.0.3 | rtkit in the desktop set, so the audio server may take real-time priority | - | `planned` |
-| S-01 | 1.0.2 | The security review before the tag: its findings 1 to 10, each with its test; the chapters as the code has them (`evidence/S-01.md`) | S | `review` |
+| S-01 | 1.0.2 | The security review before the tag: its findings 1 to 10, each with its test; the chapters as the code has them (`evidence/S-01.md`) | S | `accepted` |
 | S-03c | after 1.0.2 | A cell whose network names a boot file, so 03 IN-26 is shown in the emulator | - | `planned` |
 | S-09b | after 1.0.2 | Question 5: the installation medium recognised behind a loop or a mapped device (03 IN-17) | - | `planned` |
 | S-11 | after 1.0.2 | Password login over SSH and faillock: an account locked from the network while no key exists; fail2ban on the desktop or faillock out of sshd, the owner's choice | - | `planned` |

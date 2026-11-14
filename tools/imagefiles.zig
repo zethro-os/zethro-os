@@ -105,11 +105,11 @@ pub fn preseed(
     if (test_values) |t| try checkTest(t);
     try w.writeAll(common);
     try w.print("\n# Edition {t}: written by tools/image.zig (IN-02, IN-03).\n", .{edition});
-    // IN-19: the title's templates, before any screen.
-    // IN-25 (D10.17, H-30): the short list of the country step, with the title.
-    try w.writeAll("d-i preseed/early_command string debconf-loadtemplate debian-installer " ++
-        "/cdrom/preseed/title.templates && debconf-loadtemplate debian-installer " ++
-        "/cdrom/preseed/country.templates\n");
+    // IN-26 first: no preseed from DHCP; then IN-19 the title, IN-25 the country short list.
+    try w.writeAll("d-i preseed/early_command string " ++
+        "echo 'dhcp_preseed_url() { :; }' >>/lib/preseed/preseed.sh && " ++
+        "debconf-loadtemplate debian-installer /cdrom/preseed/title.templates && " ++
+        "debconf-loadtemplate debian-installer /cdrom/preseed/country.templates\n");
     try w.writeAll("d-i pkgsel/include string");
     for (install) |name| try w.print(" {s}", .{name});
     for (boot) |name| try w.print(" {s}", .{name});

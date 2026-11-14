@@ -148,6 +148,16 @@ fn stage1(t: *fake.Root) !void {
         .path = "etc/passwd",
         .data = passwd_zsh,
     });
+    // The user's own copy of each staged skeleton file, which the fake stands for.
+    for (skeleton) |m| {
+        const rel = m.path["etc/skel/".len..];
+        const a = t.ctx.arena;
+        const cp = "runuser -u tester -- cp -n -- {s}/run/zethro-setup/skel/{s} ";
+        try t.fake.onCreating(try std.fmt.allocPrint(a, cp, .{ t.ctx.root_path, rel }), done, .{
+            .path = try std.fmt.allocPrint(a, "home/tester/{s}", .{rel}),
+            .data = m.body,
+        });
+    }
 }
 
 test "managed files: the loader and the parts of SH-01, the Starship configuration" {
@@ -198,7 +208,9 @@ test "an administrator gets nano's and micro's files, made as the user; own file
     try testing.expect(std.mem.startsWith(u8, scheme, "color-link") or scheme[0] == '#');
     try testing.expect(!std.mem.startsWith(u8, scheme, "# Managed by"));
     try testing.expect(t.fake.called("runuser -u tester -- mkdir -p "));
-    try testing.expect(t.fake.called("chown tester: "));
+    // Root writes nothing in a home and changes no owner there: the copy is the user's.
+    try testing.expect(t.fake.called("runuser -u tester -- cp -n -- "));
+    try testing.expect(!t.fake.called("chown"));
     try testing.expect((try t.ctx.read("etc/profile.d/zethro.sh")) != null);
     try testing.expect((try t.ctx.read("etc/mc/skins/default.ini")) != null);
     try testing.expect(try check(&t.ctx));

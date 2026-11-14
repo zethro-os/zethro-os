@@ -103,7 +103,7 @@ pub fn build(b: *std.Build) void {
     imageStep(&mc, edition, with_test);
     _ = bm.full(&mc);
     const repo_step = b.step("repo", "The zethro apt repository");
-    repo_step.dependOn(pkgs.releaseRepo(b, repo_tool, pkg, paths.release_key));
+    repo_step.dependOn(pkgs.releaseRepo(b, repo_tool, pkg, paths.release_key, null));
     const site = siteStep(b, tool_target, optimize);
     releaseSteps(b, &mc, .{ tool_target, optimize }, site, repo_tool, paths);
 }

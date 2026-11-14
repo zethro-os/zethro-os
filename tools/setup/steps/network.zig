@@ -132,7 +132,17 @@ fn stubLinked(c: *step.Ctx) !bool {
     return std.mem.eql(u8, buf[0..n], stub_target);
 }
 
+/// NP-06: the backup holds the Wi-Fi passphrase, so no one but root reads it.
+fn backupPrivate(c: *step.Ctx) !bool {
+    const st = c.root.statFile(c.io, backup_path, .{}) catch |err| switch (err) {
+        error.FileNotFound => return true,
+        else => return err,
+    };
+    return st.permissions.toMode() & 0o077 == 0;
+}
+
 pub fn check(c: *step.Ctx) !bool {
+    if (!try backupPrivate(c)) return false;
     const text = try c.read(interfaces_path);
     const live = if (text) |x| interfaces.parse(c.arena, x) catch return false else null;
     if (live) |cfg| if (!cfg.empty()) return false;
@@ -164,9 +174,11 @@ pub fn apply(c: *step.Ctx) !void {
     try step.localInstall(c, local_resolved);
     if (migrate) {
         for (live.?.names) |n| _ = try c.must(&.{ "ifdown", "--force", n });
-        try step.writeAtomic(c, backup_path, text.?, 0o644, null);
+        try step.writeAtomic(c, backup_path, text.?, 0o600, null);
         try step.writeAtomic(c, interfaces_path, interfaces.loopback, 0o644, null);
     }
+    if (!try backupPrivate(c))
+        try c.root.setFilePermissions(c.io, backup_path, .fromMode(0o600), .{});
     if (!try stubLinked(c)) {
         const tmp = "etc/.resolv.conf.zethro-new";
         try c.root.createDirPath(c.io, "etc");

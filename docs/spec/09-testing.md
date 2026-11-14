@@ -1,6 +1,6 @@
 # 09 Testing
 
-Specification chapter 9. Revision 54, 2026-11-14. Depends on: 01-overview, 03-installer,
+Specification chapter 9. Revision 55, 2026-11-14. Depends on: 01-overview, 03-installer,
 08-pipeline.
 
 ## 1. Kinds of test
@@ -196,7 +196,10 @@ ifconfig present` or `FAIL R-SEC-05 unexpected listener 0.0.0.0:111 rpcbind`. Ex
 on any failure, 2 on warnings only. Checks are functions in `tools/doctor/checks/*.zig`,
 registered in a table with the requirement ID; the table is the coverage list, and `zig
 build check` fails if a requirement marked T in the Chk column of `docs/REQUIREMENTS.md` up
-to the current release has no check.
+to the current release has no check. The tie is by identifier alone: an entry of any kind
+satisfies it, whatever its check proves. At this revision the lint passes over a requirement
+row whose cells are not seven and over a release of three parts, so R-SEC-08, three R-PIPE
+rows and R-SEC-11 are not required by it (S-01, the security review before 1.0.2).
 
 A requirement a running system cannot verify (an image build, a matrix property) stands in
 the table as checked by the matrix or by the build, with the reason. The current release is
@@ -341,3 +344,4 @@ verified by the screenshot cells (04 ID-03). R-INST-01 is verified by the matrix
 | 52 | 2026-11-08 | MX-11: the path `back`; MX-20: the back cell, the mounts below `/target`, the check `tables`, the hand cell's EFI system partition of 1 GB; 42 cells a night (H-43) |
 | 53 | 2026-11-14 | Sec. 5: R-INST-05 proves what `/` is on; a plain root warns (H-41) |
 | 54 | 2026-11-14 | Sec. 3: the check `why`, and the doctor's exit 2 passing (why-check, H-41) |
+| 55 | 2026-11-14 | Sec. 5: what the coverage rule ties and what the lint passes over (S-01, the security review before 1.0.2) |

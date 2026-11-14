@@ -60,6 +60,18 @@ test "publicFingerprint: the primary key of the one public key (PB-04)" {
     try testing.expectEqualStrings(pin, try sign.publicFingerprint(with_sub));
 }
 
+test "isPin: the one public key of a listing is the pin, or the key is refused (RL-08)" {
+    try testing.expect(sign.isPin(pub_one, pin));
+    try testing.expect(!sign.isPin(pub_one, "1111111111111111111111111111111111111111"));
+    try testing.expect(!sign.isPin(pub_one ++ pub_one, pin));
+    try testing.expect(!sign.isPin("", pin));
+    const argv = sign.showKeys("/w/gnupg", "/w/k.pgp");
+    try testing.expectEqualStrings("gpg", argv[0]);
+    try testing.expectEqualStrings("/w/gnupg", argv[2]);
+    try testing.expectEqualStrings("--show-keys", argv[6]);
+    try testing.expectEqualStrings("/w/k.pgp", argv[7]);
+}
+
 test "publicFingerprint: refuses none, two keys and a secret key (PB-04)" {
     try testing.expectError(error.NoKey, sign.publicFingerprint(""));
     try testing.expectError(error.SeveralKeys, sign.publicFingerprint(pub_one ++ pub_one));

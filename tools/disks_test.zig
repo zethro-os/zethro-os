@@ -197,3 +197,27 @@ test "list: no unit at all is an empty list, and its choices are two empty lines
     try disks.writeChoices(&out.writer, units);
     try testing.expectEqualStrings("\n\n", out.written());
 }
+
+test "command: without /proc/mounts the medium cannot be told, so no unit is offered" {
+    const io = testing.io;
+    var tmp = testing.tmpDir(.{});
+    defer tmp.cleanup();
+    try tmp.dir.createDirPath(io, "sys/block");
+    var sys = try tmp.dir.openDir(io, "sys", .{});
+    defer sys.close(io);
+    const ata = "pci0000:00/0000:00:1f.2/ata1/host0/target0:0:0/0:0:0:0";
+    try unit(sys, .{ .name = "sda", .rel = ata, .sectors = "1953525168\n", .model = null });
+    var a: std.heap.ArenaAllocator = .init(testing.allocator);
+    defer a.deinit();
+    var out: std.Io.Writer.Allocating = .init(a.allocator());
+    var err: std.Io.Writer.Allocating = .init(a.allocator());
+    const refused = try disks.command(a.allocator(), io, tmp.dir, &out.writer, &err.writer);
+    try testing.expectEqual(@as(u8, 1), refused);
+    try testing.expectEqualStrings("", out.written());
+    try testing.expect(std.mem.indexOf(u8, err.written(), "/proc/mounts") != null);
+    try tmp.dir.createDirPath(io, "proc");
+    try file(tmp.dir, "proc/mounts", "");
+    const listed = try disks.command(a.allocator(), io, tmp.dir, &out.writer, &err.writer);
+    try testing.expectEqual(@as(u8, 0), listed);
+    try testing.expect(std.mem.startsWith(u8, out.written(), "/dev/sda\n"));
+}

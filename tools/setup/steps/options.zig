@@ -109,7 +109,7 @@ pub fn check(c: *step.Ctx) !bool {
     } else if (try c.read(audit_rules.path) != null) return false;
     if (set.contains(.strict))
         return try step.current(c, strict_rules) and try sshMasked(c);
-    return try c.read(strict_rules.path) == null and !try sshMasked(c);
+    return try c.read(strict_rules.path) == null;
 }
 
 pub fn apply(c: *step.Ctx) !void {
@@ -147,15 +147,16 @@ fn strict(c: *step.Ctx) !void {
     _ = try c.must(&.{ "systemctl", "mask", ssh_units[0], ssh_units[1] });
 }
 
-/// The strict profile's end: its rules out of the ruleset, SSH back as 06-network has it.
+/// The strict profile's end, known by its file: SSH back as 06-network has it, then the
+/// rules out of the ruleset. Without the file, masked SSH is the administrator's own.
 fn lenient(c: *step.Ctx) !void {
-    if (try c.read(strict_rules.path) != null) {
-        try remove(c, strict_rules.path);
-        _ = try c.must(&.{ "systemctl", "reload-or-restart", "nftables.service" });
+    if (try c.read(strict_rules.path) == null) return;
+    if (try sshMasked(c)) {
+        _ = try c.must(&.{ "systemctl", "unmask", ssh_units[0], ssh_units[1] });
+        _ = try c.must(&.{ "systemctl", "enable", "--now", "ssh.service" });
     }
-    if (!try sshMasked(c)) return;
-    _ = try c.must(&.{ "systemctl", "unmask", ssh_units[0], ssh_units[1] });
-    _ = try c.must(&.{ "systemctl", "enable", "--now", "ssh.service" });
+    try remove(c, strict_rules.path);
+    _ = try c.must(&.{ "systemctl", "reload-or-restart", "nftables.service" });
 }
 
 fn remove(c: *step.Ctx, path: []const u8) !void {

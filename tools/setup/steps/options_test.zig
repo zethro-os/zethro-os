@@ -122,6 +122,17 @@ test "strict no longer named: its file removed, the ruleset reloaded, SSH back" 
     try testing.expect(t.fake.called("systemctl enable --now ssh.service"));
 }
 
+test "without the strict profile's file, masked SSH is the administrator's and stays" {
+    var t = try fake.Root.init();
+    defer t.deinit();
+    t.ctx.edition = .server;
+    try t.fake.answer("systemctl is-enabled ssh.", "masked\n");
+    try testing.expect(try options.check(&t.ctx));
+    try options.apply(&t.ctx);
+    try testing.expect(!t.fake.called("systemctl unmask"));
+    try testing.expect(!t.fake.called("systemctl enable"));
+}
+
 test "a file outside the allow-list fails the step before anything changes" {
     var t = try fake.Root.init();
     defer t.deinit();

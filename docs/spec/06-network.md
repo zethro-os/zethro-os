@@ -1,6 +1,6 @@
 # 06 Network
 
-Specification chapter 6. Revision 11, 2026-10-30. Depends on: 01-overview, 02-base.
+Specification chapter 6. Revision 12, 2026-11-14. Depends on: 01-overview, 02-base.
 
 Netplan is the one place the network is configured (D-06). The classic commands are present
 so nothing a person expects is missing.
@@ -22,7 +22,7 @@ Wi-Fi managed by NetworkManager on the desktop, nothing else.
 
 | # | Rule |
 |---|---|
-| NP-01 | Debian's own `/etc/network/interfaces` is left empty except `lo`; a system that had interfaces there is migrated by `zethro-setup` into the netplan file, with the original kept as `interfaces.zethro-backup`. The migration covers DHCP and static IPv4 (D02.1); from D06.1, static IPv6, bonds, bridges and VLANs (decision of the project owner, D02.1); and from D10.5 a Wi-Fi interface with WPA-PSK (NP-06; decision of the project owner, D10.5); anything else stops the step and leaves the file untouched (NP-05). The product preseed sets `netcfg/target_network_config` to `ifupdown`, so on both editions the installer writes the address of the install, DHCP or static, into that file and NP-01 carries it over (decision of the project owner, D06.2). Left to itself, netcfg 1.197 writes netplan when `netplan-generator` is installed at the end of stage 1, else a NetworkManager connection when `network-manager` is, as on the desktop, else the interfaces file; the desktop's address would then stay in NetworkManager's own file, beside the netplan file, and the migration would see only `lo` (V, `finish-install.d/55netcfg-copy-config` and the template of netcfg 1.197). |
+| NP-01 | Debian's own `/etc/network/interfaces` is left empty except `lo`; a system that had interfaces there is migrated by `zethro-setup` into the netplan file, with the original kept as `interfaces.zethro-backup`, mode 0600, since it holds the passphrase of a Wi-Fi stanza (NP-06); a backup an earlier release left readable is set to 0600 (S-01, finding 4). The migration covers DHCP and static IPv4 (D02.1); from D06.1, static IPv6, bonds, bridges and VLANs (decision of the project owner, D02.1); and from D10.5 a Wi-Fi interface with WPA-PSK (NP-06; decision of the project owner, D10.5); anything else stops the step and leaves the file untouched (NP-05). The product preseed sets `netcfg/target_network_config` to `ifupdown`, so on both editions the installer writes the address of the install, DHCP or static, into that file and NP-01 carries it over (decision of the project owner, D06.2). Left to itself, netcfg 1.197 writes netplan when `netplan-generator` is installed at the end of stage 1, else a NetworkManager connection when `network-manager` is, as on the desktop, else the interfaces file; the desktop's address would then stay in NetworkManager's own file, beside the netplan file, and the migration would see only `lo` (V, `finish-install.d/55netcfg-copy-config` and the template of netcfg 1.197). |
 | NP-02 | `netplan try` is the documented way to change a configuration; the guides never tell a user to edit NetworkManager or networkd files. |
 | NP-03 | A file with a syntax error is rejected by `netplan generate` with the line number and the running configuration stays (R-NET-03); the doctor runs `netplan generate` as a check. From D06.2 the doctor reads every address the netplan file sets back: R-NET-01 names each, `static ADDRESS on NAME`, and R-NET-03 checks that each is on its interface (`ip -o address show dev NAME`), `ADDRESS in use on NAME`. |
 | NP-04 | Hostname from the installer; `/etc/hosts` with the hostname on `127.0.1.1` as Debian does; mDNS off on the server; on the desktop avahi serves it on the local network (07, Services). |
@@ -80,3 +80,4 @@ Wi-Fi managed by NetworkManager on the desktop, nothing else.
 | 9 | 2026-10-23 | NP-01: the installer writes the interfaces file on both editions; NP-03: the doctor reads the static addresses back (D06.2) |
 | 10 | 2026-10-28 | SS-07: `systemd-ssh-generator` masked (D07.1) |
 | 11 | 2026-10-30 | NP-01, NP-06: a Wi-Fi interface with WPA-PSK migrated into its own netplan file (D10.5, decision of the project owner; E, machine H1) |
+| 12 | 2026-11-14 | NP-01: the backup of the interfaces file mode 0600 (S-01, finding 4) |

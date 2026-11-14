@@ -1,6 +1,6 @@
 # 06 Network
 
-Specification chapter 6. Revision 12, 2026-11-14. Depends on: 01-overview, 02-base.
+Specification chapter 6. Revision 13, 2026-11-14. Depends on: 01-overview, 02-base.
 
 Netplan is the one place the network is configured (D-06). The classic commands are present
 so nothing a person expects is missing.
@@ -33,8 +33,8 @@ Wi-Fi managed by NetworkManager on the desktop, nothing else.
 
 | Item | Setting |
 |---|---|
-| Resolver | systemd-resolved; `/etc/resolv.conf` is the stub link; `DNSOverTLS=opportunistic` and `DNSSEC=allow-downgrade` in `resolved.conf` (through the drop-in of 03-installer ST-09); LLMNR off, since resolved would otherwise listen on port 5355 of every address (07-security: nothing listens but SSH; E, D02.1) |
-| Time | systemd-timesyncd against Debian's NTP pool; the hardware clock in UTC |
+| Resolver | systemd-resolved; `/etc/resolv.conf` is the stub link; `DNSOverTLS=opportunistic` and `DNSSEC=allow-downgrade` in `resolved.conf` (through the drop-in of 03-installer ST-09), both of which fall back to plain, unvalidated DNS when the resolver does not offer them, or when someone on the path removes them: they protect against a listener, not against an attacker who answers; the doctor compares the drop-in's text, not the resolver's state; LLMNR off, since resolved would otherwise listen on port 5355 of every address (07-security: nothing listens but SSH; E, D02.1) |
+| Time | systemd-timesyncd against Debian's NTP pool, plain NTP without authentication; the hardware clock in UTC; the doctor checks that the service is active, not that the clock is synchronised |
 
 ## 4. Tools present on both editions
 
@@ -54,7 +54,7 @@ Wi-Fi managed by NetworkManager on the desktop, nothing else.
 | Banner | None (no information for a scanner) | - |
 | Logging | `LogLevel VERBOSE`, so key fingerprints are logged | SS-05 |
 | fail2ban | Server edition: the sshd jail, 5 failures within 10 minutes, ban 1 hour | SS-06 |
-| SS-07 | SSH is reached over the network only: `systemd-ssh-generator`, which offers SSH over `AF_VSOCK` and `AF_UNIX`, is masked by `/etc/systemd/system-generators/systemd-ssh-generator`, a link to `/dev/null` that `late.sh` writes in stage 1, before the first boot (03-installer IN-05). E, D07.1: with systemd 257.13 and the kernel 6.12.107 of the 13.7.0 netinst the generator prints `Failed to query local AF_VSOCK CID: Cannot assign requested address` and fails at every boot of a machine without a vsock transport. |
+| SS-07 | SSH is reached over the network only: `systemd-ssh-generator`, which offers SSH over `AF_VSOCK` and `AF_UNIX`, is masked by `/etc/systemd/system-generators/systemd-ssh-generator`, a link to `/dev/null` that `late.sh` writes in stage 1, before the first boot (03-installer IN-05). Only `late.sh` writes the link: a system made Zethro from stock Debian by `zethro-setup` (R-INST-04) has none, and the doctor does not check it. E, D07.1: with systemd 257.13 and the kernel 6.12.107 of the 13.7.0 netinst the generator prints `Failed to query local AF_VSOCK CID: Cannot assign requested address` and fails at every boot of a machine without a vsock transport. |
 
 | # | Rule |
 |---|---|
@@ -62,7 +62,7 @@ Wi-Fi managed by NetworkManager on the desktop, nothing else.
 | SS-02 | The installer imports a key when given; without one, password login stays on and `zethro-doctor` reports it as a warning until a key is added, after which `zethro-setup` turns passwords off on the next run. |
 | SS-03 | Post-quantum key exchange (`sntrup761x25519-sha512`) is preferred first in the list; the client configuration does the same. |
 | SS-04 | Any of these may be relaxed in `/etc/zethro/local/10-zethro.conf`, which `10-zethro.conf` includes before its own settings; sshd keeps the first value it reads, so the local value wins. A file sorted after `10-zethro.conf` in `/etc/ssh/sshd_config.d/` relaxes nothing. The guide shows the X11 case. |
-| SS-05 | Logs go to the journal; the doctor shows the last ten failed logins. |
+| SS-05 | Logs go to the journal; the doctor shows the last ten failed logins. Of this section the doctor (R-NET-04) reads from `sshd -T`: root login off, password login (a warning while on, whether or not a key exists), the first key exchange, every cipher, and no host key file named `rsa`; `Match` blocks, keyboard-interactive login, the rest of the key exchange list and the settings of SS-04 and of this rule are not read (S-01, the security review before 1.0.2). |
 | SS-06 | fail2ban is not on the desktop edition, which is not expected to face the internet. On the server the limits come from `/etc/fail2ban/jail.d/zethro.conf` (07-security HD-13). |
 
 ## 6. Revisions
@@ -81,3 +81,4 @@ Wi-Fi managed by NetworkManager on the desktop, nothing else.
 | 10 | 2026-10-28 | SS-07: `systemd-ssh-generator` masked (D07.1) |
 | 11 | 2026-10-30 | NP-01, NP-06: a Wi-Fi interface with WPA-PSK migrated into its own netplan file (D10.5, decision of the project owner; E, machine H1) |
 | 12 | 2026-11-14 | NP-01: the backup of the interfaces file mode 0600 (S-01, finding 4) |
+| 13 | 2026-11-14 | Sec. 3, SS-05, SS-07: each claim as the code has it (S-01, the security review before 1.0.2) |

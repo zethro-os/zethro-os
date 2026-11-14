@@ -4,8 +4,9 @@
 //! anything is installed, the change list, the installed Zethro versions kept, the upgrade,
 //! `zethro-setup`, the doctor, the release; and the undo of the Zethro part.
 //!
-//! Invariants: nothing is installed before the `zethro` source names its key and its
-//! `InRelease` was fetched and verified (SC-03, R-SEC-08); nothing is removed (ST-12); every
+//! Invariants: the update installs nothing before the `zethro` source names its key and its
+//! `InRelease` was fetched and verified (SC-03, R-SEC-08), and the undo installs from apt's
+//! lists as they are, under apt's own verification; nothing is removed (ST-12); every
 //! name and version given to apt passed an allow-list (SC-02); apt runs by argument vector
 //! (SC-05); `previous` and the release file are written atomically (SC-11).
 

@@ -136,6 +136,12 @@ pub const masked_server = [_][]const u8{
     "bluetooth.service",
 };
 
+/// H-48: the failed state a mask of an active unit leaves, for apt's timers and their services.
+const reset_apt = [_][]const u8{
+    "systemctl",         "reset-failed",              "apt-daily.timer", "apt-daily-upgrade.timer",
+    "apt-daily.service", "apt-daily-upgrade.service",
+};
+
 fn masks(c: *step.Ctx) []const []const u8 {
     return if (c.edition == .server) &(masked_both ++ masked_server) else &masked_both;
 }
@@ -189,8 +195,10 @@ pub fn apply(c: *step.Ctx) !void {
     if (!try pamEnabled(c)) _ = try c.must(&pam_enable);
     try mounts.apply(c);
     for (masks(c)) |u| if (!try isMasked(c, u)) {
+        _ = try c.run(&.{ "systemctl", "disable", "--now", u });
         _ = try c.must(&.{ "systemctl", "mask", "--now", u });
     };
+    _ = try c.run(&reset_apt);
     if (!try bluemanDisabled(c)) try disableBlueman(c);
 }
 
@@ -279,7 +287,7 @@ test "profiles: faillock before and after pam_unix, umask 027; pam-auth-update's
 }
 
 /// A server after stage 1: one administrator, Debian's fstab and PAM files.
-fn stage1(t: *fake.Root) !void {
+pub fn stage1(t: *fake.Root) !void {
     t.ctx.edition = .server;
     try t.write("etc/group", "sudo:x:27:tester\n");
     try t.write("etc/passwd", "tester:x:1000:1000::/home/tester:/usr/bin/zsh\n");
@@ -347,6 +355,7 @@ test "an fstab findmnt rejects stays as it was" {
 }
 
 test "HD-18: apt's two timers are masked on both editions; the updater is zethro-update alone" {
+    _ = @import("hardening_timers_test.zig");
     for ([_][]const u8{ "apt-daily.timer", "apt-daily-upgrade.timer" }) |u| {
         var n: usize = 0;
         for (masked_both) |m| n += @intFromBool(std.mem.eql(u8, m, u));

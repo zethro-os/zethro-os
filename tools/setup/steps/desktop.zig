@@ -29,6 +29,13 @@ pub const shortcuts = xml(
     @embedFile("conf_xfce_shortcuts"),
 );
 pub const desktop = xml(xfconf ++ "xfce4-desktop.xml", @embedFile("conf_xfce_desktop"));
+/// HD-20: the lid, the lock on sleep and the blanking; the rule is the security chapter's.
+pub const power: step.Managed = .{
+    .path = xfconf ++ "xfce4-power-manager.xml",
+    .rule = "HD-20",
+    .body = step.body(@embedFile("conf_xfce_power")),
+    .comment = .xml,
+};
 /// LY-02: sourced by Debian's `/etc/X11/Xsession`.
 pub const xsession: step.Managed = .{
     .path = "etc/X11/Xsession.d/56zethro-xdg",
@@ -73,10 +80,11 @@ const skel_panel = seed("xfce4-panel.xml", @embedFile("conf_xfce_panel"));
 const skel_xfwm4 = seed("xfwm4.xml", @embedFile("conf_xfce_xfwm4"));
 const skel_shortcuts = seed("xfce4-keyboard-shortcuts.xml", @embedFile("conf_xfce_shortcuts"));
 const skel_desktop = seed("xfce4-desktop.xml", @embedFile("conf_xfce_desktop"));
+const skel_power = seed("xfce4-power-manager.xml", @embedFile("conf_xfce_power"));
 
 pub const files = [_]step.Managed{
-    panel,      xfwm4,      shortcuts,      desktop,      xsession, wallpaper, lightdm, blueman,
-    skel_panel, skel_xfwm4, skel_shortcuts, skel_desktop, whisker,
+    panel,      xfwm4,      shortcuts,      desktop,      xsession, wallpaper, lightdm,    blueman,
+    skel_panel, skel_xfwm4, skel_shortcuts, skel_desktop, whisker,  power,     skel_power,
 } ++ icons.files;
 
 fn xml(comptime path: []const u8, comptime file: []const u8) step.Managed {
@@ -110,6 +118,7 @@ pub fn apply(c: *step.Ctx) !void {
 test {
     _ = boot;
     _ = icons;
+    _ = @import("desktop_power_test.zig");
 }
 
 const testing = std.testing;

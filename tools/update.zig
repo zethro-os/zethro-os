@@ -32,6 +32,10 @@ const System = struct {
         defer s.gpa.free(res.stderr);
         return .{
             .ok = res.term.success(),
+            .code = switch (res.term) {
+                .exited => |c| c,
+                else => 255,
+            },
             .stdout = try arena.dupe(u8, res.stdout),
             .stderr = try arena.dupe(u8, res.stderr),
         };

@@ -69,6 +69,7 @@ pub const Fake = struct {
             }
             return .{
                 .ok = r.out.ok,
+                .code = r.out.code,
                 .stdout = try arena.dupe(u8, r.out.stdout),
                 .stderr = try arena.dupe(u8, r.out.stderr),
             };

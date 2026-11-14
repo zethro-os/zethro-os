@@ -16,7 +16,7 @@ pub const Firmware = enum { uefi, bios };
 pub const max_file = 1 << 20;
 
 /// What a command did. Strings live in the arena of the call.
-pub const Output = struct { ok: bool, stdout: []const u8, stderr: []const u8 };
+pub const Output = struct { ok: bool, code: u8 = 0, stdout: []const u8, stderr: []const u8 };
 
 /// The command boundary (STYLE B12, B15): the system's processes, or the fake of the tests.
 pub const Sys = struct {

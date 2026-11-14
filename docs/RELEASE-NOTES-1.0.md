@@ -116,6 +116,9 @@ the console stays clean, and the firewall's drops go to the journal alone.
 **A tidier desktop.** The menu button carries the Zethro mark, the Bluetooth applet is out of the
 session and its service no longer starts at boot, and the reboot notice is gone from the panel.
 The login screen's own session ends once yours is up, so it holds no memory.
+A desktop that already has a user keeps Xfce's icon on the menu button until that user's panel
+configuration is reset (`xfce4-panel --quit`, remove `~/.config/xfce4/xfconf/xfce-perchannel-xml/
+xfce4-panel.xml`, log in again); a new user gets the Zethro icon.
 
 **One updater.** Debian's automatic updater is gone from both editions and its timers are masked,
 which leaves `zethro-update` as the only thing that updates the system. Nothing changes under you

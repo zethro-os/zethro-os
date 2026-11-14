@@ -1,6 +1,6 @@
 # 08 Pipeline, packages, updates, website
 
-Specification chapter 8. Revision 24, 2026-11-14. Depends on: 01-overview, 02-base, 03-installer.
+Specification chapter 8. Revision 25, 2026-11-14. Depends on: 01-overview, 02-base, 03-installer.
 
 `zig build` drives everything (D-08, D-09). The build machine is Debian 13 with Zig 0.17.0,
 QEMU (`qemu-system-x86`, `qemu-utils`, `ovmf`) and the Debian tools the builder calls:
@@ -63,7 +63,7 @@ The live image and Calamares (R-INST-06, release 2.0; L-02) have no pipeline ste
 |---|---|
 | RP-01 | Packages are built by `dpkg-deb` from `pkg/<name>/` with a `DEBIAN/control` that pins the Zethro version. |
 | RP-02 | The repository is one suite `zethro` with components `main`; its `InRelease` is signed; the public key ships in the image and in the `zethro-keyring` package; apt verifies before install (R-SEC-08). The source names the address of RP-04 with `Signed-By` the keyring file; `late.sh` installs `zethro-keyring` in stage 1 (03-installer IN-05). The doctor checks R-PIPE-04, `zethro-keyring` installed with its key and the source naming it, and R-SEC-08, every source of apt (`sources.list` and `sources.list.d`) naming its key with `Signed-By` and none marked trusted. |
-| RP-03 | A release is a tag; the repository holds every release's packages so an old system can update step by step. |
+| RP-03 | A release is a tag; the repository holds every release's packages so an old system can update step by step and an undo finds the version it goes back to (ZU-06). The pool keeps them, since `publish` never removes a file (RL-07), and the index names them: `zig build release -Dpublish=<dir>` gives `repo build` the pool of that document root (`--extra-dir <dir>/pool`), whose packages are indexed beside the release's own, a file of a name already listed left out; without the option, or before a first release is published, the index names the release alone (S-01, finding 7: until then the index named one version, and `apt-get install <package>=<previous>` of ZU-06 had nothing to find; V, `tools/repo_cmd.zig`). |
 | RP-04 | `conf/repo.zon` holds the repository's address, `https://repo.zethro.pro/`, the project owner's domain (decision of the project owner, 2026-10-30), and `.key`, the fingerprint of the release key's primary key, 40 hexadecimal digits in capitals, `2E86F711F7565CB0060620968986AD054C013545` (PB-04; decision of the project owner, D10.3); everything that needs either reads it there. It is HTTPS, or for the rehearsal of RL-09 `http://127.0.0.1:<port>/`, the one address with a port. A test image's late command replaces the source with the runner's file server (09-testing MX-09) (decision of the project owner, D07.1). |
 | RP-05 | `zig build repo` writes `zig-out/repo/` with the `zethro-keyring` of the release key, without `InRelease`, which the project owner signs at the release (RL-11); `zig build check` writes `zig-out/test-repo/` with the test key and its `zethro-keyring`, signed. Each holds: `pool/main/<first letter>/<name>/<file>.deb`; `dists/zethro/main/binary-amd64/Packages`, each package's control fields with `Filename`, `Size` and `SHA256`; `dists/zethro/Release` with `Origin` and `Label` `Zethro OS`, `Suite` and `Codename` `zethro`, the version, `Date` from the commit date, `Architectures: amd64 all`, `Components: main` and the SHA-256 of each index; and, signed, `InRelease`, `Release` clear-signed with SHA-512. |
 | RP-06 | apt verification on the build machine, in `zig build check`: `apt-get update`, with a private state directory and the repository as a `file:` source, accepts the repository with its key and refuses it with a key generated for the check (decision of the project owner, D07.1). |
@@ -173,3 +173,4 @@ does the rest (R-PIPE-06). `docs/RELEASING.md` is the procedure.
 
 | 23 | 2026-11-02 | ZU-08: `zethro-update` syncs before `done` (D10.15, builder decision) |
 | 24 | 2026-11-14 | RL-08: the published key compared with the pin before it is used (S-01, finding 6) |
+| 25 | 2026-11-14 | RP-03: the release index names the packages of the releases published before (S-01, finding 7) |

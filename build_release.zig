@@ -82,7 +82,7 @@ fn release(c: Ctx, mc: *bm.Ctx) void {
     rc.images = @splat(null);
     rc.test_repo = null;
     const matrix = bm.report(&rc, cache, b.step("release-cells", "The release's matrix (RL-05)"));
-    const repo = pkgs.releaseRepo(b, c.repo_tool, mc.pkg, c.release_key);
+    const repo = pkgs.releaseRepo(b, c.repo_tool, mc.pkg, c.release_key, c.publish);
     repo.dependOn(&check.step);
     const keyring = "zig-out/keyring/" ++ pkgs.public_name;
     const stage = b.addRunArtifact(c.release);

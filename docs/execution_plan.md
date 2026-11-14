@@ -62,6 +62,8 @@ kernel project, kept as they are; this document restates what the distribution n
 | H-41 | 1.0.2 | The doctor proves what `/` is on; a plain root warns; the Secure Boot line in the install guide (`evidence/H-41.md`) | S | `accepted` |
 | why-check | 1.0.2 | The runner asks `zethro why` for every Zethro-written file on a server and a desktop cell (`evidence/why-check.md`) | S | `accepted` |
 | console-line | 1.0.2 | A doctor line lost on the console in the options cell: cause not proved; proposed fix, not made: the test doctor unit writes to `/dev/ttyS0` itself (`evidence/console-line.md`) | - | `planned` |
+| rfkill | 1.0.3 | rfkill in the network set, so a radio can be blocked and unblocked from the command line | - | `planned` |
+| rtkit | 1.0.3 | rtkit in the desktop set, so the audio server may take real-time priority | - | `planned` |
 | D20.x | 2.0 | Live installer; Core preinstalled; kernel editions | - | `planned` |
 
 Size: S small, M medium, L large, from the scope (`docs/PROCESS.md` rule 14). The next increment

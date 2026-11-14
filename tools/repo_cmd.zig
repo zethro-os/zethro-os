@@ -148,7 +148,8 @@ const Build = struct {
     key_dir: ?[]const u8,
     pkg_dir: []const u8,
     keyring: []const u8,
-    /// RP-07: every package of this directory too, the test version.
+    /// RP-07, RP-03: every package below this directory too, one not yet listed: the test
+    /// version, or the pool of the releases published before.
     extra_dir: ?[]const u8 = null,
     version: []const u8,
     epoch: i64,
@@ -170,13 +171,21 @@ fn debs(c: Ctx, b: Build) ![]const []const u8 {
         try list.append(c.arena, path);
     }
     try list.append(c.arena, b.keyring);
-    if (b.extra_dir) |x| {
-        var extra = try Io.Dir.cwd().openDir(c.io, x, .{ .iterate = true });
-        defer extra.close(c.io);
-        var all = extra.iterate();
+    if (b.extra_dir) |x| extra: {
+        var dir_x = Io.Dir.cwd().openDir(c.io, x, .{ .iterate = true }) catch |err| switch (err) {
+            error.FileNotFound => break :extra, // RP-03: before the first release is published
+            else => return err,
+        };
+        defer dir_x.close(c.io);
+        var all = try dir_x.walk(c.arena);
         while (try all.next(c.io)) |e| {
-            if (e.kind != .file or !std.mem.endsWith(u8, e.name, ".deb")) continue;
-            try list.append(c.arena, try std.fmt.allocPrint(c.arena, "{s}/{s}", .{ x, e.name }));
+            if (e.kind != .file or !std.mem.endsWith(u8, e.basename, ".deb")) continue;
+            for (list.items) |have| {
+                if (std.mem.eql(u8, std.fs.path.basename(have), e.basename)) break;
+            } else {
+                const path = try std.fmt.allocPrint(c.arena, "{s}/{s}", .{ x, e.path });
+                try list.append(c.arena, path);
+            }
         }
     }
     std.mem.sort([]const u8, list.items, {}, struct {
@@ -339,4 +348,41 @@ pub fn main(init: std.process.Init) !u8 {
     };
     try w.flush();
     return 0;
+}
+
+test "debs: the release's packages, then the earlier ones of a published pool, each once" {
+    const t = std.testing;
+    var arena: std.heap.ArenaAllocator = .init(t.allocator);
+    defer arena.deinit();
+    const a = arena.allocator();
+    var tmp = t.tmpDir(.{});
+    defer tmp.cleanup();
+    const old = "pool/main/z/zethro-setup/zethro-setup_1.0.1_amd64.deb";
+    const again = "pool/main/z/zethro-setup/zethro-setup_1.0.2_amd64.deb";
+    const ring = "pkg/zethro-keyring_1.0.2_all.deb";
+    for ([_][]const u8{ "pkg/zethro-setup_1.0.2_amd64.deb", ring, old, again }) |f| {
+        try tmp.dir.createDirPath(t.io, std.fs.path.dirname(f).?);
+        try tmp.dir.writeFile(t.io, .{ .sub_path = f, .data = "" });
+    }
+    const root = try tmp.dir.realPathFileAlloc(t.io, ".", a);
+    var discard: Io.Writer.Discarding = .init(&.{});
+    var env: std.process.Environ.Map = .init(a);
+    const w = &discard.writer;
+    const c: Ctx = .{ .gpa = t.allocator, .arena = a, .io = t.io, .w = w, .env = &env };
+    var b: Build = .{
+        .key_dir = null,
+        .pkg_dir = try std.fmt.allocPrint(a, "{s}/pkg", .{root}),
+        .keyring = try std.fmt.allocPrint(a, "{s}/" ++ ring, .{root}),
+        .extra_dir = try std.fmt.allocPrint(a, "{s}/pool", .{root}),
+        .version = "1.0.2",
+        .epoch = 0,
+        .out = "",
+    };
+    const got = try debs(c, b);
+    try t.expectEqual(@as(usize, 3), got.len);
+    try t.expect(std.mem.endsWith(u8, got[1], "/" ++ old));
+    try t.expect(std.mem.endsWith(u8, got[2], "/pkg/zethro-setup_1.0.2_amd64.deb"));
+    // The first release: no published pool yet.
+    b.extra_dir = try std.fmt.allocPrint(a, "{s}/none", .{root});
+    try t.expectEqual(@as(usize, 2), (try debs(c, b)).len);
 }

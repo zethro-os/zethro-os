@@ -1,6 +1,6 @@
 # 06 Network
 
-Specification chapter 6. Revision 11, 2026-10-30. Depends on: 01-overview, 02-base.
+Specification chapter 6. Revision 13, 2026-11-14. Depends on: 01-overview, 02-base.
 
 Netplan is the one place the network is configured (D-06). The classic commands are present
 so nothing a person expects is missing.
@@ -22,7 +22,7 @@ Wi-Fi managed by NetworkManager on the desktop, nothing else.
 
 | # | Rule |
 |---|---|
-| NP-01 | Debian's own `/etc/network/interfaces` is left empty except `lo`; a system that had interfaces there is migrated by `zethro-setup` into the netplan file, with the original kept as `interfaces.zethro-backup`. The migration covers DHCP and static IPv4 (D02.1); from D06.1, static IPv6, bonds, bridges and VLANs (decision of the project owner, D02.1); and from D10.5 a Wi-Fi interface with WPA-PSK (NP-06; decision of the project owner, D10.5); anything else stops the step and leaves the file untouched (NP-05). The product preseed sets `netcfg/target_network_config` to `ifupdown`, so on both editions the installer writes the address of the install, DHCP or static, into that file and NP-01 carries it over (decision of the project owner, D06.2). Left to itself, netcfg 1.197 writes netplan when `netplan-generator` is installed at the end of stage 1, else a NetworkManager connection when `network-manager` is, as on the desktop, else the interfaces file; the desktop's address would then stay in NetworkManager's own file, beside the netplan file, and the migration would see only `lo` (V, `finish-install.d/55netcfg-copy-config` and the template of netcfg 1.197). |
+| NP-01 | Debian's own `/etc/network/interfaces` is left empty except `lo`; a system that had interfaces there is migrated by `zethro-setup` into the netplan file, with the original kept as `interfaces.zethro-backup`, mode 0600, since it holds the passphrase of a Wi-Fi stanza (NP-06); a backup an earlier release left readable is set to 0600 (S-01, finding 4). The migration covers DHCP and static IPv4 (D02.1); from D06.1, static IPv6, bonds, bridges and VLANs (decision of the project owner, D02.1); and from D10.5 a Wi-Fi interface with WPA-PSK (NP-06; decision of the project owner, D10.5); anything else stops the step and leaves the file untouched (NP-05). The product preseed sets `netcfg/target_network_config` to `ifupdown`, so on both editions the installer writes the address of the install, DHCP or static, into that file and NP-01 carries it over (decision of the project owner, D06.2). Left to itself, netcfg 1.197 writes netplan when `netplan-generator` is installed at the end of stage 1, else a NetworkManager connection when `network-manager` is, as on the desktop, else the interfaces file; the desktop's address would then stay in NetworkManager's own file, beside the netplan file, and the migration would see only `lo` (V, `finish-install.d/55netcfg-copy-config` and the template of netcfg 1.197). |
 | NP-02 | `netplan try` is the documented way to change a configuration; the guides never tell a user to edit NetworkManager or networkd files. |
 | NP-03 | A file with a syntax error is rejected by `netplan generate` with the line number and the running configuration stays (R-NET-03); the doctor runs `netplan generate` as a check. From D06.2 the doctor reads every address the netplan file sets back: R-NET-01 names each, `static ADDRESS on NAME`, and R-NET-03 checks that each is on its interface (`ip -o address show dev NAME`), `ADDRESS in use on NAME`. |
 | NP-04 | Hostname from the installer; `/etc/hosts` with the hostname on `127.0.1.1` as Debian does; mDNS off on the server; on the desktop avahi serves it on the local network (07, Services). |
@@ -33,8 +33,8 @@ Wi-Fi managed by NetworkManager on the desktop, nothing else.
 
 | Item | Setting |
 |---|---|
-| Resolver | systemd-resolved; `/etc/resolv.conf` is the stub link; `DNSOverTLS=opportunistic` and `DNSSEC=allow-downgrade` in `resolved.conf` (through the drop-in of 03-installer ST-09); LLMNR off, since resolved would otherwise listen on port 5355 of every address (07-security: nothing listens but SSH; E, D02.1) |
-| Time | systemd-timesyncd against Debian's NTP pool; the hardware clock in UTC |
+| Resolver | systemd-resolved; `/etc/resolv.conf` is the stub link; `DNSOverTLS=opportunistic` and `DNSSEC=allow-downgrade` in `resolved.conf` (through the drop-in of 03-installer ST-09), both of which fall back to plain, unvalidated DNS when the resolver does not offer them, or when someone on the path removes them: they protect against a listener, not against an attacker who answers; the doctor compares the drop-in's text, not the resolver's state; LLMNR off, since resolved would otherwise listen on port 5355 of every address (07-security: nothing listens but SSH; E, D02.1) |
+| Time | systemd-timesyncd against Debian's NTP pool, plain NTP without authentication; the hardware clock in UTC; the doctor checks that the service is active, not that the clock is synchronised |
 
 ## 4. Tools present on both editions
 
@@ -54,7 +54,7 @@ Wi-Fi managed by NetworkManager on the desktop, nothing else.
 | Banner | None (no information for a scanner) | - |
 | Logging | `LogLevel VERBOSE`, so key fingerprints are logged | SS-05 |
 | fail2ban | Server edition: the sshd jail, 5 failures within 10 minutes, ban 1 hour | SS-06 |
-| SS-07 | SSH is reached over the network only: `systemd-ssh-generator`, which offers SSH over `AF_VSOCK` and `AF_UNIX`, is masked by `/etc/systemd/system-generators/systemd-ssh-generator`, a link to `/dev/null` that `late.sh` writes in stage 1, before the first boot (03-installer IN-05). E, D07.1: with systemd 257.13 and the kernel 6.12.107 of the 13.7.0 netinst the generator prints `Failed to query local AF_VSOCK CID: Cannot assign requested address` and fails at every boot of a machine without a vsock transport. |
+| SS-07 | SSH is reached over the network only: `systemd-ssh-generator`, which offers SSH over `AF_VSOCK` and `AF_UNIX`, is masked by `/etc/systemd/system-generators/systemd-ssh-generator`, a link to `/dev/null` that `late.sh` writes in stage 1, before the first boot (03-installer IN-05). Only `late.sh` writes the link: a system made Zethro from stock Debian by `zethro-setup` (R-INST-04) has none, and the doctor does not check it. E, D07.1: with systemd 257.13 and the kernel 6.12.107 of the 13.7.0 netinst the generator prints `Failed to query local AF_VSOCK CID: Cannot assign requested address` and fails at every boot of a machine without a vsock transport. |
 
 | # | Rule |
 |---|---|
@@ -62,7 +62,7 @@ Wi-Fi managed by NetworkManager on the desktop, nothing else.
 | SS-02 | The installer imports a key when given; without one, password login stays on and `zethro-doctor` reports it as a warning until a key is added, after which `zethro-setup` turns passwords off on the next run. |
 | SS-03 | Post-quantum key exchange (`sntrup761x25519-sha512`) is preferred first in the list; the client configuration does the same. |
 | SS-04 | Any of these may be relaxed in `/etc/zethro/local/10-zethro.conf`, which `10-zethro.conf` includes before its own settings; sshd keeps the first value it reads, so the local value wins. A file sorted after `10-zethro.conf` in `/etc/ssh/sshd_config.d/` relaxes nothing. The guide shows the X11 case. |
-| SS-05 | Logs go to the journal; the doctor shows the last ten failed logins. |
+| SS-05 | Logs go to the journal; the doctor shows the last ten failed logins. Of this section the doctor (R-NET-04) reads from `sshd -T`: root login off, password login (a warning while on, whether or not a key exists), the first key exchange, every cipher, and no host key file named `rsa`; `Match` blocks, keyboard-interactive login, the rest of the key exchange list and the settings of SS-04 and of this rule are not read (S-01, the security review before 1.0.2). |
 | SS-06 | fail2ban is not on the desktop edition, which is not expected to face the internet. On the server the limits come from `/etc/fail2ban/jail.d/zethro.conf` (07-security HD-13). |
 
 ## 6. Revisions
@@ -80,3 +80,5 @@ Wi-Fi managed by NetworkManager on the desktop, nothing else.
 | 9 | 2026-10-23 | NP-01: the installer writes the interfaces file on both editions; NP-03: the doctor reads the static addresses back (D06.2) |
 | 10 | 2026-10-28 | SS-07: `systemd-ssh-generator` masked (D07.1) |
 | 11 | 2026-10-30 | NP-01, NP-06: a Wi-Fi interface with WPA-PSK migrated into its own netplan file (D10.5, decision of the project owner; E, machine H1) |
+| 12 | 2026-11-14 | NP-01: the backup of the interfaces file mode 0600 (S-01, finding 4) |
+| 13 | 2026-11-14 | Sec. 3, SS-05, SS-07: each claim as the code has it (S-01, the security review before 1.0.2) |

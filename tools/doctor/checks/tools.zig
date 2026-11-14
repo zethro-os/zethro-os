@@ -50,7 +50,7 @@ pub fn present(c: *step.Ctx, r: *Report) !void {
     const py = try c.run(&.{ "python3", "--version" });
     if (!py.ok or !std.mem.startsWith(u8, py.stdout, "Python 3.13."))
         try r.add(.fail, id, "python3 is not 3.13", .{});
-    if (!(try c.run(&.{ "python3", "-m", "venv", "--help" })).ok)
+    if (!(try c.run(&.{ "python3", "-I", "-m", "venv", "--help" })).ok)
         try r.add(.fail, id, "python3 -m venv fails", .{});
     for (editors.system ++ editors.skel ++ [_]step.Managed{editors.profile(c)}) |m|
         if (!try step.current(c, m)) try r.add(.fail, id, "/{s} differs from 05", .{m.path});
@@ -184,6 +184,8 @@ test "R-TOOL-02, R-TOOL-03, R-TOOL-05 on a finished server" {
     try testing.expectEqual(@as(usize, 0), r.count(.fail));
     try testing.expectEqual(@as(usize, 3), r.count(.ok));
     try testing.expect(t.fake.called("tmux -V"));
+    // Isolated: Python takes no module from the directory the doctor was started in.
+    try testing.expect(t.fake.called("python3 -I -m venv --help"));
     try testing.expect(t.fake.called("man -w gcc"));
 }
 

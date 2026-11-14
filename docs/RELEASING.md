@@ -42,7 +42,7 @@ The build user, from a clean clone at the tag:
 ```
 $ git clone --branch v<version> <repository> zethro-release && cd zethro-release
 $ zig build release -Dcache=<cache> -Drelease-key=/store/zethro/release/zethro-release.asc \
-      -Dhandover=/store/zethro/release
+      -Dhandover=/store/zethro/release -Dpublish=<document root of the repository's address>
 release: <version> built, waiting for signatures in /store/zethro/release/<version>/signed
 ```
 
@@ -51,6 +51,11 @@ pin of `conf/repo.zon`, and fails on any failed step: the product images, the re
 the full matrix, the checksums, the site (RL-04, RL-05). It stages `zig-out/release/`
 without its signatures and writes the request, `/store/zethro/release/<version>/request/`:
 `Release`, `SHA256SUMS` and `REQUEST` (RL-11).
+
+With `-Dpublish`, the repository's index also names the packages of the releases already
+published below that root, so `zethro-update --undo` finds the version it goes back to
+(RP-03); without it, or before the first release is published, the index names this release
+alone.
 
 The project owner, in their own session, with `gpg` alone:
 

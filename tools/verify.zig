@@ -249,6 +249,17 @@ fn checkRepo(c: Ctx, o: Opts, key: []const u8) !void {
         return error.KeyringVersion;
 }
 
+/// RL-08: the fetched key is the pinned one, checked here before it verifies anything; the
+/// published verifier's own comparison is that of a program not yet trusted.
+fn pinned(c: Ctx, o: Opts, key: []const u8) !void {
+    const home = try c.path(o.work, "gnupg");
+    try Io.Dir.cwd().createDirPath(c.io, home);
+    try Io.Dir.cwd().setFilePermissions(c.io, home, .fromMode(0o700), .{});
+    if (sign.isPin(try c.run(&sign.showKeys(home, key)), o.pin)) return;
+    try c.w.print("release-verify: the published key is not {s}\n", .{o.pin});
+    return error.WrongKey;
+}
+
 fn verifyRelease(c: Ctx, given: Opts) !void {
     const cwd = Io.Dir.cwd();
     try cwd.deleteTree(c.io, given.work);
@@ -266,6 +277,7 @@ fn verifyRelease(c: Ctx, given: Opts) !void {
         const url = try std.fmt.allocPrint(c.arena, "{s}{s}", .{ dir, std.fs.path.basename(p) });
         try get(c, url, p);
     }
+    try pinned(c, o, key);
     _ = try c.run(&.{ "gpgv", "--keyring", key, sig, sums });
     const text = try cwd.readFileAlloc(c.io, sums, c.arena, .limited(1 << 16));
     const published = try images(c.arena, text, o.version);

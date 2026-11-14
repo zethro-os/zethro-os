@@ -171,6 +171,8 @@ pub fn main(init: std.process.Init) !u8 {
     }
     var root = try Io.Dir.cwd().openDir(io, "/", .{});
     defer root.close(io);
+    // No command of root's starts in the directory the caller stood in.
+    try std.process.setCurrentDir(io, root);
     var env: std.process.Environ.Map = .init(arena);
     try env.put("PATH", "/usr/sbin:/usr/bin:/sbin:/bin");
     try env.put("LANG", "C.UTF-8");

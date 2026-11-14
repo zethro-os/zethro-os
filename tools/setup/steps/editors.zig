@@ -4,8 +4,8 @@
 //! the login environment, git's and Midnight Commander's system settings, and the skeleton
 //! files of nano and micro, which an administrator who has none also gets.
 //!
-//! Invariant: a file in a user's home is written only when it is absent, owned by the user;
-//! directories the copy needs are made by the user, so none ends up owned by root.
+//! Invariant: a file in a user's home is written only when it is absent, and by the user:
+//! root writes, renames and owns nothing below a home.
 
 const std = @import("std");
 const step = @import("../step.zig");
@@ -69,17 +69,23 @@ pub fn homeCopy(c: *step.Ctx, admin: users.User, m: step.Managed) ![]const u8 {
     return std.fmt.allocPrint(c.arena, "{s}/{s}", .{ admin.home[1..], rel });
 }
 
-/// Writes `m`'s body, without the header, into `admin`'s home when it is absent there; the
-/// directories it needs are made as the user (SH-01, ED-01, ED-02).
+/// Copies `m`'s body, without the header, into `admin`'s home when it is absent there. Root
+/// stages the body under `/run`; the directories and the copy are made as the user, so root
+/// follows no link of a home and changes no owner there (SH-01, ED-01, ED-02).
 pub fn copyHome(c: *step.Ctx, admin: users.User, m: step.Managed) !void {
     const rel = try homeCopy(c, admin, m);
     if (try c.read(rel) != null) return;
     const dir = std.fs.path.dirname(rel).?;
     if (!std.mem.eql(u8, dir, admin.home[1..]))
         _ = try c.must(&.{ "runuser", "-u", admin.name, "--", "mkdir", "-p", try c.abs(dir) });
-    try step.writeAtomic(c, rel, m.body, 0o644, null);
-    const owner = try std.fmt.allocPrint(c.arena, "{s}:", .{admin.name});
-    _ = try c.must(&.{ "chown", owner, try c.abs(rel) });
+    const staged = try std.fmt.allocPrint(
+        c.arena,
+        "run/zethro-setup/skel/{s}",
+        .{m.path["etc/skel/".len..]},
+    );
+    try step.writeAtomic(c, staged, m.body, 0o644, null);
+    const from, const to = .{ try c.abs(staged), try c.abs(rel) };
+    _ = try c.must(&.{ "runuser", "-u", admin.name, "--", "cp", "-n", "--", from, to });
 }
 
 const testing = std.testing;

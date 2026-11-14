@@ -57,10 +57,11 @@ test "test menus: the custom screens entry third, the custom entry with the scre
     try testing.expect(!has(p, "custom screens"));
 }
 
-test "preseed: the title's templates first, by the early command (03 IN-19)" {
+test "preseed: no preseed from DHCP, then the title's templates (03 IN-26, IN-19)" {
     const p = try render(mod.preseed, .{ "# common\n", .server, "uefi", none, none, null });
     defer testing.allocator.free(p);
-    try testing.expect(has(p, "d-i preseed/early_command string debconf-loadtemplate " ++
+    try testing.expect(has(p, "d-i preseed/early_command string " ++
+        "echo 'dhcp_preseed_url() { :; }' >>/lib/preseed/preseed.sh && debconf-loadtemplate " ++
         "debian-installer /cdrom/preseed/title.templates && debconf-loadtemplate " ++
         "debian-installer /cdrom/preseed/country.templates\n"));
 }

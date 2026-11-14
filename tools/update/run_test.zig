@@ -244,6 +244,27 @@ test "update: unreachable is 4, not verified is 1, each named, nothing installed
     }
 }
 
+test "update: a failed apt-get update stops it with apt's reason, nothing installed (ZU-02)" {
+    var t = try fake.Root.init();
+    defer t.deinit();
+    try system(t);
+    const expired = "E: Release file for https://security.debian.org/debian-security/dists/" ++
+        "trixie-security/InRelease is expired (invalid since 3d). Updates for this repository " ++
+        "will not be applied.\n";
+    const refused: step.Output = .{
+        .ok = false,
+        .code = 100,
+        .stdout = fetched,
+        .stderr = expired,
+    };
+    try t.fake.on("apt-get update", refused);
+    const code, const out = try go(t, .update);
+    try testing.expectEqual(@as(u8, 1), code);
+    try testing.expect(has(out, "zethro-update: apt: E: Release file for https://security."));
+    try testing.expect(has(out, "zethro-update: FAIL apt-get update\n"));
+    try testing.expect(!t.fake.called("apt-get -s full-upgrade"));
+}
+
 test "mode: --help (05 DV-03)" {
     try testing.expectEqual(run.Mode.help, run.mode(&.{"--help"}).?);
 }

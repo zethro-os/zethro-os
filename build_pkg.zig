@@ -222,10 +222,19 @@ pub fn repoBuild(
 
 /// `zig build repo`: the release repository in `zig-out/repo`, unsigned until the release
 /// adopts the project owner's `InRelease` (RL-12); only with -Drelease-key (PB-04).
-pub fn releaseRepo(b: *std.Build, tool: *Step.Compile, p: Pkg, release_key: ?[]const u8) *Step {
+/// RP-03: with `published`, the repository's document root, the index also names the packages
+/// of the releases published there, so an undo finds the version it goes back to.
+pub fn releaseRepo(
+    b: *std.Build,
+    tool: *Step.Compile,
+    p: Pkg,
+    release_key: ?[]const u8,
+    published: ?[]const u8,
+) *Step {
     if (release_key == null)
         return &b.addFail("repo not built: give -Drelease-key=<public key> (PB-04)").step;
     const run = repoBuild(b, tool, p, null, deb(b, p, "zethro-keyring", "all"), "zig-out/repo");
+    if (published) |dir| run.addArgs(&.{ "--extra-dir", b.fmt("{s}/pool", .{dir}) });
     run.step.dependOn(p.release_keyring.?);
     return &run.step;
 }

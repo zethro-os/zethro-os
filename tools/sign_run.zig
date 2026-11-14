@@ -153,11 +153,7 @@ fn adopt(c: Ctx, o: AdoptOpts) !void {
         return err;
     };
     const keyring = try c.path(o.stage, try keyRel(c, o.version));
-    const colons = try c.run(&.{
-        "gpg",           "--homedir",   home,    "--batch", "--no-autostart",
-        "--with-colons", "--show-keys", keyring,
-    });
-    if (!std.mem.eql(u8, try sign.publicFingerprint(colons), o.pin)) {
+    if (!sign.isPin(try c.run(&sign.showKeys(home, keyring)), o.pin)) {
         try c.w.print("release-adopt: the staged key is not {s}\n", .{o.pin});
         return error.WrongKey;
     }

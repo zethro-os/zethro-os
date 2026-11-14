@@ -193,15 +193,19 @@ pub fn writeChoices(w: *Io.Writer, units: []const Unit) Io.Writer.Error!void {
     try w.writeByte('\n');
 }
 
-/// `zethro-di disks`: the choices of question 5 on standard output; exit 1 without a unit.
-pub fn command(arena: std.mem.Allocator, io: Io, w: *Io.Writer, e: *Io.Writer) !u8 {
-    var sys = Io.Dir.cwd().openDir(io, "/sys", .{}) catch |err| {
+/// `zethro-di disks`: the choices of question 5 on standard output, from `sys` and
+/// `proc/mounts` below `root`; exit 1 without a unit, or when either cannot be read, since
+/// the medium is then not known and no unit may be offered (IN-17).
+pub fn command(arena: std.mem.Allocator, io: Io, root: Io.Dir, w: *Io.Writer, e: *Io.Writer) !u8 {
+    var sys = root.openDir(io, "sys", .{}) catch |err| {
         try e.print("zethro-di: disks: /sys: {t}\n", .{err});
         return 1;
     };
     defer sys.close(io);
-    const cwd = Io.Dir.cwd();
-    const mounts = cwd.readFileAlloc(io, "/proc/mounts", arena, .limited(1 << 20)) catch "";
+    const mounts = root.readFileAlloc(io, "proc/mounts", arena, .limited(1 << 20)) catch |err| {
+        try e.print("zethro-di: disks: /proc/mounts: {t}\n", .{err});
+        return 1;
+    };
     const units = list(arena, io, sys, mounts) catch |err| {
         try e.print("zethro-di: disks: {t}\n", .{err});
         return 1;
@@ -219,8 +223,10 @@ pub fn dispatch(
     argv: []const []const u8,
 ) !?u8 {
     if (argv.len != 2) return null;
-    if (std.mem.eql(u8, argv[1], "disks")) return try command(arena, io, w, e);
-    return null;
+    if (!std.mem.eql(u8, argv[1], "disks")) return null;
+    var root = try Io.Dir.cwd().openDir(io, "/", .{});
+    defer root.close(io);
+    return try command(arena, io, root, w, e);
 }
 
 test {

@@ -70,6 +70,18 @@ pub fn publicFingerprint(colons: []const u8) error{ NoKey, SeveralKeys, SecretKe
     return found orelse error.NoKey;
 }
 
+/// gpg listing the keys of the file `key` for `publicFingerprint`, in the private home `home`.
+pub fn showKeys(home: []const u8, key: []const u8) [8][]const u8 {
+    return .{
+        "gpg", "--homedir", home, "--batch", "--no-autostart", "--with-colons", "--show-keys", key,
+    };
+}
+
+/// True when the listing holds one public key and its primary fingerprint is `pin`.
+pub fn isPin(colons: []const u8, pin: []const u8) bool {
+    return std.mem.eql(u8, publicFingerprint(colons) catch return false, pin);
+}
+
 /// PB-04: the public half as `gpg --armor --export` writes it; otherwise it is binary.
 pub fn armored(data: []const u8) bool {
     return std.mem.startsWith(u8, data, "-----BEGIN PGP PUBLIC KEY BLOCK-----\n");

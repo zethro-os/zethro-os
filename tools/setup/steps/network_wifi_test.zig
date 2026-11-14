@@ -45,6 +45,19 @@ test "NP-06: H1's stanza becomes zethro-wifi.yaml, mode 0600; interfaces keeps l
     try testing.expect(std.mem.indexOf(u8, t.logged(), "correct horse") == null);
     try t.fake.on("systemctl is-enabled", .{ .ok = true, .stdout = "enabled\n", .stderr = "" });
     try testing.expect(try network.check(&t.ctx));
+    // The backup holds the passphrase: root's alone, and one an earlier release left is
+    // tightened.
+    const mode = struct {
+        fn of(r: *fake.Root) !std.posix.mode_t {
+            const b = try r.ctx.root.statFile(r.ctx.io, network.backup_path, .{});
+            return b.permissions.toMode() & 0o777;
+        }
+    }.of;
+    try testing.expectEqual(@as(std.posix.mode_t, 0o600), try mode(t));
+    try t.ctx.root.setFilePermissions(t.ctx.io, network.backup_path, .fromMode(0o644), .{});
+    try testing.expect(!try network.check(&t.ctx));
+    try network.apply(&t.ctx);
+    try testing.expectEqual(@as(std.posix.mode_t, 0o600), try mode(t));
 }
 
 test "NP-06: without wpa_supplicant the stanza is refused and nothing changes" {

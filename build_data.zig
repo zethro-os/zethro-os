@@ -100,6 +100,8 @@ pub const files = [_][2][]const u8{
     .{ "conf_xfce_shortcuts", "conf/xfce/xfce4-keyboard-shortcuts.xml" },
     .{ "conf_xfce_desktop", "conf/xfce/xfce4-desktop.xml" },
     .{ "conf_xfce_power", "conf/xfce/xfce4-power-manager.xml" },
+    .{ "conf_logind", "conf/systemd/logind-zethro.conf" },
+    .{ "conf_xfce_locker", "conf/xfce/light-locker-autostart.desktop" },
     .{ "conf_sysctl_kernel", "conf/sysctl.d/50-zethro-kernel.conf" },
     .{ "conf_sysctl_net", "conf/sysctl.d/50-zethro-net.conf" },
     .{ "conf_modprobe_blacklist", "conf/modprobe.d/zethro-blacklist.conf" },

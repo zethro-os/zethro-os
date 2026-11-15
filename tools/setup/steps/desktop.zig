@@ -36,6 +36,18 @@ pub const power: step.Managed = .{
     .body = step.body(@embedFile("conf_xfce_power")),
     .comment = .xml,
 };
+/// HD-20: logind suspends on lid close.
+pub const logind: step.Managed = .{
+    .path = "etc/systemd/logind.conf.d/zethro.conf",
+    .rule = "HD-20",
+    .body = step.body(@embedFile("conf_logind")),
+};
+/// HD-20: light-locker locks on every suspend, ahead of Debian's entry in XDG_CONFIG_DIRS.
+pub const locker: step.Managed = .{
+    .path = "etc/xdg/zethro/autostart/light-locker.desktop",
+    .rule = "HD-20",
+    .body = step.body(@embedFile("conf_xfce_locker")),
+};
 /// LY-02: sourced by Debian's `/etc/X11/Xsession`.
 pub const xsession: step.Managed = .{
     .path = "etc/X11/Xsession.d/56zethro-xdg",
@@ -84,7 +96,8 @@ const skel_power = seed("xfce4-power-manager.xml", @embedFile("conf_xfce_power")
 
 pub const files = [_]step.Managed{
     panel,      xfwm4,      shortcuts,      desktop,      xsession, wallpaper, lightdm,    blueman,
-    skel_panel, skel_xfwm4, skel_shortcuts, skel_desktop, whisker,  power,     skel_power,
+    skel_panel, skel_xfwm4, skel_shortcuts, skel_desktop, whisker,  power,     skel_power, logind,
+    locker,
 } ++ icons.files;
 
 fn xml(comptime path: []const u8, comptime file: []const u8) step.Managed {

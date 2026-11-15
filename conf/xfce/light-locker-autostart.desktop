@@ -1,0 +1,10 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 George Vasilache <george@zethro.pro>
+# 07-security HD-20: Debian's autostart entry of light-locker, /etc/xdg/autostart/
+# light-locker.desktop, with the lock on every suspend and at once when the screen blanks.
+[Desktop Entry]
+Type=Application
+Name=Screen Locker
+Exec=light-locker --lock-on-suspend --lock-after-screensaver=0 --no-late-locking
+NoDisplay=true
+NotShowIn=GNOME;Unity;

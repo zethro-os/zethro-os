@@ -1,6 +1,6 @@
 # Zethro OS 1.0 release notes
 
-Release 1.0.2, which follows 1.0.1, the first published release of Zethro OS 1.0.
+Release 1.0.2 of 1 December 2026, which follows 1.0.1, the first published release of Zethro OS 1.0.
 
 ## What Zethro OS is
 

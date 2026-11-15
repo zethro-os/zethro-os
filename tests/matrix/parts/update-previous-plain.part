@@ -7,10 +7,10 @@
 allow skip R-BASE-03 idle use not measured: after an update
 allow zethro-update: FAIL the doctor reports failures
 ssh update
-expect zethro-update: release @VERSION@
+expect zethro-update: release 1.0.1
 expect zethro-update: zethro source verified
-expect zethro-update: zethro-setup @VERSION@ -> @VERSION@+t1
-expect zethro-update: zethro-update @VERSION@ -> @VERSION@+t1
+expect zethro-update: zethro-setup 1.0.1 -> @VERSION@+t1
+expect zethro-update: zethro-update 1.0.1 -> @VERSION@+t1
 expect 0 failing, 1 warnings
 expect zethro-update: FAIL the doctor reports failures
 ssh versions

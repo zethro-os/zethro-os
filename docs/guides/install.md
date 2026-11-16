@@ -72,6 +72,14 @@ A firmware with Secure Boot enabled but not active has no keys loaded, and refus
 loader. In the firmware's key management choose **Restore Factory Keys** (the wording varies),
 save and start again. Nothing on the disk changes.
 
+## Printing
+
+Printing is off on a new desktop. Debian's printing service, CUPS, has a weakness through which
+a program of any user can overwrite a file as root, and Debian has no fix for it yet; with the
+service off there is nothing to reach. To print, turn it on once:
+`sudo systemctl enable --now cups`. It stays on through updates, and `sudo zethro-doctor`
+checks that it runs inside its AppArmor profile (07-security HD-21).
+
 ## Help
 
 Write to `support_os@zethro.pro` with the release (`cat /etc/zethro/release`), the edition and

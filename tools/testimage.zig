@@ -30,7 +30,7 @@ pub const doctor_unit = "# Test images only (03-installer IN-06; SC-10): the doc
     "After=zethro-setup.service\nBefore=getty.target serial-getty@ttyS0.service\n" ++
     "ConditionPathExists=/var/lib/zethro/setup.done\n" ++
     "\n[Service]\nType=oneshot\nExecStart=/usr/sbin/zethro-doctor\nSuccessExitStatus=2\n" ++
-    "StandardOutput=journal+console\nStandardError=journal+console\n" ++
+    "StandardOutput=tty\nStandardError=tty\nTTYPath=/dev/ttyS0\n" ++
     "\n[Install]\nWantedBy=multi-user.target\n";
 
 const testing = std.testing;

@@ -6,7 +6,7 @@
 //! `nftables.service` through a drop-in, so Debian's `/etc/nftables.conf` stays as shipped
 //! (STANDARD CF-04), and the service enabled and loaded; needrestart in list mode, the old
 //! unattended-upgrades file removed (UP-01: zethro-update is the only updater); and the
-//! hardening settings of sec. 4 (`hardening.zig`, D05.1).
+//! hardening settings of sec. 4 (`hardening.zig`, D05.1); printing off (`printing.zig`, HD-21).
 //!
 //! Invariants: the ruleset is loaded only after `nft -c` accepted the new file (ST-02); a
 //! rejected file leaves the running ruleset and the old file.
@@ -14,6 +14,7 @@
 const std = @import("std");
 const step = @import("../step.zig");
 const hardening = @import("hardening.zig");
+const printing = @import("printing.zig");
 
 pub const step_def: step.Step = .{ .name = "security", .check = check, .apply = apply };
 
@@ -62,6 +63,7 @@ pub fn check(c: *step.Ctx) !bool {
     for (files) |m| if (!try step.current(c, m)) return false;
     if (try c.read(obsolete_unattended) != null) return false;
     if (!try hardening.check(c)) return false;
+    if (!try printing.check(c)) return false;
     const enabled = try c.run(&.{ "systemctl", "is-enabled", "nftables.service" });
     const active = try c.run(&.{ "systemctl", "is-active", "nftables.service" });
     return std.mem.eql(u8, std.mem.trimEnd(u8, enabled.stdout, "\n"), "enabled") and
@@ -76,6 +78,7 @@ pub fn apply(c: *step.Ctx) !void {
     _ = try c.must(&.{ "systemctl", "enable", "nftables.service" });
     _ = try c.must(&.{ "systemctl", "reload-or-restart", "nftables.service" });
     if (!try hardening.check(c)) try hardening.apply(c);
+    if (!try printing.check(c)) try printing.apply(c);
 }
 
 const testing = std.testing;

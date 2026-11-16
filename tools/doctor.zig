@@ -24,6 +24,7 @@ const network = @import("doctor/checks/network.zig");
 const shell = @import("doctor/checks/shell.zig");
 const tools = @import("doctor/checks/tools.zig");
 const hardening = @import("doctor/checks/hardening.zig");
+const printing = @import("doctor/checks/printing.zig");
 const notice = @import("doctor/notice.zig");
 const security = @import("doctor/checks/security.zig");
 const resources = @import("doctor/checks/resources.zig");
@@ -92,6 +93,7 @@ pub const checks = [_]struct { []const u8, Check }{
     .{ "R-SEC-08", archive.signed },
     .{ "R-SEC-10", options.options },
     .{ "R-SEC-11", hardening.coreLimit },
+    .{ "R-SEC-12", printing.printing },
     .{ "R-RT-01", core.core },
 };
 

@@ -18,8 +18,10 @@ test "HD-21: the first boot disables and stops cups.service, cups.socket and cup
         for (printing.units) |p| listed = listed or std.mem.eql(u8, p, u);
         try testing.expect(listed);
     }
-    for (printing.units) |u|
-        try t.fake.answer(try std.fmt.allocPrint(t.ctx.arena, "systemctl is-enabled {s}", .{u}), "enabled\n");
+    for (printing.units) |u| {
+        const ask = try std.fmt.allocPrint(t.ctx.arena, "systemctl is-enabled {s}", .{u});
+        try t.fake.answer(ask, "enabled\n");
+    }
     try testing.expect(!try printing.check(&t.ctx));
     try printing.apply(&t.ctx);
     for (printing.units) |u| {

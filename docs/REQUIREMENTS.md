@@ -1,6 +1,6 @@
 # Zethro OS Requirements Specification
 
-Revision 34, 2026-11-05. Location: `docs/REQUIREMENTS.md`.
+Revision 35, 2026-11-16. Location: `docs/REQUIREMENTS.md`.
 
 Zethro OS is a Debian-based system for desktops and servers. It is minimal, secure by
 default, familiar to a mouse user, complete for a developer at first boot, with a
@@ -150,6 +150,7 @@ order it is built is in `docs/execution_plan.md`.
 | R-SEC-09 | Own code follows the secure coding checklist SC-01 to SC-13 of `docs/execution_plan.md`; every script validates its inputs and never builds a command from unvalidated text. | M | 0.1 | S-11 | I | D |
 | R-SEC-10 | Optional at install: USBGuard, auditd with a baseline rule set, and a stricter profile (no SSH, no outbound except updates) for the server edition. | S | 1.0 | S-08 | T | D |
 | R-SEC-11 | The hard core limit of a login shell is zero on a fresh install; `zethro-doctor` reads it from a login's PAM session. | M | 1.0.2 | S-08 | T | D |
+| R-SEC-12 | Printing is off on a fresh desktop until the user turns it on; `zethro-doctor` fails when cupsd runs outside its AppArmor profile in enforce mode. | M | 1.0.2 | S-08 | T | D |
 
 ### 4.7 PIPE: pipeline and updates
 
@@ -256,3 +257,4 @@ order it is built is in `docs/execution_plan.md`.
 | 32 | 2026-11-01 | By decision of the project owner (D10.9): D-12 names the build hosts by role. No requirement changes state |
 | 33 | 2026-11-02 | By decision of the project owner (D10.12 item 7): R-BASE-03 the desktop's idle memory on hardware, 1300 MiB, measured 1267 MiB. No requirement changes state |
 | 34 | 2026-11-05 | By decision of the project owner (D10.21): R-SEC-11, the hard core limit of a login shell. No other requirement changes state |
+| 35 | 2026-11-16 | By decision of the project owner (H-52): R-SEC-12, printing off on the desktop. No other requirement changes state |

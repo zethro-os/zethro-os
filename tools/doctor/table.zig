@@ -47,5 +47,6 @@ pub const entries = [_]Entry{
     .{ .id = "R-PIPE-08", .kind = .build, .note = "zig build image, timed in the evidence" },
     .{ .id = "R-SEC-10", .kind = .runtime, .note = "the options of /etc/zethro/options (HD-04)" },
     .{ .id = "R-SEC-11", .kind = .runtime, .note = "prlimit in a login's PAM session (HD-19)" },
+    .{ .id = "R-SEC-12", .kind = .runtime, .note = "printing off, or cupsd enforced (HD-21)" },
     .{ .id = "R-RT-01", .kind = .runtime, .note = "what the Core needs of the system" },
 };

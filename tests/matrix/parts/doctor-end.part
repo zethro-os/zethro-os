@@ -2,4 +2,6 @@
 # Copyright 2026 George Vasilache <george@zethro.pro>
 expect ok   R-PIPE-04 zethro-keyring @VERSION@
 expect ok   R-SEC-08
+# 07-security HD-21: printing off; cups masked on the server, off after the desktop's first boot.
+expect ok   R-SEC-12 printing off
 expect zethro-doctor:

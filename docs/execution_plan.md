@@ -1,6 +1,6 @@
 # Zethro OS Execution Plan
 
-Revision 84, 2026-11-14. Location: `docs/execution_plan.md`.
+Revision 85, 2026-11-15. Location: `docs/execution_plan.md`.
 
 The order in which Zethro OS is built and how each piece is checked and accepted. The
 working rules, the secure coding checklist and the test method are those of the Zethro
@@ -61,6 +61,9 @@ kernel project, kept as they are; this document restates what the distribution n
 | H-44 | 1.0.2 | The default path entered into the partitioner again: the H-43 hook for every entry (`evidence/H-44.md`) | S | `accepted` |
 | H-41 | 1.0.2 | The doctor proves what `/` is on; a plain root warns; the Secure Boot line in the install guide (`evidence/H-41.md`) | S | `accepted` |
 | why-check | 1.0.2 | The runner asks `zethro why` for every Zethro-written file on a server and a desktop cell (`evidence/why-check.md`) | S | `accepted` |
+| H-50 | 1.0.2 | The lid by two paths: logind suspends on lid close, light-locker locks on every suspend (`evidence/H-50.md`) | S | `accepted` |
+| H-51 | after 1.0.2 | The lid switch on one laptop model that sends no input event on lid close | - | `planned` |
+| faillock-notes | after 1.0.2 | A release notes line on faillock: failed logins lock the account, and how it is unlocked | - | `planned` |
 | console-line | 1.0.2 | A doctor line lost on the console in the options cell: cause not proved; proposed fix, not made: the test doctor unit writes to `/dev/ttyS0` itself (`evidence/console-line.md`) | - | `planned` |
 | rfkill | 1.0.3 | rfkill in the network set, so a radio can be blocked and unblocked from the command line | - | `planned` |
 | rtkit | 1.0.3 | rtkit in the desktop set, so the audio server may take real-time priority | - | `planned` |
@@ -1071,3 +1074,4 @@ own plan exists.
 | 82 | 2026-11-05 | D10.21 opened: the row KRNL-5820 becomes an increment, the core limit, R-SEC-11 (decision of the project owner) |
 | 83 | 2026-11-05 | D10.20 and D10.21 `accepted` (decision of the project owner) |
 | 84 | 2026-11-14 | S-01 opened and `review`: the security review before the tag; its findings 11 to 36 and two remainders as rows S-03c to S-36 (decision of the project owner) |
+| 85 | 2026-11-15 | S-01 and H-50 `accepted`; the rows H-51, the lid switch without input events on one laptop model, and faillock-notes (decisions of the project owner) |

@@ -270,6 +270,7 @@ test {
     _ = @import("doctor/checks/network.zig");
     _ = @import("doctor/checks/shell.zig");
     _ = @import("doctor/checks/hardening.zig");
+    _ = @import("doctor/checks/printing_test.zig");
     _ = @import("doctor/notice.zig");
     _ = @import("doctor/checks/security.zig");
     _ = @import("doctor/checks/resources.zig");

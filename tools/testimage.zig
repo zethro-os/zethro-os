@@ -56,7 +56,8 @@ test "test doctor unit: once stage 2 is done, before the logins, its lines on th
     try testing.expect(has(u, "\n[Service]\nType=oneshot\nExecStart=/usr/sbin/zethro-doctor\n"));
     // A warning exits 2 (09 sec. 5); the cell reads the lines and forbids FAIL.
     try testing.expect(has(u, "\nSuccessExitStatus=2\n"));
-    try testing.expect(has(u, "\nStandardOutput=journal+console\n"));
+    // console-line: written to the console itself, blocking, so a reset loses no queued line.
+    try testing.expect(has(u, "\nStandardOutput=tty\nStandardError=tty\nTTYPath=/dev/ttyS0\n"));
     try testing.expect(std.mem.endsWith(u8, u, "\n[Install]\nWantedBy=multi-user.target\n"));
 }
 

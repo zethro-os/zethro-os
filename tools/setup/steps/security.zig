@@ -167,6 +167,8 @@ test "UP-01: unattended-upgrades is on neither list; needrestart lists; the old 
     try testing.expect(!has(@embedFile("list_server"), "unattended-upgrades"));
     try testing.expect(!has(@embedFile("list_desktop"), "unattended-upgrades"));
     try testing.expect(has(needrestart.body, "$nrconf{restart} = 'l';"));
+    // HD-21: no scan of the interpreters of user processes, run as root (H-52).
+    try testing.expect(has(needrestart.body, "\n$nrconf{interpscan} = 0;\n"));
     var t = try fake.Root.init();
     defer t.deinit();
     try t.write(obsolete_unattended, "APT::Periodic::Unattended-Upgrade \"1\";\n");

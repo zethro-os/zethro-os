@@ -214,6 +214,7 @@ test {
     _ = @import("setup/choices.zig");
     _ = @import("setup/steps/mounts.zig");
     _ = @import("setup/steps/security.zig");
+    _ = @import("setup/steps/printing_test.zig");
     _ = @import("setup/steps/desktop.zig");
     _ = @import("setup/users.zig");
     _ = @import("upstream.zig");

@@ -1,0 +1,10 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 George Vasilache <george@zethro.pro>
+# The login screen: LightDM's greeter (04-desktop sec. 1 Login).
+ssh greeter
+expect greeter: up
+screendump login
+# The test user's Xfce session after the greeter's 30 seconds, then 60 seconds idle.
+ssh session
+expect session: x11 tester
+screendump desktop

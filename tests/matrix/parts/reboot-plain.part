@@ -1,0 +1,9 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 George Vasilache <george@zethro.pro>
+# 09-testing MX-14: the second boot, without the first boot's allows.
+reboot
+# H-41, H-45: the second boot's doctor warns of the plain root again.
+allow warn R-INST-05 root is not encrypted
+allow BdsDxe: failed to load Boot0002 "UEFI Misc Device"
+expect Zethro OS @VERSION@ (built on Debian 13) zethro ttyS0
+end login:

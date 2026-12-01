@@ -1,0 +1,31 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 George Vasilache <george@zethro.pro>
+// 05-shell-tools ZW-05 (02-base PK-21): fastfetch with the Zethro mark in plain ASCII, in the
+// accent colour, beside the system's name and release; fastfetch's default modules, named
+// here since a configuration without them shows none. fastfetch reads JSON with comments
+// from a file named .jsonc.
+{
+    "logo": {
+        "type": "data",
+        "source": "$1  _.-._\n / .-. \\\n| ( @ ) |\n \\ '-'_/\n  `-._",
+        "color": {
+            "1": "38;2;123;92;214"
+        },
+        "padding": {
+            "right": 2
+        }
+    },
+    "display": {
+        "color": {
+            "keys": "38;2;123;92;214",
+            "title": "38;2;123;92;214"
+        }
+    },
+    "modules": [
+        "title", "separator", "os", "host", "kernel", "uptime",
+        "packages", "shell", "display", "de", "wm", "wmtheme",
+        "theme", "icons", "font", "cursor", "terminal", "terminalfont",
+        "cpu", "gpu", "memory", "swap", "disk", "localip",
+        "battery", "poweradapter", "locale", "break", "colors"
+    ]
+}

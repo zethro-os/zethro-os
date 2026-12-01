@@ -1,0 +1,38 @@
+.\" SPDX-License-Identifier: Apache-2.0
+.\" Copyright 2026 George Vasilache <george@zethro.pro>
+.\" 08-pipeline sec. 4, 05-shell-tools DV-03: the manual page of zethro-update.
+.TH ZETHRO-UPDATE 8 "2026-10-31" "Zethro OS" "Zethro OS"
+.SH NAME
+zethro-update \- move the system to the current Zethro OS release, or back
+.SH SYNOPSIS
+.B sudo zethro-update
+.RB [ \-\-undo ]
+.br
+.B zethro-update \-\-help
+.SH DESCRIPTION
+.B zethro-update
+verifies the zethro repository's signature with its key before anything is installed,
+keeps the versions it replaces, upgrades, runs stage 2 and the doctor, and prints the
+release it reached, one line per step. Run without root, it says how to run it.
+.TP
+.B \-\-undo
+installs again the Zethro packages it replaced last.
+.SH EXIT STATUS
+0 when done and the doctor passes; 1 when something failed, or the repository is not
+verified; 2 on a usage error; 3 without root; 4 when the repository is unreachable, so a
+later run may try again. Nothing is installed in the last two cases.
+.SH FILES
+.TP
+.I /etc/zethro/release
+the release reached.
+.TP
+.I /var/lib/zethro/update/previous
+the versions an undo goes back to.
+.SH SEE ALSO
+.BR zethro-setup (8),
+.BR zethro-doctor (1),
+.BR zethro (1)
+.SH AUTHOR
+Written by George Vasilache <george@zethro.pro>.
+.SH COPYRIGHT
+Copyright 2026 George Vasilache. Apache License 2.0.

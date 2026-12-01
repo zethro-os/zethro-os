@@ -1,0 +1,15 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 George Vasilache <george@zethro.pro>
+# 09-testing MX-16, D10.10: a custom partitioning entry of 03-installer IN-18 with the screens
+# preseed, driven by keys after timed waits. The language, then its location (question 1);
+# questions 2, 3, 4 (yes) and 6 answered by the preseed; in place of question 5 partman's
+# menu with the proposal on the first of two disks: the EFI system partition, /boot and one
+# partition for encryption. The cell ends there; a person checks the screens.
+sleep 60
+screendump language
+sendkey ret
+sleep 20
+screendump location
+sendkey ret
+sleep 90
+screendump partitioner

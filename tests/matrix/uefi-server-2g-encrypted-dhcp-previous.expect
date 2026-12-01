@@ -1,0 +1,24 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 George Vasilache <george@zethro.pro>
+# Matrix cell (09-testing sec. 2, MX-11): UEFI, server, 2 GiB, 4 CPUs, encrypted,
+# DHCP, from the previous release (MX-12), whose upgrade keeps the owner's files and ends in
+# the current release's doctor result, after the reboot (MX-19).
+timeout 3600
+include uefi
+include install
+include unlock
+include stage2-server
+include login-previous
+include keep-save
+include update-previous
+include keep-verify
+include forbids
+# The doctor measures nothing idle until the boot after an update (08-pipeline ZU-05), so the
+# doctor whose result must be the fresh install's runs on the rebooted system.
+include reboot-upgraded
+include doctor
+include memory
+expect ok   R-INST-05 / on LUKS2
+include doctor-server
+expect ok   R-NET-04 fail2ban sshd jail: maxretry 5, findtime 600, bantime 3600
+include doctor-end

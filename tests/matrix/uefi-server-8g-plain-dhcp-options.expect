@@ -1,0 +1,32 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 George Vasilache <george@zethro.pro>
+# Matrix cell (09-testing MX-17): UEFI, server, 8 GiB, 4 CPUs, plain, DHCP, the security
+# options answered in the test preseed (03-installer IN-14). The strict
+# profile turns SSH off, so the cell reads the console alone: stage 2, then the doctor's lines
+# from the test image's zethro-test-doctor.service (IN-06), then the login prompt.
+timeout 3600
+include uefi
+include install
+expect zethro-setup: apt: applied
+expect zethro-setup: upstream: applied
+expect zethro-setup: shell: applied
+expect zethro-setup: security: applied
+expect zethro-setup: network: applied
+expect zethro-setup: ssh: applied
+expect zethro-setup: options: applied
+expect zethro-setup: done,
+expect ok   R-BASE-02
+include memory-unjudged
+expect ok   R-INST-02 SSH off: the strict profile (R-SEC-10)
+expect ok   R-INST-03 stage 2 finished
+expect warn R-INST-05 root is not encrypted
+expect ok   R-NET-04 SSH off: the strict profile (R-SEC-10)
+expect ok   R-SEC-01 ruleset as managed; no other firewall
+expect ok   R-SEC-10 usbguard
+expect ok   R-SEC-10 auditd
+expect ok   R-SEC-10 strict
+expect ok   R-RT-01 cgroups v2, Landlock, seccomp, user namespaces, nftables, bpftool, AppArmor
+expect zethro-doctor:
+include forbids
+expect Zethro OS @VERSION@ (built on Debian 13) zethro ttyS0
+end login:

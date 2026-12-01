@@ -1,0 +1,24 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 George Vasilache <george@zethro.pro>
+# 04 sec. 2, LK-06: the screens in the dark default, then the light variant by its one
+# setting, applied to the open settings window without a new login (LK-05).
+ssh terminal
+expect theme: Zethro-Dark
+expect terminal: open
+screendump terminal
+ssh files
+expect files: open
+screendump files
+ssh settings
+expect settings: open
+screendump settings
+ssh light
+expect theme: Zethro-Light
+screendump light
+# Super+L locks the session: the key over QMP, which xfce4-settings runs as xflock4 and
+# light-locker answers by handing the screen to LightDM's greeter (04 sec. 1).
+sendkey meta_l-l
+ssh locked
+expect super-l: xflock4
+expect screen: locked
+screendump locked

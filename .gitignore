@@ -1,0 +1,10 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 George Vasilache <george@zethro.pro>
+# Build output is never committed (CONTRIBUTING.md).
+/zig-out/
+/.zig-cache/
+__pycache__/
+# The process is docs/PROCESS.md; AGENTS.md is a local pointer on each build host, untracked.
+/AGENTS.md
+# theme/render.py writes the website files there until D09.1 (04-desktop TH-02).
+/theme/out/

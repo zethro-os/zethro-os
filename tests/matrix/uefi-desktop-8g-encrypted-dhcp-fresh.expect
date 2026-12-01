@@ -1,0 +1,22 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 George Vasilache <george@zethro.pro>
+# Matrix cell (09-testing sec. 2, MX-11): UEFI, desktop, 8 GiB, 4 CPUs, encrypted,
+# DHCP, fresh.
+timeout 3600
+include uefi
+include install
+include unlock
+include stage2-desktop
+include login
+include desktop-session
+include doctor
+include memory
+expect ok   R-INST-05 / on LUKS2
+include doctor-desktop
+include doctor-end
+include desktop-screens
+include repo
+include lynis
+include forbids
+include reboot-encrypted
+include reboot-efi

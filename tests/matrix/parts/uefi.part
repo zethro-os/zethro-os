@@ -1,0 +1,10 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 George Vasilache <george@zethro.pro>
+# 09-testing MX-14: the first boot's allows, UEFI. E: the empty disk boots first by design
+# (bootindex 1); OVMF reports it before the CD.
+allow BdsDxe: failed to load Boot0002 "UEFI Misc Device"
+# V: Debian's 25_bli asks for the bli module, which Debian's signed GRUB lacks; Secure Boot
+# refuses bli.mod and GRUB boots on. Removed when stage 2 applies 03-installer ST-07, so the
+# second boot of a UEFI cell fails on it (MX-14).
+allow error: prohibited by secure boot policy.
+expect BdsDxe: starting Boot

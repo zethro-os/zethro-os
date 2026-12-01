@@ -1,0 +1,11 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 George Vasilache <george@zethro.pro>
+# 08-pipeline RP-02, 09-testing MX-09: the zethro repository from the runner's file server,
+# verified with the key stage 1 installed; the keyring's version from it.
+ssh repo
+expect http://10.0.2.100 zethro InRelease
+expect zethro-keyring:
+expect Installed: @VERSION@
+expect 500 http://10.0.2.100 zethro/main amd64 Packages
+forbid NO_PUBKEY
+forbid not signed

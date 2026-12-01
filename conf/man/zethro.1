@@ -1,0 +1,55 @@
+.\" SPDX-License-Identifier: Apache-2.0
+.\" Copyright 2026 George Vasilache <george@zethro.pro>
+.\" 05-shell-tools ZW-01 to ZW-04, ZW-06, DV-03: the manual page of zethro why.
+.TH ZETHRO 1 "2026-11-01" "Zethro OS" "Zethro OS"
+.SH NAME
+zethro \- where a line of Zethro OS comes from
+.SH SYNOPSIS
+.B zethro why
+.I path
+|
+.I package
+|
+.I port
+.br
+.B zethro \-\-help
+.SH DESCRIPTION
+.B zethro why
+answers where a part of the system comes from, as any user, and changes nothing.
+.TP
+.I path
+An absolute path. A file that stage 2 writes answers with its rule; a file of a Zethro
+package answers with the citation of its header, the package, its version and the
+increments of that version, from
+.IR /usr/share/doc/<package>/changelog .
+Either answer ends with the chapter of the specification it cites, under
+.IR /usr/share/doc/zethro/spec ,
+when the package
+.B zethro-doc
+is installed.
+Any other file names the Debian package that owns it.
+.TP
+.I package
+A package name answers with its line in the Zethro package lists and its reason.
+.TP
+.I port
+A port number answers with each line of the firewall that accepts it, and the comment above
+it; a line of the administrator's own file is named as theirs.
+.SH EXIT STATUS
+0 for a Zethro answer, 1 for
+.IR "not a Zethro line" ,
+2 for a usage error.
+.SH EXAMPLES
+.nf
+zethro why /etc/ssh/sshd_config.d/10-zethro.conf
+zethro why fastfetch
+zethro why 22
+.fi
+.SH SEE ALSO
+.BR zethro-doctor (1),
+.BR zethro-setup (8),
+.BR zethro-update (8)
+.SH AUTHOR
+Written by George Vasilache <george@zethro.pro>.
+.SH COPYRIGHT
+Copyright 2026 George Vasilache. Apache License 2.0.

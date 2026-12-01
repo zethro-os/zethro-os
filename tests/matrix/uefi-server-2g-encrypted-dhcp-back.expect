@@ -1,0 +1,109 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 George Vasilache <george@zethro.pro>
+# Matrix cell (09-testing sec. 2, MX-20, H-43): UEFI, server, 2 GiB, 4 CPUs, encrypted, DHCP,
+# back. The disk of the hand cell; by hand in the gap /boot and an encrypted volume with swap
+# and /, no EFI system partition, so GRUB fails after the base system; back in the partitioner
+# one partition is added, an EFI system partition of 1 GB, and the install continues: GRUB
+# installs, the system boots to the passphrase, crypttab and fstab hold each line once.
+timeout 2400
+include uefi
+end unattended test
+sleep 1
+sendkey down
+sendkey down
+sendkey down
+sendkey ret
+follow
+allow error: prohibited by secure boot policy.
+expect Linux version
+answer 17: Finish partitioning => 12
+answer 1: Create a new partition => 1
+answer New partition size: => 1074 MB
+answer 1: Beginning => 1
+answer 4: Mount point:      / => 4
+answer 2: /boot - static files => 2
+answer 12: Done setting up the partition => 12
+answer 13: >            38.5 GB => 13
+answer 1: Create a new partition => 1
+answer New partition size: => 37 GB
+answer 1: Beginning => 1
+answer 2: Use as:           Ext4 journaling file system => 2
+answer 13: physical volume for encryption => 13
+answer 9: Erase data:         yes => 9
+answer 13: Done setting up the partition => 13
+answer 4: Configure encrypted volumes => 4
+answer Write the changes to disk and configure encrypted volumes? => 1
+answer 1: Create encrypted volumes => 1
+answer 6: /dev/vda6 => 6
+answer 2: Finish => 2
+unlock Encryption passphrase:
+unlock Re-enter passphrase to verify:
+answer 8: >     #1     37.0 GB => 8
+answer 1: Use as:           Ext4 journaling file system => 1
+answer 11: physical volume for LVM => 11
+answer 4: Done setting up the partition => 4
+answer 3: Configure the Logical Volume Manager => 3
+answer Write the changes to disks and configure LVM? => 1
+answer 2: Create volume group => 2
+answer Volume group name: => zethro
+answer 1: /dev/mapper/vda6_crypt => 1
+answer 3: Create logical volume => 3
+answer 1: zethro => 1
+answer Logical volume name: => swap_1
+answer Logical volume size: => 2148 MB
+answer 3: Create logical volume => 3
+answer 1: zethro => 1
+answer Logical volume name: => root
+answer Logical volume size: =>
+answer 5: Finish => 5
+answer 10: >     #1     34.8 GB => 10
+answer 1: Use as:  do not use => 1
+answer 1: Ext4 journaling file system => 1
+answer 3: Mount point:      none => 3
+answer 1: / - the root file system => 1
+answer 10: Done setting up the partition => 10
+answer 12: >     #1      2.1 GB => 12
+answer 1: Use as:  do not use => 1
+answer 9: swap area => 9
+answer 4: Done setting up the partition => 4
+answer 25: Finish partitioning => 25
+answer Go back to the menu and resume partitioning? => 2
+include partitioner-write
+answer Unable to install GRUB in dummy =>
+# The first GRUB failure is the cell's, with no EFI system partition yet.
+allow Executing 'grub-install dummy' failed.
+allow Installation step failed
+allow An installation step failed.
+# The audit's lines of those two screens, allowed in this cell alone; anywhere else `: none`
+# fails the cell (IN-10, H-43).
+allow zethro-di: question critical grub-installer/grub-install-failed: none
+allow zethro-di: question critical debian-installer/main-menu/item-failure: none
+answer Installation step failed =>
+answer 12: Partition disks => 12
+answer 20: >             1.5 GB       FREE SPACE => 20
+answer 1: Create a new partition => 1
+answer New partition size: => 1000 MB
+answer 1: Beginning => 1
+answer 2: Use as:           Ext4 journaling file system => 2
+answer 12: EFI System Partition => 12
+answer 7: Done setting up the partition => 7
+answer 26: Finish partitioning => 26
+answer Write these partitions? => 1
+include partitioner-write
+include target-mounts
+expect zethro-di: questions:
+forbid : none
+expect reboot: Restarting system
+include unlock
+include stage2-server
+include login
+include doctor
+include memory
+expect ok   R-INST-05 / on LUKS2
+include doctor-server
+include doctor-end
+include keep-layout
+ssh tables
+expect tables: 1 volumes, 0 repeated
+include reboot-encrypted
+include reboot-efi

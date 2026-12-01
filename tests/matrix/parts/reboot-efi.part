@@ -1,0 +1,10 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 George Vasilache <george@zethro.pro>
+# 09-testing MX-18, D10.12: after the real reboot of the cell, on UEFI, the doctor again: the
+# entry Zethro OS is first in BootOrder of the booted system (03-installer ST-18).
+# The 8 GiB cells' memory is reported, not judged, and a desktop that has just rebooted has no
+# session yet: the skips the first doctor run of these cells allowed.
+allow skip R-BASE-03 memory in use
+allow skip R-BASE-03 idle use not measured: no graphical session
+ssh doctor
+expect ok   R-INST-02 UEFI: the entry Zethro OS first in BootOrder

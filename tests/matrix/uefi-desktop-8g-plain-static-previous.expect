@@ -1,0 +1,14 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 George Vasilache <george@zethro.pro>
+# Matrix cell (09-testing sec. 2, MX-11): UEFI, desktop, 8 GiB, 4 CPUs, plain,
+# a static address, from the previous release (MX-12).
+timeout 3600
+include uefi
+include install
+include stage2-desktop
+include login-previous
+include desktop-session
+include update-previous-plain
+include doctor-previous
+include forbids
+include reboot-upgraded-plain

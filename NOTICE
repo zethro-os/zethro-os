@@ -1,0 +1,13 @@
+Zethro OS
+Copyright 2026 George Vasilache <george@zethro.pro>
+
+This product is licensed under the Apache License, Version 2.0; the text is in LICENSE.
+
+The names Zethro, Zethro OS and Zethro Core, the Zethro OS mark and wordmark and the Zethro
+Core mark are trademarks of George Vasilache. The Apache License grants no right to use
+them (its section 6); docs/TRADEMARK.md says which uses are permitted.
+
+The artwork below theme/ carries its own terms, in theme/LICENSES.
+
+Zethro OS is built on Debian. Debian and the packages it ships keep their own licences, in
+/usr/share/doc/<package>/copyright of each package; this repository modifies none of them.

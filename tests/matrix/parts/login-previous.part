@@ -1,0 +1,5 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 George Vasilache <george@zethro.pro>
+# The previous release's banner, before H-42's wording, until the previous release has it.
+expect Zethro OS 1.0.1 (Debian 13) zethro ttyS0
+end login:

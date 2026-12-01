@@ -1,0 +1,14 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 George Vasilache <george@zethro.pro>
+# 09-testing MX-16: the screenshot cell on BIOS; isolinux's boot: prompt on the serial line,
+# then the screens entry by its label (03-installer IN-06).
+timeout 900
+end boot:
+sendkey e
+sendkey n
+sendkey t
+sendkey r
+sendkey y
+sendkey 1
+sendkey ret
+include screens

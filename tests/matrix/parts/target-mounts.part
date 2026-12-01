@@ -1,0 +1,7 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 George Vasilache <george@zethro.pro>
+# 09-testing MX-20, H-43: the mounts below /target as grub-install left them, printed by the
+# custom test image's late command.
+expect /target/boot ext4
+expect /target/boot/efi vfat
+expect /target/dev devtmpfs

@@ -1,0 +1,100 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 George Vasilache <george@zethro.pro>
+# Lint and unit tests on every push, as two parallel jobs (docs/PROCESS.md sec. 4;
+# 08-pipeline sec. 1). The quick matrix needs a fixture image and an emulator and runs on
+# the build hosts, not here.
+name: check
+
+on:
+  push:
+  pull_request:
+
+# Read-only token: the jobs build and test, they publish nothing.
+permissions:
+  contents: read
+
+env:
+  # STANDARD LG-01: Zig 0.17.0 exactly, verified before unpacking (SC-07, docs/BUILD.md).
+  ZIG_URL: https://ziglang.org/download/0.17.0/zig-x86_64-linux-0.17.0.tar.xz
+  ZIG_SHA256: 1cbe9df9f27e6b78d14ccbca43b6703a404ef79ef1c463de901d7f088d4e2026
+  # The tarball and Zig's global cache are kept between runs, keyed on the checksum above.
+  ZIG_TARBALL_DIR: /var/cache/zethro/zig-tarball
+  ZIG_GLOBAL_CACHE_DIR: /var/cache/zethro/zig-global
+
+jobs:
+  lint:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    # Debian 13, as the build machine (docs/BUILD.md); pinned by digest, tag 13 of 2026-10-06.
+    container: debian@sha256:913f6706df59a68922d1dd08f78c2476560a8d367897200a6005b00e5f67c2d5
+    steps:
+      # actions/checkout v4.3.1, pinned by commit.
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
+      - name: Debian tools of the build machine
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends ca-certificates curl xz-utils shellcheck
+      # actions/cache v6.1.0, pinned by commit.
+      - name: Zig tarball from the cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: ${{ env.ZIG_TARBALL_DIR }}
+          key: zig-tarball-${{ env.ZIG_SHA256 }}
+      - name: Zig 0.17.0 by checksum
+        run: |
+          mkdir -p "$ZIG_TARBALL_DIR"
+          tarball="$ZIG_TARBALL_DIR/zig.tar.xz"
+          [ -f "$tarball" ] || curl -fsSL -o "$tarball" "$ZIG_URL"
+          echo "$ZIG_SHA256  $tarball" | sha256sum -c -
+          mkdir -p /opt/zig-0.17.0
+          tar -xJf "$tarball" -C /opt/zig-0.17.0 --strip-components=1
+          ln -s /opt/zig-0.17.0 /opt/zig
+          echo /opt/zig >> "$GITHUB_PATH"
+      - name: Zig global cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: ${{ env.ZIG_GLOBAL_CACHE_DIR }}
+          key: zig-global-lint-${{ env.ZIG_SHA256 }}
+      - name: Lint
+        run: zig build lint
+
+  test:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    # Debian 13, as the build machine (docs/BUILD.md); pinned by digest, tag 13 of 2026-10-06.
+    container: debian@sha256:913f6706df59a68922d1dd08f78c2476560a8d367897200a6005b00e5f67c2d5
+    steps:
+      # actions/checkout v4.3.1, pinned by commit.
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
+      - name: Debian tools of the build machine
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends ca-certificates curl xz-utils
+      # The libraries the theme tool loads at run time (docs/BUILD.md; 04 TH-02), so its
+      # build-machine tests run here too. Loaded by dlopen, so no -dev packages.
+      - name: Debian libraries the tools load
+        run: |
+          apt-get install -y --no-install-recommends librsvg2-2 libcairo2 libglib2.0-0t64
+      # actions/cache v6.1.0, pinned by commit.
+      - name: Zig tarball from the cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: ${{ env.ZIG_TARBALL_DIR }}
+          key: zig-tarball-${{ env.ZIG_SHA256 }}
+      - name: Zig 0.17.0 by checksum
+        run: |
+          mkdir -p "$ZIG_TARBALL_DIR"
+          tarball="$ZIG_TARBALL_DIR/zig.tar.xz"
+          [ -f "$tarball" ] || curl -fsSL -o "$tarball" "$ZIG_URL"
+          echo "$ZIG_SHA256  $tarball" | sha256sum -c -
+          mkdir -p /opt/zig-0.17.0
+          tar -xJf "$tarball" -C /opt/zig-0.17.0 --strip-components=1
+          ln -s /opt/zig-0.17.0 /opt/zig
+          echo /opt/zig >> "$GITHUB_PATH"
+      - name: Zig global cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: ${{ env.ZIG_GLOBAL_CACHE_DIR }}
+          key: zig-global-test-${{ env.ZIG_SHA256 }}
+      - name: Unit tests
+        run: zig build test

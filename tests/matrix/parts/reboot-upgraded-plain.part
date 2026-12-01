@@ -1,0 +1,7 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 George Vasilache <george@zethro.pro>
+# 09-testing MX-14, MX-19: the second boot of an upgraded system, plain, at the test version.
+reboot
+allow BdsDxe: failed to load Boot0002 "UEFI Misc Device"
+expect Zethro OS @VERSION@+t1 (built on Debian 13) zethro ttyS0
+end login:

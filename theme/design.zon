@@ -1,0 +1,55 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 George Vasilache <george@zethro.pro>
+// The design sheet of 04-desktop sec. 2, the one source of every skin (ID-02, TH-01).
+// Colours as `#RRGGBB`; the icon sources take the variant's colours by their field names.
+.{
+    .variants = .{
+        .dark = .{
+            .name = "Zethro-Dark",
+            // TH-05: Orchis of orchis-gtk-theme, the Material theme of Debian 13 (Materia is
+            // not in it); decision of the project owner, D03.2 answers.
+            .base_theme = "Orchis-Dark",
+            .bg = "#15121F",
+            .surface = "#1C1829",
+            .raised = "#262033",
+            .fg = "#ECE8F4",
+            .muted = "#A79FB8",
+            .accent = "#7B5CD6",
+            .accent_soft = 20,
+            .cf = "#6D8FE8",
+            .amber = "#E8B86D",
+            .teal = "#6FC3D6",
+            .success = "#7FCB9A",
+            .err = "#E27C86",
+            .border = "#332C45",
+            .panel_opacity = 88,
+            .panel_line = "#3A3150",
+            .gradient_to = "#1B1630",
+        },
+        .light = .{
+            .name = "Zethro-Light",
+            .base_theme = "Orchis-Light",
+            .bg = "#F5F3FA",
+            .surface = "#FFFFFF",
+            .raised = "#ECE8F4",
+            .fg = "#1E1A2B",
+            .muted = "#605873",
+            .accent = "#5B3FBF",
+            .accent_soft = 12,
+            .cf = "#4F6FD0",
+            .amber = "#A6711C",
+            .teal = "#1F7F93",
+            .success = "#2E7D4F",
+            .err = "#B8384A",
+            .border = "#D9D3E6",
+            .panel_opacity = 92,
+            .panel_line = "#D9D3E6",
+            .gradient_to = "#EDE9F6",
+        },
+    },
+    .radius = .{ .window = 10, .button = 6, .input = 4 },
+    .font = .{ .ui = "Inter 10.5", .mono = "JetBrains Mono 10.5" },
+    .icons = .{ .theme = "Zethro", .inherits = "Papirus-Dark" },
+    .cursor = .{ .theme = "Adwaita", .size = 24 },
+    .wallpaper = .{ .default_set = 1, .sets = 2 },
+}

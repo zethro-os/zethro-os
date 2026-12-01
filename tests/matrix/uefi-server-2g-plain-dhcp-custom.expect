@@ -1,0 +1,12 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 George Vasilache <george@zethro.pro>
+# 09-testing MX-16, D10.10: the custom cell on UEFI, server, 2 GiB; GRUB's menu on the serial line,
+# then the custom screens entry, third (03-installer IN-06, IN-18).
+timeout 900
+include uefi
+end unattended test
+sleep 1
+sendkey down
+sendkey down
+sendkey ret
+include custom

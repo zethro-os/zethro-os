@@ -1,0 +1,9 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 George Vasilache <george@zethro.pro>
+# Boot loader on UEFI machines (02-base PK-05; STANDARD PL-02): installed by the installer's
+# grub-installer, not by the edition lists. V: the packages of the D01.2 UEFI install.
+
+grub-efi-amd64  # PK-05 GRUB for EFI
+grub-efi-amd64-signed  # PK-05 R-SEC-07 GRUB signed by Debian
+shim-signed  # PK-05 R-SEC-07 shim signed for Secure Boot
+efibootmgr  # PK-05 R-BASE-05 UEFI boot entries

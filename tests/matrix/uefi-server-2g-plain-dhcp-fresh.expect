@@ -1,0 +1,20 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 George Vasilache <george@zethro.pro>
+# Matrix cell (09-testing sec. 2, MX-11): UEFI, server, 2 GiB, 4 CPUs, plain,
+# DHCP, fresh.
+timeout 3600
+include uefi
+include install
+include stage2-server
+include login
+include doctor
+include memory
+expect warn R-INST-05 root is not encrypted
+include doctor-server
+expect ok   R-NET-04 fail2ban sshd jail: maxretry 5, findtime 600, bantime 3600
+include doctor-end
+include repo
+include lynis
+include forbids
+include reboot-plain
+include reboot-efi

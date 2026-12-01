@@ -1,0 +1,19 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 George Vasilache <george@zethro.pro>
+# 09-testing MX-16: the graphical installer of the screens entry, which writes nothing to the
+# serial line, driven by keys after timed waits; its screens saved for a person to compare.
+# The language, then its location (question 1); the network by DHCP; the disk (question 5),
+# taken at its default, on a machine with two disks: from D10.10 Zethro's own question, the
+# units with model, bus and size (03-installer IN-17), right after the location; then the
+# installation's progress.
+sleep 60
+screendump language
+sendkey ret
+sleep 20
+screendump location
+sendkey ret
+sleep 80
+screendump disk
+sendkey ret
+sleep 60
+screendump progress

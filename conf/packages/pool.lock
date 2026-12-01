@@ -1,0 +1,4648 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 George Vasilache <george@zethro.pro>
+# Pool of 03-installer IN-07 (08-pipeline PB-01), written by `zig build point-release`
+# (RL-02): the packages of the edition lists, the boot loader lists and options.list
+# that the netinst lacks, with the dependencies they need on a stage-1 system; every
+# image carries its edition's entries and those of both in its own package repository,
+# and stage 1 installs from it. Resolved per edition and per firmware by apt-get -s
+# --no-install-recommends install against an empty dpkg status, with the packages of
+# priority required and important, linux-image-amd64 and the lists (Zethro's own
+# packages aside); the union of the two firmwares, less the packages of the netinst's
+# main and contrib Packages files at the same version. An entry only one edition's
+# resolution needs names it in `Edition`.
+# Release: Debian 13.7, debian-13.7.0-amd64-netinst.iso
+# Index: https://deb.debian.org/debian trixie, InRelease of 2026-09-12
+# The index's signature checked with debian-archive-keyring.
+
+Package: 7zip
+Version: 25.01+dfsg-1~deb13u2
+Filename: pool/main/7/7zip/7zip_25.01+dfsg-1~deb13u2_amd64.deb
+Size: 1573700
+SHA256: b2cb210bee3be6a10230b38b8645d71846d19364b157f44fd08e1a54cae1652f
+Edition: desktop
+
+Package: acct
+Version: 6.6.4-8
+Filename: pool/main/a/acct/acct_6.6.4-8_amd64.deb
+Size: 102204
+SHA256: ba85c12dacb2338444a4e7179f4866ecab412ad57063ccc9cf38ed69eaff48de
+
+Package: adwaita-icon-theme
+Version: 48.1-1
+Filename: pool/main/a/adwaita-icon-theme/adwaita-icon-theme_48.1-1_all.deb
+Size: 504356
+SHA256: f60b0577aee314d43d6908ca7f0b8f07dc48e2bb766e7e25035330817e0e827c
+Edition: desktop
+
+Package: amd64-microcode
+Version: 3.20250311.1
+Filename: pool/non-free-firmware/a/amd64-microcode/amd64-microcode_3.20250311.1_amd64.deb
+Size: 277532
+SHA256: 75e0acd561969e0ec23ae4063ba7b87443f0312b66f59adf04212bcb0588e96d
+
+Package: apparmor-utils
+Version: 4.1.0-1
+Filename: pool/main/a/apparmor/apparmor-utils_4.1.0-1_all.deb
+Size: 113400
+SHA256: 1f01704e8cffb596ac1d72914ac82c794f98681a5edaf86e84a5f0335d46dbd4
+
+Package: apt-listchanges
+Version: 4.8
+Filename: pool/main/a/apt-listchanges/apt-listchanges_4.8_all.deb
+Size: 154512
+SHA256: 859048bdf17193912002ed5f131a229899f866af9ef45233d21da701aad91e47
+
+Package: at-spi2-common
+Version: 2.56.2-1+deb13u2
+Filename: pool/main/a/at-spi2-core/at-spi2-common_2.56.2-1+deb13u2_all.deb
+Size: 170748
+SHA256: a2a7b53c9925ec33a471d56dd60f5effe35cece109ec4296cc8d98a1250213b4
+Edition: desktop
+
+Package: atril
+Version: 1.26.2-4+deb13u1
+Filename: pool/main/a/atril/atril_1.26.2-4+deb13u1_amd64.deb
+Size: 175424
+SHA256: eb9f86065957843eccee5ef87e95bd0dfe2e8f31fc0c457d7c33f2e932ba00d6
+Edition: desktop
+
+Package: atril-common
+Version: 1.26.2-4+deb13u1
+Filename: pool/main/a/atril/atril-common_1.26.2-4+deb13u1_all.deb
+Size: 871688
+SHA256: f32d17e40be7bfa272e87a68e9d73faa15e4932a86afcf374c46fd33386721c0
+Edition: desktop
+
+Package: auditd
+Version: 1:4.0.2-2+deb13u1
+Filename: pool/main/a/audit/auditd_4.0.2-2+deb13u1_amd64.deb
+Size: 216612
+SHA256: 7137387a773326a4d47dfc3bb37c436923f2aa93469e88647f64ead3ac0c4b8e
+
+Package: bat
+Version: 0.25.0-2+b2
+Filename: pool/main/r/rust-bat/bat_0.25.0-2+b2_amd64.deb
+Size: 2338960
+SHA256: c9b07d62cc707253576f2ac3da2b2f625fe4b0be4812b7aa5dd7564f045fca70
+
+Package: bc
+Version: 1.07.1-4
+Filename: pool/main/b/bc/bc_1.07.1-4_amd64.deb
+Size: 103196
+SHA256: d055a11f0f9c5f8fe78b31d502c01dfe46ddf9c24f753aaddadaaff95fcc75ad
+Edition: desktop
+
+Package: bind9-dnsutils
+Version: 1:9.20.26-1~deb13u1
+Filename: pool/main/b/bind9/bind9-dnsutils_9.20.26-1~deb13u1_amd64.deb
+Size: 166072
+SHA256: 392dfff92c865ff149eb40dc395a48d9d297da1633b1000ac2c4efee4c725db8
+
+Package: bind9-host
+Version: 1:9.20.26-1~deb13u1
+Filename: pool/main/b/bind9/bind9-host_9.20.26-1~deb13u1_amd64.deb
+Size: 56072
+SHA256: 776f45ba445ea865d914ebd7ea8d1d9c43cc57f4471a18a7b1703522dde31f40
+
+Package: bind9-libs
+Version: 1:9.20.26-1~deb13u1
+Filename: pool/main/b/bind9/bind9-libs_9.20.26-1~deb13u1_amd64.deb
+Size: 1247476
+SHA256: 989f407ea08bc6e42fd891c607f2403bc8279c58fbf5b489244328d985ef8190
+
+Package: blueman
+Version: 2.4.4-1
+Filename: pool/main/b/blueman/blueman_2.4.4-1_amd64.deb
+Size: 1055300
+SHA256: b6dcfb5b81d40a72fb9ecbc1af71d5537dc846970b7a5193245f645565f24bf2
+Edition: desktop
+
+Package: bluez
+Version: 5.82-1.1
+Filename: pool/main/b/bluez/bluez_5.82-1.1_amd64.deb
+Size: 1407164
+SHA256: 64a680d95abb11cf02f8170b2d57115dbdee4738a6163c2cf25021f546bce8ac
+Edition: desktop
+
+Package: bluez-obexd
+Version: 5.82-1.1
+Filename: pool/main/b/bluez/bluez-obexd_5.82-1.1_amd64.deb
+Size: 254428
+SHA256: 6e3045c663369a1cd69bcadbd609f311a192c6d42195b48818aa6adba569cb83
+Edition: desktop
+
+Package: bpftool
+Version: 7.5.0+6.12.107-1
+Filename: pool/main/l/linux/bpftool_7.5.0+6.12.107-1_amd64.deb
+Size: 1647784
+SHA256: 628e689617e82dd1254aada01b480fbda20fe5f63fab34fa71d5512e347b79a7
+
+Package: bubblewrap
+Version: 0.12.0-1~deb13u1
+Filename: pool/main/b/bubblewrap/bubblewrap_0.12.0-1~deb13u1_amd64.deb
+Size: 56876
+SHA256: 70aca4fa8daeacb677ec00e8063eb586f08ae3d94b1f11e684370b5524c43431
+Edition: desktop
+
+Package: build-essential
+Version: 12.12
+Filename: pool/main/b/build-essential/build-essential_12.12_amd64.deb
+Size: 4624
+SHA256: a45159aebea0d98d6652ac5a56b7fff164a7733a7dc736b9f8715ca504519d3a
+
+Package: cmake
+Version: 3.31.6-2
+Filename: pool/main/c/cmake/cmake_3.31.6-2_amd64.deb
+Size: 11969144
+SHA256: dee2fc94973325240604ffbca677a3f16b462fb6520946bd81be1ecbac770a02
+
+Package: cmake-data
+Version: 3.31.6-2
+Filename: pool/main/c/cmake/cmake-data_3.31.6-2_all.deb
+Size: 2268208
+SHA256: d9060145be892f43cd1888024114ceab019c81479d4b0a3383fe14cebe2295cb
+
+Package: cpp
+Version: 4:14.2.0-1
+Filename: pool/main/g/gcc-defaults/cpp_14.2.0-1_amd64.deb
+Size: 1568
+SHA256: a6ba40550aadec80437813e0fce5516574945ff40e72306a5b378c03af3a6544
+
+Package: cpp-x86-64-linux-gnu
+Version: 4:14.2.0-1
+Filename: pool/main/g/gcc-defaults/cpp-x86-64-linux-gnu_14.2.0-1_amd64.deb
+Size: 4840
+SHA256: d902f484e38bce59e82efc0df2fe20139a0932ca759ecafdfe6e5b6c72238eb8
+
+Package: cups
+Version: 2.4.10-3+deb13u2
+Filename: pool/main/c/cups/cups_2.4.10-3+deb13u2_amd64.deb
+Size: 295244
+SHA256: 5b3670dc8c25624ff5e3572b6bc9fc34a2fb3f58effbff72e85a4e5445a8c7cd
+Edition: desktop
+
+Package: cups-client
+Version: 2.4.10-3+deb13u2
+Filename: pool/main/c/cups/cups-client_2.4.10-3+deb13u2_amd64.deb
+Size: 163680
+SHA256: 9431e5a740e6fe3f09fa9f4444b520942f5a9540251c24f4e79a0db90123b6af
+Edition: desktop
+
+Package: cups-common
+Version: 2.4.10-3+deb13u2
+Filename: pool/main/c/cups/cups-common_2.4.10-3+deb13u2_all.deb
+Size: 258248
+SHA256: 4d458e43776294f144431bb90d97cc71c09e472b11fd4b99a78435f0635a3f90
+Edition: desktop
+
+Package: cups-core-drivers
+Version: 2.4.10-3+deb13u2
+Filename: pool/main/c/cups/cups-core-drivers_2.4.10-3+deb13u2_amd64.deb
+Size: 41108
+SHA256: fb2a5d8971253ebb9e4e4ada4e1781c5e925826e3f278e3814ccfbd9048b7a65
+Edition: desktop
+
+Package: cups-daemon
+Version: 2.4.10-3+deb13u2
+Filename: pool/main/c/cups/cups-daemon_2.4.10-3+deb13u2_amd64.deb
+Size: 360392
+SHA256: 71e1356326df310c7f9b4e727ef4fafaf1256eb9504277d9a10100b48a42583a
+Edition: desktop
+
+Package: cups-filters
+Version: 1.28.17-6+deb13u1
+Filename: pool/main/c/cups-filters/cups-filters_1.28.17-6+deb13u1_amd64.deb
+Size: 571340
+SHA256: 2815ecbf7f6de89e3a80a9a5652dd402a3ae61130c8654c78d68a8bc64d7a531
+Edition: desktop
+
+Package: cups-filters-core-drivers
+Version: 1.28.17-6+deb13u1
+Filename: pool/main/c/cups-filters/cups-filters-core-drivers_1.28.17-6+deb13u1_amd64.deb
+Size: 209980
+SHA256: 99c28c3d80638d07adc9970a6e5fc1ee7bc020a8317f9438549ab4f4348e9efb
+Edition: desktop
+
+Package: cups-ipp-utils
+Version: 2.4.10-3+deb13u2
+Filename: pool/main/c/cups/cups-ipp-utils_2.4.10-3+deb13u2_amd64.deb
+Size: 238944
+SHA256: 72dbc630570e0acc72507f96ac72f8e662f6cf830aebeda3af0d07e74e720b22
+Edition: desktop
+
+Package: cups-ppdc
+Version: 2.4.10-3+deb13u2
+Filename: pool/main/c/cups/cups-ppdc_2.4.10-3+deb13u2_amd64.deb
+Size: 128368
+SHA256: 164188aff60c6f81e4d0f606acbaeb7792e4c268a2c17462ded34dd269f69496
+Edition: desktop
+
+Package: cups-server-common
+Version: 2.4.10-3+deb13u2
+Filename: pool/main/c/cups/cups-server-common_2.4.10-3+deb13u2_all.deb
+Size: 414656
+SHA256: 524780ece60de8e4aed64793ea118dcb86f3e86516cf03ba4b164950c6cba408
+Edition: desktop
+
+Package: curl
+Version: 8.14.1-2+deb13u5
+Filename: pool/main/c/curl/curl_8.14.1-2+deb13u5_amd64.deb
+Size: 270064
+SHA256: ebb7e0cbe30ad23bce0d28a848ccfeb9b73b82817eb4fe12fa20d2845f62dc73
+
+Package: dconf-gsettings-backend
+Version: 0.40.0-5
+Filename: pool/main/d/dconf/dconf-gsettings-backend_0.40.0-5_amd64.deb
+Size: 28636
+SHA256: 393e8deffcc78d4396e860f10cb5e7d0aab448d6e0965add62941fcd27be00fb
+Edition: desktop
+
+Package: dconf-service
+Version: 0.40.0-5
+Filename: pool/main/d/dconf/dconf-service_0.40.0-5_amd64.deb
+Size: 32364
+SHA256: 4a1feeda4605be8561ec32fb4d0655fbe2313e62e457107168f528d959b530b8
+Edition: desktop
+
+Package: debsums
+Version: 3.0.2.3
+Filename: pool/main/d/debsums/debsums_3.0.2.3_all.deb
+Size: 41204
+SHA256: 4e69bdf9b3f86934c1777e62ff53edbda976b071ddd39d4ac21b4b3ccb86c733
+
+Package: desktop-file-utils
+Version: 0.28-1
+Filename: pool/main/d/desktop-file-utils/desktop-file-utils_0.28-1_amd64.deb
+Size: 91660
+SHA256: a5c6e009dd7ad323c41b9e3fd15168877288b0a8c9e87469e51682321f4241ac
+Edition: desktop
+
+Package: dictionaries-common
+Version: 1.30.10
+Filename: pool/main/d/dictionaries-common/dictionaries-common_1.30.10_all.deb
+Size: 174176
+SHA256: 8640d705119a9458dc7fdcaef77b5ec7e72b0378caa6fb238383f3f6103c8692
+Edition: desktop
+
+Package: dpkg-dev
+Version: 1.22.22
+Filename: pool/main/d/dpkg/dpkg-dev_1.22.22_all.deb
+Size: 1337268
+SHA256: 6d4020421740a70e1fb9c41b07f8bb8306d93aef6fea1a8ce11a1f839921f414
+
+Package: emacsen-common
+Version: 3.0.8
+Filename: pool/main/e/emacsen-common/emacsen-common_3.0.8_all.deb
+Size: 13636
+SHA256: 8b164951c11937eae26b0528f65d75d5dda64985ec8ccf0cb48605842b4d5495
+Edition: desktop
+
+Package: ethtool
+Version: 1:6.14.2-1
+Filename: pool/main/e/ethtool/ethtool_6.14.2-1_amd64.deb
+Size: 227036
+SHA256: 5c592ac6e65c3863c5ba9c9b8380f913a35f39803aa89ccc59c11c5c953a46ef
+
+Package: evolution-data-server-common
+Version: 3.56.2-0+deb13u1
+Filename: pool/main/e/evolution-data-server/evolution-data-server-common_3.56.2-0+deb13u1_all.deb
+Size: 1444412
+SHA256: 5a217df61bf07fd06ec8cd045dab4c5a59bb34c5ddaeff437c9e6df5e6d55111
+Edition: desktop
+
+Package: exo-utils
+Version: 4.20.0-1
+Filename: pool/main/e/exo/exo-utils_4.20.0-1_amd64.deb
+Size: 58112
+SHA256: 9f31b627a11321b41bd6b1fa47bdab991a78ec2b567bfb3ed0064eda10bfda8a
+Edition: desktop
+
+Package: fail2ban
+Version: 1.1.0-8
+Filename: pool/main/f/fail2ban/fail2ban_1.1.0-8_all.deb
+Size: 466424
+SHA256: ac35080546f1a1581163b2ebcb9796b08eb4abca3d3643082b76dce505cbd6d8
+Edition: server
+
+Package: fastfetch
+Version: 2.40.4+dfsg-1
+Filename: pool/main/f/fastfetch/fastfetch_2.40.4+dfsg-1_amd64.deb
+Size: 542872
+SHA256: bcb27d235d2a44b18a44345b5667d382d945891fd3d1b53b1d8bc4e003c32f44
+
+Package: fd-find
+Version: 10.2.0-1+b5
+Filename: pool/main/r/rust-fd-find/fd-find_10.2.0-1+b5_amd64.deb
+Size: 1052604
+SHA256: 1554c6892db7be10d4c6bdbf19f7ad4172826a1b6d01e5cc537b81d6b02db4d1
+
+Package: file-roller
+Version: 44.5-1
+Filename: pool/main/f/file-roller/file-roller_44.5-1_amd64.deb
+Size: 726752
+SHA256: 064f0c9b8be107c470904d870a1eb42942e32fd0efb05b8ab75acb04f901b016
+Edition: desktop
+
+Package: firefox-esr
+Version: 140.15.0esr-1~deb13u1
+Filename: pool/main/f/firefox-esr/firefox-esr_140.15.0esr-1~deb13u1_amd64.deb
+Size: 71937020
+SHA256: 6ecab8a1d17117b017f806b78efff670c111f34fa999cd12c63b41d99f7188eb
+Edition: desktop
+
+Package: firmware-amd-graphics
+Version: 20250410-2
+Filename: pool/non-free-firmware/f/firmware-nonfree/firmware-amd-graphics_20250410-2_all.deb
+Size: 15087716
+SHA256: 22fa89a699044d92e54c9a3b6d737da4f474245fa2001d3cbc039b74d56ac933
+
+Package: firmware-iwlwifi
+Version: 20250410-2
+Filename: pool/non-free-firmware/f/firmware-nonfree/firmware-iwlwifi_20250410-2_all.deb
+Size: 16693476
+SHA256: ec0e18c0214abb1402b244c41e8f6769ffb3f4d75486536c007c5bef95f08cf5
+
+Package: firmware-linux
+Version: 20250410-2
+Filename: pool/non-free-firmware/f/firmware-nonfree/firmware-linux_20250410-2_all.deb
+Size: 71772
+SHA256: e30f10ec4b3c3351755bd9e19752050413260aa0f431d625e879e65efd252408
+
+Package: firmware-linux-nonfree
+Version: 20250410-2
+Filename: pool/non-free-firmware/f/firmware-nonfree/firmware-linux-nonfree_20250410-2_all.deb
+Size: 71776
+SHA256: 835deb69d19910f7d82fd99d1fa8cf55edb4993631bedcb228fc104e0e13e0b6
+
+Package: firmware-misc-nonfree
+Version: 20250410-2
+Filename: pool/non-free-firmware/f/firmware-nonfree/firmware-misc-nonfree_20250410-2_all.deb
+Size: 4330568
+SHA256: 351924ccf5fe3ec5c3e68ae1b283baf6b1674cedca07b0ebf0014c74faba43df
+
+Package: firmware-realtek
+Version: 20250410-2
+Filename: pool/non-free-firmware/f/firmware-nonfree/firmware-realtek_20250410-2_all.deb
+Size: 2859648
+SHA256: 925755a9b0891c7dc39bbb73d28ab8f7193d37303b5022e8bc9d458b9b4aaa4e
+
+Package: fontconfig
+Version: 2.15.0-2.3
+Filename: pool/main/f/fontconfig/fontconfig_2.15.0-2.3_amd64.deb
+Size: 463312
+SHA256: 09794b188e042c90b4a89fcb5afeb276bc231b74ddf8a3efbbc7dfb6f0eac4cb
+Edition: desktop
+
+Package: fontconfig-config
+Version: 2.15.0-2.3
+Filename: pool/main/f/fontconfig/fontconfig-config_2.15.0-2.3_amd64.deb
+Size: 318308
+SHA256: 0475c00d02660c07a15085051818625331bb502e053242106aaaa1f2ddb41225
+Edition: desktop
+
+Package: fonts-dejavu-core
+Version: 2.37-8
+Filename: pool/main/f/fonts-dejavu/fonts-dejavu-core_2.37-8_all.deb
+Size: 840460
+SHA256: 86635b3d25b3655fc11cb3ecc3af59f0bf19643b02b94f2de48bd10253cdba12
+Edition: desktop
+
+Package: fonts-dejavu-mono
+Version: 2.37-8
+Filename: pool/main/f/fonts-dejavu/fonts-dejavu-mono_2.37-8_all.deb
+Size: 488808
+SHA256: 3003e98a5debfdeadc7040a7f715fe9fe6fb67f68deacf6049b54e30f07fc014
+Edition: desktop
+
+Package: fonts-inter
+Version: 4.1+ds-1
+Filename: pool/main/f/fonts-inter/fonts-inter_4.1+ds-1_all.deb
+Size: 4616468
+SHA256: a4dbb3dc2f8b012a881cd2be5b39e14b779a69dc9c1688eb15a8ea13f33fcb96
+Edition: desktop
+
+Package: fonts-jetbrains-mono
+Version: 2.304+ds-5
+Filename: pool/main/f/fonts-jetbrains-mono/fonts-jetbrains-mono_2.304+ds-5_all.deb
+Size: 720872
+SHA256: a3b42e1de29a93d8e78ae14ea6898a4534af5838ce946234ec3d8c7ab8ac271d
+Edition: desktop
+
+Package: fonts-mathjax
+Version: 2.7.9+dfsg-1
+Filename: pool/main/m/mathjax/fonts-mathjax_2.7.9+dfsg-1_all.deb
+Size: 2209820
+SHA256: ffd10637c651d6571e4523dd6b271f52cb41d836bb8a1018d56e2df751922083
+Edition: desktop
+
+Package: fonts-noto-color-emoji
+Version: 2.051-0+deb13u1
+Filename: pool/main/f/fonts-noto-color-emoji/fonts-noto-color-emoji_2.051-0+deb13u1_all.deb
+Size: 10110428
+SHA256: 03141cd51c0e9ff8ad858fcf2d8234f8a00ae4d7a0872df43a71519359c54e8c
+Edition: desktop
+
+Package: fonts-urw-base35
+Version: 20200910-8
+Filename: pool/main/f/fonts-urw-base35/fonts-urw-base35_20200910-8_all.deb
+Size: 10802992
+SHA256: 4ac978a355a84024ec94d0249d411de9eb50c89c8e39d292e303e61d1afa3f84
+Edition: desktop
+
+Package: fzf
+Version: 0.60.3-1+b2
+Filename: pool/main/f/fzf/fzf_0.60.3-1+b2_amd64.deb
+Size: 1473536
+SHA256: 51624b9176ab3f5cebbca7329efd74240bfa8a079b9d24953dee8d4cd352b3f5
+
+Package: g++
+Version: 4:14.2.0-1
+Filename: pool/main/g/gcc-defaults/g++_14.2.0-1_amd64.deb
+Size: 1344
+SHA256: f86661c021ab2acb39ceb87315e7c2d4d420fdadc19945d5d589f3953410445c
+
+Package: g++-14
+Version: 14.2.0-19
+Filename: pool/main/g/gcc-14/g++-14_14.2.0-19_amd64.deb
+Size: 22544
+SHA256: 4706ab29eab3d81e93582b45b229fdedc71f1eec3071996a448cf2c8beb83f3a
+
+Package: g++-14-x86-64-linux-gnu
+Version: 14.2.0-19
+Filename: pool/main/g/gcc-14/g++-14-x86-64-linux-gnu_14.2.0-19_amd64.deb
+Size: 12114812
+SHA256: c66b009fedd340520279d1af2f91d0668e9f64f0c08fe62179ca1c75e556be58
+
+Package: g++-x86-64-linux-gnu
+Version: 4:14.2.0-1
+Filename: pool/main/g/gcc-defaults/g++-x86-64-linux-gnu_14.2.0-1_amd64.deb
+Size: 1200
+SHA256: 15e10fc3948ec76be8d51b23e75ad9df9c39588c94f1f47059cee02c117c7583
+
+Package: galculator
+Version: 2.1.4-2
+Filename: pool/main/g/galculator/galculator_2.1.4-2_amd64.deb
+Size: 170720
+SHA256: bd80f82dd1f505c23efb2be6e8810e5b4e2791d71a1dbd758a87ef7ab0fa9122
+Edition: desktop
+
+Package: gcc
+Version: 4:14.2.0-1
+Filename: pool/main/g/gcc-defaults/gcc_14.2.0-1_amd64.deb
+Size: 5136
+SHA256: eee65c41a441c57c05f754ced1b9d093956966a1c7da9938c3ec00d3dc2f905d
+
+Package: gcc-14-doc
+Version: 14.2.0-1
+Filename: pool/non-free/g/gcc-14-doc/gcc-14-doc_14.2.0-1_all.deb
+Size: 10548820
+SHA256: e3f624549f5f753d3286c562a6b359aa860333236775c43ba4172a6a574314a2
+
+Package: gcc-doc
+Version: 5:14.2.0-1
+Filename: pool/contrib/g/gcc-doc-defaults/gcc-doc_14.2.0-1_amd64.deb
+Size: 4568
+SHA256: 5e57ba7b83086ebff2c2c32c9900cece0926d2c4ccdce1914fb0c526e8631529
+
+Package: gcc-doc-base
+Version: 14.2.0-1
+Filename: pool/contrib/g/gcc-doc-defaults/gcc-doc-base_14.2.0-1_all.deb
+Size: 31284
+SHA256: eeb5d5719d988ec68a7d2d5c5acc0506ce456502819e22790d93ba2e8fa5047b
+
+Package: gcc-x86-64-linux-gnu
+Version: 4:14.2.0-1
+Filename: pool/main/g/gcc-defaults/gcc-x86-64-linux-gnu_14.2.0-1_amd64.deb
+Size: 1436
+SHA256: 04c28c2760b0094b3d7758154ac095303dd00599b63ebad4086a325b607308b7
+
+Package: gdal-data
+Version: 3.10.3+dfsg-1
+Filename: pool/main/g/gdal/gdal-data_3.10.3+dfsg-1_all.deb
+Size: 402684
+SHA256: d826ff4e17ad8d488ed1f87cb51a4487e96fc39723ccb4f9f80aff3b83861b17
+Edition: desktop
+
+Package: gdal-plugins
+Version: 3.10.3+dfsg-1
+Filename: pool/main/g/gdal/gdal-plugins_3.10.3+dfsg-1_amd64.deb
+Size: 180680
+SHA256: cb1e07c1de1c7f741272935b25df8c82d3e1b5eefdc862d0786aee7f31aaebeb
+Edition: desktop
+
+Package: gdb
+Version: 16.3-1
+Filename: pool/main/g/gdb/gdb_16.3-1_amd64.deb
+Size: 3991712
+SHA256: f0cd9b3e7b47685cbc43ebfe3207760830cb7b570e615daee6dc91e50040c127
+
+Package: gdb-doc
+Version: 16.3-1
+Filename: pool/non-free/g/gdb-doc/gdb-doc_16.3-1_all.deb
+Size: 5338452
+SHA256: 5de29a74368103d15628e6a8d00cfc93907ae3fedcedce801142317d53e811ac
+
+Package: ghostscript
+Version: 10.05.1~dfsg-1+deb13u1
+Filename: pool/main/g/ghostscript/ghostscript_10.05.1~dfsg-1+deb13u1_amd64.deb
+Size: 50360
+SHA256: 82f9974dcc297bca32994a365b29f255d531060ad2c5012260f0a2b4138a9c9e
+Edition: desktop
+
+Package: gir1.2-atk-1.0
+Version: 2.56.2-1+deb13u2
+Filename: pool/main/a/at-spi2-core/gir1.2-atk-1.0_2.56.2-1+deb13u2_amd64.deb
+Size: 26080
+SHA256: 724d4d1313deb9b0fd37e43fd667298c6005c3fa52cebed559b401ad7d185c0d
+Edition: desktop
+
+Package: gir1.2-freedesktop
+Version: 1.84.0-1
+Filename: pool/main/g/gobject-introspection/gir1.2-freedesktop_1.84.0-1_amd64.deb
+Size: 60544
+SHA256: e7f7756ebd3485065a61e1c6bbc756d8f0b4fa16a43730e076145b0f4d3e38a0
+Edition: desktop
+
+Package: gir1.2-gdkpixbuf-2.0
+Version: 2.42.12+dfsg-4+deb13u1
+Filename: pool/main/g/gdk-pixbuf/gir1.2-gdkpixbuf-2.0_2.42.12+dfsg-4+deb13u1_amd64.deb
+Size: 14484
+SHA256: a3d2d45c2c0202b0e80d7a333f8be264bd9244096b1e76e64d265d3e5ed9f9f6
+Edition: desktop
+
+Package: gir1.2-gtk-3.0
+Version: 3.24.49-3
+Filename: pool/main/g/gtk+3.0/gir1.2-gtk-3.0_3.24.49-3_amd64.deb
+Size: 223664
+SHA256: 782cadd4f2448349cf563fb522797388c9667330756c2662d83f1bf3a0099e20
+Edition: desktop
+
+Package: gir1.2-handy-1
+Version: 1.8.3-2
+Filename: pool/main/libh/libhandy-1/gir1.2-handy-1_1.8.3-2_amd64.deb
+Size: 19556
+SHA256: d32052bf71b9002b11866db725ca5d33deac9f94b1d3f86727baa9290d16ffd6
+Edition: desktop
+
+Package: gir1.2-harfbuzz-0.0
+Version: 10.2.0-1+deb13u1
+Filename: pool/main/h/harfbuzz/gir1.2-harfbuzz-0.0_10.2.0-1+deb13u1_amd64.deb
+Size: 42172
+SHA256: 28aeb4063736737cf0fee6c33512a2b394fd38d6254081e341afdea3d1f5784b
+Edition: desktop
+
+Package: gir1.2-nm-1.0
+Version: 1.52.1-1
+Filename: pool/main/n/network-manager/gir1.2-nm-1.0_1.52.1-1_amd64.deb
+Size: 84604
+SHA256: 4b8155161577dae9918d72ac35e4f4c857e2b50d17bb74b79f1f3861c78ede5b
+Edition: desktop
+
+Package: gir1.2-notify-0.7
+Version: 0.8.6-1
+Filename: pool/main/libn/libnotify/gir1.2-notify-0.7_0.8.6-1_amd64.deb
+Size: 7124
+SHA256: f41fb607472dae3be0b1fe0f3861a0c38d782b63e98d3a5ab2f232d24a783978
+Edition: desktop
+
+Package: gir1.2-packagekitglib-1.0
+Version: 1.3.1-1+deb13u1
+Filename: pool/main/p/packagekit/gir1.2-packagekitglib-1.0_1.3.1-1+deb13u1_amd64.deb
+Size: 27080
+SHA256: 496b776ea95f080957c0611a2b93e82dd1ef99f24a2aa90659c1b94935d374d8
+Edition: desktop
+
+Package: gir1.2-pango-1.0
+Version: 1.56.3-1
+Filename: pool/main/p/pango1.0/gir1.2-pango-1.0_1.56.3-1_amd64.deb
+Size: 39084
+SHA256: ca6baf41a343c5f93c3d76226a273dab55793a63ba951b24e4359b394d60aacb
+Edition: desktop
+
+Package: gir1.2-polkit-1.0
+Version: 126-2
+Filename: pool/main/p/policykit-1/gir1.2-polkit-1.0_126-2_amd64.deb
+Size: 18280
+SHA256: c2fef5b75147c935e4f3667bd29aae0ae5f13aca0143d8365af386be0b7778f7
+Edition: desktop
+
+Package: git
+Version: 1:2.47.3-0+deb13u1
+Filename: pool/main/g/git/git_2.47.3-0+deb13u1_amd64.deb
+Size: 8861572
+SHA256: 3e35662fd5c46add561703e54031a1d8ad9df45811927689f0a51122b13be722
+
+Package: git-man
+Version: 1:2.47.3-0+deb13u1
+Filename: pool/main/g/git/git-man_2.47.3-0+deb13u1_all.deb
+Size: 2204692
+SHA256: b58306b60e1dff920e1e18bc7e1e499f2ef75184190ab3d98657b165969bf7c9
+
+Package: glib-networking
+Version: 2.80.1-1
+Filename: pool/main/g/glib-networking/glib-networking_2.80.1-1_amd64.deb
+Size: 68968
+SHA256: 183829044aa67f7e8c41a407dcee71d446da0ed3c87113689603a27007099137
+Edition: desktop
+
+Package: glib-networking-common
+Version: 2.80.1-1
+Filename: pool/main/g/glib-networking/glib-networking-common_2.80.1-1_all.deb
+Size: 86004
+SHA256: aa697ddbd07ba9e16391bd81f73661b2583859c8671d1ce92f28e6a870d37059
+Edition: desktop
+
+Package: glib-networking-services
+Version: 2.80.1-1
+Filename: pool/main/g/glib-networking/glib-networking-services_2.80.1-1_amd64.deb
+Size: 12332
+SHA256: 545f6d24809a79f3b527ec37c30dee0b2c3b18c1466e7983d8e7b0a2cc3a4431
+Edition: desktop
+
+Package: gnome-themes-extra
+Version: 3.28-4
+Filename: pool/main/g/gnome-themes-extra/gnome-themes-extra_3.28-4_amd64.deb
+Size: 518520
+SHA256: 23bdd97bdb56c09f51c012366791f453ed91ea124c6fe4f128bb962479206803
+Edition: desktop
+
+Package: gnome-themes-extra-data
+Version: 3.28-4
+Filename: pool/main/g/gnome-themes-extra/gnome-themes-extra-data_3.28-4_all.deb
+Size: 570732
+SHA256: 4d630b532aebc491971357b3ef8fe2f0cf91c9b1f6561368498759f6ee7b56d7
+Edition: desktop
+
+Package: groff-base
+Version: 1.23.0-9
+Filename: pool/main/g/groff/groff-base_1.23.0-9_amd64.deb
+Size: 1187176
+SHA256: cb13bd856be0837d683377d618f2c0cc9b56b4abb2a821aafe33baf2b8ac215c
+
+Package: gsettings-desktop-schemas
+Version: 48.0-1
+Filename: pool/main/g/gsettings-desktop-schemas/gsettings-desktop-schemas_48.0-1_all.deb
+Size: 699668
+SHA256: 151133be02bff0bff4c860260a3418378821fad8c5d11133f588d4de760797a5
+Edition: desktop
+
+Package: gstreamer1.0-plugins-base
+Version: 1.26.2-1+deb13u1
+Filename: pool/main/g/gst-plugins-base1.0/gstreamer1.0-plugins-base_1.26.2-1+deb13u1_amd64.deb
+Size: 773088
+SHA256: ac02dd304ef6eb9ff930dd87d83538ca23ec419aa03aace88245f326e2d756e5
+Edition: desktop
+
+Package: gstreamer1.0-plugins-good
+Version: 1.26.2-1+deb13u2
+Filename: pool/main/g/gst-plugins-good1.0/gstreamer1.0-plugins-good_1.26.2-1+deb13u2_amd64.deb
+Size: 2340604
+SHA256: 4f1f5861d3a69b5027a8fcc1e6defbba20261eed8973d21eba490ec96084cc4b
+Edition: desktop
+
+Package: gtk-update-icon-cache
+Version: 4.18.6+ds-2
+Filename: pool/main/g/gtk4/gtk-update-icon-cache_4.18.6+ds-2_amd64.deb
+Size: 52700
+SHA256: 88378a48ac07d253fb9bf0503dfbfbee2037ed9cd83eeff1df398801ab183125
+Edition: desktop
+
+Package: gtk2-engines-murrine
+Version: 0.98.2-4+b1
+Filename: pool/main/g/gtk2-engines-murrine/gtk2-engines-murrine_0.98.2-4+b1_amd64.deb
+Size: 98224
+SHA256: e3acdbaeff8aa8793e401fc97397b4b1e0729eda18bdb03edacd7884727bab5c
+Edition: desktop
+
+Package: gtk2-engines-pixbuf
+Version: 2.24.33-7
+Filename: pool/main/g/gtk+2.0/gtk2-engines-pixbuf_2.24.33-7_amd64.deb
+Size: 24232
+SHA256: d436b097d4510817db57dd10c1466b7917181c45f17d4d826e1f3e28227825ff
+Edition: desktop
+
+Package: hicolor-icon-theme
+Version: 0.18-2
+Filename: pool/main/h/hicolor-icon-theme/hicolor-icon-theme_0.18-2_all.deb
+Size: 11832
+SHA256: d91fef83a186d3fc9fff293bfd7da4f684f736d15459d258a5a0d251168c1a35
+Edition: desktop
+
+Package: htop
+Version: 3.4.1-5
+Filename: pool/main/h/htop/htop_3.4.1-5_amd64.deb
+Size: 171412
+SHA256: 42725cc15e215e9286bf169fe734fbf47826dae209f319f6d0370cb950112fbf
+
+Package: hunspell-en-us
+Version: 1:2020.12.07-4
+Filename: pool/main/s/scowl/hunspell-en-us_2020.12.07-4_all.deb
+Size: 557976
+SHA256: 962d774fd74f94ea8e781291319706fc5172d7d02c806e4c3a0c6af3ec9ccdc7
+Edition: desktop
+
+Package: intel-microcode
+Version: 3.20251111.1~deb13u1
+Filename: pool/non-free-firmware/i/intel-microcode/intel-microcode_3.20251111.1~deb13u1_amd64.deb
+Size: 12847144
+SHA256: 1731b32e9dd2187ede409a74efa466c9f3a8178dce8151b5ba37e457bee5d25e
+
+Package: iperf3
+Version: 3.18-2+deb13u2
+Filename: pool/main/i/iperf3/iperf3_3.18-2+deb13u2_amd64.deb
+Size: 37328
+SHA256: 0e7a5240d63aa18c2eaea35b86be2d1e81b5c4a63d778cd009c0773ad2719c4f
+
+Package: iputils-tracepath
+Version: 3:20240905-3
+Filename: pool/main/i/iputils/iputils-tracepath_20240905-3_amd64.deb
+Size: 20888
+SHA256: aee30471e93a504c601ca885e0afa92d75c9d351f46bb3b902102f2ade560267
+
+Package: jq
+Version: 1.7.1-6+deb13u3
+Filename: pool/main/j/jq/jq_1.7.1-6+deb13u3_amd64.deb
+Size: 78792
+SHA256: 4415dc18d4ea29d8e12d410dd8c71c567d44d8ec5e24afaed3aa7a149b063643
+
+Package: libaa1
+Version: 1.4p5-51.1+b1
+Filename: pool/main/a/aalib/libaa1_1.4p5-51.1+b1_amd64.deb
+Size: 49952
+SHA256: 104ae4e0d63a40491d2ce6b04d389e246d841bbb09f0e5228de144c0dcdc5560
+Edition: desktop
+
+Package: libabsl20240722
+Version: 20240722.0-4
+Filename: pool/main/a/abseil/libabsl20240722_20240722.0-4_amd64.deb
+Size: 491548
+SHA256: 78c6d7692890990a27cb1d5bbd95b7bfe47a4183ffafec5b30f689f9b58ec6f7
+Edition: desktop
+
+Package: libadwaita-1-0
+Version: 1.7.6-1~deb13u1
+Filename: pool/main/liba/libadwaita-1/libadwaita-1-0_1.7.6-1~deb13u1_amd64.deb
+Size: 528344
+SHA256: b3ff133512acc2d303892eba6eeac29506efd579e418fdbce6af6dcb50b3de4c
+Edition: desktop
+
+Package: libaec0
+Version: 1.1.3-1+b1
+Filename: pool/main/liba/libaec/libaec0_1.1.3-1+b1_amd64.deb
+Size: 23824
+SHA256: a13684bdc8a38a44ddf038ddade23ebeee59fcc6e58d4a8d3800a457f11c8e19
+Edition: desktop
+
+Package: libaom3
+Version: 3.12.1-1+deb13u1
+Filename: pool/main/a/aom/libaom3_3.12.1-1+deb13u1_amd64.deb
+Size: 1871712
+SHA256: 743eec7c94ae30295bc557ebac3dfae948e7390e89a2743c585d56297e9d312e
+Edition: desktop
+
+Package: libappstream5
+Version: 1.0.5-1
+Filename: pool/main/a/appstream/libappstream5_1.0.5-1_amd64.deb
+Size: 225908
+SHA256: 532cdb01d8b8bc522719bba46fa61d16f91a3efbad32394466b97d4a69340a7d
+Edition: desktop
+
+Package: libarchive13t64
+Version: 3.7.4-4+deb13u1
+Filename: pool/main/liba/libarchive/libarchive13t64_3.7.4-4+deb13u1_amd64.deb
+Size: 350192
+SHA256: 12e06195a899e8db371803ed70111fc7302573d3ed84e967d3d48ef2d543ace8
+
+Package: libarmadillo14
+Version: 1:14.2.3+dfsg-1+b1
+Filename: pool/main/a/armadillo/libarmadillo14_14.2.3+dfsg-1+b1_amd64.deb
+Size: 102292
+SHA256: 6237b2bace86bd6c8e64a9d7e343348e0d909e0e972654acfb26269e81224775
+Edition: desktop
+
+Package: libarpack2t64
+Version: 3.9.1-6
+Filename: pool/main/a/arpack/libarpack2t64_3.9.1-6_amd64.deb
+Size: 104268
+SHA256: d4e49ad09975800befd3ef1bbcf13d9413379686bd66f832e2ae13723097b8c4
+Edition: desktop
+
+Package: libaspell15
+Version: 0.60.8.1-4
+Filename: pool/main/a/aspell/libaspell15_0.60.8.1-4_amd64.deb
+Size: 337684
+SHA256: 8be22785198a4e5de1e2c3a157e8cd99ec7d5843c8ac96a174ec701ba4ac28e2
+Edition: desktop
+
+Package: libatk-bridge2.0-0t64
+Version: 2.56.2-1+deb13u2
+Filename: pool/main/a/at-spi2-core/libatk-bridge2.0-0t64_2.56.2-1+deb13u2_amd64.deb
+Size: 68516
+SHA256: c0fe87ea1bdca2f938eaa8286af5ad38ecd15cf18c6cfb5961d7d46ac3192325
+Edition: desktop
+
+Package: libatk1.0-0t64
+Version: 2.56.2-1+deb13u2
+Filename: pool/main/a/at-spi2-core/libatk1.0-0t64_2.56.2-1+deb13u2_amd64.deb
+Size: 51996
+SHA256: 24786bc90e3ff80c4d1d8bdb5ec18bb5f06df9081a5233eb080f3202fcf6a1c3
+Edition: desktop
+
+Package: libatrildocument3t64
+Version: 1.26.2-4+deb13u1
+Filename: pool/main/a/atril/libatrildocument3t64_1.26.2-4+deb13u1_amd64.deb
+Size: 179520
+SHA256: dba2f925448e1a8e63e6e205a37da01340b2e3a51116d07ba04610ace330bce7
+Edition: desktop
+
+Package: libatrilview3t64
+Version: 1.26.2-4+deb13u1
+Filename: pool/main/a/atril/libatrilview3t64_1.26.2-4+deb13u1_amd64.deb
+Size: 113332
+SHA256: c7aa16b9aa286397253300a409e05a28fe5c7ed3bf7205034bc6bc02a9bf7246
+Edition: desktop
+
+Package: libatspi2.0-0t64
+Version: 2.56.2-1+deb13u2
+Filename: pool/main/a/at-spi2-core/libatspi2.0-0t64_2.56.2-1+deb13u2_amd64.deb
+Size: 81056
+SHA256: 65e9c9ecbd820fba2d04104cddd0bad33d256cbdfe0d1cb5365f10e363df2315
+Edition: desktop
+
+Package: libauparse0t64
+Version: 1:4.0.2-2+deb13u1
+Filename: pool/main/a/audit/libauparse0t64_4.0.2-2+deb13u1_amd64.deb
+Size: 68584
+SHA256: 2ad80a761e3fc07de615cc76ae5edeb74494f3d0eec5f473bd432637bbe0ccae
+
+Package: libavahi-client3
+Version: 0.8-16
+Filename: pool/main/a/avahi/libavahi-client3_0.8-16_amd64.deb
+Size: 48384
+SHA256: 27df3f1c0190d13ec6d014c5515c2ec8e9a49d0983f48fc9e5756ee4e62d7e37
+Edition: desktop
+
+Package: libavahi-common-data
+Version: 0.8-16
+Filename: pool/main/a/avahi/libavahi-common-data_0.8-16_amd64.deb
+Size: 112284
+SHA256: a3c0cb1326ed60cbbef133c31af28759f7a922d886d001a138d52bbf0af908d6
+Edition: desktop
+
+Package: libavahi-common3
+Version: 0.8-16
+Filename: pool/main/a/avahi/libavahi-common3_0.8-16_amd64.deb
+Size: 44224
+SHA256: fb092fc55f1c7f3db0ac64467f30ebae8145543570b8e99f17ce84cf1dd28bb6
+Edition: desktop
+
+Package: libavc1394-0
+Version: 0.5.4-5+b2
+Filename: pool/main/liba/libavc1394/libavc1394-0_0.5.4-5+b2_amd64.deb
+Size: 18164
+SHA256: f76cd439099e941a97587c6f49b53fe14357c6577d7b7d6cbd26b9ca54f64f5f
+Edition: desktop
+
+Package: libavif16
+Version: 1.2.1-1.2
+Filename: pool/main/liba/libavif/libavif16_1.2.1-1.2_amd64.deb
+Size: 133120
+SHA256: ba6c334454d3562560ad583fbe2c998e203b0fc5a0e0e91112ddcd3cff4704bb
+Edition: desktop
+
+Package: libayatana-appindicator3-1
+Version: 0.5.94-1
+Filename: pool/main/liba/libayatana-appindicator/libayatana-appindicator3-1_0.5.94-1_amd64.deb
+Size: 25216
+SHA256: bfe87d971606ebaf980999490d6ccc49d02d31e9df3013df82b45a74103df304
+Edition: desktop
+
+Package: libayatana-ido3-0.4-0
+Version: 0.10.4-1
+Filename: pool/main/a/ayatana-ido/libayatana-ido3-0.4-0_0.10.4-1_amd64.deb
+Size: 56028
+SHA256: c0c2fd5501ad7d24647c79d18d37210b0109a83ee12a1adc713e7ee488aa182f
+Edition: desktop
+
+Package: libayatana-indicator3-7
+Version: 0.9.4-1+b1
+Filename: pool/main/liba/libayatana-indicator/libayatana-indicator3-7_0.9.4-1+b1_amd64.deb
+Size: 32360
+SHA256: fddbdad474290ba668d6c0637dab1bab3224582782833e833e42420fed160b7f
+Edition: desktop
+
+Package: libbabeltrace1
+Version: 1.5.11-4+b2
+Filename: pool/main/b/babeltrace/libbabeltrace1_1.5.11-4+b2_amd64.deb
+Size: 175940
+SHA256: ae7119a21627f296fa28a46ece67b01b1cbc87e32e971f8fd7629d0f42d1d4b1
+
+Package: libblas3
+Version: 3.12.1-6
+Filename: pool/main/l/lapack/libblas3_3.12.1-6_amd64.deb
+Size: 159604
+SHA256: 4af245ecafc30bfa1de9d20af02fec96654ead2f06b1dac40cb03fc9eb0bfbe6
+
+Package: libblosc1
+Version: 1.21.5+ds-1+b2
+Filename: pool/main/c/c-blosc/libblosc1_1.21.5+ds-1+b2_amd64.deb
+Size: 49500
+SHA256: a3365501d67ef4fcb603d6304504636abe5f14eb547f0846bc0c081e9e9a6184
+Edition: desktop
+
+Package: libcaca0
+Version: 0.99.beta20-5+deb13u1
+Filename: pool/main/libc/libcaca/libcaca0_0.99.beta20-5+deb13u1_amd64.deb
+Size: 202116
+SHA256: 29d212b4b137aa8cfb0d98d496cf0aca65a2e8832b4c4d38ce1ea276d77c97a0
+Edition: desktop
+
+Package: libcairo-gobject2
+Version: 1.18.4-1+b1
+Filename: pool/main/c/cairo/libcairo-gobject2_1.18.4-1+b1_amd64.deb
+Size: 130284
+SHA256: 4fcd432ebe8f93599bd05426f304e2f70409aad271fc6b4b3a2c6243c99c377c
+Edition: desktop
+
+Package: libcairo-script-interpreter2
+Version: 1.18.4-1+b1
+Filename: pool/main/c/cairo/libcairo-script-interpreter2_1.18.4-1+b1_amd64.deb
+Size: 59256
+SHA256: 52b45eb6e49c53c0a35ef45555a9457b094482eafef27d27cd777b916a2f06de
+Edition: desktop
+
+Package: libcairo2
+Version: 1.18.4-1+b1
+Filename: pool/main/c/cairo/libcairo2_1.18.4-1+b1_amd64.deb
+Size: 537556
+SHA256: 01390b049661e4cc8bd39cef78b41c2587d4035619d3b00d6c7846f43d80bbba
+Edition: desktop
+
+Package: libcaja-extension1
+Version: 1.26.4-1
+Filename: pool/main/c/caja/libcaja-extension1_1.26.4-1_amd64.deb
+Size: 29692
+SHA256: bfecbeec2ab68f22991f76c11337bfeb71c0c6cc22befbfd981759f3a113d1dc
+Edition: desktop
+
+Package: libcamel-1.2-64t64
+Version: 3.56.2-0+deb13u1
+Filename: pool/main/e/evolution-data-server/libcamel-1.2-64t64_3.56.2-0+deb13u1_amd64.deb
+Size: 466384
+SHA256: 5deac7183bda0af621fe8daa20edf20c62e5d8f98f5a10fa4cdca53d8cdeed9f
+Edition: desktop
+
+Package: libcdparanoia0
+Version: 3.10.2+debian-14+b1
+Filename: pool/main/c/cdparanoia/libcdparanoia0_3.10.2+debian-14+b1_amd64.deb
+Size: 44796
+SHA256: 528e4c50933f0d1ce5d8e101c080ff5b4fd645793a58d863ccd5f585093d838e
+Edition: desktop
+
+Package: libcfitsio10t64
+Version: 4.6.2-2
+Filename: pool/main/c/cfitsio/libcfitsio10t64_4.6.2-2_amd64.deb
+Size: 576824
+SHA256: ed07091002482a67a873d347e570ae1b1f024fae7b775d1873439b68d71f8468
+Edition: desktop
+
+Package: libcharls2
+Version: 2.4.2-2+b2
+Filename: pool/main/c/charls/libcharls2_2.4.2-2+b2_amd64.deb
+Size: 91860
+SHA256: 7b03007bff1b6ee7d4d35253a4bdab1f914ec45a9b0c56e27a6f15516b0bae03
+Edition: desktop
+
+Package: libcloudproviders0
+Version: 0.3.6-2
+Filename: pool/main/libc/libcloudproviders/libcloudproviders0_0.3.6-2_amd64.deb
+Size: 29232
+SHA256: a626bb23ed9ebc4bc3ce446b552048de63d76768bf0fb492754965c5ee28a7e4
+Edition: desktop
+
+Package: libcolord2
+Version: 1.4.7-3
+Filename: pool/main/c/colord/libcolord2_1.4.7-3_amd64.deb
+Size: 139204
+SHA256: f11fd3b492781122edf0790f1e1fe24c51a41c67d4bb76cff84a9426c5654fa7
+Edition: desktop
+
+Package: libconfig++11
+Version: 1.7.3-2
+Filename: pool/main/libc/libconfig/libconfig++11_1.7.3-2_amd64.deb
+Size: 44624
+SHA256: 5c45421fda82a9a22de25175bc34a03a30a1d7f707f770ae385bba87ea281d14
+Edition: desktop
+
+Package: libcrack2
+Version: 2.9.6-5.2+b1
+Filename: pool/main/c/cracklib2/libcrack2_2.9.6-5.2+b1_amd64.deb
+Size: 44380
+SHA256: 62cfdabce5cbf25350507185180cc278ee774d2f8bc269d7fe6025b5421858d6
+
+Package: libcups2t64
+Version: 2.4.10-3+deb13u2
+Filename: pool/main/c/cups/libcups2t64_2.4.10-3+deb13u2_amd64.deb
+Size: 251548
+SHA256: 278c57da32afceec1f406869e790b29f40c75b02bb8e512dd903d5a5264df9d2
+Edition: desktop
+
+Package: libcupsfilters1t64
+Version: 1.28.17-6+deb13u1
+Filename: pool/main/c/cups-filters/libcupsfilters1t64_1.28.17-6+deb13u1_amd64.deb
+Size: 126528
+SHA256: 459a86eb88be92fe0afd8c2eb392335b426c65bcf0432a01a813cc0508e25024
+Edition: desktop
+
+Package: libcurl3t64-gnutls
+Version: 8.14.1-2+deb13u5
+Filename: pool/main/c/curl/libcurl3t64-gnutls_8.14.1-2+deb13u5_amd64.deb
+Size: 384460
+SHA256: 19da93544615a4c9a3d7df473f5bf8ebca99442454622e9b0460168dadf7b8ae
+
+Package: libcurl4t64
+Version: 8.14.1-2+deb13u5
+Filename: pool/main/c/curl/libcurl4t64_8.14.1-2+deb13u5_amd64.deb
+Size: 391492
+SHA256: 0dedddfe614fc4a4335c9167b73c64a50136edd76b7991aa851408d0795163eb
+
+Package: libdatrie1
+Version: 0.2.13-3+b1
+Filename: pool/main/libd/libdatrie/libdatrie1_0.2.13-3+b1_amd64.deb
+Size: 38132
+SHA256: 339eb88f23d72b8f0b7b1aebcefbab6de600d97b88bc6222dd8aad11d2ca9051
+Edition: desktop
+
+Package: libdav1d7
+Version: 1.5.1-1
+Filename: pool/main/d/dav1d/libdav1d7_1.5.1-1_amd64.deb
+Size: 558612
+SHA256: 8c64de4465a8ae1ca23e1dada1dfc73d7b431540fd5ae18f21430928576d5b05
+Edition: desktop
+
+Package: libdbus-glib-1-2
+Version: 0.114-1
+Filename: pool/main/d/dbus-glib/libdbus-glib-1-2_0.114-1_amd64.deb
+Size: 61732
+SHA256: 65dd27004764b3531563d9073a1e3fe08d60978eead106bf5a483683d2756698
+Edition: desktop
+
+Package: libdbusmenu-glib4
+Version: 18.10.20180917~bzr492+repack1-4
+Filename: pool/main/libd/libdbusmenu/libdbusmenu-glib4_18.10.20180917~bzr492+repack1-4_amd64.deb
+Size: 40616
+SHA256: 497128ea59ad99d26379bf1cff5a0897f6f0520e9cc0b5a44707676c6cf3f589
+Edition: desktop
+
+Package: libdbusmenu-gtk3-4
+Version: 18.10.20180917~bzr492+repack1-4
+Filename: pool/main/libd/libdbusmenu/libdbusmenu-gtk3-4_18.10.20180917~bzr492+repack1-4_amd64.deb
+Size: 27184
+SHA256: 04b73c2590bd8a99e9ee5ae51bf6b66229edf896278bcb0b450f88e32fb51c73
+Edition: desktop
+
+Package: libdconf1
+Version: 0.40.0-5
+Filename: pool/main/d/dconf/libdconf1_0.40.0-5_amd64.deb
+Size: 41796
+SHA256: 6e7f670e1cf493ae8f60dea52f5a4aef56605d5b06d921113d7c2a2800ff5af1
+Edition: desktop
+
+Package: libde265-0
+Version: 1.0.15-1+deb13u2
+Filename: pool/main/libd/libde265/libde265-0_1.0.15-1+deb13u2_amd64.deb
+Size: 190116
+SHA256: 4a76cf0ff4502176e780bfedfc848aedf4a1a55b1d154b27164ca4ce698c1aad
+Edition: desktop
+
+Package: libdebuginfod-common
+Version: 0.192-4
+Filename: pool/main/e/elfutils/libdebuginfod-common_0.192-4_all.deb
+Size: 23700
+SHA256: 3c775d164b26fc5e8fb1a3606b3de99875cf8ee6e2d9a90018c4d82de2d47f7b
+
+Package: libdebuginfod1t64
+Version: 0.192-4
+Filename: pool/main/e/elfutils/libdebuginfod1t64_0.192-4_amd64.deb
+Size: 32416
+SHA256: 399d156a8a631889c71b1fdeb853d8effc40f812870a0b7b0eb09e04eb0dfa5e
+
+Package: libdeflate0
+Version: 1.23-2
+Filename: pool/main/libd/libdeflate/libdeflate0_1.23-2_amd64.deb
+Size: 47344
+SHA256: 5fe37fb79d53f5c91da6ba3ac4c1a8453e1f2b1ff0e0ea45189c5338bbfdbf82
+Edition: desktop
+
+Package: libdisplay-info2
+Version: 0.2.0-2
+Filename: pool/main/libd/libdisplay-info/libdisplay-info2_0.2.0-2_amd64.deb
+Size: 73868
+SHA256: 961924d484d4c14b6decb76cf0e860a1e7b6c89bfc85e527d873a89faf24b846
+Edition: desktop
+
+Package: libdjvulibre-text
+Version: 3.5.28-2.2
+Filename: pool/main/d/djvulibre/libdjvulibre-text_3.5.28-2.2_all.deb
+Size: 52024
+SHA256: c9e5c8c23994e0d7385155d2acd1c1b715dff495583e051491684efa0bf9a719
+Edition: desktop
+
+Package: libdjvulibre21
+Version: 3.5.28-2.2
+Filename: pool/main/d/djvulibre/libdjvulibre21_3.5.28-2.2_amd64.deb
+Size: 610336
+SHA256: 576f95b4129c6e06d27c83389a9d0025d65cfff79c82f01936eb44d160b7049d
+Edition: desktop
+
+Package: libdouble-conversion3
+Version: 3.3.1-1
+Filename: pool/main/d/double-conversion/libdouble-conversion3_3.3.1-1_amd64.deb
+Size: 41816
+SHA256: bd43b8c185a78d108548b30da6a695aabb6644ce0dd266892da2d10cfe471067
+Edition: desktop
+
+Package: libdpkg-perl
+Version: 1.22.22
+Filename: pool/main/d/dpkg/libdpkg-perl_1.22.22_all.deb
+Size: 650808
+SHA256: b41eaeb4879091023f8c1a058510844a244d3d0bd0f437e0e05d58213e36fd9f
+
+Package: libdrm-amdgpu1
+Version: 2.4.124-2
+Filename: pool/main/libd/libdrm/libdrm-amdgpu1_2.4.124-2_amd64.deb
+Size: 22632
+SHA256: c1d97a5e32e2bc68e833b8abeae026b6306198e87ee4396a7ffecd4779caefbf
+Edition: desktop
+
+Package: libdrm-common
+Version: 2.4.124-2
+Filename: pool/main/libd/libdrm/libdrm-common_2.4.124-2_all.deb
+Size: 8288
+SHA256: 9a8a6c65c165e9964f106fb4ac710959b5d33e0790227e3ab6b27c4742d1254a
+
+Package: libdrm-intel1
+Version: 2.4.124-2
+Filename: pool/main/libd/libdrm/libdrm-intel1_2.4.124-2_amd64.deb
+Size: 64104
+SHA256: 188ab1fd74c838b3c8055d62107351e16a4bb7a25d39c30bbb9aac30ddd37238
+Edition: desktop
+
+Package: libdrm-nouveau2
+Version: 2.4.124-2
+Filename: pool/main/libd/libdrm/libdrm-nouveau2_2.4.124-2_amd64.deb
+Size: 19892
+SHA256: 634dcb46487fb2ca267850261291463845ada90b81d16a926ca40d333ce57180
+Edition: desktop
+
+Package: libdrm-radeon1
+Version: 2.4.124-2
+Filename: pool/main/libd/libdrm/libdrm-radeon1_2.4.124-2_amd64.deb
+Size: 22564
+SHA256: 7a82b1c88b45235e314a15b71781b47ed472dafbbf697481ec8427079840fc32
+Edition: desktop
+
+Package: libdrm2
+Version: 2.4.124-2
+Filename: pool/main/libd/libdrm/libdrm2_2.4.124-2_amd64.deb
+Size: 39032
+SHA256: fe2276901c7cd7b8079de63072d37fe1cbeb4eb001a3bc1f1d662ad89aa0890e
+
+Package: libdv4t64
+Version: 1.0.0-17.1+b1
+Filename: pool/main/libd/libdv/libdv4t64_1.0.0-17.1+b1_amd64.deb
+Size: 71672
+SHA256: 37b3b65e0aa3a84068015db5beea69d85cc6d507f40ebfe948820953727f82aa
+Edition: desktop
+
+Package: libebackend-1.2-11t64
+Version: 3.56.2-0+deb13u1
+Filename: pool/main/e/evolution-data-server/libebackend-1.2-11t64_3.56.2-0+deb13u1_amd64.deb
+Size: 114804
+SHA256: 4df55abbbd0570931268c5ea69d3b2b4fc873bd7e31778c9ee676da90f8f65aa
+Edition: desktop
+
+Package: libebook-1.2-21t64
+Version: 3.56.2-0+deb13u1
+Filename: pool/main/e/evolution-data-server/libebook-1.2-21t64_3.56.2-0+deb13u1_amd64.deb
+Size: 91800
+SHA256: 1f574e0ff843b142af0a6a9c8e49500c2f8a0dba6cc0f7ad17b019955e4411a3
+Edition: desktop
+
+Package: libebook-contacts-1.2-4t64
+Version: 3.56.2-0+deb13u1
+Filename: pool/main/e/evolution-data-server/libebook-contacts-1.2-4t64_3.56.2-0+deb13u1_amd64.deb
+Size: 70040
+SHA256: d9c62ab3f366af67b0f620073db8788291b19c77f42b87ced6df740fdcc36e09
+Edition: desktop
+
+Package: libebur128-1
+Version: 1.2.6-1+b2
+Filename: pool/main/libe/libebur128/libebur128-1_1.2.6-1+b2_amd64.deb
+Size: 14964
+SHA256: ffeea31cb2a88deee3cb76ac04b8a4d4aa3d9e3e7ca3ca8485b0eefc6f3ba26f
+Edition: desktop
+
+Package: libedata-book-1.2-27t64
+Version: 3.56.2-0+deb13u1
+Filename: pool/main/e/evolution-data-server/libedata-book-1.2-27t64_3.56.2-0+deb13u1_amd64.deb
+Size: 252648
+SHA256: 19f9494baf36a1675078260b907cb918d72fe19ef098179e73ef54a5c665edbf
+Edition: desktop
+
+Package: libedataserver-1.2-27t64
+Version: 3.56.2-0+deb13u1
+Filename: pool/main/e/evolution-data-server/libedataserver-1.2-27t64_3.56.2-0+deb13u1_amd64.deb
+Size: 274656
+SHA256: d10ad59591a812fe62b848435f384e95c0b85d2469ef1c4ad7eb9c01599ea11c
+Edition: desktop
+
+Package: libegl-mesa0
+Version: 25.0.7-2+deb13u1
+Filename: pool/main/m/mesa/libegl-mesa0_25.0.7-2+deb13u1_amd64.deb
+Size: 128456
+SHA256: 0ddebd7e91b048aac812611d6bd008343386cb140b51e5e66df74c6b6263be65
+Edition: desktop
+
+Package: libegl1
+Version: 1.7.0-1+b2
+Filename: pool/main/libg/libglvnd/libegl1_1.7.0-1+b2_amd64.deb
+Size: 34588
+SHA256: 62e7bc8ccd47a60e55aad17f83d8d474310d782eb8589bbce2ab714c31712406
+Edition: desktop
+
+Package: libenchant-2-2
+Version: 2.8.2+dfsg1-3
+Filename: pool/main/e/enchant-2/libenchant-2-2_2.8.2+dfsg1-3_amd64.deb
+Size: 56756
+SHA256: 83f208d89db1c48e6ede8a23e8ffa2bcddd4f99427bfd1279201247bbf27ca58
+Edition: desktop
+
+Package: libepoxy0
+Version: 1.5.10-2
+Filename: pool/main/libe/libepoxy/libepoxy0_1.5.10-2_amd64.deb
+Size: 192728
+SHA256: 4c4c8024f2175086de65bca9fdc3fbb967f2863ebf249d489c66d0c8103dd3a3
+Edition: desktop
+
+Package: liberror-perl
+Version: 0.17030-1
+Filename: pool/main/libe/liberror-perl/liberror-perl_0.17030-1_all.deb
+Size: 26872
+SHA256: 06110a972bdc52f6c6d6615dddbe97f836c61d0e36c685ef4107c2eaa81f871f
+
+Package: libevdev2
+Version: 1.13.4+dfsg-1
+Filename: pool/main/libe/libevdev/libevdev2_1.13.4+dfsg-1_amd64.deb
+Size: 32372
+SHA256: 02e85fb9461b85b23f775d5fcf5a31c55d37bec40b63fd98ca5d3a2763714ae7
+
+Package: libevent-core-2.1-7t64
+Version: 2.1.12-stable-10+b1
+Filename: pool/main/libe/libevent/libevent-core-2.1-7t64_2.1.12-stable-10+b1_amd64.deb
+Size: 132136
+SHA256: 1bc17a28932ce24d863ae39dfc1a975c5c83760bb67655d9e4dd3807c9b768e0
+
+Package: libexif12
+Version: 0.6.25-1+deb13u1
+Filename: pool/main/libe/libexif/libexif12_0.6.25-1+deb13u1_amd64.deb
+Size: 422668
+SHA256: 74ff427590c93278da9125363e60b532b5cfca0eb6d649b75712dc5e2325c1db
+Edition: desktop
+
+Package: libexo-2-0
+Version: 4.20.0-1
+Filename: pool/main/e/exo/libexo-2-0_4.20.0-1_amd64.deb
+Size: 252716
+SHA256: 4305334d21f102ddd1b20bb3c0dc931a8776ce1fbf03e2c830124743bef0fb28
+Edition: desktop
+
+Package: libexo-common
+Version: 4.20.0-1
+Filename: pool/main/e/exo/libexo-common_4.20.0-1_all.deb
+Size: 29420
+SHA256: ef6ded4b71ec85e2f12126c3d2da7579640677f1e0f6b49b7aa1e941721fd592
+Edition: desktop
+
+Package: libexpat1-dev
+Version: 2.8.3-1~deb13u1
+Filename: pool/main/e/expat/libexpat1-dev_2.8.3-1~deb13u1_amd64.deb
+Size: 178864
+SHA256: 13f69f5290374c8403d2114b91cc8d0e6bb7b74e9e2512b7e04557546c922749
+
+Package: libffado2
+Version: 2.4.9-2
+Filename: pool/main/libf/libffado/libffado2_2.4.9-2_amd64.deb
+Size: 678980
+SHA256: 69dba503b3e428605c4dbd6c555b340874c7d26e41d03ef16262b80c7431de5c
+Edition: desktop
+
+Package: libfile-fnmatch-perl
+Version: 0.02-3+b4
+Filename: pool/main/libf/libfile-fnmatch-perl/libfile-fnmatch-perl_0.02-3+b4_amd64.deb
+Size: 10260
+SHA256: ea264af987c2613a9a86a1a126649c54ac4be300227a4ac2aaba91beeb088209
+
+Package: libflite1
+Version: 2.2-7
+Filename: pool/main/f/flite/libflite1_2.2-7_amd64.deb
+Size: 12811404
+SHA256: 5945190970be7d4a1f71fb6f7e3e340ba2675e770605df0754051d617a6c5ee6
+Edition: desktop
+
+Package: libfontconfig1
+Version: 2.15.0-2.3
+Filename: pool/main/f/fontconfig/libfontconfig1_2.15.0-2.3_amd64.deb
+Size: 391576
+SHA256: 7ae91ec59857cc8e375eb2bdd371a4a69daea38f7787d06d474a847867d852b1
+Edition: desktop
+
+Package: libfontembed1t64
+Version: 1.28.17-6+deb13u1
+Filename: pool/main/c/cups-filters/libfontembed1t64_1.28.17-6+deb13u1_amd64.deb
+Size: 53980
+SHA256: 01ab559860081c9e53fc34efa8d3d42e3b5276d62f4fb2e50c3fd4c76e480d29
+Edition: desktop
+
+Package: libfontenc1
+Version: 1:1.1.8-1+b2
+Filename: pool/main/libf/libfontenc/libfontenc1_1.1.8-1+b2_amd64.deb
+Size: 23328
+SHA256: 49f7330e1bbe3f48946fee5c07870df660374f9f77b378840d6edf1a3b3444cd
+Edition: desktop
+
+Package: libfreexl1
+Version: 2.0.0-1+b3
+Filename: pool/main/f/freexl/libfreexl1_2.0.0-1+b3_amd64.deb
+Size: 40020
+SHA256: 5e7fdf37e75f09542293732a06eb04849ef210a042515d46cb0f9213373eda93
+Edition: desktop
+
+Package: libfstrm0
+Version: 0.6.1-1+b3
+Filename: pool/main/f/fstrm/libfstrm0_0.6.1-1+b3_amd64.deb
+Size: 21924
+SHA256: e3e4ceaaa408ce08214f3f9747a0cf6ede419cb789ca3966d8e7dcc9d1daf98e
+
+Package: libfyba0t64
+Version: 4.1.1-11+b1
+Filename: pool/main/f/fyba/libfyba0t64_4.1.1-11+b1_amd64.deb
+Size: 113024
+SHA256: 217ab27ac3e033ac0a6f3c5fc8270fcdd0c2d15ef517cf5a356b4586f1c15112
+Edition: desktop
+
+Package: libgarcon-1-0
+Version: 4.20.0-1
+Filename: pool/main/g/garcon/libgarcon-1-0_4.20.0-1_amd64.deb
+Size: 51320
+SHA256: e40f6e1d0d799bb4661cd89ec206c16e1658dccdf86094e862cc931191494cdf
+Edition: desktop
+
+Package: libgarcon-common
+Version: 4.20.0-1
+Filename: pool/main/g/garcon/libgarcon-common_4.20.0-1_all.deb
+Size: 64228
+SHA256: 52ef941f4499b8e68f9353a760353ec24d3dc64fee395542de632f3c5c343e2f
+Edition: desktop
+
+Package: libgarcon-gtk3-1-0
+Version: 4.20.0-1
+Filename: pool/main/g/garcon/libgarcon-gtk3-1-0_4.20.0-1_amd64.deb
+Size: 21972
+SHA256: a5f3536f46d8b836904cd6d74e9390e8d10cc9eb5a0d917994e86b5a2cfdc525
+Edition: desktop
+
+Package: libgav1-1
+Version: 0.19.0-3+b1
+Filename: pool/main/libg/libgav1/libgav1-1_0.19.0-3+b1_amd64.deb
+Size: 352956
+SHA256: 94010041e59c7a8d2d3d1f5e62afd523f002b7b1caa3189419160b66d71c0195
+Edition: desktop
+
+Package: libgbm1
+Version: 25.0.7-2+deb13u1
+Filename: pool/main/m/mesa/libgbm1_25.0.7-2+deb13u1_amd64.deb
+Size: 44592
+SHA256: 31fb6d76b9ceaf13848fa617df53f85f62626b4fe7464a93811c720af6d5f2dd
+Edition: desktop
+
+Package: libgck-2-2
+Version: 4.4.0.1-3
+Filename: pool/main/g/gcr4/libgck-2-2_4.4.0.1-3_amd64.deb
+Size: 73728
+SHA256: c8551f68716bb0ea0335f55da40bda134023d73564b995be6267d4ff72a26889
+Edition: desktop
+
+Package: libgcr-4-4
+Version: 4.4.0.1-3
+Filename: pool/main/g/gcr4/libgcr-4-4_4.4.0.1-3_amd64.deb
+Size: 203568
+SHA256: 09963a27f5e5f9a413844f4c00fe37efe4077b5d7359366c6cbc75c2c375d14d
+Edition: desktop
+
+Package: libgdal36
+Version: 3.10.3+dfsg-1
+Filename: pool/main/g/gdal/libgdal36_3.10.3+dfsg-1_amd64.deb
+Size: 9259752
+SHA256: 0e477eef3e8bd4fb316d4ecfd235e3881a3ccec88da75ecddb47700571e5b06b
+Edition: desktop
+
+Package: libgdcm3.0t64
+Version: 3.0.24-5+b3
+Filename: pool/main/g/gdcm/libgdcm3.0t64_3.0.24-5+b3_amd64.deb
+Size: 2433504
+SHA256: bf8f6445488c539d1646d3eef6bd12d6c9fd37077c5324e33fc4e8069063e84a
+Edition: desktop
+
+Package: libgdk-pixbuf-2.0-0
+Version: 2.42.12+dfsg-4+deb13u1
+Filename: pool/main/g/gdk-pixbuf/libgdk-pixbuf-2.0-0_2.42.12+dfsg-4+deb13u1_amd64.deb
+Size: 141088
+SHA256: 94150fb955b2d3a9a5e054e31c5a4b048bad4a479207e86cde46fbc975c838b4
+Edition: desktop
+
+Package: libgdk-pixbuf2.0-common
+Version: 2.42.12+dfsg-4+deb13u1
+Filename: pool/main/g/gdk-pixbuf/libgdk-pixbuf2.0-common_2.42.12+dfsg-4+deb13u1_all.deb
+Size: 311852
+SHA256: 9f0c64e33cf5bb3226a5a6ddf630dd76530596e476e6b47a8b27da444ff43a03
+Edition: desktop
+
+Package: libgeos-c1t64
+Version: 3.13.1-1
+Filename: pool/main/g/geos/libgeos-c1t64_3.13.1-1_amd64.deb
+Size: 102396
+SHA256: a57f23882d8c3f28e3c7b757244a496264c2afde5a0e23a8196fe616b5667def
+Edition: desktop
+
+Package: libgeos3.13.1
+Version: 3.13.1-1
+Filename: pool/main/g/geos/libgeos3.13.1_3.13.1-1_amd64.deb
+Size: 970340
+SHA256: 174b08f3092a8f10cf51d618d934d9703b88b4c51abf41d33535a12b7797e970
+Edition: desktop
+
+Package: libgeotiff5
+Version: 1.7.4-1
+Filename: pool/main/libg/libgeotiff/libgeotiff5_1.7.4-1_amd64.deb
+Size: 68336
+SHA256: 12db042dc784ff4b1066cb3aca7ec5a3c65fe5917a0286183e760b3ec0d81a25
+Edition: desktop
+
+Package: libgfortran5
+Version: 14.2.0-19
+Filename: pool/main/g/gcc-14/libgfortran5_14.2.0-19_amd64.deb
+Size: 836252
+SHA256: 11b62b53f4704de557e44b510e18a1a2106bcd9a3fc31a475a45952a9aa3dbb2
+Edition: desktop
+
+Package: libgif7
+Version: 5.2.2-1+deb13u1
+Filename: pool/main/g/giflib/libgif7_5.2.2-1+deb13u1_amd64.deb
+Size: 44052
+SHA256: 619328ccf9ad6c621298f9daf5e695ff50e993a6d45dd0d7f6217e1bd2d1c4ce
+Edition: desktop
+
+Package: libgit2-1.9
+Version: 1.9.0+ds-2+deb13u1
+Filename: pool/main/libg/libgit2/libgit2-1.9_1.9.0+ds-2+deb13u1_amd64.deb
+Size: 555732
+SHA256: 2fb4b6503fb8f143a8035077b9de99118326ac2b26565779e71c4648e01e75ee
+
+Package: libgl1
+Version: 1.7.0-1+b2
+Filename: pool/main/libg/libglvnd/libgl1_1.7.0-1+b2_amd64.deb
+Size: 89504
+SHA256: 87fa2f6e5abaed4ed385fac879c8dd735af719ee2300222d901793c66e041678
+Edition: desktop
+
+Package: libgl1-mesa-dri
+Version: 25.0.7-2+deb13u1
+Filename: pool/main/m/mesa/libgl1-mesa-dri_25.0.7-2+deb13u1_amd64.deb
+Size: 46240
+SHA256: 722fad9944bdfd29eb6421576331a2697f83bc4b3551d693edb7aefdde6bb198
+Edition: desktop
+
+Package: libgles2
+Version: 1.7.0-1+b2
+Filename: pool/main/libg/libglvnd/libgles2_1.7.0-1+b2_amd64.deb
+Size: 17256
+SHA256: e12c18aa77939d122ee1dea520ba0440b97dc19200b7396e03dff03a3ece74c1
+Edition: desktop
+
+Package: libglibmm-2.4-1t64
+Version: 2.66.8-1
+Filename: pool/main/g/glibmm2.4/libglibmm-2.4-1t64_2.66.8-1_amd64.deb
+Size: 630408
+SHA256: a71e24982c24e1b11d4c1a4848f538e89c839b823be5ad60bcc0ccc909ae9d53
+Edition: desktop
+
+Package: libglu1-mesa
+Version: 9.0.2-1.1+b3
+Filename: pool/main/libg/libglu/libglu1-mesa_9.0.2-1.1+b3_amd64.deb
+Size: 184500
+SHA256: a834280c698c17ddaf5ad69ed699dd47e337f034a97a6a08285025d85743306b
+Edition: desktop
+
+Package: libglvnd0
+Version: 1.7.0-1+b2
+Filename: pool/main/libg/libglvnd/libglvnd0_1.7.0-1+b2_amd64.deb
+Size: 51960
+SHA256: 887f74008166549ce9e100c906aa937e95d6e5ce1c8d86efe8c95fd953359b9c
+Edition: desktop
+
+Package: libglx-mesa0
+Version: 25.0.7-2+deb13u1
+Filename: pool/main/m/mesa/libglx-mesa0_25.0.7-2+deb13u1_amd64.deb
+Size: 143408
+SHA256: 2e6ab57de9931e890621d3ade04213b06e7142a4ae8a72a1756c44d0271aaeb7
+Edition: desktop
+
+Package: libglx0
+Version: 1.7.0-1+b2
+Filename: pool/main/libg/libglvnd/libglx0_1.7.0-1+b2_amd64.deb
+Size: 34892
+SHA256: 2721fdca0fe3bd963cb39482eabc253af52b88f4a7f6dbb69e475549daf5af3b
+Edition: desktop
+
+Package: libgpgme11t64
+Version: 1.24.2-3
+Filename: pool/main/g/gpgme1.0/libgpgme11t64_1.24.2-3_amd64.deb
+Size: 345612
+SHA256: 6650203af59ccf73b22cd6904fb179a799cb70d62885b19ae725c0655c04241c
+Edition: desktop
+
+Package: libgpgmepp6t64
+Version: 1.24.2-3
+Filename: pool/main/g/gpgme1.0/libgpgmepp6t64_1.24.2-3_amd64.deb
+Size: 340548
+SHA256: 81860c69f1480af6969de16845e2091dba9fca1e33732411e28437ea62e1a625
+Edition: desktop
+
+Package: libgraphene-1.0-0
+Version: 1.10.8-5
+Filename: pool/main/g/graphene/libgraphene-1.0-0_1.10.8-5_amd64.deb
+Size: 42352
+SHA256: ddcf98f17f6c0a7c76974d7238be1468e59c186034c1b806638d32d9f446ea6e
+Edition: desktop
+
+Package: libgraphite2-3
+Version: 1.3.14-2+deb13u1
+Filename: pool/main/g/graphite2/libgraphite2-3_1.3.14-2+deb13u1_amd64.deb
+Size: 75172
+SHA256: 1769ba3ed3c1fc75b7fbe02678e32aa24391205813eceef4e1e3500015d12ee3
+Edition: desktop
+
+Package: libgs-common
+Version: 10.05.1~dfsg-1+deb13u1
+Filename: pool/main/g/ghostscript/libgs-common_10.05.1~dfsg-1+deb13u1_all.deb
+Size: 148244
+SHA256: 695829a596975d46ad1edd97557500dfd6ccbe67bdc88512607bb57967ebc8c1
+Edition: desktop
+
+Package: libgs10
+Version: 10.05.1~dfsg-1+deb13u1
+Filename: pool/main/g/ghostscript/libgs10_10.05.1~dfsg-1+deb13u1_amd64.deb
+Size: 2565904
+SHA256: 64d591dce496f176c41e212d70ef3a312c5273d55294e81dc485d884da9f2e65
+Edition: desktop
+
+Package: libgs10-common
+Version: 10.05.1~dfsg-1+deb13u1
+Filename: pool/main/g/ghostscript/libgs10-common_10.05.1~dfsg-1+deb13u1_all.deb
+Size: 479200
+SHA256: 05b4cb3b0f9012a0d1e7024e5ce1cc13db4c70cc7554e8b64bc00db95a69f47e
+Edition: desktop
+
+Package: libgspell-1-3
+Version: 1.14.0-2+b1
+Filename: pool/main/g/gspell/libgspell-1-3_1.14.0-2+b1_amd64.deb
+Size: 51508
+SHA256: 1a37eaf89f3f8ba0645f975df5548534add6c49248e3b796f6859e2cbf20f39b
+Edition: desktop
+
+Package: libgspell-1-common
+Version: 1.14.0-2
+Filename: pool/main/g/gspell/libgspell-1-common_1.14.0-2_all.deb
+Size: 36516
+SHA256: d0a10ca850f6f2532541719eed90797742d1891a272490c219c7729996a3b4db
+Edition: desktop
+
+Package: libgstreamer-gl1.0-0
+Version: 1.26.2-1+deb13u1
+Filename: pool/main/g/gst-plugins-base1.0/libgstreamer-gl1.0-0_1.26.2-1+deb13u1_amd64.deb
+Size: 269984
+SHA256: efacc61acbd44a6a067612e4592b9fe81efdc5011ed4c6cf7afd8ed83c5f834a
+Edition: desktop
+
+Package: libgstreamer-plugins-base1.0-0
+Version: 1.26.2-1+deb13u1
+Filename: pool/main/g/gst-plugins-base1.0/libgstreamer-plugins-base1.0-0_1.26.2-1+deb13u1_amd64.deb
+Size: 997404
+SHA256: a20aedb3f89c162b4859cec37076f4eba54b0bcc7e5cb254a26cc4a877a88a1e
+Edition: desktop
+
+Package: libgstreamer1.0-0
+Version: 1.26.2-2
+Filename: pool/main/g/gstreamer1.0/libgstreamer1.0-0_1.26.2-2_amd64.deb
+Size: 1421116
+SHA256: 08b463307fbde5496a346b1bb300b465cd22bd326f6f4634f482bf441af28a9b
+Edition: desktop
+
+Package: libgtk-3-0t64
+Version: 3.24.49-3
+Filename: pool/main/g/gtk+3.0/libgtk-3-0t64_3.24.49-3_amd64.deb
+Size: 2768812
+SHA256: 4aa8828f01365f937f3bf69f812c8107ee4c8a2b208ffdd7656e8de5de81d98f
+Edition: desktop
+
+Package: libgtk-3-common
+Version: 3.24.49-3
+Filename: pool/main/g/gtk+3.0/libgtk-3-common_3.24.49-3_all.deb
+Size: 4908188
+SHA256: 9161bd6b9933384073ac5bacd6a3bb1e2998877a605411d73041fb0b7fadd605
+Edition: desktop
+
+Package: libgtk-4-1
+Version: 4.18.6+ds-2
+Filename: pool/main/g/gtk4/libgtk-4-1_4.18.6+ds-2_amd64.deb
+Size: 3166640
+SHA256: 51ab1114a57702e703cce745c24caf5bd31ec1d2a900c72fd15fe47c6c030e68
+Edition: desktop
+
+Package: libgtk-4-common
+Version: 4.18.6+ds-2
+Filename: pool/main/g/gtk4/libgtk-4-common_4.18.6+ds-2_all.deb
+Size: 2797392
+SHA256: 32f0ad042f983b1d53cd2c260d4042eda9041b6debb71beb91937196b1ff3f6b
+Edition: desktop
+
+Package: libgtk-layer-shell0
+Version: 0.9.0-2
+Filename: pool/main/g/gtk-layer-shell/libgtk-layer-shell0_0.9.0-2_amd64.deb
+Size: 56592
+SHA256: de8f0e98a4f48cea3bee516f76b5c314e5e6e7e684fff91fc26a87e970f5edbf
+Edition: desktop
+
+Package: libgtk2.0-0t64
+Version: 2.24.33-7
+Filename: pool/main/g/gtk+2.0/libgtk2.0-0t64_2.24.33-7_amd64.deb
+Size: 1828416
+SHA256: d32dbd0327a9132ec895d350a70852688a9f481f1733a2cf4ef40642181dae8b
+Edition: desktop
+
+Package: libgtk2.0-common
+Version: 2.24.33-7
+Filename: pool/main/g/gtk+2.0/libgtk2.0-common_2.24.33-7_all.deb
+Size: 2661068
+SHA256: f874797252735a9d0d14e6e6baf93e7c1ea7b2bc7ee44ef7ec09fb715bfbc9e6
+Edition: desktop
+
+Package: libgtksourceview-4-0
+Version: 4.8.4-6
+Filename: pool/main/g/gtksourceview4/libgtksourceview-4-0_4.8.4-6_amd64.deb
+Size: 218612
+SHA256: 37ed8c408c3d06756aa49bf3e49440b6ddaf9bcff8829723c857951b69c230ea
+Edition: desktop
+
+Package: libgtksourceview-4-common
+Version: 4.8.4-6
+Filename: pool/main/g/gtksourceview4/libgtksourceview-4-common_4.8.4-6_all.deb
+Size: 532924
+SHA256: affcc851a156ce8f2da91e4b83ebf23ba578153b1c1f037992da1992b57a0b45
+Edition: desktop
+
+Package: libgtop-2.0-11
+Version: 2.41.3-1+b2
+Filename: pool/main/libg/libgtop2/libgtop-2.0-11_2.41.3-1+b2_amd64.deb
+Size: 67368
+SHA256: 759ea2a36af3ed0b1e48b458886602e1acc22b62e94973eb0bb632dadaf2dfd6
+Edition: desktop
+
+Package: libgtop2-common
+Version: 2.41.3-1
+Filename: pool/main/libg/libgtop2/libgtop2-common_2.41.3-1_all.deb
+Size: 87672
+SHA256: 6b3b6d06d9d01a307206f5f68c7dab2b1888edcdae4555c162e6c327251743a7
+Edition: desktop
+
+Package: libgudev-1.0-0
+Version: 238-6
+Filename: pool/main/libg/libgudev/libgudev-1.0-0_238-6_amd64.deb
+Size: 14504
+SHA256: 890a55ea26f52062f377389e6326abeadb72a14741c95ab6a1c5a19c77c3c3d0
+Edition: desktop
+
+Package: libgxps2t64
+Version: 0.3.2-4+b2
+Filename: pool/main/libg/libgxps/libgxps2t64_0.3.2-4+b2_amd64.deb
+Size: 53100
+SHA256: aee9bc1b3bae53877b1764b82ada341b5d19924badea5b57c3584c8e22d526ac
+Edition: desktop
+
+Package: libhandy-1-0
+Version: 1.8.3-2
+Filename: pool/main/libh/libhandy-1/libhandy-1-0_1.8.3-2_amd64.deb
+Size: 312136
+SHA256: b474c7fcd784e63f343a5ff8c2de4786cfb602dfa64ba62448b9b3baac4e4ed6
+Edition: desktop
+
+Package: libharfbuzz-gobject0
+Version: 10.2.0-1+deb13u1
+Filename: pool/main/h/harfbuzz/libharfbuzz-gobject0_10.2.0-1+deb13u1_amd64.deb
+Size: 32916
+SHA256: 17ce468cf0fa04734bf6fce4c80f9d77565c25e8b9f10aab9532892bb07e7845
+Edition: desktop
+
+Package: libharfbuzz-icu0
+Version: 10.2.0-1+deb13u1
+Filename: pool/main/h/harfbuzz/libharfbuzz-icu0_10.2.0-1+deb13u1_amd64.deb
+Size: 15452
+SHA256: 0b45d951629e98673c0da73b2bcd0886a467d833bb3b7499892a168f247165d2
+Edition: desktop
+
+Package: libharfbuzz-subset0
+Version: 10.2.0-1+deb13u1
+Filename: pool/main/h/harfbuzz/libharfbuzz-subset0_10.2.0-1+deb13u1_amd64.deb
+Size: 559548
+SHA256: 2d0de8588408af221927b372c3c8d439d638a0a8abb549660ed5813ab529e6bc
+Edition: desktop
+
+Package: libharfbuzz0b
+Version: 10.2.0-1+deb13u1
+Filename: pool/main/h/harfbuzz/libharfbuzz0b_10.2.0-1+deb13u1_amd64.deb
+Size: 478952
+SHA256: 932165b933e5eb633293afe984a983ebe89cb27c923ce7208626f1da6c0c7941
+Edition: desktop
+
+Package: libhdf4-0-alt
+Version: 4.3.0-1+b1
+Filename: pool/main/libh/libhdf4/libhdf4-0-alt_4.3.0-1+b1_amd64.deb
+Size: 269136
+SHA256: 4c03149e1eb55b1ffd8389575465d7c4227a418b53f39e4339eab377ec800aeb
+Edition: desktop
+
+Package: libhdf5-310
+Version: 1.14.5+repack-3
+Filename: pool/main/h/hdf5/libhdf5-310_1.14.5+repack-3_amd64.deb
+Size: 1344012
+SHA256: 6432421c16e7ebfd4c29d8d7b5ee00196c2ebb357bd97c1de6e6d7940edc9f7e
+Edition: desktop
+
+Package: libhdf5-hl-310
+Version: 1.14.5+repack-3
+Filename: pool/main/h/hdf5/libhdf5-hl-310_1.14.5+repack-3_amd64.deb
+Size: 69284
+SHA256: c82d6bd69983bf330fab04d32429100d18209fea458552f410dee77ea5f9f7ba
+Edition: desktop
+
+Package: libheif-plugin-dav1d
+Version: 1.19.8-1+deb13u1
+Filename: pool/main/libh/libheif/libheif-plugin-dav1d_1.19.8-1+deb13u1_amd64.deb
+Size: 11940
+SHA256: 42a07af572606ee50084ec24e6638a9ed7f3d08b75f733c2360ce7990c5d046e
+Edition: desktop
+
+Package: libheif-plugin-libde265
+Version: 1.19.8-1+deb13u1
+Filename: pool/main/libh/libheif/libheif-plugin-libde265_1.19.8-1+deb13u1_amd64.deb
+Size: 15532
+SHA256: fb951f0b3d81cb222412c6509daf34e6f2a45ad3aeefc2c286bee364e6f9f262
+Edition: desktop
+
+Package: libheif1
+Version: 1.19.8-1+deb13u1
+Filename: pool/main/libh/libheif/libheif1_1.19.8-1+deb13u1_amd64.deb
+Size: 521976
+SHA256: 8fe91ad5bfcd390ae25ebb0ff8e2001155c258136982fd854393ffef4321ce13
+Edition: desktop
+
+Package: libhidapi-hidraw0
+Version: 0.14.0-1+b2
+Filename: pool/main/h/hidapi/libhidapi-hidraw0_0.14.0-1+b2_amd64.deb
+Size: 12664
+SHA256: 89c546cb55be403ce63fe668baff2515979100a30fa07e2b97de186b9c07f01e
+Edition: desktop
+
+Package: libhttp-parser2.9
+Version: 2.9.4-6+b2
+Filename: pool/main/h/http-parser/libhttp-parser2.9_2.9.4-6+b2_amd64.deb
+Size: 21192
+SHA256: eb226fd47bec216a02ca6282ab348a3515d1832c58edf1d71b2b5e7948ef3d03
+
+Package: libhunspell-1.7-0
+Version: 1.7.2+really1.7.2-10+b4
+Filename: pool/main/h/hunspell/libhunspell-1.7-0_1.7.2+really1.7.2-10+b4_amd64.deb
+Size: 236980
+SHA256: a9427e5220e71f8c04c6c0f87826c6fef98e2bab6994a87d6d82e8a120790ecf
+Edition: desktop
+
+Package: libhwloc15
+Version: 2.12.0-4
+Filename: pool/main/h/hwloc/libhwloc15_2.12.0-4_amd64.deb
+Size: 164224
+SHA256: aa53c4a1878475e7309f2c265c54d9a8a4602dec95564cf84d471d7376ff616c
+Edition: desktop
+
+Package: libhwy1t64
+Version: 1.2.0-2+b2
+Filename: pool/main/h/highway/libhwy1t64_1.2.0-2+b2_amd64.deb
+Size: 676044
+SHA256: 540c4ff28255fbfa89468061b722dfc2b773b0c1ecf163a063202482dea5b119
+Edition: desktop
+
+Package: libhyphen0
+Version: 2.8.8-7+b2
+Filename: pool/main/h/hyphen/libhyphen0_2.8.8-7+b2_amd64.deb
+Size: 30664
+SHA256: fa9dca7b8cf1381fd52800c44a385c5725a78a88bd705f7c39b1046a5293435e
+Edition: desktop
+
+Package: libice6
+Version: 2:1.1.1-1
+Filename: pool/main/libi/libice/libice6_1.1.1-1_amd64.deb
+Size: 65376
+SHA256: 38185997162793b5dfb768644badc57852879784a2f9d83c6c4e47efa5e36698
+Edition: desktop
+
+Package: libiec61883-0
+Version: 1.2.0-7
+Filename: pool/main/libi/libiec61883/libiec61883-0_1.2.0-7_amd64.deb
+Size: 30580
+SHA256: 688dd2a0f65997d915acbd4ee5415e3b7704caf7854f20fd6b685bc56e254944
+Edition: desktop
+
+Package: libijs-0.35
+Version: 0.35-15.2
+Filename: pool/main/i/ijs/libijs-0.35_0.35-15.2_amd64.deb
+Size: 14772
+SHA256: 96b0d4bf4123e79e4202fbf79bb5689d981e00250042c6beeb4fefeb8c778381
+Edition: desktop
+
+Package: libimath-3-1-29t64
+Version: 3.1.12-1+b3
+Filename: pool/main/i/imath/libimath-3-1-29t64_3.1.12-1+b3_amd64.deb
+Size: 45468
+SHA256: f3a55554486424edc3021332ac8c833b99152b75c24578236baebb47e43a510f
+Edition: desktop
+
+Package: libimobiledevice-1.0-6
+Version: 1.3.0+git20250228-2
+Filename: pool/main/libi/libimobiledevice/libimobiledevice-1.0-6_1.3.0+git20250228-2_amd64.deb
+Size: 134628
+SHA256: 92424711dc32b9f537d744efe813e21079134b0a89899bd2c0ba44ed0e0f529c
+Edition: desktop
+
+Package: libimobiledevice-glue-1.0-0
+Version: 1.3.1-1
+Filename: pool/main/libi/libimobiledevice-glue/libimobiledevice-glue-1.0-0_1.3.1-1_amd64.deb
+Size: 31048
+SHA256: f8741f861fcf9d84c31cfa1c0b9fb6dee2d03ebb8948b846ea3e640f395f41c3
+Edition: desktop
+
+Package: libinput-bin
+Version: 1.28.1-1+deb13u1
+Filename: pool/main/libi/libinput/libinput-bin_1.28.1-1+deb13u1_amd64.deb
+Size: 26764
+SHA256: 0ef9fc75d9fb4d8aa478baa3e2165c8f3b5e7310c13d9dddbb18029e6cad9143
+Edition: desktop
+
+Package: libinput10
+Version: 1.28.1-1+deb13u1
+Filename: pool/main/libi/libinput/libinput10_1.28.1-1+deb13u1_amd64.deb
+Size: 143596
+SHA256: fa967b1a25d8e5c0314459f6abd9e0e7518de7d8e02a8d4e69f51642a88569d4
+Edition: desktop
+
+Package: libintl-perl
+Version: 1.35-1
+Filename: pool/main/libi/libintl-perl/libintl-perl_1.35-1_all.deb
+Size: 690480
+SHA256: 056ebe90f7ca7046f7f64e5eea8ed57d2da19a9531646bcf1f7856a5da07fb27
+
+Package: libiperf0
+Version: 3.18-2+deb13u2
+Filename: pool/main/i/iperf3/libiperf0_3.18-2+deb13u2_amd64.deb
+Size: 100104
+SHA256: 0c0e857844e346508bde0c6c28d0bb90c4aabca6ba4b37b7aec897957cdb2aad
+
+Package: libipt2
+Version: 2.1.2-1
+Filename: pool/main/i/intel-processor-trace/libipt2_2.1.2-1_amd64.deb
+Size: 47792
+SHA256: 33cfc9090194a993bfab1da4a70a03b4a2d2863894c1d4b506dd4ac093a0073e
+
+Package: libjavascriptcoregtk-4.1-0
+Version: 2.52.6-1~deb13u1
+Filename: pool/main/w/webkit2gtk/libjavascriptcoregtk-4.1-0_2.52.6-1~deb13u1_amd64.deb
+Size: 7511632
+SHA256: 3383ebb3e13f31225c65f41112420be58493a3de112b5993cf5c417cfedc47c8
+Edition: desktop
+
+Package: libjbig0
+Version: 2.1-6.1+b2
+Filename: pool/main/j/jbigkit/libjbig0_2.1-6.1+b2_amd64.deb
+Size: 32116
+SHA256: 95cbc44561651e1b3385454df08e8f2efe84498f6963a85259be2cc2fe798709
+Edition: desktop
+
+Package: libjbig2dec0
+Version: 0.20-1+b3
+Filename: pool/main/j/jbig2dec/libjbig2dec0_0.20-1+b3_amd64.deb
+Size: 65064
+SHA256: 68be3775d14813d3a0e5db36fa79a0a241640c069e2183396689ea30a43db0a0
+Edition: desktop
+
+Package: libjemalloc2
+Version: 5.3.0-3
+Filename: pool/main/j/jemalloc/libjemalloc2_5.3.0-3_amd64.deb
+Size: 274324
+SHA256: e7d64919e620e8ea46960104efe1e9c977d751e5b610a5d89b0b51aeae9530d7
+
+Package: libjpeg62-turbo
+Version: 1:2.1.5-4
+Filename: pool/main/libj/libjpeg-turbo/libjpeg62-turbo_2.1.5-4_amd64.deb
+Size: 168152
+SHA256: 5504299ad0e3c0a9ca9f962a68a650a040db52f9f416a109e74df48d55601d3f
+Edition: desktop
+
+Package: libjq1
+Version: 1.7.1-6+deb13u3
+Filename: pool/main/j/jq/libjq1_1.7.1-6+deb13u3_amd64.deb
+Size: 167952
+SHA256: 62444043e4b8f21a5154e5b7084d85db00da509e163c52a950bb8aeb75e4012e
+
+Package: libjs-jquery
+Version: 3.6.1+dfsg+~3.5.14-1
+Filename: pool/main/n/node-jquery/libjs-jquery_3.6.1+dfsg+~3.5.14-1_all.deb
+Size: 326128
+SHA256: a58c9ff6afe96c769cb6535754c909410760e4efa1e1540236194e489adcfb25
+
+Package: libjs-mathjax
+Version: 2.7.9+dfsg-1
+Filename: pool/main/m/mathjax/libjs-mathjax_2.7.9+dfsg-1_all.deb
+Size: 5666572
+SHA256: bc709a68e532f82460fc31f6678cc8f95bbb7c357e2ac938808eeb5c9c156988
+Edition: desktop
+
+Package: libjs-sphinxdoc
+Version: 8.1.3-5
+Filename: pool/main/s/sphinx/libjs-sphinxdoc_8.1.3-5_all.deb
+Size: 30464
+SHA256: ec764abfb43e5e8b86bd78ea0d5a97253131ba373e50c28c7d9c08cd1b8a8e3e
+
+Package: libjs-underscore
+Version: 1.13.4~dfsg+~1.11.4-3
+Filename: pool/main/u/underscore/libjs-underscore_1.13.4~dfsg+~1.11.4-3_all.deb
+Size: 115632
+SHA256: 4a0fbc90e7f62ea50c4ac7453352721fa60bb5eac87e9f39a027908faff29015
+
+Package: libjson-glib-1.0-0
+Version: 1.10.6+ds-2
+Filename: pool/main/j/json-glib/libjson-glib-1.0-0_1.10.6+ds-2_amd64.deb
+Size: 64440
+SHA256: 2d5d71fe1f2b6b05b25aa4306cf22773d7bad669c04ce53b5745b0ed8d911d06
+Edition: desktop
+
+Package: libjson-glib-1.0-common
+Version: 1.10.6+ds-2
+Filename: pool/main/j/json-glib/libjson-glib-1.0-common_1.10.6+ds-2_all.deb
+Size: 62300
+SHA256: 2c6352e0b10b3bf2fe184eeaa5f4e8cfa69b82053dc2e5ef137f951ba59315c8
+Edition: desktop
+
+Package: libjsoncpp26
+Version: 1.9.6-3
+Filename: pool/main/libj/libjsoncpp/libjsoncpp26_1.9.6-3_amd64.deb
+Size: 81684
+SHA256: fd0b75839fe7b1a08df49e4203b1fb042df4f7d982db8d91c1fd7bdbcd4b1460
+
+Package: libjxl0.11
+Version: 0.11.2-0.1~deb13u2
+Filename: pool/main/j/jpeg-xl/libjxl0.11_0.11.2-0.1~deb13u2_amd64.deb
+Size: 1133312
+SHA256: cd1ca3a52cb0d8fdce1d994bcbf0663de28c64add1cfe8096639ae8fa9808824
+Edition: desktop
+
+Package: libkeybinder-3.0-0
+Version: 0.3.2-1.1+b3
+Filename: pool/main/k/keybinder-3.0/libkeybinder-3.0-0_0.3.2-1.1+b3_amd64.deb
+Size: 9176
+SHA256: c4a998da0b0ce375485976670d5612ad94c7b02f727912857b4e380b63468e94
+Edition: desktop
+
+Package: libkmlbase1t64
+Version: 1.3.0-12+b2
+Filename: pool/main/libk/libkml/libkmlbase1t64_1.3.0-12+b2_amd64.deb
+Size: 50496
+SHA256: 5dae3f953cb86da46609533d629283dc2396ab394d9c7cdd7c03b4c13a21dcc2
+Edition: desktop
+
+Package: libkmldom1t64
+Version: 1.3.0-12+b2
+Filename: pool/main/libk/libkml/libkmldom1t64_1.3.0-12+b2_amd64.deb
+Size: 157512
+SHA256: 6c131663720169bdb3bd5f280662723f2d31a878f28c088997aac0408cf431b1
+Edition: desktop
+
+Package: libkmlengine1t64
+Version: 1.3.0-12+b2
+Filename: pool/main/libk/libkml/libkmlengine1t64_1.3.0-12+b2_amd64.deb
+Size: 80132
+SHA256: ddfd90eb186c6bd4e18613c839f7e85d4eaa3d4e12e29ba5d5a8a25257f1009c
+Edition: desktop
+
+Package: libkpathsea6
+Version: 2024.20240313.70630+ds-6
+Filename: pool/main/t/texlive-bin/libkpathsea6_2024.20240313.70630+ds-6_amd64.deb
+Size: 157012
+SHA256: b94ee0f3669cce866843372ca9920648641d34836058cd51639d2318aeead26b
+Edition: desktop
+
+Package: liblapack3
+Version: 3.12.1-6
+Filename: pool/main/l/lapack/liblapack3_3.12.1-6_amd64.deb
+Size: 2446688
+SHA256: abfc59c8410beee738617bb6daf86b295e45ec0bd08cc0e97bfecc3cfa40fe75
+Edition: desktop
+
+Package: liblcms2-2
+Version: 2.16-2+deb13u2
+Filename: pool/main/l/lcms2/liblcms2-2_2.16-2+deb13u2_amd64.deb
+Size: 160264
+SHA256: 32e53c2002ccea8c60c02779bea0ba49ac132fef702988a30d64af79b6617806
+Edition: desktop
+
+Package: liblerc4
+Version: 4.0.0+ds-5
+Filename: pool/main/l/lerc/liblerc4_4.0.0+ds-5_amd64.deb
+Size: 182976
+SHA256: 2e0c13c0ddbde12968c2c713c2e0474a5b78e90d5216031256a725e8c76aa31c
+Edition: desktop
+
+Package: liblightdm-gobject-1-0
+Version: 1.32.0-6+b2
+Filename: pool/main/l/lightdm/liblightdm-gobject-1-0_1.32.0-6+b2_amd64.deb
+Size: 57360
+SHA256: 912f7f2300e24c7331301e425ce722579746a83dc58ae3cba1e0299263b27caa
+Edition: desktop
+
+Package: liblilv-0-0
+Version: 0.24.26-1
+Filename: pool/main/l/lilv/liblilv-0-0_0.24.26-1_amd64.deb
+Size: 43464
+SHA256: 71f03560980b7c7f89ada7bd49ac3239166db770b2fa752b13d67abbd98ce8bc
+Edition: desktop
+
+Package: liblinear4
+Version: 2.3.0+dfsg-5+b2
+Filename: pool/main/libl/liblinear/liblinear4_2.3.0+dfsg-5+b2_amd64.deb
+Size: 41684
+SHA256: 10a58649cab30f1671ea605372db284d1e0d67929c45568f2a6a8d52b805b643
+
+Package: libllvm19
+Version: 1:19.1.7-3+b1
+Filename: pool/main/l/llvm-toolchain-19/libllvm19_19.1.7-3+b1_amd64.deb
+Size: 25978316
+SHA256: db0d614d61345ca710fb73e75105f1ec6e38898fa7b3aa99fa7eb7d8b0a11d57
+Edition: desktop
+
+Package: liblmdb0
+Version: 0.9.31-1+b2
+Filename: pool/main/l/lmdb/liblmdb0_0.9.31-1+b2_amd64.deb
+Size: 45240
+SHA256: 97636442b412a6dff51d23ba74f0cdc12ac1edece661a16c43cba294a98cf543
+
+Package: liblsof0
+Version: 4.99.4+dfsg-2
+Filename: pool/main/l/lsof/liblsof0_4.99.4+dfsg-2_amd64.deb
+Size: 133732
+SHA256: 9d21722d696fb8c7fd92f389ab84f0919455c77ea736c6f43d8e98b6751cca5a
+
+Package: libltdl7
+Version: 2.5.4-4
+Filename: pool/main/libt/libtool/libltdl7_2.5.4-4_amd64.deb
+Size: 415648
+SHA256: ab38167fc5aba8d133309fa98ca0a8b4e8b3c31588214ea70803a2bf3c6aa5ba
+Edition: desktop
+
+Package: liblua5.4-0
+Version: 5.4.7-1+b2
+Filename: pool/main/l/lua5.4/liblua5.4-0_5.4.7-1+b2_amd64.deb
+Size: 146640
+SHA256: 3456e23667f21a5bea4f2182ec878621bf4c47fbc9819fdaad8835d6d1ee6247
+
+Package: libmanette-0.2-0
+Version: 0.2.12-1
+Filename: pool/main/libm/libmanette/libmanette-0.2-0_0.2.12-1_amd64.deb
+Size: 43752
+SHA256: 98841a467692c46fd1870275113235691ebbfe71a3524f6b2a0fa7e9c33c6e56
+Edition: desktop
+
+Package: libmariadb3
+Version: 1:11.8.6-0+deb13u1
+Filename: pool/main/m/mariadb/libmariadb3_11.8.6-0+deb13u1_amd64.deb
+Size: 186516
+SHA256: b2a2d1cdf7493c75d43916a18947700740964513ff5ff603cf5cbbf61e9e6385
+Edition: desktop
+
+Package: libmaxminddb0
+Version: 1.12.2-1
+Filename: pool/main/libm/libmaxminddb/libmaxminddb0_1.12.2-1_amd64.deb
+Size: 25800
+SHA256: 025e1acec95ff56c44c0cb21c4c5fc42eeae323c263900729931ea5a1b95bc21
+
+Package: libmbedcrypto16
+Version: 3.6.6-0.1~deb13u1
+Filename: pool/main/m/mbedtls/libmbedcrypto16_3.6.6-0.1~deb13u1_amd64.deb
+Size: 365220
+SHA256: b38baf2ecaca7b28b3005d34b8108ee9b17681426b20662813995e939aea6dfa
+
+Package: libmbedtls21
+Version: 3.6.6-0.1~deb13u1
+Filename: pool/main/m/mbedtls/libmbedtls21_3.6.6-0.1~deb13u1_amd64.deb
+Size: 245620
+SHA256: 9e280505afa5f5aa7034e494e7466c82d8e9af2eb3bf2edf46bab0bd7b62e1ac
+
+Package: libmbedx509-7
+Version: 3.6.6-0.1~deb13u1
+Filename: pool/main/m/mbedtls/libmbedx509-7_3.6.6-0.1~deb13u1_amd64.deb
+Size: 154848
+SHA256: e0b6630efcf9eae2e05172496576bc3235be134a6bbf8da4cf3570fba65f65b8
+
+Package: libmd4c0
+Version: 0.5.2-2+b1
+Filename: pool/main/m/md4c/libmd4c0_0.5.2-2+b1_amd64.deb
+Size: 48968
+SHA256: 0bd88d7ce2bda0626836267c02beb1ddf89e99eae26bd5c717ce5601faa075a9
+Edition: desktop
+
+Package: libminizip1t64
+Version: 1:1.3.dfsg+really1.3.1-1+b1
+Filename: pool/main/z/zlib/libminizip1t64_1.3.dfsg+really1.3.1-1+b1_amd64.deb
+Size: 53324
+SHA256: 9682faa260b02c865790f02089a755cb19b4b9100d91d3adb11da090709ad5d2
+Edition: desktop
+
+Package: libmm-glib0
+Version: 1.24.0-1+deb13u1
+Filename: pool/main/m/modemmanager/libmm-glib0_1.24.0-1+deb13u1_amd64.deb
+Size: 244528
+SHA256: 7443ef1adddf02956be3ab9f4003a0e4f60bf167e92243594bcbdd7e06af0a82
+Edition: desktop
+
+Package: libmodule-find-perl
+Version: 0.17-1
+Filename: pool/main/libm/libmodule-find-perl/libmodule-find-perl_0.17-1_all.deb
+Size: 10684
+SHA256: 42ab8a497e69ac18b0083f796cdb86313efafae045b38bb78125e9ecfe0341fe
+
+Package: libmousepad0
+Version: 0.6.3-1
+Filename: pool/main/m/mousepad/libmousepad0_0.6.3-1_amd64.deb
+Size: 128696
+SHA256: 3246c402025996d922737a967368dcd9d4dd346983fa508c9ae2ef7cc454dd80
+Edition: desktop
+
+Package: libmtdev1t64
+Version: 1.1.7-1
+Filename: pool/main/m/mtdev/libmtdev1t64_1.1.7-1_amd64.deb
+Size: 22556
+SHA256: 736089af4684b6fe2fc824cb118c82a9722d6a31ad45f845998debe37714cbe5
+Edition: desktop
+
+Package: libmysofa1
+Version: 1.3.3+dfsg-1
+Filename: pool/main/libm/libmysofa/libmysofa1_1.3.3+dfsg-1_amd64.deb
+Size: 1158180
+SHA256: 27c71e7a0cb7b4d9a683b4ad721d65f11ff1d83823873ee28ac892078bcdb0a1
+Edition: desktop
+
+Package: libnautilus-extension4
+Version: 48.3-2
+Filename: pool/main/n/nautilus/libnautilus-extension4_48.3-2_amd64.deb
+Size: 19832
+SHA256: 4296a90bec66e61a5deb87adccd6d644e88dbb7dfd2b08d84ed63c31c7a601d5
+Edition: desktop
+
+Package: libncurses6
+Version: 6.5+20250216-2
+Filename: pool/main/n/ncurses/libncurses6_6.5+20250216-2_amd64.deb
+Size: 105036
+SHA256: e00cbcc8c0826993f881f492c05f33ba8d79b5375dc5a2ab59c82e0c7b9179a9
+
+Package: libndp0
+Version: 1.9-1+b1
+Filename: pool/main/libn/libndp/libndp0_1.9-1+b1_amd64.deb
+Size: 12764
+SHA256: 0fb30f4ea50198ead2a49d594b0951c455ac351051cb7dd7d2df5ce3e6d4954d
+Edition: desktop
+
+Package: libnetcdf22
+Version: 1:4.9.3-1
+Filename: pool/main/n/netcdf/libnetcdf22_4.9.3-1_amd64.deb
+Size: 517004
+SHA256: 9801f1f06db6301346e4ce259616f2e0df73620f279eaa19897865ccc7ef6376
+Edition: desktop
+
+Package: libnetplan1
+Version: 1.1.2-7
+Filename: pool/main/n/netplan.io/libnetplan1_1.1.2-7_amd64.deb
+Size: 127152
+SHA256: 007b5541494d01127d367385cff32caf976c3cf3e4300554d34b1579d5461180
+
+Package: libnghttp2-14
+Version: 1.64.0-1.1+deb13u1
+Filename: pool/main/n/nghttp2/libnghttp2-14_1.64.0-1.1+deb13u1_amd64.deb
+Size: 76188
+SHA256: 896cb217537c09251fb909b8541349010ac279d802d871e98c06a62a2c67ce2c
+
+Package: libnghttp3-9
+Version: 1.8.0-1
+Filename: pool/main/n/nghttp3/libnghttp3-9_1.8.0-1_amd64.deb
+Size: 67656
+SHA256: 388e4c33b72829cbf0d098afdc8539fa5ba7458eddb077f5538fdb4d5538716b
+
+Package: libngtcp2-16
+Version: 1.11.0-1+deb13u1
+Filename: pool/main/n/ngtcp2/libngtcp2-16_1.11.0-1+deb13u1_amd64.deb
+Size: 131904
+SHA256: 627eec81ebbd48c4e6091f5cd9dc5070b792b7075000eed60ab08c7daa961caf
+
+Package: libngtcp2-crypto-gnutls8
+Version: 1.11.0-1+deb13u1
+Filename: pool/main/n/ngtcp2/libngtcp2-crypto-gnutls8_1.11.0-1+deb13u1_amd64.deb
+Size: 29524
+SHA256: 2a7f109c0c4db6a800e4661c5e5e34e1f1f83c8162482276183d1ada9da7c96c
+
+Package: libnm0
+Version: 1.52.1-1
+Filename: pool/main/n/network-manager/libnm0_1.52.1-1_amd64.deb
+Size: 458548
+SHA256: 6d394ef5bf05c82e10abc5a79c96f9aeb5719601212a9728b43c006e4d4ad146
+Edition: desktop
+
+Package: libnma-common
+Version: 1.10.6-5
+Filename: pool/main/libn/libnma/libnma-common_1.10.6-5_all.deb
+Size: 136092
+SHA256: 67e260a3c26be7cd07acd5478c2aff1087593f42136ff3201e243b3165eedc16
+Edition: desktop
+
+Package: libnma0
+Version: 1.10.6-5
+Filename: pool/main/libn/libnma/libnma0_1.10.6-5_amd64.deb
+Size: 91828
+SHA256: b99c97e1497f2dc0b4e0070e18c274bc0bceb72caa5ecf0241bea4ebaaa916ff
+Edition: desktop
+
+Package: libnotify4
+Version: 0.8.6-1
+Filename: pool/main/libn/libnotify/libnotify4_0.8.6-1_amd64.deb
+Size: 26648
+SHA256: 6f2beb5a20e948247c0c62aba87a7a2cece07c10e09978d1039b3cad2fa16951
+Edition: desktop
+
+Package: libnspr4
+Version: 2:4.36-1
+Filename: pool/main/n/nspr/libnspr4_4.36-1_amd64.deb
+Size: 109800
+SHA256: 87fc2039ee89cff2b8010fa9535706b1def40031acfc52bf12197dcb3cb7b064
+Edition: desktop
+
+Package: libnss3
+Version: 2:3.110-1+deb13u4
+Filename: pool/main/n/nss/libnss3_3.110-1+deb13u4_amd64.deb
+Size: 1394236
+SHA256: 8d20d0754039e15e9bd2c8484e98dc9c2982907d4f20834da29a9501913d00b5
+Edition: desktop
+
+Package: libodbc2
+Version: 2.3.12-2+deb13u1
+Filename: pool/main/u/unixodbc/libodbc2_2.3.12-2+deb13u1_amd64.deb
+Size: 151400
+SHA256: c106c001b9e81f75d89e1126ff4eb10b437371dfaee6c4457f218846796e7187
+Edition: desktop
+
+Package: libodbcinst2
+Version: 2.3.12-2+deb13u1
+Filename: pool/main/u/unixodbc/libodbcinst2_2.3.12-2+deb13u1_amd64.deb
+Size: 35268
+SHA256: 2c595a6727d8013ece5c1067d59f8568bf6391687f1e48bb6dd2726896667974
+Edition: desktop
+
+Package: libogdi4.1
+Version: 4.1.1+ds-5
+Filename: pool/main/o/ogdi-dfsg/libogdi4.1_4.1.1+ds-5_amd64.deb
+Size: 216984
+SHA256: 9f7d2e7d4966481539f6ebc0f7270b1ac8f5792deb54a85338aa8a996a050615
+Edition: desktop
+
+Package: libonig5
+Version: 6.9.9-1+b1
+Filename: pool/main/libo/libonig/libonig5_6.9.9-1+b1_amd64.deb
+Size: 189396
+SHA256: 3abee130696244050500bcc7870e3b4cb82ddd87149ece3fd55010c3d4e1d18c
+
+Package: libopencore-amrnb0
+Version: 0.1.6-1+b2
+Filename: pool/main/o/opencore-amr/libopencore-amrnb0_0.1.6-1+b2_amd64.deb
+Size: 97456
+SHA256: 25ec8a9f76a9b4377e676c3223d59eed5a0a3a943438c8cab066238328b24315
+Edition: desktop
+
+Package: libopencore-amrwb0
+Version: 0.1.6-1+b2
+Filename: pool/main/o/opencore-amr/libopencore-amrwb0_0.1.6-1+b2_amd64.deb
+Size: 53632
+SHA256: 60a8c7d19fb58e9a727d9dd03f988d3b5ecb3adfccc7c2a73c055283fda57f08
+Edition: desktop
+
+Package: libopencv-core410
+Version: 4.10.0+dfsg-5
+Filename: pool/main/o/opencv/libopencv-core410_4.10.0+dfsg-5_amd64.deb
+Size: 1161608
+SHA256: ddd73cfe62b22f44fa3448ee04433062fb8b84a3ffb86db2e0d691180667c1a3
+Edition: desktop
+
+Package: libopencv-imgcodecs410
+Version: 4.10.0+dfsg-5
+Filename: pool/main/o/opencv/libopencv-imgcodecs410_4.10.0+dfsg-5_amd64.deb
+Size: 148380
+SHA256: fd14ae1518456b67ca998a92c81bcae4c9e7da793893ef6caf405fa295887497
+Edition: desktop
+
+Package: libopencv-imgproc410
+Version: 4.10.0+dfsg-5
+Filename: pool/main/o/opencv/libopencv-imgproc410_4.10.0+dfsg-5_amd64.deb
+Size: 1458524
+SHA256: 64cfbf33689eea9165a7f52611655d35e8fee772f3cedaf791fefce9fa51c280
+Edition: desktop
+
+Package: libopenexr-3-1-30
+Version: 3.1.13-2
+Filename: pool/main/o/openexr/libopenexr-3-1-30_3.1.13-2_amd64.deb
+Size: 944600
+SHA256: a3e2304380465c787eca5101d6673b2f6e7a2198d4b9521b485dce37ac1fa15d
+Edition: desktop
+
+Package: libopenfec1
+Version: 1.4.2.11+dfsg-1
+Filename: pool/main/o/openfec/libopenfec1_1.4.2.11+dfsg-1_amd64.deb
+Size: 118084
+SHA256: 7f945f8a3e111750f7715cd74d54d7b2880d0c588c61c1dba411957d1224f5c6
+Edition: desktop
+
+Package: libopengl0
+Version: 1.7.0-1+b2
+Filename: pool/main/libg/libglvnd/libopengl0_1.7.0-1+b2_amd64.deb
+Size: 30940
+SHA256: 50ea65a1141cbf6b02e41492963656ad0ba71d257cc4066ee9756bca7a6c1ac3
+Edition: desktop
+
+Package: libopenjp2-7
+Version: 2.5.3-2.1~deb13u2
+Filename: pool/main/o/openjpeg2/libopenjp2-7_2.5.3-2.1~deb13u2_amd64.deb
+Size: 204616
+SHA256: 7ddf6360e8845853ba3c9cfaefc2ad6b92b2627eb8564a257f5f2a4c857f8748
+Edition: desktop
+
+Package: liborc-0.4-0t64
+Version: 1:0.4.41-1
+Filename: pool/main/o/orc/liborc-0.4-0t64_0.4.41-1_amd64.deb
+Size: 189604
+SHA256: 5b9afe78be0dd71399c0d4d7e5f26beb6ddf207279997942d8280be1b20bd58c
+Edition: desktop
+
+Package: libpackagekit-glib2-18
+Version: 1.3.1-1+deb13u1
+Filename: pool/main/p/packagekit/libpackagekit-glib2-18_1.3.1-1+deb13u1_amd64.deb
+Size: 114460
+SHA256: 3d3863b8a5aa827ad9711c31362ddc988cc4d82c8325a69dd8907767343a269b
+Edition: desktop
+
+Package: libpam-pwquality
+Version: 1.4.5-5
+Filename: pool/main/libp/libpwquality/libpam-pwquality_1.4.5-5_amd64.deb
+Size: 13100
+SHA256: e4a5f2d64d6ce1ffefe232e11ec2ac6590eb1c8b6a6687a6fe78e3abda56a109
+
+Package: libpam-tmpdir
+Version: 0.11
+Filename: pool/main/p/pam-tmpdir/libpam-tmpdir_0.11_amd64.deb
+Size: 11892
+SHA256: b90cef004caff659e9513133dbdec77f221940018be151046800700d46e49484
+
+Package: libpango-1.0-0
+Version: 1.56.3-1
+Filename: pool/main/p/pango1.0/libpango-1.0-0_1.56.3-1_amd64.deb
+Size: 226324
+SHA256: 4fa38472696d2ddb10bfc9a4692a9446e8478fdb1f48c769a609fc9fec3adfc5
+Edition: desktop
+
+Package: libpangocairo-1.0-0
+Version: 1.56.3-1
+Filename: pool/main/p/pango1.0/libpangocairo-1.0-0_1.56.3-1_amd64.deb
+Size: 35748
+SHA256: 6994729c5b7a9649661ec078cf039991f22eff44600543aa917894f83c89cd05
+Edition: desktop
+
+Package: libpangoft2-1.0-0
+Version: 1.56.3-1
+Filename: pool/main/p/pango1.0/libpangoft2-1.0-0_1.56.3-1_amd64.deb
+Size: 55568
+SHA256: b506cf66f78ddf542ddb4bb4a68b3d748d41caa6e190e4480430a6630c1e5105
+Edition: desktop
+
+Package: libpangoxft-1.0-0
+Version: 1.56.3-1
+Filename: pool/main/p/pango1.0/libpangoxft-1.0-0_1.56.3-1_amd64.deb
+Size: 27560
+SHA256: ef26d9fb780d39489a10dcec2da9b51ca4cceb2ee58cccd694a1dd36e7d403ef
+Edition: desktop
+
+Package: libpaper2
+Version: 2.2.5-0.3+b2
+Filename: pool/main/libp/libpaper/libpaper2_2.2.5-0.3+b2_amd64.deb
+Size: 16652
+SHA256: 59a0dfce63ebc91dad24a5237d7f8c22b93d990b00c7fdc2f4edc9fa4ebb07e1
+Edition: desktop
+
+Package: libpciaccess0
+Version: 0.17-3+b3
+Filename: pool/main/libp/libpciaccess/libpciaccess0_0.17-3+b3_amd64.deb
+Size: 51920
+SHA256: d9a0091071635a84e837051e4813005ac445071731becea28fba4d9806df5252
+Edition: desktop
+
+Package: libpcre2-16-0
+Version: 10.46-1~deb13u2
+Filename: pool/main/p/pcre2/libpcre2-16-0_10.46-1~deb13u2_amd64.deb
+Size: 281340
+SHA256: 0343948654468fc4b273077c464cb77afeee29fc493c0d4c9d81cd19d5bc4e23
+Edition: desktop
+
+Package: libphonenumber8
+Version: 8.13.51+ds-4.2
+Filename: pool/main/libp/libphonenumber/libphonenumber8_8.13.51+ds-4.2_amd64.deb
+Size: 223356
+SHA256: 049293a9aa85be3801e0be5a1ee9550b5686bad2ae5445b7f3faf5cb49a676b8
+Edition: desktop
+
+Package: libpipeline1
+Version: 1.5.8-1
+Filename: pool/main/libp/libpipeline/libpipeline1_1.5.8-1_amd64.deb
+Size: 41992
+SHA256: edf2aadc18f204a3ebbda0ca2797bf0d1fe8f6534ac1b2c23195561eec87a796
+
+Package: libpipewire-0.3-0t64
+Version: 1.4.2-1
+Filename: pool/main/p/pipewire/libpipewire-0.3-0t64_1.4.2-1_amd64.deb
+Size: 289872
+SHA256: 68522d7dff91b0f759fe58e685e19422bc2bb43dc8d6fd41f025954da09a3d0f
+Edition: desktop
+
+Package: libpipewire-0.3-modules
+Version: 1.4.2-1
+Filename: pool/main/p/pipewire/libpipewire-0.3-modules_1.4.2-1_amd64.deb
+Size: 809764
+SHA256: ee9a07d97d80369a7377b83bdfbc5178d80dd76a49b3df5bff294b878b9afa53
+Edition: desktop
+
+Package: libpixman-1-0
+Version: 0.44.0-3
+Filename: pool/main/p/pixman/libpixman-1-0_0.44.0-3_amd64.deb
+Size: 247888
+SHA256: 3862c87596f6b4b60fc916395fd69aa10af28a875a8e5c081a8cf30ddd120bd6
+Edition: desktop
+
+Package: libpkgconf3
+Version: 1.8.1-4
+Filename: pool/main/p/pkgconf/libpkgconf3_1.8.1-4_amd64.deb
+Size: 36436
+SHA256: 85087cd04e57fd4ab7d6e816d348c335047823ab60c78878336b74f07b352ca1
+
+Package: libplist-2.0-4
+Version: 2.6.0-2+b1
+Filename: pool/main/libp/libplist/libplist-2.0-4_2.6.0-2+b1_amd64.deb
+Size: 49524
+SHA256: eb9408867f4813013dc8ec748d532892f22d2c4b34255d7d13d0bb97d6318793
+Edition: desktop
+
+Package: libplymouth5
+Version: 24.004.60-5
+Filename: pool/main/p/plymouth/libplymouth5_24.004.60-5_amd64.deb
+Size: 126288
+SHA256: c81e863c17f05837ff85f975dd310d6fc88da663fa8e6a26d2d70b00ed47b1fa
+
+Package: libpolkit-qt5-1-1
+Version: 0.200.0-4+b1
+Filename: pool/main/p/polkit-qt-1/libpolkit-qt5-1-1_0.200.0-4+b1_amd64.deb
+Size: 56480
+SHA256: ba30a29e481b920b7c0c11c4fc89f8e8ac5ac8c210577342cd39c7ad2b2f74bf
+Edition: desktop
+
+Package: libpoppler-cpp2
+Version: 25.03.0-5+deb13u4
+Filename: pool/main/p/poppler/libpoppler-cpp2_25.03.0-5+deb13u4_amd64.deb
+Size: 44884
+SHA256: b28aedeff0d82ae87e9e11fae5dfdb9da324028ccb12f550ec2bbf653e4131e0
+Edition: desktop
+
+Package: libpoppler-glib8t64
+Version: 25.03.0-5+deb13u4
+Filename: pool/main/p/poppler/libpoppler-glib8t64_25.03.0-5+deb13u4_amd64.deb
+Size: 155156
+SHA256: bbd83b923c33a51d3c21233e05d8eecdc1d6df8df96811470363beb3ccbb8ee0
+Edition: desktop
+
+Package: libpoppler147
+Version: 25.03.0-5+deb13u4
+Filename: pool/main/p/poppler/libpoppler147_25.03.0-5+deb13u4_amd64.deb
+Size: 2036064
+SHA256: 2466115f6d92266415f53c5fb88348d980710880bae888d96d6e3cc3a0a1ed3b
+Edition: desktop
+
+Package: libpq5
+Version: 17.11-0+deb13u1
+Filename: pool/main/p/postgresql-17/libpq5_17.11-0+deb13u1_amd64.deb
+Size: 237376
+SHA256: 20a4c9ef58b4baf90deda67cfb2cc062871c062830dddc234d28f5ac7931b86b
+Edition: desktop
+
+Package: libproc-processtable-perl
+Version: 0.636-1+b3
+Filename: pool/main/libp/libproc-processtable-perl/libproc-processtable-perl_0.636-1+b3_amd64.deb
+Size: 42300
+SHA256: 530c59cfded80f6287ca2b0cc65cb40a447f0a94ae065cb781655d464334cd22
+
+Package: libproj25
+Version: 9.6.0-1
+Filename: pool/main/p/proj/libproj25_9.6.0-1_amd64.deb
+Size: 1452508
+SHA256: c6fafb82c6f55c091b54c19ef652eb695fbdd2bfac508e291d132276eefac143
+Edition: desktop
+
+Package: libprotobuf-c1
+Version: 1.5.1-1
+Filename: pool/main/p/protobuf-c/libprotobuf-c1_1.5.1-1_amd64.deb
+Size: 20536
+SHA256: 9fa7e6932f620c7155aab365ed277f04cae3e04ac80ee048fb09d1e838738d14
+
+Package: libprotobuf32t64
+Version: 3.21.12-11+deb13u1
+Filename: pool/main/p/protobuf/libprotobuf32t64_3.21.12-11+deb13u1_amd64.deb
+Size: 981280
+SHA256: 38c43ec79a043d2b2659fed321725049a7e457096a66691cf6eb0d3a1a8f0e85
+
+Package: libproxy1v5
+Version: 0.5.9-1
+Filename: pool/main/libp/libproxy/libproxy1v5_0.5.9-1_amd64.deb
+Size: 26376
+SHA256: 794a8526989464cb17f1dec9dab921f0e5afb82bcc665e938fac925be47698eb
+Edition: desktop
+
+Package: libpulse-mainloop-glib0
+Version: 17.0+dfsg1-2+b1
+Filename: pool/main/p/pulseaudio/libpulse-mainloop-glib0_17.0+dfsg1-2+b1_amd64.deb
+Size: 28396
+SHA256: c7203de1ed95fbbecfeefafbd957db2db24be9b56984f0ecc4d6e382bd325c9f
+Edition: desktop
+
+Package: libpwquality-common
+Version: 1.4.5-5
+Filename: pool/main/libp/libpwquality/libpwquality-common_1.4.5-5_all.deb
+Size: 51856
+SHA256: fd4faa77458c41c98507c94762e8a4fd663d8caf7d05865aba3f653c32d25d76
+
+Package: libpwquality1
+Version: 1.4.5-5
+Filename: pool/main/libp/libpwquality/libpwquality1_1.4.5-5_amd64.deb
+Size: 13172
+SHA256: 95a68fdd6edbc942799fdc5ae5e206b6d5cc2842bfc2903d8d11361c9bc4bb7b
+
+Package: libpython3-dev
+Version: 3.13.5-1
+Filename: pool/main/p/python3-defaults/libpython3-dev_3.13.5-1_amd64.deb
+Size: 10444
+SHA256: da4acbba1c79f037d2d24635fbae22850640e716b0d95dbed33cb9d1f698a24b
+
+Package: libpython3.13
+Version: 3.13.5-2+deb13u5
+Filename: pool/main/p/python3.13/libpython3.13_3.13.5-2+deb13u5_amd64.deb
+Size: 2159760
+SHA256: aa4cdb7e15f5f445ab268160d428518a4daf2a086ee3e6ea30f6082785236dea
+
+Package: libpython3.13-dev
+Version: 3.13.5-2+deb13u5
+Filename: pool/main/p/python3.13/libpython3.13-dev_3.13.5-2+deb13u5_amd64.deb
+Size: 5285588
+SHA256: 4bd7b17ffbeb367ce1fef8b6ff02536a25f29fc07372d1bdd3ed1e1faa5b9409
+
+Package: libqb100
+Version: 2.0.8-2+b1
+Filename: pool/main/libq/libqb/libqb100_2.0.8-2+b1_amd64.deb
+Size: 164888
+SHA256: c2a6680cc7223b891b55fd4d8f6349ca9ce860765c5b3bb630240949a61d02eb
+
+Package: libqhull-r8.0
+Version: 2020.2-6+b2
+Filename: pool/main/q/qhull/libqhull-r8.0_2020.2-6+b2_amd64.deb
+Size: 248384
+SHA256: 3e79f13dcbcd87c8cdfae1e1302f9acb237b00f341103d38e475ac059f296121
+Edition: desktop
+
+Package: libqpdf30
+Version: 12.2.0-1
+Filename: pool/main/q/qpdf/libqpdf30_12.2.0-1_amd64.deb
+Size: 986200
+SHA256: 913cb4ff2ff58c7ffb8ec0f6883d6d04a63c06bf6e55408d15f9ca23fa038812
+Edition: desktop
+
+Package: libqt5core5t64
+Version: 5.15.15+dfsg-6+deb13u1
+Filename: pool/main/q/qtbase-opensource-src/libqt5core5t64_5.15.15+dfsg-6+deb13u1_amd64.deb
+Size: 1872120
+SHA256: 7e60f353da5c7eaf11c8a67a9a3bac201a928489d39ca41515952b7eaacb82bf
+Edition: desktop
+
+Package: libqt5dbus5t64
+Version: 5.15.15+dfsg-6+deb13u1
+Filename: pool/main/q/qtbase-opensource-src/libqt5dbus5t64_5.15.15+dfsg-6+deb13u1_amd64.deb
+Size: 217620
+SHA256: 409a15e45c2b43b7531e5af5102639daadc299e8255dc57d2d6d04c4bcad418e
+Edition: desktop
+
+Package: libqt5gui5t64
+Version: 5.15.15+dfsg-6+deb13u1
+Filename: pool/main/q/qtbase-opensource-src/libqt5gui5t64_5.15.15+dfsg-6+deb13u1_amd64.deb
+Size: 3499784
+SHA256: c23769130c0137f8f58badc1f6a85f02d092fff38dae67f149328db8a51e4ba9
+Edition: desktop
+
+Package: libqt5network5t64
+Version: 5.15.15+dfsg-6+deb13u1
+Filename: pool/main/q/qtbase-opensource-src/libqt5network5t64_5.15.15+dfsg-6+deb13u1_amd64.deb
+Size: 682276
+SHA256: c15f968efd927b7190035d22ee4f488c9ff6dd6c6694860beb1120ecb6ab1f52
+Edition: desktop
+
+Package: libqt5widgets5t64
+Version: 5.15.15+dfsg-6+deb13u1
+Filename: pool/main/q/qtbase-opensource-src/libqt5widgets5t64_5.15.15+dfsg-6+deb13u1_amd64.deb
+Size: 2395680
+SHA256: f7e45b68882fd969e4a1fd387d5d1239905915948820fe044ff96033808f76e9
+Edition: desktop
+
+Package: librav1e0.7
+Version: 0.7.1-9+b2
+Filename: pool/main/r/rust-rav1e/librav1e0.7_0.7.1-9+b2_amd64.deb
+Size: 946396
+SHA256: d5b1373a8d6905ee4523faf1db7a626dc660e03836ec91b616e57ba386f47eb6
+Edition: desktop
+
+Package: libraw1394-11
+Version: 2.1.2-2+b2
+Filename: pool/main/libr/libraw1394/libraw1394-11_2.1.2-2+b2_amd64.deb
+Size: 38788
+SHA256: f6f4f76b427f2caa2ed0905e64f13c2a8902fba04c08060e806b32bc35d6daf8
+Edition: desktop
+
+Package: librhash1
+Version: 1.4.5-1
+Filename: pool/main/r/rhash/librhash1_1.4.5-1_amd64.deb
+Size: 132184
+SHA256: 9bf56d7d8ce3e7680a0dd8e3cfe8acdf50e0aa3b98b0a907cf744a4d1711af72
+
+Package: libroc0.4
+Version: 0.4.0+dfsg-5
+Filename: pool/main/r/roc-toolkit/libroc0.4_0.4.0+dfsg-5_amd64.deb
+Size: 369708
+SHA256: bbadb0f807d6e51278698674032e4dd0e3639af02b13e5600f30efe2cd0fbaea
+Edition: desktop
+
+Package: librsvg2-2
+Version: 2.60.0+dfsg-1
+Filename: pool/main/libr/librsvg/librsvg2-2_2.60.0+dfsg-1_amd64.deb
+Size: 1789296
+SHA256: 81fd7a825f06e344dc42fb7af92577ec242b6d24237b8a0bf79ea203a7f377c9
+Edition: desktop
+
+Package: librsvg2-common
+Version: 2.60.0+dfsg-1
+Filename: pool/main/libr/librsvg/librsvg2-common_2.60.0+dfsg-1_amd64.deb
+Size: 154464
+SHA256: aba248f2913dbcbb2bde40621b7478575983bfc18fdf61562413c82a4bef9995
+Edition: desktop
+
+Package: librtmp1
+Version: 2.4+20151223.gitfa8646d.1-2+b5
+Filename: pool/main/r/rtmpdump/librtmp1_2.4+20151223.gitfa8646d.1-2+b5_amd64.deb
+Size: 58840
+SHA256: 93baa2004cbe6c8721b9e81beed078612540aef120970b4751305c51c6697368
+
+Package: librttopo1
+Version: 1.1.0-4
+Filename: pool/main/libr/librttopo/librttopo1_1.1.0-4_amd64.deb
+Size: 178748
+SHA256: 9e99faa81ca826331acae79c4b4401edd96098d354c818efb00bdb51937535b5
+Edition: desktop
+
+Package: libsctp1
+Version: 1.0.21+dfsg-1
+Filename: pool/main/l/lksctp-tools/libsctp1_1.0.21+dfsg-1_amd64.deb
+Size: 25760
+SHA256: 0a21ab1b6bcb8277ae62b20f41dc29bbbf87e8cd5899c93d29ebfa1f17a0e811
+
+Package: libsecret-1-0
+Version: 0.21.7-1
+Filename: pool/main/libs/libsecret/libsecret-1-0_0.21.7-1_amd64.deb
+Size: 111224
+SHA256: 949c5428cd3427486ac6c4dfc6d9400ce786c504c02334acc903c873aa52d14f
+Edition: desktop
+
+Package: libsecret-common
+Version: 0.21.7-1
+Filename: pool/main/libs/libsecret/libsecret-common_0.21.7-1_all.deb
+Size: 27936
+SHA256: ce336a4ea6d27bfe85c195b88ab9a8eb95ce197228648634b8ace35ddb9bd808
+Edition: desktop
+
+Package: libsensors-config
+Version: 1:3.6.2-2
+Filename: pool/main/l/lm-sensors/libsensors-config_3.6.2-2_all.deb
+Size: 16236
+SHA256: 3056da80c7d963af795dab480ab6f6f4b154ad4ac39f522dc52d17c834fea253
+
+Package: libsensors5
+Version: 1:3.6.2-2
+Filename: pool/main/l/lm-sensors/libsensors5_3.6.2-2_amd64.deb
+Size: 37492
+SHA256: f0a994a6d7cfa695dea5343d0d1ba7eed796c0ad920c7282998b95f60049c4f6
+
+Package: libserd-0-0
+Version: 0.32.4-1
+Filename: pool/main/s/serd/libserd-0-0_0.32.4-1_amd64.deb
+Size: 46964
+SHA256: a2e1097666c09bf2fce41bff40b8d4cfb8c3c419da99fcb746ea175c5d48fcd5
+Edition: desktop
+
+Package: libsharpyuv0
+Version: 1.5.0-0.1
+Filename: pool/main/libw/libwebp/libsharpyuv0_1.5.0-0.1_amd64.deb
+Size: 115612
+SHA256: 51934833d909588f7761fd84362114e90d8d2d38af57edf5df5c4a705e037547
+Edition: desktop
+
+Package: libshout3
+Version: 2.4.6-1+b3
+Filename: pool/main/libs/libshout/libshout3_2.4.6-1+b3_amd64.deb
+Size: 49860
+SHA256: 088e579661be39beef9d5f250f487500b5b99e322c8a4c1444d8932b980224b2
+Edition: desktop
+
+Package: libsigc++-2.0-0v5
+Version: 2.12.1-3
+Filename: pool/main/libs/libsigc++-2.0/libsigc++-2.0-0v5_2.12.1-3_amd64.deb
+Size: 24672
+SHA256: ee6994e992d9bc11c06769e293d95111d3e078a26f1aa14c94c826600d5fdf7c
+Edition: desktop
+
+Package: libsm6
+Version: 2:1.2.6-1
+Filename: pool/main/libs/libsm/libsm6_1.2.6-1_amd64.deb
+Size: 37264
+SHA256: 03038b3002e6f44322554e335d60d8ff87acfcf2e21c904b6866610a9913ee00
+Edition: desktop
+
+Package: libsnappy1v5
+Version: 1.2.2-1
+Filename: pool/main/s/snappy/libsnappy1v5_1.2.2-1_amd64.deb
+Size: 29252
+SHA256: 53ec5f1050d64375a63cd1c30ee4a6d21ef0cfd485f9999aa0b70dd424ca3465
+Edition: desktop
+
+Package: libsocket++1
+Version: 1.12.13+git20131030.5d039ba-1+b2
+Filename: pool/main/s/socket++/libsocket++1_1.12.13+git20131030.5d039ba-1+b2_amd64.deb
+Size: 79564
+SHA256: 87219135ce241116ef2bfe3ec3daa36a826cce48c30b51435749f6555c9aa71c
+Edition: desktop
+
+Package: libsord-0-0
+Version: 0.16.18-1
+Filename: pool/main/s/sord/libsord-0-0_0.16.18-1_amd64.deb
+Size: 17964
+SHA256: cbb4167b1a85cfec94faa9f85666ee382a8bc79ce93f5d7457514e8334299e52
+Edition: desktop
+
+Package: libsort-naturally-perl
+Version: 1.03-4
+Filename: pool/main/libs/libsort-naturally-perl/libsort-naturally-perl_1.03-4_all.deb
+Size: 13076
+SHA256: 243057b16f21fdf9f9dd3fc50ea2b7104e189b7cf35c5334606efd1941e2210e
+
+Package: libsoup-3.0-0
+Version: 3.6.5-3
+Filename: pool/main/libs/libsoup3/libsoup-3.0-0_3.6.5-3_amd64.deb
+Size: 280004
+SHA256: 7031c74a7a355db57d7eb9d48f1e81c7ccbb41da35db7db501e08b3fe3c2c88a
+Edition: desktop
+
+Package: libsoup-3.0-common
+Version: 3.6.5-3
+Filename: pool/main/libs/libsoup3/libsoup-3.0-common_3.6.5-3_all.deb
+Size: 65552
+SHA256: a5a1e8e37214cc4277fc56d6dffe68ff3447356202dfc0e611cea5fe457835d1
+Edition: desktop
+
+Package: libsource-highlight-common
+Version: 3.1.9-4.3
+Filename: pool/main/s/source-highlight/libsource-highlight-common_3.1.9-4.3_all.deb
+Size: 77484
+SHA256: 4914dbff96bc9558e467239719fd64f27faaf0c26e5b8cc63cbb460484781e2d
+
+Package: libsource-highlight4t64
+Version: 3.1.9-4.3+b1
+Filename: pool/main/s/source-highlight/libsource-highlight4t64_3.1.9-4.3+b1_amd64.deb
+Size: 334684
+SHA256: 6d69c221c44345f33af52cc849c5d39438590d5b2030224a6fdb3e6e660f815a
+
+Package: libspa-0.2-modules
+Version: 1.4.2-1
+Filename: pool/main/p/pipewire/libspa-0.2-modules_1.4.2-1_amd64.deb
+Size: 1032404
+SHA256: f559422557a6e98700278d572211a9715638556ac4171aa28076981cfed580d8
+Edition: desktop
+
+Package: libspatialite8t64
+Version: 5.1.0-3+b2
+Filename: pool/main/s/spatialite/libspatialite8t64_5.1.0-3+b2_amd64.deb
+Size: 1864076
+SHA256: 3a9ca047706390c5c57dd5f1ac4cd227ca44cc5f8910fbdf6d197371bbb88b8d
+Edition: desktop
+
+Package: libspectre1
+Version: 0.2.12-1+b2
+Filename: pool/main/libs/libspectre/libspectre1_0.2.12-1+b2_amd64.deb
+Size: 50812
+SHA256: aa795368f23990b617b4268c05bd4bc0a71bc124f1642e75f4389cc489958f78
+Edition: desktop
+
+Package: libspeex1
+Version: 1.2.1-3
+Filename: pool/main/s/speex/libspeex1_1.2.1-3_amd64.deb
+Size: 56824
+SHA256: 26623d450c2a51f9f6801b19ee5be1303aee4087557d1389020a0df00afa6e77
+Edition: desktop
+
+Package: libspeexdsp1
+Version: 1.2.1-3
+Filename: pool/main/s/speexdsp/libspeexdsp1_1.2.1-3_amd64.deb
+Size: 42864
+SHA256: 4f0f6fc83b2f9fbb85b5a1c1470033979bbcd4c72d2177fea98a55f014c4391e
+Edition: desktop
+
+Package: libsratom-0-0
+Version: 0.6.18-1
+Filename: pool/main/s/sratom/libsratom-0-0_0.6.18-1_amd64.deb
+Size: 17692
+SHA256: 63195bd9233678ed397cfded0aae85d85cf2584ff7c638b34013ca34544962d7
+Edition: desktop
+
+Package: libssh2-1t64
+Version: 1.11.1-1+deb13u2
+Filename: pool/main/libs/libssh2/libssh2-1t64_1.11.1-1+deb13u2_amd64.deb
+Size: 245240
+SHA256: dbb1024c192d4d292b7cfa902b96076cfe81b56a5eed4fb28da36e8bf543e49a
+
+Package: libstartup-notification0
+Version: 0.12-8
+Filename: pool/main/s/startup-notification/libstartup-notification0_0.12-8_amd64.deb
+Size: 20960
+SHA256: d02a019eb07cd4fac80e356b9ad6d162869a4436df81cf081c0150aee4460ff4
+Edition: desktop
+
+Package: libstdc++-14-dev
+Version: 14.2.0-19
+Filename: pool/main/g/gcc-14/libstdc++-14-dev_14.2.0-19_amd64.deb
+Size: 2375760
+SHA256: 4b962fac5f1af0bd8b1b3f97e0f47b9d8e9a79e88802143f00ebfbd78ad87a7b
+
+Package: libstemmer0d
+Version: 2.2.0-4+b2
+Filename: pool/main/s/snowball/libstemmer0d_2.2.0-4+b2_amd64.deb
+Size: 118780
+SHA256: ee9510a4f48b6efad845cad80b8773d72219291d325e4e3c3d07b3930a7bf2ee
+Edition: desktop
+
+Package: libsvtav1enc2
+Version: 2.3.0+dfsg-1
+Filename: pool/main/s/svt-av1/libsvtav1enc2_2.3.0+dfsg-1_amd64.deb
+Size: 2489492
+SHA256: cdaf961c3cc4fe78a19ff18c17d83d813f78a378fdcc4c86ccbb9b54e84ae599
+Edition: desktop
+
+Package: libsynctex2
+Version: 2024.20240313.70630+ds-6
+Filename: pool/main/t/texlive-bin/libsynctex2_2024.20240313.70630+ds-6_amd64.deb
+Size: 62868
+SHA256: 90e0340c997027dd4c3ec7cbe4f67155e1bd97316d3e1d1e9a5909fa5e3e641b
+Edition: desktop
+
+Package: libsz2
+Version: 1.1.3-1+b1
+Filename: pool/main/liba/libaec/libsz2_1.1.3-1+b1_amd64.deb
+Size: 8080
+SHA256: 3ebda96a09d91c27ab0eb5984da573e576096831824e3b1bee03d1b7f3bfe5ed
+Edition: desktop
+
+Package: libtag2
+Version: 2.0.2-2
+Filename: pool/main/t/taglib/libtag2_2.0.2-2_amd64.deb
+Size: 344228
+SHA256: 68d986485c5f79971b8bf4dfe39a378b3457c6493dd2e6bc1416f9a242dcfb64
+Edition: desktop
+
+Package: libtbb12
+Version: 2022.1.0-1+deb13u1
+Filename: pool/main/o/onetbb/libtbb12_2022.1.0-1+deb13u1_amd64.deb
+Size: 91928
+SHA256: 37378f4e8bae165a645d7112799c33b331f4ef077876eedd19c3ad67206cba8f
+Edition: desktop
+
+Package: libtbbbind-2-5
+Version: 2022.1.0-1+deb13u1
+Filename: pool/main/o/onetbb/libtbbbind-2-5_2022.1.0-1+deb13u1_amd64.deb
+Size: 14092
+SHA256: e58dd930cb52c748300744df48b3f8e7aff72f7d6dba6ba247ac272e731f9097
+Edition: desktop
+
+Package: libtbbmalloc2
+Version: 2022.1.0-1+deb13u1
+Filename: pool/main/o/onetbb/libtbbmalloc2_2022.1.0-1+deb13u1_amd64.deb
+Size: 50436
+SHA256: 39950b32533de7edd9e8ecde3c5c262368ee512f0487cfc92ef7f2799426db68
+Edition: desktop
+
+Package: libteamdctl0
+Version: 1.31-1+b2
+Filename: pool/main/libt/libteam/libteamdctl0_1.31-1+b2_amd64.deb
+Size: 11756
+SHA256: 05deaf3ed534c32213071e7e2d1b804117bd767e8fb52c5560d9cb8d4253008d
+Edition: desktop
+
+Package: libterm-readkey-perl
+Version: 2.38-2+b4
+Filename: pool/main/libt/libterm-readkey-perl/libterm-readkey-perl_2.38-2+b4_amd64.deb
+Size: 24636
+SHA256: ad3480ad05e386147a4618604919be460b49b62137d1db9dd14b8997312f17ac
+
+Package: libthai-data
+Version: 0.1.29-2
+Filename: pool/main/libt/libthai/libthai-data_0.1.29-2_all.deb
+Size: 167504
+SHA256: fd38d40602834d510a29140bd27fd48485105e834f03dccab1c02e2edaa794dd
+Edition: desktop
+
+Package: libthai0
+Version: 0.1.29-2+b1
+Filename: pool/main/libt/libthai/libthai0_0.1.29-2+b1_amd64.deb
+Size: 49420
+SHA256: e6364c07aeeffe9a95f267061d9df168e48e9dc9126c3b40e19dc829f67702a7
+Edition: desktop
+
+Package: libtheora0
+Version: 1.2.0~alpha1+dfsg-6
+Filename: pool/main/libt/libtheora/libtheora0_1.2.0~alpha1+dfsg-6_amd64.deb
+Size: 134816
+SHA256: a1fe9b1135718f62b5bb22484a8c5af2a0729a548bf29122e37cba236bb43f11
+Edition: desktop
+
+Package: libtheoradec1
+Version: 1.2.0~alpha1+dfsg-6
+Filename: pool/main/libt/libtheora/libtheoradec1_1.2.0~alpha1+dfsg-6_amd64.deb
+Size: 58432
+SHA256: 31c566d16b0a30f2c100d685d09b831d10d756bd043107ec6594c082274c0c74
+Edition: desktop
+
+Package: libtheoraenc1
+Version: 1.2.0~alpha1+dfsg-6
+Filename: pool/main/libt/libtheora/libtheoraenc1_1.2.0~alpha1+dfsg-6_amd64.deb
+Size: 108424
+SHA256: ce795eba6cdb510a52cd158dee7930a23667ffb4bdf07fbc44d4590edbf6f503
+Edition: desktop
+
+Package: libthunarx-3-0
+Version: 4.20.2-1+deb13u1
+Filename: pool/main/t/thunar/libthunarx-3-0_4.20.2-1+deb13u1_amd64.deb
+Size: 122920
+SHA256: 64210d9349943a2a635190b776eb2c302a9e9c33af4119ef4c3c419e542e81a8
+Edition: desktop
+
+Package: libtiff6
+Version: 4.7.0-3+deb13u3
+Filename: pool/main/t/tiff/libtiff6_4.7.0-3+deb13u3_amd64.deb
+Size: 345492
+SHA256: 6bb2038f36817ae1ee6d33df03917b21835dcc2e0f3e3e80a71390e83c171173
+Edition: desktop
+
+Package: libtwolame0
+Version: 0.4.0-2+b2
+Filename: pool/main/t/twolame/libtwolame0_0.4.0-2+b2_amd64.deb
+Size: 51340
+SHA256: f3e739c8dd8b7c77043406bb4a4eef16d192e2e0aa5f8d9f39e09ff087844e6d
+Edition: desktop
+
+Package: libuchardet0
+Version: 0.0.8-1+b2
+Filename: pool/main/u/uchardet/libuchardet0_0.0.8-1+b2_amd64.deb
+Size: 68928
+SHA256: eb772a1649d900ac46ffeab61a8b911e81d571f88ef5dcd0eed9aad5b45b003e
+
+Package: libumockdev0
+Version: 0.19.1-3
+Filename: pool/main/u/umockdev/libumockdev0_0.19.1-3_amd64.deb
+Size: 73360
+SHA256: d5980407b7b61caa3c785397682c17ed97b94ef054f22f54497cc2b12a945b51
+
+Package: libunwind8
+Version: 1.8.1-0.1
+Filename: pool/main/libu/libunwind/libunwind8_1.8.1-0.1_amd64.deb
+Size: 56252
+SHA256: db21a86dd05c93413f0ef36282a9c64d32410d240f332273a53be1408bec1f62
+
+Package: libupower-glib3
+Version: 1.90.9-1
+Filename: pool/main/u/upower/libupower-glib3_1.90.9-1_amd64.deb
+Size: 38968
+SHA256: 73057027fc1ce8d6d1d01c27c64b946efd12f5102d825c488e08bbe583421a52
+Edition: desktop
+
+Package: liburiparser1
+Version: 0.9.8+dfsg-2
+Filename: pool/main/u/uriparser/liburiparser1_0.9.8+dfsg-2_amd64.deb
+Size: 45464
+SHA256: fd8f461644a9f6016e69ca41820d8789749d6b84b0ae5843bc48bdc5966310cf
+Edition: desktop
+
+Package: libusbguard1
+Version: 1.1.3+ds-3
+Filename: pool/main/u/usbguard/libusbguard1_1.1.3+ds-3_amd64.deb
+Size: 420016
+SHA256: 28cf3fb7165e3d21b2efb4c7b83360242cd72b5e6e83cbf04ce6eee3f127b4ca
+
+Package: libusbmuxd-2.0-7
+Version: 2.1.0-1+b1
+Filename: pool/main/libu/libusbmuxd/libusbmuxd-2.0-7_2.1.0-1+b1_amd64.deb
+Size: 17048
+SHA256: 95ac08e68a327fbc1790e29faff315fb1448862f12c4e92e7d0f5e0a603a5375
+Edition: desktop
+
+Package: libutempter0
+Version: 1.2.1-4
+Filename: pool/main/libu/libutempter/libutempter0_1.2.1-4_amd64.deb
+Size: 9112
+SHA256: e0b2cac30eca88d6297c8fae18dcc5890ab61bf6e9a6321a975da31daf48e79e
+Edition: desktop
+
+Package: libuv1t64
+Version: 1.50.0-2
+Filename: pool/main/libu/libuv1/libuv1t64_1.50.0-2_amd64.deb
+Size: 153752
+SHA256: 5fec8035002e0c745b64d1c5b3e1dc42790d1a77574315b976cf3e4aab9ddc0a
+
+Package: libv4l-0t64
+Version: 1.30.1-1
+Filename: pool/main/v/v4l-utils/libv4l-0t64_1.30.1-1_amd64.deb
+Size: 116440
+SHA256: 840ea0cf83afe4737311e6fb65783b65113f31974e7fd2f439ad1e9c33662b13
+Edition: desktop
+
+Package: libv4lconvert0t64
+Version: 1.30.1-1
+Filename: pool/main/v/v4l-utils/libv4lconvert0t64_1.30.1-1_amd64.deb
+Size: 152312
+SHA256: 187cec8d6436246ad129089389e7d3e6babce1a5fb6ce0dbcfb6766629e836a1
+Edition: desktop
+
+Package: libvisual-0.4-0
+Version: 0.4.2-2+b2
+Filename: pool/main/libv/libvisual/libvisual-0.4-0_0.4.2-2+b2_amd64.deb
+Size: 141776
+SHA256: 437f9564d5006e6e80a72b97aadd3c942f0013fad1d5db654dc5bce8eb3f2f64
+Edition: desktop
+
+Package: libvpx9
+Version: 1.15.0-2.1+deb13u1
+Filename: pool/main/libv/libvpx/libvpx9_1.15.0-2.1+deb13u1_amd64.deb
+Size: 1114728
+SHA256: 5c2baac5c97a1fe01c4f0a2216743b901dc72437351e7451725a394c08037bcc
+Edition: desktop
+
+Package: libvte-2.91-0
+Version: 0.80.1-1
+Filename: pool/main/v/vte2.91/libvte-2.91-0_0.80.1-1_amd64.deb
+Size: 305708
+SHA256: 53b8c516d2e14373515932259e76a8a620f4935ed390d29dd5f1d9176d786df4
+Edition: desktop
+
+Package: libvte-2.91-common
+Version: 0.80.1-1
+Filename: pool/main/v/vte2.91/libvte-2.91-common_0.80.1-1_amd64.deb
+Size: 58784
+SHA256: bd5222b87ee30f75837c64c1bb78414ebb7fe0041dc8c8aea8f65e0572480e85
+Edition: desktop
+
+Package: libvulkan1
+Version: 1.4.309.0-1
+Filename: pool/main/v/vulkan-loader/libvulkan1_1.4.309.0-1_amd64.deb
+Size: 130128
+SHA256: f47da79cd140264fe21cceb08bc87a71bc7fec05819e4a421f3f518d21101a37
+Edition: desktop
+
+Package: libwacom-common
+Version: 2.14.0-1
+Filename: pool/main/libw/libwacom/libwacom-common_2.14.0-1_all.deb
+Size: 102748
+SHA256: 214956bd9b26600c4d5ac0d60c1685be6ef650644e36b712620c56fccd4d4f58
+Edition: desktop
+
+Package: libwacom9
+Version: 2.14.0-1
+Filename: pool/main/libw/libwacom/libwacom9_2.14.0-1_amd64.deb
+Size: 25324
+SHA256: 884cb03fe12ffb871f9a199c13d1a455c5abb30b4619c58babb3940755b7b3c8
+Edition: desktop
+
+Package: libwavpack1
+Version: 5.8.1-1
+Filename: pool/main/w/wavpack/libwavpack1_5.8.1-1_amd64.deb
+Size: 92016
+SHA256: 1816cc05b018d19f2c4050d2e46b18f1b5f8a894b1a4367cc9c77066fa3669df
+Edition: desktop
+
+Package: libwayland-client0
+Version: 1.23.1-3
+Filename: pool/main/w/wayland/libwayland-client0_1.23.1-3_amd64.deb
+Size: 26816
+SHA256: d1607e1db1a7c5378a2e5c6ae7b20f64dc6acf134f953d84a7f5204b74339f33
+Edition: desktop
+
+Package: libwayland-cursor0
+Version: 1.23.1-3
+Filename: pool/main/w/wayland/libwayland-cursor0_1.23.1-3_amd64.deb
+Size: 11880
+SHA256: 26fccae2b1228744de0cad6c688550b8d13cd4e8d4ccf0cfdae015634ece673f
+Edition: desktop
+
+Package: libwayland-egl1
+Version: 1.23.1-3
+Filename: pool/main/w/wayland/libwayland-egl1_1.23.1-3_amd64.deb
+Size: 5860
+SHA256: 7c5c3429028b39b9432792db08cb218c43891df439ebc648b83ebee676a80ec5
+Edition: desktop
+
+Package: libwayland-server0
+Version: 1.23.1-3
+Filename: pool/main/w/wayland/libwayland-server0_1.23.1-3_amd64.deb
+Size: 34432
+SHA256: 2967212bd582e0dffca443fdc44f4c660e7368d41f7ee3a7f6314e0c3abfe9ea
+Edition: desktop
+
+Package: libwebkit2gtk-4.1-0
+Version: 2.52.6-1~deb13u1
+Filename: pool/main/w/webkit2gtk/libwebkit2gtk-4.1-0_2.52.6-1~deb13u1_amd64.deb
+Size: 24163372
+SHA256: 6471d989a61a56a7801e88e420789aa6b0eaba630a9787365bba8b9576b7ba1c
+Edition: desktop
+
+Package: libwebp7
+Version: 1.5.0-0.1
+Filename: pool/main/libw/libwebp/libwebp7_1.5.0-0.1_amd64.deb
+Size: 317856
+SHA256: c749744b04abdd1426b0c7718e516362c03a557c5151662092d6d4f2cef6e7c1
+Edition: desktop
+
+Package: libwebpdemux2
+Version: 1.5.0-0.1
+Filename: pool/main/libw/libwebp/libwebpdemux2_1.5.0-0.1_amd64.deb
+Size: 113392
+SHA256: b6e4aba184b2c3f7ce88b3e49557fe0c38c909df54528ebe5e167ad651f0f593
+Edition: desktop
+
+Package: libwebpmux3
+Version: 1.5.0-0.1
+Filename: pool/main/libw/libwebp/libwebpmux3_1.5.0-0.1_amd64.deb
+Size: 126140
+SHA256: 8bc86d509406ad496b6414c7068b3dadc0f8c502027973cbf1765c7bb54fabdf
+Edition: desktop
+
+Package: libwebrtc-audio-processing-1-3
+Version: 1.3-3+b1
+Filename: pool/main/w/webrtc-audio-processing/libwebrtc-audio-processing-1-3_1.3-3+b1_amd64.deb
+Size: 385136
+SHA256: 00f978b3e6318bb07f13fc21e90ca8b031866fd2fc820b777b66dbe25d4a1474
+Edition: desktop
+
+Package: libwireplumber-0.5-0
+Version: 0.5.8-2
+Filename: pool/main/w/wireplumber/libwireplumber-0.5-0_0.5.8-2_amd64.deb
+Size: 277024
+SHA256: 5c310aeeaaac058fead3f4db155a72acc77879da4eb0555b2a5424b34bd46fff
+Edition: desktop
+
+Package: libwnck-3-0
+Version: 43.2-1
+Filename: pool/main/libw/libwnck3/libwnck-3-0_43.2-1_amd64.deb
+Size: 109740
+SHA256: 54d240d236681afee5eead2827bbb777d95422bcc1c760ab0ba160438a0db8fc
+Edition: desktop
+
+Package: libwnck-3-common
+Version: 43.2-1
+Filename: pool/main/libw/libwnck3/libwnck-3-common_43.2-1_all.deb
+Size: 229648
+SHA256: a1c4e2f59a663d7410339f63ca28d200905124872d4b6cdceb291f67a58976ad
+Edition: desktop
+
+Package: libxatracker2
+Version: 25.0.7-2+deb13u1
+Filename: pool/main/m/mesa/libxatracker2_25.0.7-2+deb13u1_amd64.deb
+Size: 2297940
+SHA256: 431bafbe52c8a0974d71e2dea5be7a13cae8fd29a551fe8296d97bb7179c8fcc
+Edition: desktop
+
+Package: libxaw7
+Version: 2:1.0.16-1
+Filename: pool/main/libx/libxaw/libxaw7_1.0.16-1_amd64.deb
+Size: 211848
+SHA256: e79f3ab51ecbbfd3414a0568a8947ac59a29c30d631e6c7b6e07ea46e688c047
+Edition: desktop
+
+Package: libxcb-damage0
+Version: 1.17.0-2+b1
+Filename: pool/main/libx/libxcb/libxcb-damage0_1.17.0-2+b1_amd64.deb
+Size: 104516
+SHA256: 24ca1425c163bc8e5314304b62296a669a2f66ebf7e4a68c2d6671d0d9146e4e
+Edition: desktop
+
+Package: libxcb-dri3-0
+Version: 1.17.0-2+b1
+Filename: pool/main/libx/libxcb/libxcb-dri3-0_1.17.0-2+b1_amd64.deb
+Size: 106892
+SHA256: f446d42fb5fcebbb3e347368ba83616769fdb271d85b2f49048e337f3163d267
+Edition: desktop
+
+Package: libxcb-glx0
+Version: 1.17.0-2+b1
+Filename: pool/main/libx/libxcb/libxcb-glx0_1.17.0-2+b1_amd64.deb
+Size: 122380
+SHA256: cc59a3fa1c4ce376c3a32798179950810bd7b9be9a35bc76de1f5b5e7cc3925e
+Edition: desktop
+
+Package: libxcb-icccm4
+Version: 0.4.2-1
+Filename: pool/main/x/xcb-util-wm/libxcb-icccm4_0.4.2-1_amd64.deb
+Size: 27460
+SHA256: 28f04c7fa76939bbc03fbaa1191dc58200c0c894d48ac6105a7039ba4d223b4a
+Edition: desktop
+
+Package: libxcb-image0
+Version: 0.4.0-2+b2
+Filename: pool/main/x/xcb-util-image/libxcb-image0_0.4.0-2+b2_amd64.deb
+Size: 22172
+SHA256: 81e2654e1b1da5cff9ea2bf46970a46eb5c81f1e35b1356691705e8cd6ab3ed6
+Edition: desktop
+
+Package: libxcb-keysyms1
+Version: 0.4.1-1
+Filename: pool/main/x/xcb-util-keysyms/libxcb-keysyms1_0.4.1-1_amd64.deb
+Size: 16700
+SHA256: 6989138382e5b9966aa731db68f851858c1d40cf8c98d7e5d7952c9e5a09d710
+Edition: desktop
+
+Package: libxcb-present0
+Version: 1.17.0-2+b1
+Filename: pool/main/libx/libxcb/libxcb-present0_1.17.0-2+b1_amd64.deb
+Size: 105612
+SHA256: db95ea4630c55bd7f3281cb60ccf75b1627ef2f4399e1939f8f6161e584a92fb
+Edition: desktop
+
+Package: libxcb-randr0
+Version: 1.17.0-2+b1
+Filename: pool/main/libx/libxcb/libxcb-randr0_1.17.0-2+b1_amd64.deb
+Size: 116736
+SHA256: f5d9fe5fdf797918f81f0abf6cfd4270bd54659540cddb4da709ab7154523214
+Edition: desktop
+
+Package: libxcb-render-util0
+Version: 0.3.10-1
+Filename: pool/main/x/xcb-util-renderutil/libxcb-render-util0_0.3.10-1_amd64.deb
+Size: 18400
+SHA256: 9bdd6247e45cea5047e4da883dabf168366474fb1b00a37bb194359ca1f975ab
+Edition: desktop
+
+Package: libxcb-render0
+Version: 1.17.0-2+b1
+Filename: pool/main/libx/libxcb/libxcb-render0_1.17.0-2+b1_amd64.deb
+Size: 115100
+SHA256: 7f6e36978e0f70a590fbad4042a692c70b50ca7cbcdc53fa7e9d9ab87933acc6
+Edition: desktop
+
+Package: libxcb-shape0
+Version: 1.17.0-2+b1
+Filename: pool/main/libx/libxcb/libxcb-shape0_1.17.0-2+b1_amd64.deb
+Size: 105624
+SHA256: eb94a643d66714929053e78ff8f38a90ce8af4ed854e3cbca0b14f8bbccc7bfc
+Edition: desktop
+
+Package: libxcb-shm0
+Version: 1.17.0-2+b1
+Filename: pool/main/libx/libxcb/libxcb-shm0_1.17.0-2+b1_amd64.deb
+Size: 105284
+SHA256: d1777a813f484e89f3dcaadd1d5f2b1a13e9313b6bf70eded16d8ce743208fef
+Edition: desktop
+
+Package: libxcb-sync1
+Version: 1.17.0-2+b1
+Filename: pool/main/libx/libxcb/libxcb-sync1_1.17.0-2+b1_amd64.deb
+Size: 108688
+SHA256: 0ce4770ed1505be9ddc6473045e4662d062aff2f3077ee684265f01cfb543559
+Edition: desktop
+
+Package: libxcb-util1
+Version: 0.4.1-1
+Filename: pool/main/x/xcb-util/libxcb-util1_0.4.1-1_amd64.deb
+Size: 23520
+SHA256: c242371fdfc806aa5599290150c6008a723c9b0fdb34ac6688f1a4083682172a
+Edition: desktop
+
+Package: libxcb-xfixes0
+Version: 1.17.0-2+b1
+Filename: pool/main/libx/libxcb/libxcb-xfixes0_1.17.0-2+b1_amd64.deb
+Size: 109288
+SHA256: f9c1aafc18bf9e4662e34bbaf3bb00f1f4e8c2fc1dd786fdfb6cb9cb6c64fae7
+Edition: desktop
+
+Package: libxcb-xinerama0
+Version: 1.17.0-2+b1
+Filename: pool/main/libx/libxcb/libxcb-xinerama0_1.17.0-2+b1_amd64.deb
+Size: 104972
+SHA256: 0dc42702688c447855906f3a070de6a4cae8fb8fc3c817c085184975e5976e99
+Edition: desktop
+
+Package: libxcb-xinput0
+Version: 1.17.0-2+b1
+Filename: pool/main/libx/libxcb/libxcb-xinput0_1.17.0-2+b1_amd64.deb
+Size: 130384
+SHA256: 10f588b006a5a1a527c9971f4e9712d9aac12b98acd5d65c3f7b53a10ac36198
+Edition: desktop
+
+Package: libxcb-xkb1
+Version: 1.17.0-2+b1
+Filename: pool/main/libx/libxcb/libxcb-xkb1_1.17.0-2+b1_amd64.deb
+Size: 129972
+SHA256: a46b8d860fbff32c8021dac6036d83859c24ad8700cd1b977cda116d37a2dd35
+Edition: desktop
+
+Package: libxcomposite1
+Version: 1:0.4.6-1
+Filename: pool/main/libx/libxcomposite/libxcomposite1_0.4.6-1_amd64.deb
+Size: 16348
+SHA256: 20e3c1d9b2135f0c8c4246a9fd26a51a57d5850c3b36ecc173c45d6be7328af3
+Edition: desktop
+
+Package: libxcursor1
+Version: 1:1.2.3-1
+Filename: pool/main/libx/libxcursor/libxcursor1_1.2.3-1_amd64.deb
+Size: 39732
+SHA256: bb0dbf58b804faaa74ed9efdae61c4b14bb0b4855680798f63e5ca6a4954976b
+Edition: desktop
+
+Package: libxcvt0
+Version: 0.1.3-1
+Filename: pool/main/libx/libxcvt/libxcvt0_0.1.3-1_amd64.deb
+Size: 5432
+SHA256: 0faccb95f5d306fc30c8b128572b92ff97bf59c547f1f8a46b57e0b4c6dd045b
+Edition: desktop
+
+Package: libxdamage1
+Version: 1:1.1.6-1+b2
+Filename: pool/main/libx/libxdamage/libxdamage1_1.1.6-1+b2_amd64.deb
+Size: 15460
+SHA256: e51e43f23f3befbc1f9408271f4df6773d37caece9ce7e1f38abade382f7fbf7
+Edition: desktop
+
+Package: libxerces-c3.2t64
+Version: 3.2.4+debian-1.3+b2
+Filename: pool/main/x/xerces-c/libxerces-c3.2t64_3.2.4+debian-1.3+b2_amd64.deb
+Size: 898032
+SHA256: 3dd7d060f116d9396f087d6c4e26d0f8a549e596e5e0845e10ed686a900e2033
+Edition: desktop
+
+Package: libxfce4panel-2.0-4
+Version: 4.20.4-1
+Filename: pool/main/x/xfce4-panel/libxfce4panel-2.0-4_4.20.4-1_amd64.deb
+Size: 81756
+SHA256: b52ca5085f49f634205b60a77492c286c1e96532414ae140ef93c04d4e2b5089
+Edition: desktop
+
+Package: libxfce4ui-2-0
+Version: 4.20.1-1
+Filename: pool/main/libx/libxfce4ui/libxfce4ui-2-0_4.20.1-1_amd64.deb
+Size: 79132
+SHA256: 785fb9a47008f5fb8085f65cb927c1d59c26a082b49ed10cbf6fa81aa75edd51
+Edition: desktop
+
+Package: libxfce4ui-common
+Version: 4.20.1-1
+Filename: pool/main/libx/libxfce4ui/libxfce4ui-common_4.20.1-1_all.deb
+Size: 229268
+SHA256: 5a4d3e1e20677e3ad1a53385c6e813e55415a15c9cdf0653c3b8aa58696cb322
+Edition: desktop
+
+Package: libxfce4ui-utils
+Version: 4.20.1-1
+Filename: pool/main/libx/libxfce4ui/libxfce4ui-utils_4.20.1-1_amd64.deb
+Size: 89824
+SHA256: 05fca40787bee3f6523bc22f85573b83807b1e88edd8e838c876b972e9345785
+Edition: desktop
+
+Package: libxfce4util-common
+Version: 4.20.1-1
+Filename: pool/main/libx/libxfce4util/libxfce4util-common_4.20.1-1_all.deb
+Size: 63620
+SHA256: 5ab783ba4ac8a2cfc378ff9808ab86abece59a87a557146e819d102f8093d196
+Edition: desktop
+
+Package: libxfce4util7
+Version: 4.20.1-1
+Filename: pool/main/libx/libxfce4util/libxfce4util7_4.20.1-1_amd64.deb
+Size: 39404
+SHA256: bf1e9723e7249b9e83e50b76a2a698d3461cfcb5a3662b13c1772fdc87999adf
+Edition: desktop
+
+Package: libxfce4windowing-0-0
+Version: 4.20.2-1
+Filename: pool/main/libx/libxfce4windowing/libxfce4windowing-0-0_4.20.2-1_amd64.deb
+Size: 105256
+SHA256: 44e3158c859c30aff647c78f0ff1531b0bd72c5629a422698d428522dd668412
+Edition: desktop
+
+Package: libxfce4windowing-common
+Version: 4.20.2-1
+Filename: pool/main/libx/libxfce4windowing/libxfce4windowing-common_4.20.2-1_all.deb
+Size: 50024
+SHA256: 77342fc7b38a5880f271e4ec238db4ae273896c9001b939ae18fe0e510dd28a9
+Edition: desktop
+
+Package: libxfconf-0-3
+Version: 4.20.0-1
+Filename: pool/main/x/xfconf/libxfconf-0-3_4.20.0-1_amd64.deb
+Size: 46640
+SHA256: 836b43967d1f55b06df5cb61479c581592685b3935cd55ea5b5df5c358345340
+Edition: desktop
+
+Package: libxfixes3
+Version: 1:6.0.0-2+b4
+Filename: pool/main/libx/libxfixes/libxfixes3_6.0.0-2+b4_amd64.deb
+Size: 20228
+SHA256: 3fdd95d86d8e9d63e11f52070935c8f9f912c36aa3b17338d969f7685f3ed4fb
+Edition: desktop
+
+Package: libxfont2
+Version: 1:2.0.6-1+deb13u1
+Filename: pool/main/libx/libxfont/libxfont2_2.0.6-1+deb13u1_amd64.deb
+Size: 132904
+SHA256: 79a7f56e4a0c7b1defa706c7b1f3076f7d80aaeea9de253b2a87406253319681
+Edition: desktop
+
+Package: libxft2
+Version: 2.3.6-1+b4
+Filename: pool/main/x/xft/libxft2_2.3.6-1+b4_amd64.deb
+Size: 54516
+SHA256: 0226da7b9186ab7a9f78efcbbefa7ce3b3b398745e1909e124a3d58471fa0edc
+Edition: desktop
+
+Package: libxi6
+Version: 2:1.8.2-1
+Filename: pool/main/libx/libxi/libxi6_1.8.2-1_amd64.deb
+Size: 78896
+SHA256: 093d0903f35bb7a9f6815180ee040e6951fecf9b66c128cd72f064710210606e
+Edition: desktop
+
+Package: libxinerama1
+Version: 2:1.1.4-3+b4
+Filename: pool/main/libx/libxinerama/libxinerama1_1.1.4-3+b4_amd64.deb
+Size: 15992
+SHA256: 49d4e1628960407b8be2880a42428e7629801715a8a5697d42c0b0ca0a479911
+Edition: desktop
+
+Package: libxkbcommon-x11-0
+Version: 1.7.0-2
+Filename: pool/main/libx/libxkbcommon/libxkbcommon-x11-0_1.7.0-2_amd64.deb
+Size: 16184
+SHA256: b5cff6287d0d90b66224edfb7208709c5d35511215d87d2836919e4f7d367653
+Edition: desktop
+
+Package: libxkbcommon0
+Version: 1.7.0-2
+Filename: pool/main/libx/libxkbcommon/libxkbcommon0_1.7.0-2_amd64.deb
+Size: 112700
+SHA256: f75ee544f55acc6a271debfab3ea4ae0458afc89d81cfe1a71137e07d4895b86
+
+Package: libxkbfile1
+Version: 1:1.1.0-1+b4
+Filename: pool/main/libx/libxkbfile/libxkbfile1_1.1.0-1+b4_amd64.deb
+Size: 76516
+SHA256: 989b61e0eb7f1f99d0e969a5957e9a857a95941d5c0e86d5e2b502008b4ac28e
+Edition: desktop
+
+Package: libxklavier16
+Version: 5.4-5+b2
+Filename: pool/main/libx/libxklavier/libxklavier16_5.4-5+b2_amd64.deb
+Size: 43452
+SHA256: c8e59bb6c5bc3697f7433888e4f99d262dda446d8cccac48838cf8665d8b4389
+Edition: desktop
+
+Package: libxml++2.6-2v5
+Version: 2.42.3-2
+Filename: pool/main/libx/libxml++2.6/libxml++2.6-2v5_2.42.3-2_amd64.deb
+Size: 82440
+SHA256: f48bdd343aec350d226611f52e1e91237a444aeccba694c15aa5bb25d88660df
+Edition: desktop
+
+Package: libxmlb2
+Version: 0.3.22-1
+Filename: pool/main/libx/libxmlb/libxmlb2_0.3.22-1_amd64.deb
+Size: 63096
+SHA256: 21288db65dd4b5b4e7f054674d383a5af328663d0cd81e6871e8bcde221b2f0e
+Edition: desktop
+
+Package: libxmu6
+Version: 2:1.1.3-3+b4
+Filename: pool/main/libx/libxmu/libxmu6_1.1.3-3+b4_amd64.deb
+Size: 58972
+SHA256: cfdf1dee8f9abd87f503222fc8b04a30ce820fb1255247b7c3a28ff9c244431a
+Edition: desktop
+
+Package: libxpm4
+Version: 1:3.5.17-1+deb13u1
+Filename: pool/main/libx/libxpm/libxpm4_3.5.17-1+deb13u1_amd64.deb
+Size: 55912
+SHA256: d2f8933b552e7a282bbc32bc7545628195c4a3692a20ad0e232cc5fee9130790
+Edition: desktop
+
+Package: libxpresent1
+Version: 1.0.1-1+b2
+Filename: pool/main/libx/libxpresent/libxpresent1_1.0.1-1+b2_amd64.deb
+Size: 9816
+SHA256: 0d0073d5928f380320412d20de5b961686a3619c8e7a3f66dbc54e14d5d5d554
+Edition: desktop
+
+Package: libxrandr2
+Version: 2:1.5.4-1+b3
+Filename: pool/main/libx/libxrandr/libxrandr2_1.5.4-1+b3_amd64.deb
+Size: 36312
+SHA256: 11e3490de93a8bbee3daba719cb8e1325a26fb3c125525c34bdcb7deb05eb9b2
+Edition: desktop
+
+Package: libxrender1
+Version: 1:0.9.12-1
+Filename: pool/main/libx/libxrender/libxrender1_0.9.12-1_amd64.deb
+Size: 27896
+SHA256: 9d042dfd5e613be1e02e6ddd0c5c4adef19c5eb08f6db838c2eba672c496dca4
+Edition: desktop
+
+Package: libxres1
+Version: 2:1.2.1-1+b2
+Filename: pool/main/libx/libxres/libxres1_1.2.1-1+b2_amd64.deb
+Size: 17492
+SHA256: 995b467fa9d0d47b4bff46cafd11ac7067f36a0e30cfaa121e73df7f8af93041
+Edition: desktop
+
+Package: libxshmfence1
+Version: 1.3.3-1
+Filename: pool/main/libx/libxshmfence/libxshmfence1_1.3.3-1_amd64.deb
+Size: 10884
+SHA256: 7b339e9e5b2349723d35af4df89bcc7aa456bbdf8ba1754358f9b44c3fe1f964
+Edition: desktop
+
+Package: libxslt1.1
+Version: 1.1.35-1.2+deb13u3
+Filename: pool/main/libx/libxslt/libxslt1.1_1.1.35-1.2+deb13u3_amd64.deb
+Size: 233128
+SHA256: c8e5a745ca3afaa079b01e0c00d80a241101d1ab840407fcd4bb423de3326160
+Edition: desktop
+
+Package: libxss1
+Version: 1:1.2.3-1+b3
+Filename: pool/main/libx/libxss/libxss1_1.2.3-1+b3_amd64.deb
+Size: 16984
+SHA256: 302d4a97800429fa0d67ae2e0e8e3adc1228b12d25d3d3cca6c9d24eeff40a6c
+Edition: desktop
+
+Package: libxt6t64
+Version: 1:1.2.1-1.2+b2
+Filename: pool/main/libx/libxt/libxt6t64_1.2.1-1.2+b2_amd64.deb
+Size: 188232
+SHA256: a1f4557c03113681ee24863495adc244cecec95fe3ab7256ce76e87320157300
+Edition: desktop
+
+Package: libxtst6
+Version: 2:1.2.5-1
+Filename: pool/main/libx/libxtst/libxtst6_1.2.5-1_amd64.deb
+Size: 25756
+SHA256: 4f254f80b8984203474745d6428e8c2de2148f19b37aa01a601dbe9ac03196eb
+Edition: desktop
+
+Package: libxv1
+Version: 2:1.0.11-1.1+b3
+Filename: pool/main/libx/libxv/libxv1_1.0.11-1.1+b3_amd64.deb
+Size: 23356
+SHA256: e19f6bdcd20c1c28fefea29f0a95c33232dd5f0d26e0079675ac8ba4af4eda07
+Edition: desktop
+
+Package: libxxf86dga1
+Version: 2:1.1.5-1+b3
+Filename: pool/main/libx/libxxf86dga/libxxf86dga1_1.1.5-1+b3_amd64.deb
+Size: 20780
+SHA256: 5585791fed815875b6d9cfbcd48a4df454472696c5b1b6d4240b6c53d80d75b2
+Edition: desktop
+
+Package: libxxf86vm1
+Version: 1:1.1.4-1+b4
+Filename: pool/main/libx/libxxf86vm/libxxf86vm1_1.1.4-1+b4_amd64.deb
+Size: 19320
+SHA256: f9f8487e536293e7ecf91fe7feb14e97e02a3aa652e207c661442dce775d3b14
+Edition: desktop
+
+Package: libyaml-0-2
+Version: 0.2.5-2
+Filename: pool/main/liby/libyaml/libyaml-0-2_0.2.5-2_amd64.deb
+Size: 52524
+SHA256: 8a5475402801de445a17887bb72d03613565a6a84b216b4b606d1462c613eeb2
+
+Package: libyuv0
+Version: 0.0.1904.20250204-1
+Filename: pool/main/liby/libyuv/libyuv0_0.0.1904.20250204-1_amd64.deb
+Size: 173700
+SHA256: 1a6827fe94fa5572a032332df7313ed408e9c0ad78f3a1248391bddc6d920ef2
+Edition: desktop
+
+Package: libyyjson0
+Version: 0.10.0+ds-1+b1
+Filename: pool/main/y/yyjson/libyyjson0_0.10.0+ds-1+b1_amd64.deb
+Size: 89260
+SHA256: 37980c1c76344e0af7ffeac2a3ed65db2e1a7e5de3a050225498e77935cf367e
+
+Package: libz3-4
+Version: 4.13.3-1
+Filename: pool/main/z/z3/libz3-4_4.13.3-1_amd64.deb
+Size: 8560036
+SHA256: 71383373523ef62d47eccf660cf6535c3febcbb3f88e54cb7a43124014b57359
+Edition: desktop
+
+Package: libzix-0-0
+Version: 0.6.2-1
+Filename: pool/main/z/zix/libzix-0-0_0.6.2-1_amd64.deb
+Size: 23088
+SHA256: 896d3b244020120b17a21ded38508582ee861ffa90fc0fb0fd539e27698a96b6
+Edition: desktop
+
+Package: light-locker
+Version: 1.8.0-3+b1
+Filename: pool/main/l/light-locker/light-locker_1.8.0-3+b1_amd64.deb
+Size: 258220
+SHA256: 1116a168c6ed3488a7f5d83440f5d8ca03644beb644887685a20aae873b28d8b
+Edition: desktop
+
+Package: lightdm
+Version: 1.32.0-6+b2
+Filename: pool/main/l/lightdm/lightdm_1.32.0-6+b2_amd64.deb
+Size: 164860
+SHA256: a812e9897f78de52569a2d1a1ba46599af0f1483fa0a77b2ac8b7f2b4a3890a9
+Edition: desktop
+
+Package: lightdm-gtk-greeter
+Version: 2.0.9-1
+Filename: pool/main/l/lightdm-gtk-greeter/lightdm-gtk-greeter_2.0.9-1_amd64.deb
+Size: 107448
+SHA256: 41a32218994406cbc74969d54d4ced7fb5701422d8943df7c6d0cb960b7867a4
+Edition: desktop
+
+Package: lsof
+Version: 4.99.4+dfsg-2
+Filename: pool/main/l/lsof/lsof_4.99.4+dfsg-2_amd64.deb
+Size: 315732
+SHA256: 76ca9b82da6d5dabd66609937675768a593c20c5e544171a2d9544060a1780b7
+
+Package: lynis
+Version: 3.1.4-1
+Filename: pool/main/l/lynis/lynis_3.1.4-1_all.deb
+Size: 273376
+SHA256: 0cc9791cdabefe427c6eaf5643d10714aa84fb27b6105ec7773391e6f513fb97
+
+Package: make
+Version: 4.4.1-2
+Filename: pool/main/m/make-dfsg/make_4.4.1-2_amd64.deb
+Size: 463104
+SHA256: 70a9709e665383b06068ccd423d62ea191b65355f318a25565dbf324b254cec6
+
+Package: man-db
+Version: 2.13.1-1
+Filename: pool/main/m/man-db/man-db_2.13.1-1_amd64.deb
+Size: 1469060
+SHA256: d5a407221a0d59845484b5343a37ec6374102e949353e4b158eaa2cbaf27aa5a
+
+Package: mariadb-common
+Version: 1:11.8.6-0+deb13u1
+Filename: pool/main/m/mariadb/mariadb-common_11.8.6-0+deb13u1_all.deb
+Size: 29544
+SHA256: b5116ff56a60d471332d45bfd4ec50391fdcf5a40747bf7fe23ec8551cb71f9c
+Edition: desktop
+
+Package: mc
+Version: 3:4.8.33-1+deb13u1
+Filename: pool/main/m/mc/mc_4.8.33-1+deb13u1_amd64.deb
+Size: 550240
+SHA256: 06c8d8d251d04f0b23c1aa7052c2ea8386f851067d38ca9f8d5d92c2e4f5278e
+
+Package: mc-data
+Version: 3:4.8.33-1+deb13u1
+Filename: pool/main/m/mc/mc-data_4.8.33-1+deb13u1_all.deb
+Size: 1340812
+SHA256: b5ee7e2f5108c29a720675b1e0c9809741c85094e638e29b0c27bd56bdcc50bc
+
+Package: mesa-libgallium
+Version: 25.0.7-2+deb13u1
+Filename: pool/main/m/mesa/mesa-libgallium_25.0.7-2+deb13u1_amd64.deb
+Size: 9630224
+SHA256: 3e610f29321cdcc61337c86e6b4031ff60f0c9915fe19e6a862ac06480620ff4
+Edition: desktop
+
+Package: micro
+Version: 2.0.14-1+b6
+Filename: pool/main/m/micro/micro_2.0.14-1+b6_amd64.deb
+Size: 4198404
+SHA256: b1a1c49ae7774aff5b23ace1cd6cb08f9feb1ba4377dbc7137e96dcd89cef067
+
+Package: mousepad
+Version: 0.6.3-1
+Filename: pool/main/m/mousepad/mousepad_0.6.3-1_amd64.deb
+Size: 315748
+SHA256: 62a2cece44b23e69240cea6c9bb2f36550faf978633b53bf78ae8ef69241ddf2
+Edition: desktop
+
+Package: mtr-tiny
+Version: 0.95-1.1+b1
+Filename: pool/main/m/mtr/mtr-tiny_0.95-1.1+b1_amd64.deb
+Size: 67668
+SHA256: 4c1c39da74bbd1fa77ef7d5cb15dcf7ed28b5553ee620bc92c62b27c89269b1e
+
+Package: mysql-common
+Version: 5.8+1.1.1
+Filename: pool/main/m/mysql-defaults/mysql-common_5.8+1.1.1_all.deb
+Size: 6784
+SHA256: a4e36be39be45d6f5267ac71b92d7eecd40a15f25d52a0bfb9c5eaca1b90e534
+Edition: desktop
+
+Package: needrestart
+Version: 3.11-1
+Filename: pool/main/n/needrestart/needrestart_3.11-1_all.deb
+Size: 68632
+SHA256: 94bae406dc3d50633a9e92e1834859d1362bb8be4485d9b466d0018083c3a177
+
+Package: net-tools
+Version: 2.10-1.3
+Filename: pool/main/n/net-tools/net-tools_2.10-1.3_amd64.deb
+Size: 245436
+SHA256: e136d38b98f14c2aa1e8fc1c6d2846de6be665a2abebf227fc31984e34d93139
+
+Package: netcat-openbsd
+Version: 1.229-1
+Filename: pool/main/n/netcat-openbsd/netcat-openbsd_1.229-1_amd64.deb
+Size: 42520
+SHA256: d24b18012d4567e9b8fce551293a2373c2bfea5373d012d7f7e81bf5bf17b13e
+
+Package: netplan-generator
+Version: 1.1.2-7
+Filename: pool/main/n/netplan.io/netplan-generator_1.1.2-7_amd64.deb
+Size: 75120
+SHA256: f27d32bb0e3d63479750ff747f1fce28dbd39529aab99ba2b6aa4a222e42c504
+
+Package: netplan.io
+Version: 1.1.2-7
+Filename: pool/main/n/netplan.io/netplan.io_1.1.2-7_amd64.deb
+Size: 82284
+SHA256: f25b10e4531cd241806412135afce78a7d32b8194b073203acd23c4c1b45db02
+
+Package: network-manager
+Version: 1.52.1-1
+Filename: pool/main/n/network-manager/network-manager_1.52.1-1_amd64.deb
+Size: 2247236
+SHA256: 1e1f7aab8916b1346d39c844688409184a589a9e7f8377f9932ad95ebb7aafea
+Edition: desktop
+
+Package: network-manager-applet
+Version: 1.36.0-3+b1
+Filename: pool/main/n/network-manager-applet/network-manager-applet_1.36.0-3+b1_amd64.deb
+Size: 82300
+SHA256: 4816d92fe96ae83d6f486f4e789414ecc4478f3061aff13edcc5df2e790a9420
+Edition: desktop
+
+Package: network-manager-gnome
+Version: 1.36.0-3+b1
+Filename: pool/main/n/network-manager-applet/network-manager-gnome_1.36.0-3+b1_amd64.deb
+Size: 10776
+SHA256: 46af18ac4223e55dfe0c8c3324eb9d671c1e0286d93e93af902437e69e32a2aa
+Edition: desktop
+
+Package: ninja-build
+Version: 1.12.1-1
+Filename: pool/main/n/ninja-build/ninja-build_1.12.1-1_amd64.deb
+Size: 142132
+SHA256: bc172ce9270bd6fcd6d5335a83ff9d3c7ba0d13ec624cfdfa1b5aa06901dc453
+
+Package: nm-connection-editor
+Version: 1.36.0-3+b1
+Filename: pool/main/n/network-manager-applet/nm-connection-editor_1.36.0-3+b1_amd64.deb
+Size: 816288
+SHA256: 4aba2adc41783e3837c6f404da637294c2b5bfd32340216c2995a09e9211674a
+Edition: desktop
+
+Package: nmap
+Version: 7.95+dfsg-3
+Filename: pool/main/n/nmap/nmap_7.95+dfsg-3_amd64.deb
+Size: 1930860
+SHA256: 517b1c7558b7c1e7bc095fc7ed73432a26bff46e527a8fde9fea9289c9c1ee98
+
+Package: nmap-common
+Version: 7.95+dfsg-3
+Filename: pool/main/n/nmap/nmap-common_7.95+dfsg-3_all.deb
+Size: 4391504
+SHA256: a24ae027e9f819fa11bf04224d09da0a3a5686ba8af347432a19657e89af42b4
+
+Package: notification-daemon
+Version: 3.20.0-5
+Filename: pool/main/n/notification-daemon/notification-daemon_3.20.0-5_amd64.deb
+Size: 54872
+SHA256: 27923b7a937d663ede3441db708f08ca8517934feab14b8a401defb120b3046a
+Edition: desktop
+
+Package: orchis-gtk-theme
+Version: 2024-11-03+ds-1
+Filename: pool/main/o/orchis-theme/orchis-gtk-theme_2024-11-03+ds-1_all.deb
+Size: 225320
+SHA256: ca1f134366cdd14b954e74b2354b864b603300373467e6ded0b037fcb0504a59
+Edition: desktop
+
+Package: papirus-icon-theme
+Version: 20250501-1
+Filename: pool/main/p/papirus-icon-theme/papirus-icon-theme_20250501-1_all.deb
+Size: 22617900
+SHA256: a66fa824a217bcd7326d5adb8b910da99b621757603274001f1db01dd0d97a0b
+Edition: desktop
+
+Package: patch
+Version: 2.8-2
+Filename: pool/main/p/patch/patch_2.8-2_amd64.deb
+Size: 134328
+SHA256: 80c46a0085b33acc74bf451fddb6a70cb43d4ebcc4a873aec04d8d0a63ffc630
+
+Package: pipewire
+Version: 1.4.2-1
+Filename: pool/main/p/pipewire/pipewire_1.4.2-1_amd64.deb
+Size: 117876
+SHA256: 36b7421700912553db2acda062d7a171de097302be28dfc858a82e5f2f77dbda
+Edition: desktop
+
+Package: pipewire-bin
+Version: 1.4.2-1
+Filename: pool/main/p/pipewire/pipewire-bin_1.4.2-1_amd64.deb
+Size: 600352
+SHA256: ac30a24f7efc42afff5269b02c5a65068eb7ebba65f1d7749bd7737986de0d17
+Edition: desktop
+
+Package: pipewire-pulse
+Version: 1.4.2-1
+Filename: pool/main/p/pipewire/pipewire-pulse_1.4.2-1_amd64.deb
+Size: 24696
+SHA256: aa2a09bffa060f9624ffdaf06cde07431a232f19d39802a9636ae941b343a3fc
+Edition: desktop
+
+Package: pkg-config
+Version: 1.8.1-4
+Filename: pool/main/p/pkgconf/pkg-config_1.8.1-4_amd64.deb
+Size: 13968
+SHA256: 385209ba52e5c97808bbdc2fc4da22aea9020f96fbab6fbfb144921c4a31d400
+
+Package: pkgconf
+Version: 1.8.1-4
+Filename: pool/main/p/pkgconf/pkgconf_1.8.1-4_amd64.deb
+Size: 26172
+SHA256: f1fcad470ca3ac80b4a0f4af6f03cd215089473996b07e508b3ee342bbb11af7
+
+Package: pkgconf-bin
+Version: 1.8.1-4
+Filename: pool/main/p/pkgconf/pkgconf-bin_1.8.1-4_amd64.deb
+Size: 30220
+SHA256: 54efef2aef4db5fcb5e0f5b7746465000c6a779b06f3686d0ec3d2a901b20aeb
+
+Package: plymouth
+Version: 24.004.60-5
+Filename: pool/main/p/plymouth/plymouth_24.004.60-5_amd64.deb
+Size: 141764
+SHA256: 8b452ef36409edf221dcdcc6397f830c5ab73532b3d0f4385321f80674153fd7
+
+Package: plymouth-label
+Version: 24.004.60-5
+Filename: pool/main/p/plymouth/plymouth-label_24.004.60-5_amd64.deb
+Size: 17240
+SHA256: 9698da6e8893293b863afc21ef2bd9526cef0ed6ee5bcf25b008315327b1d349
+Edition: desktop
+
+Package: poppler-data
+Version: 0.4.12-1
+Filename: pool/main/p/poppler-data/poppler-data_0.4.12-1_all.deb
+Size: 1601364
+SHA256: 7951512a24fc4ea05c246a0f9891dd1ec9844a886de6550ebd8c50e57db5441d
+Edition: desktop
+
+Package: poppler-utils
+Version: 25.03.0-5+deb13u4
+Filename: pool/main/p/poppler/poppler-utils_25.03.0-5+deb13u4_amd64.deb
+Size: 213460
+SHA256: 7b5bb3607e7fa078e002420d4e5129d7b83c5684ca6f88d229a40af3e76a7b02
+Edition: desktop
+
+Package: proj-data
+Version: 9.6.0-1
+Filename: pool/main/p/proj/proj-data_9.6.0-1_all.deb
+Size: 6303116
+SHA256: 1b916075d1276853018c2dfb60eb3ea504e1bf5d312ff37d3805cca5243244b5
+Edition: desktop
+
+Package: python3-apparmor
+Version: 4.1.0-1
+Filename: pool/main/a/apparmor/python3-apparmor_4.1.0-1_all.deb
+Size: 100412
+SHA256: a95acdf77f47e53f65abe088acc958489e12706655dbcb3705990aad19dadb94
+
+Package: python3-cairo
+Version: 1.27.0-2
+Filename: pool/main/p/pycairo/python3-cairo_1.27.0-2_amd64.deb
+Size: 114228
+SHA256: d6e5d25b82d2cd0de18cfe8ee0bc4d3f9d0e33ee27ec1d4347e391fc3e3bf996
+Edition: desktop
+
+Package: python3-cffi-backend
+Version: 1.17.1-3
+Filename: pool/main/p/python-cffi/python3-cffi-backend_1.17.1-3_amd64.deb
+Size: 93396
+SHA256: 7cfe53f3eff772127fd22e503876e3dd2b34b4c2a68fe9a524ce214e5bb7927a
+
+Package: python3-cups
+Version: 2.0.4-2+b2
+Filename: pool/main/p/python-cups/python3-cups_2.0.4-2+b2_amd64.deb
+Size: 59472
+SHA256: 81fc28d1103301045da293f4ad350913aa25ce3becad0feed27e3ff467d8a947
+Edition: desktop
+
+Package: python3-cupshelpers
+Version: 1.5.18-4
+Filename: pool/main/s/system-config-printer/python3-cupshelpers_1.5.18-4_all.deb
+Size: 127816
+SHA256: 31fce50d11575d67d4ebe76d1909df507b523d32cc65e1f59e1cb7bdc38efbae
+Edition: desktop
+
+Package: python3-debconf
+Version: 1.5.91
+Filename: pool/main/d/debconf/python3-debconf_1.5.91_all.deb
+Size: 4236
+SHA256: 8423ff522e37278a366929e11a7418550d80386d89b34c3ace42ddb8b5a862c5
+
+Package: python3-dev
+Version: 3.13.5-1
+Filename: pool/main/p/python3-defaults/python3-dev_3.13.5-1_amd64.deb
+Size: 26072
+SHA256: fcaa0ceb2d55247fa47b541c3d0f33358be4af80cac3f04303e43779e2fbd0a7
+
+Package: python3-distro-info
+Version: 1.13
+Filename: pool/main/d/distro-info/python3-distro-info_1.13_all.deb
+Size: 7736
+SHA256: 11848888a90676314dd977fd2788e2d1f11f5e471d879313b8158a28488dc062
+
+Package: python3-gi-cairo
+Version: 3.50.0-4+b1
+Filename: pool/main/p/pygobject/python3-gi-cairo_3.50.0-4+b1_amd64.deb
+Size: 12868
+SHA256: 1edc99fc6c1d860994e6d54ec4861ed24dcf4518b73a7862087ac4da5e3388c1
+Edition: desktop
+
+Package: python3-libapparmor
+Version: 4.1.0-1
+Filename: pool/main/a/apparmor/python3-libapparmor_4.1.0-1_amd64.deb
+Size: 39384
+SHA256: fb8a6dbc90fc0ac6fbd6a021e978359558e1133763c2e55d20acf870e19a5e4c
+
+Package: python3-netplan
+Version: 1.1.2-7
+Filename: pool/main/n/netplan.io/python3-netplan_1.1.2-7_amd64.deb
+Size: 38444
+SHA256: 910a9ed9403408af11b26e6461e448c10f5bbef59a2b427e74ea277fff76a9c6
+
+Package: python3-packaging
+Version: 25.0-1
+Filename: pool/main/p/python-packaging/python3-packaging_25.0-1_all.deb
+Size: 56568
+SHA256: d70c8469f6e9c6105e1ebcd3ebdc963f11dadbeddd89d2d1a2a3cb1c97d2ecbc
+
+Package: python3-pip
+Version: 25.1.1+dfsg-1
+Filename: pool/main/p/python-pip/python3-pip_25.1.1+dfsg-1_all.deb
+Size: 1456608
+SHA256: 065695050e5fe10f162201a5bbe8759837427c76c95b5fe57b0701bcd6070c56
+
+Package: python3-pip-whl
+Version: 25.1.1+dfsg-1
+Filename: pool/main/p/python-pip/python3-pip-whl_25.1.1+dfsg-1_all.deb
+Size: 1507328
+SHA256: e65351935aa4af2b10ae2abb5744f5059e9abad51aea6cd0cb825702010763f7
+
+Package: python3-setuptools-whl
+Version: 78.1.1-0.1
+Filename: pool/main/s/setuptools/python3-setuptools-whl_78.1.1-0.1_all.deb
+Size: 1268108
+SHA256: 0caf134e73ab90ffeaa5ce2529d73ea7d48078b2a9251ed9d1b7b514a61e9483
+
+Package: python3-systemd
+Version: 235-1+b6
+Filename: pool/main/p/python-systemd/python3-systemd_235-1+b6_amd64.deb
+Size: 40816
+SHA256: 6907472cad15b1e73d640b53ee0f5a09b7738d0f1393ddd7167bb074e93134f3
+Edition: server
+
+Package: python3-venv
+Version: 3.13.5-1
+Filename: pool/main/p/python3-defaults/python3-venv_3.13.5-1_amd64.deb
+Size: 1180
+SHA256: 744ea5038e645ed22299e1bca47f76169b5665dd640df3492bdd1e21eba6cb76
+
+Package: python3-wheel
+Version: 0.46.1-2
+Filename: pool/main/w/wheel/python3-wheel_0.46.1-2_all.deb
+Size: 21672
+SHA256: 17b788ad15f8231e5058ed386cd6841d42b31937075b56caf4cf63263910e992
+
+Package: python3-yaml
+Version: 6.0.2-1+b2
+Filename: pool/main/p/pyyaml/python3-yaml_6.0.2-1+b2_amd64.deb
+Size: 136500
+SHA256: 0019c4e7848c83a0d6bcb78cca902b5cdb1714aa6370ba01955b1fed6f667056
+
+Package: python3.13-dev
+Version: 3.13.5-2+deb13u5
+Filename: pool/main/p/python3.13/python3.13-dev_3.13.5-2+deb13u5_amd64.deb
+Size: 504408
+SHA256: 0da9f0acf794cb1a9c4a9ec929d09bead62b7b4cf5faea32c974aeb42b0d81ee
+
+Package: python3.13-venv
+Version: 3.13.5-2+deb13u5
+Filename: pool/main/p/python3.13/python3.13-venv_3.13.5-2+deb13u5_amd64.deb
+Size: 5476
+SHA256: b079db533ff9d9d11585d06c3b2a5c034d01453a1e915502ffece42fb0ce4a3f
+
+Package: ripgrep
+Version: 14.1.1-1+b4
+Filename: pool/main/r/rust-ripgrep/ripgrep_14.1.1-1+b4_amd64.deb
+Size: 1433568
+SHA256: 7e0c32510c264c31335fe3b9ae37ab76dcd22f7d1627a0a08518a5bf28b17ac2
+
+Package: ristretto
+Version: 0.13.3-1
+Filename: pool/main/r/ristretto/ristretto_0.13.3-1_amd64.deb
+Size: 252952
+SHA256: 2e5c62cd4175841cae9b17aa1d922663f03ff78282540df27f18ee050998cd8c
+Edition: desktop
+
+Package: rsync
+Version: 3.4.1+ds1-5+deb13u4
+Filename: pool/main/r/rsync/rsync_3.4.1+ds1-5+deb13u4_amd64.deb
+Size: 432964
+SHA256: 8aa122f6ba8d2ff112c72bb9814ee096ee516f0213b36b98bbe79c83c92fb226
+
+Package: smartmontools
+Version: 7.4-3
+Filename: pool/main/s/smartmontools/smartmontools_7.4-3_amd64.deb
+Size: 647680
+SHA256: 99996d0c8d821409b490c7bb896584336d733abe232160cc81ac89d9f7ed39d1
+
+Package: ssl-cert
+Version: 1.1.3
+Filename: pool/main/s/ssl-cert/ssl-cert_1.1.3_all.deb
+Size: 16816
+SHA256: 1a14ad1f12472402a305efbc8d4e9f772bdc55292e38ca7cd7f32feb835d5e60
+Edition: desktop
+
+Package: strace
+Version: 6.13+ds-1
+Filename: pool/main/s/strace/strace_6.13+ds-1_amd64.deb
+Size: 1422560
+SHA256: cae290b67cf835350a2cde58ca332256fba475784b3e02a9a8677d73eaf47511
+
+Package: sysstat
+Version: 12.7.5-2
+Filename: pool/main/s/sysstat/sysstat_12.7.5-2_amd64.deb
+Size: 623380
+SHA256: c98cffd845aa5e53ef853c9f4e5f1b82774b830f9caa14f00de06ff04b7e7752
+
+Package: system-config-printer
+Version: 1.5.18-4
+Filename: pool/main/s/system-config-printer/system-config-printer_1.5.18-4_all.deb
+Size: 183848
+SHA256: ed0ef83d9bc5ac16f78e71e71e7f40fe853d5ec2386a6560f6bdb721ca6fc9a4
+Edition: desktop
+
+Package: system-config-printer-common
+Version: 1.5.18-4
+Filename: pool/main/s/system-config-printer/system-config-printer-common_1.5.18-4_all.deb
+Size: 802124
+SHA256: 5a27069de65043fa5721dd974942e6944f9da109dd9df9fce41da81bc4f07832
+Edition: desktop
+
+Package: systemd-resolved
+Version: 257.13-1~deb13u1
+Filename: pool/main/s/systemd/systemd-resolved_257.13-1~deb13u1_amd64.deb
+Size: 361716
+SHA256: cd8c1bf424def250b2c289859ee4513ddbe8b103b4fa0211dec21fe0d97e5f69
+
+Package: tcpdump
+Version: 4.99.5-2
+Filename: pool/main/t/tcpdump/tcpdump_4.99.5-2_amd64.deb
+Size: 471048
+SHA256: c35a180eb0ee118976c4648473de0beb36788dc2ec6986ab880722f5a9868ba6
+
+Package: thunar
+Version: 4.20.2-1+deb13u1
+Filename: pool/main/t/thunar/thunar_4.20.2-1+deb13u1_amd64.deb
+Size: 408800
+SHA256: 7aadd1f69704d80b54ce3e08fd57bdeb62592df8eeffa7b9a1e853553e54efc1
+Edition: desktop
+
+Package: thunar-archive-plugin
+Version: 0.5.3-1
+Filename: pool/main/t/thunar-archive-plugin/thunar-archive-plugin_0.5.3-1_amd64.deb
+Size: 74344
+SHA256: 568959b8a8eb21290969af7fa3243bd5979593133a5e6086dbbf7176bfba6028
+Edition: desktop
+
+Package: thunar-data
+Version: 4.20.2-1+deb13u1
+Filename: pool/main/t/thunar/thunar-data_4.20.2-1+deb13u1_all.deb
+Size: 881316
+SHA256: 962a50621e323bd6bff4cce3b5235ed3bc91adfad424b4b9cbc408986768ab21
+Edition: desktop
+
+Package: tmux
+Version: 3.5a-3
+Filename: pool/main/t/tmux/tmux_3.5a-3_amd64.deb
+Size: 490296
+SHA256: e6b6aa51780044e2c4a0e618c33f832b70ec80caa30303e6c254a0c851b5af78
+
+Package: traceroute
+Version: 1:2.1.6-1
+Filename: pool/main/t/traceroute/traceroute_2.1.6-1_amd64.deb
+Size: 54588
+SHA256: e2b8cd20ba38593251b1ad40133a11014ac25ae20c87592bbab41746a867c29c
+
+Package: tree
+Version: 2.2.1-1
+Filename: pool/main/t/tree/tree_2.2.1-1_amd64.deb
+Size: 59392
+SHA256: 123f5e15790fee551c52f56bb930e3eadd77f74af0819c8bec243e26521e98f5
+
+Package: ukui-polkit
+Version: 1.2.2.2-1.1+b1
+Filename: pool/main/u/ukui-biometric-auth/ukui-polkit_1.2.2.2-1.1+b1_amd64.deb
+Size: 87076
+SHA256: b6e2ceb5fc1ec70b5b3d5995fe150ac60edd445c45ea0e2a3927989352a4b002
+Edition: desktop
+
+Package: unattended-upgrades
+Version: 2.12
+Filename: pool/main/u/unattended-upgrades/unattended-upgrades_2.12_all.deb
+Size: 66912
+SHA256: a5e37d196598d2f2a7cb8c3ded760b77283d0ecf110d2f90d77d4821e3512eb6
+
+Package: unixodbc-common
+Version: 2.3.12-2+deb13u1
+Filename: pool/main/u/unixodbc/unixodbc-common_2.3.12-2+deb13u1_all.deb
+Size: 8732
+SHA256: 3e91bdd9c7bd81fa89f39151bcbc9c557a87aa9355b5b64ff851e0ccfaa2f3eb
+Edition: desktop
+
+Package: unzip
+Version: 6.0-29+deb13u1
+Filename: pool/main/u/unzip/unzip_6.0-29+deb13u1_amd64.deb
+Size: 172916
+SHA256: fc11f8736bdec6fc46a6864f75bce0c8206a790df37dbcab5ddb25b1bf0f58f0
+
+Package: upower
+Version: 1.90.9-1
+Filename: pool/main/u/upower/upower_1.90.9-1_amd64.deb
+Size: 94296
+SHA256: 0417b54999efcac640a797c1c78576253a0c847ba82df4cedca2add607c998ff
+Edition: desktop
+
+Package: usbguard
+Version: 1.1.3+ds-3
+Filename: pool/main/u/usbguard/usbguard_1.1.3+ds-3_amd64.deb
+Size: 180852
+SHA256: eee065923db55111ca541a5506bfdec01e3ba86d7070309dcc52b99478d34fd7
+
+Package: whois
+Version: 5.6.3
+Filename: pool/main/w/whois/whois_5.6.3_amd64.deb
+Size: 72412
+SHA256: 6c6637ad159a175f7481c399ee57def5d9fe9e0ab7e098391c0e5d0e55b056ed
+
+Package: wireplumber
+Version: 0.5.8-2
+Filename: pool/main/w/wireplumber/wireplumber_0.5.8-2_amd64.deb
+Size: 106952
+SHA256: 51ccbcec6479c292b10295136ede4f4514de019271c463fd89f66ab9ee428106
+Edition: desktop
+
+Package: x11-apps
+Version: 7.7+11+b1
+Filename: pool/main/x/x11-apps/x11-apps_7.7+11+b1_amd64.deb
+Size: 661724
+SHA256: bf52fdedc08811020506bacf4bef45b997cd9eba06e4e1e1a4c15c5d23a0cc1a
+Edition: desktop
+
+Package: x11-common
+Version: 1:7.7+24+deb13u1
+Filename: pool/main/x/xorg/x11-common_7.7+24+deb13u1_all.deb
+Size: 216864
+SHA256: 57a981938506b26dc552f19cafeaa8c04e9b59dc7508509151f8507a9d4e5f24
+Edition: desktop
+
+Package: x11-session-utils
+Version: 7.7+6+b1
+Filename: pool/main/x/x11-session-utils/x11-session-utils_7.7+6+b1_amd64.deb
+Size: 67448
+SHA256: 227572b75dfe0f4a8cc0620bd4a17232296fa54a045c34febcf8d20d766dc0f6
+Edition: desktop
+
+Package: x11-utils
+Version: 7.7+7
+Filename: pool/main/x/x11-utils/x11-utils_7.7+7_amd64.deb
+Size: 181524
+SHA256: 239d8a87b464cbe370d63029820218a52c5bfa1f0dfeb74f7cfe7d0df017046b
+Edition: desktop
+
+Package: x11-xkb-utils
+Version: 7.7+9
+Filename: pool/main/x/x11-xkb-utils/x11-xkb-utils_7.7+9_amd64.deb
+Size: 158552
+SHA256: 745e29c79bb435d057cdbf8bb59a35fa33e818e566cb754674f44d381ccd4317
+Edition: desktop
+
+Package: x11-xserver-utils
+Version: 7.7+11
+Filename: pool/main/x/x11-xserver-utils/x11-xserver-utils_7.7+11_amd64.deb
+Size: 163404
+SHA256: 71819f316a8f141e2e9b69d871720b854c07b86d79923200c7eafa306bffbd36
+Edition: desktop
+
+Package: xdg-dbus-proxy
+Version: 0.1.6-1+deb13u2
+Filename: pool/main/x/xdg-dbus-proxy/xdg-dbus-proxy_0.1.6-1+deb13u2_amd64.deb
+Size: 25640
+SHA256: ab3d712fc62e7ac401aef2d08242721544917f8161859d8e650fef8e147a7001
+Edition: desktop
+
+Package: xfce4
+Version: 4.20.1
+Filename: pool/main/x/xfce4/xfce4_4.20.1_all.deb
+Size: 3140
+SHA256: f27c7ab563cc63051672bca58e90809f7f6c1ad079742a6ee9bfdcaec91984ae
+Edition: desktop
+
+Package: xfce4-appfinder
+Version: 4.20.0-2
+Filename: pool/main/x/xfce4-appfinder/xfce4-appfinder_4.20.0-2_amd64.deb
+Size: 168800
+SHA256: 473a6efbd18d01b27bceeab2f18c10416b4aff64de0fe70fd50ad2b3d7d67390
+Edition: desktop
+
+Package: xfce4-genmon-plugin
+Version: 4.1.1-1+b3
+Filename: pool/main/x/xfce4-genmon-plugin/xfce4-genmon-plugin_4.1.1-1+b3_amd64.deb
+Size: 90392
+SHA256: 7af7ed51ca3b56eff1106be540247956139305c7eeab5be6212f6c25fe683b34
+Edition: desktop
+
+Package: xfce4-helpers
+Version: 4.20.1-1
+Filename: pool/main/x/xfce4-settings/xfce4-helpers_4.20.1-1_amd64.deb
+Size: 45120
+SHA256: 4f38043bf4144a0bfa82f0e3284761ef829c2c82c6804733a74f34f6fbdd541f
+Edition: desktop
+
+Package: xfce4-panel
+Version: 4.20.4-1
+Filename: pool/main/x/xfce4-panel/xfce4-panel_4.20.4-1_amd64.deb
+Size: 835944
+SHA256: 1c8079234fee586589cfd9982a2e741cbdfd9b36688a66abc9ca9acdbf9072e4
+Edition: desktop
+
+Package: xfce4-power-manager
+Version: 4.20.0-1
+Filename: pool/main/x/xfce4-power-manager/xfce4-power-manager_4.20.0-1_amd64.deb
+Size: 135644
+SHA256: 56c1d74c1bd53c28c9bf23177e7c4435cbeda4e16054df81e8d53c35f34abec0
+Edition: desktop
+
+Package: xfce4-power-manager-data
+Version: 4.20.0-1
+Filename: pool/main/x/xfce4-power-manager/xfce4-power-manager-data_4.20.0-1_all.deb
+Size: 408808
+SHA256: 2738edc575fdf76e6c2498ae70e261e1f9ebe453f4d9499eddbf2eeff5ed97a8
+Edition: desktop
+
+Package: xfce4-power-manager-plugins
+Version: 4.20.0-1
+Filename: pool/main/x/xfce4-power-manager/xfce4-power-manager-plugins_4.20.0-1_amd64.deb
+Size: 53664
+SHA256: c9345c86a45ac2f37750b3c22d4b149b0911df00309db9693db978d7f885d566
+Edition: desktop
+
+Package: xfce4-pulseaudio-plugin
+Version: 0.4.9-1
+Filename: pool/main/x/xfce4-pulseaudio-plugin/xfce4-pulseaudio-plugin_0.4.9-1_amd64.deb
+Size: 99244
+SHA256: 207d98fd202f58c27506a150cfa6e1b958c49718a2f49197e5f9361dd7380fa8
+Edition: desktop
+
+Package: xfce4-screenshooter
+Version: 1.11.1-1
+Filename: pool/main/x/xfce4-screenshooter/xfce4-screenshooter_1.11.1-1_amd64.deb
+Size: 151460
+SHA256: 076a8fb0e471deb9c2208b93261386b7f6cdd3937c8387294f811393d4aa3ce7
+Edition: desktop
+
+Package: xfce4-session
+Version: 4.20.2-2
+Filename: pool/main/x/xfce4-session/xfce4-session_4.20.2-2_amd64.deb
+Size: 379432
+SHA256: 4f6bd322af38a9f9798931d4619aecaf0e6c2dbd19eb432d99302dfb3977ffa5
+Edition: desktop
+
+Package: xfce4-settings
+Version: 4.20.1-1
+Filename: pool/main/x/xfce4-settings/xfce4-settings_4.20.1-1_amd64.deb
+Size: 923756
+SHA256: 7f9dd0d6cd9fc6372300401463f9a874f4ca794937b1316c2c1395126176b662
+Edition: desktop
+
+Package: xfce4-terminal
+Version: 1.1.4-1
+Filename: pool/main/x/xfce4-terminal/xfce4-terminal_1.1.4-1_amd64.deb
+Size: 415760
+SHA256: 98bd501a3d7ce06f2d48e7d5db07caf455166c4ee66f053f8b622aa7301678fe
+Edition: desktop
+
+Package: xfce4-whiskermenu-plugin
+Version: 2.9.2-1
+Filename: pool/main/x/xfce4-whiskermenu-plugin/xfce4-whiskermenu-plugin_2.9.2-1_amd64.deb
+Size: 224760
+SHA256: a9b62b96717f7eb9a03bd15a8dac3b9ae1425844ea58b6d708179583f972f57c
+Edition: desktop
+
+Package: xfconf
+Version: 4.20.0-1
+Filename: pool/main/x/xfconf/xfconf_4.20.0-1_amd64.deb
+Size: 128136
+SHA256: 84cf28a22c060073254f9e83e418edad88ce6146c3114556fa2f8470662cfd16
+Edition: desktop
+
+Package: xfdesktop4
+Version: 4.20.1-1
+Filename: pool/main/x/xfdesktop4/xfdesktop4_4.20.1-1_amd64.deb
+Size: 212692
+SHA256: dd14fdf30914d71fd3e6cd8b90cf52fa0a28c94972bb1ce1a09e4aff2135cbe5
+Edition: desktop
+
+Package: xfdesktop4-data
+Version: 4.20.1-1
+Filename: pool/main/x/xfdesktop4/xfdesktop4-data_4.20.1-1_all.deb
+Size: 1118120
+SHA256: 4d49e514d55a78ebc7a12b0f1dd1ee737dbc4c0bd8d1ea82f410eb79db918ae1
+Edition: desktop
+
+Package: xfonts-100dpi
+Version: 1:1.0.5
+Filename: pool/main/x/xfonts-100dpi/xfonts-100dpi_1.0.5_all.deb
+Size: 3818720
+SHA256: fcb97826afdd312bba1a4d13870be239767065880d523cddd91b882d2a1332ba
+Edition: desktop
+
+Package: xfonts-75dpi
+Version: 1:1.0.5
+Filename: pool/main/x/xfonts-75dpi/xfonts-75dpi_1.0.5_all.deb
+Size: 3365468
+SHA256: 5f2ba56e3c57e494fab35c4907c4be6026aa6d0e94eecbd37f957c8a6b8746ed
+Edition: desktop
+
+Package: xfonts-base
+Version: 1:1.0.5+nmu1
+Filename: pool/main/x/xfonts-base/xfonts-base_1.0.5+nmu1_all.deb
+Size: 5895292
+SHA256: 24446137c63de94283dc808eef438918e243f518629844289a5af50a8e0aec23
+Edition: desktop
+
+Package: xfonts-encodings
+Version: 1:1.0.4-2.2
+Filename: pool/main/x/xfonts-encodings/xfonts-encodings_1.0.4-2.2_all.deb
+Size: 577104
+SHA256: 56143f317d241b6dee0275aa1066df936a776810d3bb83fe58563965d9bbe3d3
+Edition: desktop
+
+Package: xfonts-scalable
+Version: 1:1.0.3-1.3
+Filename: pool/main/x/xfonts-scalable/xfonts-scalable_1.0.3-1.3_all.deb
+Size: 306272
+SHA256: 0371d7944a7c972c715efa1e7635b636320508f433777ed575e5281de61f20cf
+Edition: desktop
+
+Package: xfonts-utils
+Version: 1:7.7+7
+Filename: pool/main/x/xfonts-utils/xfonts-utils_7.7+7_amd64.deb
+Size: 93340
+SHA256: 36e77ba3fd25a42d4b807808de93eba87c0bd53981ee94d27da4cee502387f35
+Edition: desktop
+
+Package: xfwm4
+Version: 4.20.0-1
+Filename: pool/main/x/xfwm4/xfwm4_4.20.0-1_amd64.deb
+Size: 478972
+SHA256: 2ead801170cada27a19e4a8e273b4260ebe39d97c1aefe1d97f47c65e7d5bec2
+Edition: desktop
+
+Package: xinit
+Version: 1.4.2-1
+Filename: pool/main/x/xinit/xinit_1.4.2-1_amd64.deb
+Size: 44012
+SHA256: 15db750f5fbe0fe120dafee16324e1346d502decce48eb8d451342b576255c6e
+Edition: desktop
+
+Package: xorg
+Version: 1:7.7+24+deb13u1
+Filename: pool/main/x/xorg/xorg_7.7+24+deb13u1_amd64.deb
+Size: 4700
+SHA256: c957a671eba3dd7800b10f03ee6c849a8aa0db143cc9aa2bd2e51c85fdbe337e
+Edition: desktop
+
+Package: xorg-docs-core
+Version: 1:1.7.3-1
+Filename: pool/main/x/xorg-docs/xorg-docs-core_1.7.3-1_all.deb
+Size: 87620
+SHA256: 6d43e9dad00b1d94b93e76c78098f4f646c012d9287b40898e08ce1fb8a0cd7f
+Edition: desktop
+
+Package: xserver-common
+Version: 2:21.1.16-1.3+deb13u3
+Filename: pool/main/x/xorg-server/xserver-common_21.1.16-1.3+deb13u3_all.deb
+Size: 2410088
+SHA256: dc1d37303c103b23c40cd1ea694c5c6561e0e8dc1734a73c7a0ae0ef080e7fcc
+Edition: desktop
+
+Package: xserver-xorg
+Version: 1:7.7+24+deb13u1
+Filename: pool/main/x/xorg/xserver-xorg_7.7+24+deb13u1_amd64.deb
+Size: 58444
+SHA256: 62dd6087e6553dcdd12ce55e84dfa107a69539078f10caa2e5a45a946b28c8e6
+Edition: desktop
+
+Package: xserver-xorg-core
+Version: 2:21.1.16-1.3+deb13u3
+Filename: pool/main/x/xorg-server/xserver-xorg-core_21.1.16-1.3+deb13u3_amd64.deb
+Size: 3778060
+SHA256: 9839cb362cf27ef65ec0c9b400aeb1dc430025f0da787e02fec61721a4b9e640
+Edition: desktop
+
+Package: xserver-xorg-input-all
+Version: 1:7.7+24+deb13u1
+Filename: pool/main/x/xorg/xserver-xorg-input-all_7.7+24+deb13u1_amd64.deb
+Size: 4232
+SHA256: 03f6027c5e7a3ac2709215e5d6374172c605bb5e5dc32b01553f0c22a95a26af
+Edition: desktop
+
+Package: xserver-xorg-input-libinput
+Version: 1.5.0-1
+Filename: pool/main/x/xserver-xorg-input-libinput/xserver-xorg-input-libinput_1.5.0-1_amd64.deb
+Size: 68276
+SHA256: e3e7e6259070ca33c4c8333d89ec255e3cbbbb7b691e2fab9f9ec6a975d298a7
+Edition: desktop
+
+Package: xserver-xorg-video-all
+Version: 1:7.7+24+deb13u1
+Filename: pool/main/x/xorg/xserver-xorg-video-all_7.7+24+deb13u1_amd64.deb
+Size: 4296
+SHA256: a3dc5a517ff4bf7a7341c84ea10409be4640d80ae141de389b9f2c75f06197ae
+Edition: desktop
+
+Package: xserver-xorg-video-amdgpu
+Version: 23.0.0-1
+Filename: pool/main/x/xserver-xorg-video-amdgpu/xserver-xorg-video-amdgpu_23.0.0-1_amd64.deb
+Size: 136340
+SHA256: f83acf0117d8545182f9519bd2b6247b51eaa77a36e50f846fba9e1bc80e1c1c
+Edition: desktop
+
+Package: xserver-xorg-video-ati
+Version: 1:22.0.0-1
+Filename: pool/main/x/xserver-xorg-video-ati/xserver-xorg-video-ati_22.0.0-1_amd64.deb
+Size: 351728
+SHA256: b0149e5f33cf32b7f4d21c96b9809258d785755c626b0c3d2ef8b524923dfdeb
+Edition: desktop
+
+Package: xserver-xorg-video-fbdev
+Version: 1:0.5.0-2
+Filename: pool/main/x/xserver-xorg-video-fbdev/xserver-xorg-video-fbdev_0.5.0-2_amd64.deb
+Size: 25396
+SHA256: d0343c6128182014f3149da9a05767a28c54a331338c42d0f6407315ebd88b95
+Edition: desktop
+
+Package: xserver-xorg-video-nouveau
+Version: 1:1.0.18-1
+Filename: pool/main/x/xserver-xorg-video-nouveau/xserver-xorg-video-nouveau_1.0.18-1_amd64.deb
+Size: 302568
+SHA256: 807a3e4987cfc45026610c02c62a43795df20fb21b1aca079d094d32ec61ec0e
+Edition: desktop
+
+Package: xserver-xorg-video-radeon
+Version: 1:22.0.0-1
+Filename: pool/main/x/xserver-xorg-video-ati/xserver-xorg-video-radeon_22.0.0-1_amd64.deb
+Size: 492916
+SHA256: dcf7c42ac00be0a0620fc067ca2efb11b84fe6521f4d023b6ff7cf980f78d17e
+Edition: desktop
+
+Package: xserver-xorg-video-vesa
+Version: 1:2.6.0-2
+Filename: pool/main/x/xserver-xorg-video-vesa/xserver-xorg-video-vesa_2.6.0-2_amd64.deb
+Size: 29520
+SHA256: c8303a5ed3a0761653b45f83067e940686b950d70c1efda2cd45900b64f83748
+Edition: desktop
+
+Package: xserver-xorg-video-vmware
+Version: 1:13.4.0-1
+Filename: pool/main/x/xserver-xorg-video-vmware/xserver-xorg-video-vmware_13.4.0-1_amd64.deb
+Size: 114800
+SHA256: f6df451fed12b408c9daa8446dade9fce288a15d5685ad924cb15e2d58735100
+Edition: desktop
+
+Package: xz-utils
+Version: 5.8.1-1+deb13u1
+Filename: pool/main/x/xz-utils/xz-utils_5.8.1-1+deb13u1_amd64.deb
+Size: 659488
+SHA256: 9e0a39d95373afdaad3c9dfaab3c8b0beb9a2c4654e6be10b4bcf458509a3217
+
+Package: zip
+Version: 3.0-15+deb13u1
+Filename: pool/main/z/zip/zip_3.0-15+deb13u1_amd64.deb
+Size: 234964
+SHA256: 35b7ee1f2afbced2c356d5f7486ff5a05a961628fe7c7f08c582b6b2843e6489
+
+Package: zlib1g-dev
+Version: 1:1.3.dfsg+really1.3.1-1+b1
+Filename: pool/main/z/zlib/zlib1g-dev_1.3.dfsg+really1.3.1-1+b1_amd64.deb
+Size: 919744
+SHA256: 76ed5c858e1aef38b7be93acce5910e457e77bd6271471b9d05fb42e78826224
+
+Package: zsh
+Version: 5.9-8+b24
+Filename: pool/main/z/zsh/zsh_5.9-8+b24_amd64.deb
+Size: 914732
+SHA256: 69791a2e667258a54449cfa01ad0d8d198a4c6e27f02f21c864d0545efe18966
+
+Package: zsh-autosuggestions
+Version: 0.7.1-1
+Filename: pool/main/z/zsh-autosuggestions/zsh-autosuggestions_0.7.1-1_all.deb
+Size: 16756
+SHA256: ca98c1cc1f6920b4378517f1f97175070640658e3c4e77b4a7604e598586384d
+
+Package: zsh-common
+Version: 5.9-8
+Filename: pool/main/z/zsh/zsh-common_5.9-8_all.deb
+Size: 4145676
+SHA256: 400c958c7fdb66a945cad32c0edc81cedcfface0059b5e2beb46097a457099bd
+
+Package: zsh-syntax-highlighting
+Version: 0.8.0-2
+Filename: pool/main/z/zsh-syntax-highlighting/zsh-syntax-highlighting_0.8.0-2_all.deb
+Size: 49040
+SHA256: cd81bd5aff6cf90d7ea52ce20f404ee3ff3399edcb5f5230d50e93a913541125

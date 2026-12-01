@@ -1,0 +1,5 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 George Vasilache <george@zethro.pro>
+# Lynis warnings accepted on a fresh install (07-security HD-03, R-SEC-06; 09-testing MX-04):
+# one per line, the test ID, two spaces, then the reason after "# ". A warning not named here
+# fails the cell's audit.

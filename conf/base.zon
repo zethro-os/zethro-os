@@ -1,0 +1,27 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 George Vasilache <george@zethro.pro>
+// The pinned Debian base (02-base sec. 1; 08-pipeline PB-01), validated by
+// tools/base.zig, written by `zig build point-release` (08-pipeline RL-03).
+.{
+    // 02-base sec. 1 Suite: Debian 13 "trixie" (D-01).
+    .suite = "trixie",
+    // PB-01: the point release a build tracks; 13.7 released 2026-09-12.
+    .release = "13.7",
+    // 02-base sec. 1 Suite: the four components.
+    .components = .{ "main", "contrib", "non-free", "non-free-firmware" },
+    // 02-base sec. 1 Mirror: the installed system uses deb.debian.org live.
+    .mirror = "https://deb.debian.org/debian",
+    // 07-security sec. 3: Debian's security origin, for the installed system's sources.
+    .security_mirror = "https://security.debian.org/debian-security",
+    // 02-base sec. 1 Mirror: builds read a pinned snapshot, so a build is repeatable.
+    .snapshot_mirror = "https://snapshot.debian.org/archive/debian",
+    // First snapshot that holds 13.7.
+    .snapshot = "20260913T000000Z",
+    // 03-installer sec. 1, 08-pipeline PB-05: the netinst of the point release, fetched
+    // once; SHA-256 from Debian's signed SHA256SUMS of 13.7.0.
+    .image = .{
+        .name = "debian-13.7.0-amd64-netinst.iso",
+        .sha256 = "a7ef94ac2fb9a7fec454552abd629b7cc9d5155c886165a45649f5ce6167e355",
+        .url = "https://cdimage.debian.org/debian-cd/13.7.0/amd64/iso-cd",
+    },
+}

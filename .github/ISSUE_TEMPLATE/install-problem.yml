@@ -1,0 +1,44 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 George Vasilache <george@zethro.pro>
+name: Install problem
+description: The installer stopped, or the system did not install or boot.
+labels: ["install"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for reporting this. We need the release and the doctor output. Nothing else
+        about you or your machine is needed, so please leave out names, addresses and
+        account details. If you find a weakness rather than a fault, do not report it here.
+        Read [SECURITY.md](../../SECURITY.md) instead.
+  - type: input
+    id: release
+    attributes:
+      label: Release
+      description: The release of the image you installed, as on the download page, e.g. 1.0.2.
+    validations:
+      required: true
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: Say what you did and where the installer stopped or the system failed.
+    validations:
+      required: true
+  - type: textarea
+    id: doctor
+    attributes:
+      label: Doctor output
+      description: |
+        Run `zethro-doctor` on the installed system and paste its output. If the system does
+        not boot, write "not booted" here. Read the output before you paste it.
+      render: text
+    validations:
+      required: true
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checks
+      options:
+        - label: I have read the output above and it holds no password, key or token.
+          required: true

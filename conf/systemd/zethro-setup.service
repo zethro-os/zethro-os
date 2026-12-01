@@ -1,0 +1,21 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 George Vasilache <george@zethro.pro>
+# 03-installer ST-08: stage 2 on boot, before any login (getty, serial getty, display
+# manager and SSH logins wait for systemd-user-sessions), while the edition file exists and
+# the marker of a passed run does not. Enabled by the package's link in
+# multi-user.target.wants, so it needs no maintainer script.
+[Unit]
+Description=Zethro OS stage 2 (zethro-setup)
+ConditionPathExists=/etc/zethro/edition
+ConditionPathExists=!/var/lib/zethro/setup.done
+After=local-fs.target network.target
+Before=systemd-user-sessions.service display-manager.service
+
+[Service]
+Type=oneshot
+# 04-desktop LY-08: one plain line on the screen while stage 2 runs, taken away after.
+ExecStartPre=-/usr/bin/plymouth display-message --text="Setting up Zethro OS, please wait"
+ExecStart=/usr/sbin/zethro-setup
+ExecStopPost=-/usr/bin/plymouth display-message --text=""
+StandardOutput=journal+console
+StandardError=journal+console

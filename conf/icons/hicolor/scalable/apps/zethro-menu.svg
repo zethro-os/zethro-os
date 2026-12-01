@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <!-- Zethro OS panel button, five-blade propeller, palette from the design sheet -->
+  <g>
+    <path d="M32 32C31 18 39 7 54 9C47 15 44 25 38 34Z" fill="#7B5CD6"/>
+    <path d="M32 32C31 18 39 7 54 9C47 15 44 25 38 34Z" fill="#ECE8F4" transform="rotate(72 32 32)"/>
+    <path d="M32 32C31 18 39 7 54 9C47 15 44 25 38 34Z" fill="#6FC3D6" transform="rotate(144 32 32)"/>
+    <path d="M32 32C31 18 39 7 54 9C47 15 44 25 38 34Z" fill="#ECE8F4" transform="rotate(216 32 32)"/>
+    <path d="M32 32C31 18 39 7 54 9C47 15 44 25 38 34Z" fill="#E8B86D" transform="rotate(288 32 32)"/>
+    <circle cx="32" cy="32" r="4.6" fill="#ECE8F4" stroke="#0A0810" stroke-width="1.2"/>
+  </g>
+</svg>

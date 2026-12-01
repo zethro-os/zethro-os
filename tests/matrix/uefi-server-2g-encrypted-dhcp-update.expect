@@ -1,0 +1,13 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 George Vasilache <george@zethro.pro>
+# Matrix cell (09-testing sec. 2, MX-11): UEFI, server, 2 GiB, 4 CPUs, encrypted,
+# DHCP, the update cell (MX-10).
+timeout 3600
+include uefi
+include install
+include unlock
+include stage2-server
+include login
+include update-test
+include forbids
+include reboot-encrypted

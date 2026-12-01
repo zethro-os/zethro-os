@@ -1,0 +1,8 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 George Vasilache <george@zethro.pro>
+# Stage 1: the unattended install on the serial console (03-installer IN-06), the question
+# audit (IN-10, 09-testing MX-05), the installer's reboot.
+expect Linux version
+expect zethro-di: questions:
+forbid : none
+expect reboot: Restarting system

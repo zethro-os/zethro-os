@@ -1,0 +1,7 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 George Vasilache <george@zethro.pro>
+// 09-testing MX-12: the previous release of the matrix's cells "from the previous release",
+// from D10.15 v1.0.1 (09-testing MX-12).
+.{
+    .previous = "v1.0.1",
+}

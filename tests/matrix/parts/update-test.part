@@ -1,0 +1,28 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 George Vasilache <george@zethro.pro>
+# 09-testing MX-10: zethro-update to the test version of the same tree, the doctor, the undo
+# back to the image's Zethro packages, the doctor again (08-pipeline ZU-01 to ZU-07).
+# 08-pipeline ZU-05: the doctor under zethro-update leaves out its idle figures.
+allow skip R-BASE-03 idle use not measured: after an update
+ssh update
+expect zethro-update: release @VERSION@
+expect zethro-update: zethro source verified
+expect zethro-update: zethro-setup @VERSION@ -> @VERSION@+t1
+expect zethro-update: zethro-update @VERSION@ -> @VERSION@+t1
+expect zethro-doctor:
+expect zethro-update: done, release @VERSION@+t1
+ssh versions
+expect ii zethro-setup @VERSION@+t1 installed
+expect ii zethro-update @VERSION@+t1 installed
+expect release @VERSION@+t1
+ssh doctor
+expect zethro-setup: no change
+expect zethro-doctor:
+ssh undo
+expect zethro-update: undo: zethro-setup @VERSION@
+expect zethro-doctor:
+expect zethro-update: done, release @VERSION@
+ssh versions
+expect ii zethro-setup @VERSION@ installed
+expect ii zethro-update @VERSION@ installed
+expect release @VERSION@

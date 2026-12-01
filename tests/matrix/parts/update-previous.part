@@ -1,0 +1,17 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 George Vasilache <george@zethro.pro>
+# 09-testing MX-12: a system of the previous release, v1.0.1, updates to the tree at its test
+# version with its own zethro-update (08-pipeline ZU-01 to ZU-07).
+# 08-pipeline ZU-05: the doctor under zethro-update leaves out its idle figures.
+allow skip R-BASE-03 idle use not measured: after an update
+ssh update
+expect zethro-update: release 1.0.1
+expect zethro-update: zethro source verified
+expect zethro-update: zethro-setup 1.0.1 -> @VERSION@+t1
+expect zethro-update: zethro-update 1.0.1 -> @VERSION@+t1
+expect zethro-doctor:
+expect zethro-update: done, release @VERSION@+t1
+ssh versions
+expect ii zethro-setup @VERSION@+t1 installed
+expect ii zethro-update @VERSION@+t1 installed
+expect release @VERSION@+t1

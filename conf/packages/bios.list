@@ -1,0 +1,6 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 George Vasilache <george@zethro.pro>
+# Boot loader on BIOS machines (02-base PK-05; STANDARD PL-02): installed by the installer's
+# grub-installer, not by the edition lists.
+
+grub-pc  # PK-05 R-BASE-05 GRUB for BIOS, with grub-pc-bin

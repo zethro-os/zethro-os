@@ -1,0 +1,48 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 George Vasilache <george@zethro.pro>
+# Desktop list, 02-base sec. 2: the server list and the desktop layer (PL-02). Each line cites
+# its group's rule first, PK-17 or PK-18 (PL-01). V: every name is on DVD-1 of Debian 13.0
+# except galculator, which comes from the pool (03-installer IN-07). The look of PK-19 enters
+# with D03.2.
+
+include server.list
+
+# Desktop, PK-17, 04-desktop sec. 1
+xfce4  # PK-17 R-DESK-01 04-desktop sec. 1 (Xfce 4.20)
+xfce4-terminal  # PK-17 R-DESK-03 04-desktop sec. 3 Terminal
+xfce4-whiskermenu-plugin  # PK-17 R-DESK-01 04-desktop sec. 1 Panel (application menu)
+xfce4-pulseaudio-plugin  # PK-17 R-DESK-01 04-desktop sec. 1 Panel (sound)
+xfce4-power-manager  # PK-17 R-DESK-01 04-desktop sec. 1 Panel (battery)
+xfce4-power-manager-plugins  # PK-17 R-DESK-01 04-desktop sec. 1 Panel (the battery plugin)
+xfce4-screenshooter  # PK-17 R-DESK-03 04-desktop sec. 3 Screenshots
+xfce4-genmon-plugin  # PK-17 R-SEC-03 07-security sec. 3 reboot notice
+thunar-archive-plugin  # PK-17 R-DESK-03 04-desktop sec. 3 Files
+lightdm  # PK-17 R-DESK-01 04-desktop sec. 1 Login
+lightdm-gtk-greeter  # PK-17 R-DESK-01 04-desktop sec. 1 Login
+light-locker  # PK-17 R-DESK-01 04-desktop sec. 1 Keyboard (Super+L locks through LightDM)
+xorg  # PK-17 R-DESK-01 04-desktop sec. 1
+network-manager  # PK-17 R-DESK-04 06-network sec. 1 Desktop
+network-manager-gnome  # PK-17 R-DESK-04 06-network sec. 1 (applet)
+blueman  # PK-17 R-DESK-04 04-desktop sec. 3 Settings
+pipewire  # PK-17 R-DESK-04 sound
+pipewire-pulse  # PK-17 R-DESK-04 sound
+wireplumber  # PK-17 R-DESK-04 sound
+cups  # PK-17 R-DESK-04 printing
+system-config-printer  # PK-17 R-DESK-04 04-desktop sec. 3 Settings (printers)
+
+# Applications, PK-18, 04-desktop sec. 3
+firefox-esr  # PK-18 R-DESK-03 04-desktop sec. 3 Browser
+thunar  # PK-18 R-DESK-03 04-desktop sec. 3 Files
+mousepad  # PK-18 R-DESK-03 04-desktop sec. 3 Editor
+ristretto  # PK-18 R-DESK-03 04-desktop sec. 3 Images
+atril  # PK-18 R-DESK-03 04-desktop sec. 3 Documents
+file-roller  # PK-18 R-DESK-03 04-desktop sec. 3 Archives
+galculator  # PK-18 R-DESK-03 04-desktop sec. 3 Calculator
+xfce4-settings  # PK-18 R-DESK-03 04-desktop sec. 3 Settings
+zethro-theme  # PK-19 R-DESK-02 04-desktop sec. 2 TH-01
+papirus-icon-theme  # PK-19 R-DESK-02 04-desktop sec. 2 Icons
+fonts-noto-color-emoji  # PK-19 R-DESK-02 04-desktop sec. 2 Type
+plymouth-label  # PK-19 R-DESK-06 04-desktop BT-03, the text of the Plymouth theme
+fonts-inter  # PK-19 R-DESK-02 04-desktop sec. 2 Type, TH-05
+fonts-jetbrains-mono  # PK-19 R-DESK-02 04-desktop sec. 2 Type, TH-05
+orchis-gtk-theme  # PK-19 R-DESK-02 04-desktop TH-05 base theme
